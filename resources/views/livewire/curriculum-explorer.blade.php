@@ -18,7 +18,7 @@
             </nav>
             <div class="mt-auto pt-10 text-xs leading-relaxed text-white/60">
                 <div class="mb-3 h-1 w-10 rounded bg-clsu-yellow"></div>
-                Central Luzon State University<br>Curriculum module
+                Central Luzon State University<br>Curriculum Module
             </div>
         </div>
     </aside>
@@ -30,7 +30,6 @@
                 <span wire:loading class="text-xs text-slate-500" role="status">Updating…</span>
                 <label for="catalog-source" class="sr-only">Catalog data source</label>
                 <select id="catalog-source" wire:model.live="source" class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-slate-700">
-                    <option value="bsit-test">BSIT testing</option>
                     <option value="demo">Demonstration</option>
                     <option value="database">CAIS database</option>
                 </select>
@@ -54,14 +53,7 @@
             @if ($data['message'])
                 <div class="mt-6 flex items-start gap-3 rounded-xl border border-clsu-gold/30 bg-clsu-yellow/10 px-4 py-3 text-sm leading-relaxed text-slate-700" role="status">
                     <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-clsu-gold"></span>
-                    <p><span class="font-semibold">{{ $source === 'bsit-test' ? 'Testing dataset. ' : ($source === 'demo' ? 'Demonstration. ' : 'Catalog status. ') }}</span>{{ $data['message'] }}</p>
-                </div>
-            @endif
-
-            @if ($source === 'bsit-test')
-                <div class="mt-4 flex flex-wrap gap-3">
-                    <button type="button" wire:click="openCurriculum('bsit-checklist-baseline')" class="button-secondary">View imported BSIT checklist</button>
-                    <button type="button" wire:click="compareCurriculum('bsit-checklist-baseline')" class="button-primary">Compare with fictional revision</button>
+                    <p><span class="font-semibold">{{ $source === 'demo' ? 'Demonstration. ' : 'Catalog status. ' }}</span>{{ $data['message'] }}</p>
                 </div>
             @endif
 
@@ -86,7 +78,7 @@
 
             <footer class="mt-10 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-slate-500">
                 <p>Central Luzon State University · Curriculum</p>
-                <p>{{ $source === 'bsit-test' ? 'BSIT checklist + fictional revision - Testing only' : ($source === 'demo' ? 'Sample curricula · 9 colleges · 39 departments · 43 program entries' : 'CAIS academic catalog') }}</p>
+                <p>{{ $source === 'demo' ? 'Sample curricula · 9 colleges · 39 departments · 43 program entries' : 'CAIS academic catalog' }}</p>
             </footer>
         </main>
     </div>
