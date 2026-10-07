@@ -1,0 +1,1840 @@
+{
+  "schema_version": 1,
+  "source": {
+    "filename": "Curriculum Revision for the BSIT program_ver after CHEDRO review 2024.pdf",
+    "sha256": "0477349a96cadd5807c78caf6f175492a8ceaa19f2cd5073a19068efdf098ff0",
+    "section": "3.6 Program of Study",
+    "pages": [
+      12,
+      13,
+      14
+    ],
+    "target_implementation": "1st Semester, SY 2024-2025",
+    "target_implementation_page": 34,
+    "approved_effective_year": null,
+    "official_revision": null,
+    "extraction_note": "PDF layout line breaks joined for display; original extracted cells retained in source_rows. Blank and dash unit cells preserved."
+  },
+  "program": "Bachelor of Science in Information Technology",
+  "semester_totals": [
+    {
+      "year_level": 1,
+      "semester": 1,
+      "units": 23
+    },
+    {
+      "year_level": 1,
+      "semester": 2,
+      "units": 23
+    },
+    {
+      "year_level": 2,
+      "semester": 1,
+      "units": 23
+    },
+    {
+      "year_level": 2,
+      "semester": 2,
+      "units": 23
+    },
+    {
+      "year_level": 3,
+      "semester": 1,
+      "units": 24
+    },
+    {
+      "year_level": 3,
+      "semester": 2,
+      "units": 15
+    },
+    {
+      "year_level": 4,
+      "semester": 1,
+      "units": 12
+    },
+    {
+      "year_level": 4,
+      "semester": 2,
+      "units": 9
+    }
+  ],
+  "checklist_total_units": 152,
+  "review_notes": [
+    {
+      "key": "comsci2101",
+      "page": 12,
+      "message": "Printed prerequisite ComSci 1210 is absent from this checklist; retained without correction."
+    },
+    {
+      "key": "intech2202",
+      "page": 13,
+      "message": "The laboratory unit cell is blank; retained separately from a dash."
+    },
+    {
+      "key": "option-software-itelec4113",
+      "page": 14,
+      "message": "Printed lecture 3 plus laboratory 1 does not equal printed total 3; all printed values retained."
+    },
+    {
+      "key": "option-software-itelec4117",
+      "page": 14,
+      "message": "Printed lecture 3 plus laboratory 1 does not equal printed total 3; all printed values retained."
+    }
+  ],
+  "subjects": [
+    {
+      "key": "comsci1100",
+      "code": "COMSCI 1100",
+      "title": "Introduction to Computing",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 1,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n1100",
+          "Introduction to Computing",
+          null,
+          "2",
+          "1",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "comsci1101",
+      "code": "COMSCI 1101",
+      "title": "Computer Programming 1",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 2,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n1101",
+          "Computer Programming 1",
+          null,
+          "2",
+          "1",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "intech1100",
+      "code": "INTECH 1100",
+      "title": "Discrete Mathematics",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 3,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "INTECH 1100",
+          "Discrete Mathematics",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "math1100",
+      "code": "MATH 1100",
+      "title": "Mathematics in the Modern World",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 4,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "MATH 1100",
+          "Mathematics in the Modern World",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "psych1100",
+      "code": "PSYCH 1100",
+      "title": "Understanding the Self",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 5,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "PSYCH 1100",
+          "Understanding the Self",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "socsci1110",
+      "code": "SOCSCI 1110",
+      "title": "Ethics",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 6,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "SOCSCI 1110",
+          "Ethics",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "pathfit1",
+      "code": "PATHFIT 1",
+      "title": "Movement Competency Training",
+      "lecture_units": "2",
+      "laboratory_units": "-",
+      "units": 2,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 7,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "PATHFIT 1",
+          "Movement Competency Training",
+          null,
+          "2",
+          "-",
+          "2",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "nstp1100",
+      "code": "NSTP 1100",
+      "title": "Basic Army Science/Civic Welfare Training Service",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 8,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "NSTP 1100",
+          "Basic Army Science/Civic Welfare\nTraining Service",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "comsci1200",
+      "code": "COMSCI 1200",
+      "title": "Computer Programming 2",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 1101",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 9,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n1200",
+          "Computer Programming 2",
+          null,
+          "2",
+          "1",
+          "3",
+          "ComSci 1101"
+        ]
+      ]
+    },
+    {
+      "key": "comsci1201",
+      "code": "COMSCI 1201",
+      "title": "Data Structures and Algorithm",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 1101, Intech 1100",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 10,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n1201",
+          "Data Structures and Algorithm",
+          null,
+          "2",
+          "1",
+          "3",
+          "ComSci 1101, Intech 1100"
+        ]
+      ]
+    },
+    {
+      "key": "ensci1100",
+      "code": "ENSCI 1100",
+      "title": "Science, Technology and Society",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 11,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "ENSCI 1100",
+          "Science, Technology and Society",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "intech1200",
+      "code": "INTECH 1200",
+      "title": "Social and Professional Issues",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Comsci 1100",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 12,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "INTECH 1200",
+          "Social and Professional Issues",
+          "",
+          "3",
+          "-",
+          "3",
+          "Comsci 1100"
+        ]
+      ]
+    },
+    {
+      "key": "socsci1100",
+      "code": "SOCSCI 1100",
+      "title": "Readings in Philippine History",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 13,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "SOCSCI 1100",
+          "Readings in Philippine History",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "comm1100",
+      "code": "COMM 1100",
+      "title": "Purposive Communication",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 14,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMM 1100",
+          "Purposive Communication",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "pathfit2",
+      "code": "PATHFIT 2",
+      "title": "Exercise-based Fitness Activities",
+      "lecture_units": "2",
+      "laboratory_units": "-",
+      "units": 2,
+      "prerequisites": "PATHFIT 1",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 15,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "PATHFIT 2",
+          "Exercise-based Fitness Activities",
+          null,
+          "2",
+          "-",
+          "2",
+          "PATHFIT 1"
+        ]
+      ]
+    },
+    {
+      "key": "nstp1200",
+      "code": "NSTP 1200",
+      "title": "Reserved Officer Training/ Civic Welfare Training Service",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "NSTP 1100",
+      "year_level": 1,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 16,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "NSTP 1200",
+          "Reserved Officer Training/ Civic\nWelfare Training Service",
+          null,
+          "3",
+          "-",
+          "3",
+          "NSTP 1100"
+        ]
+      ]
+    },
+    {
+      "key": "comsci2100",
+      "code": "COMSCI 2100",
+      "title": "Information Management",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 1201",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 17,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n2100",
+          "Information Management",
+          null,
+          "2",
+          "1",
+          "3",
+          "ComSci 1201"
+        ]
+      ]
+    },
+    {
+      "key": "comsci2101",
+      "code": "COMSCI 2101",
+      "title": "Operating Systems",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "ComSci 1210",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 18,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n2101",
+          "Operating Systems",
+          null,
+          "3",
+          "-",
+          "3",
+          "ComSci 1210"
+        ]
+      ]
+    },
+    {
+      "key": "comsci2110",
+      "code": "COMSCI 2110",
+      "title": "Object Oriented Programming",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 1200",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 19,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "COMSCI\n2110",
+          "Object Oriented Programming",
+          null,
+          "2",
+          "1",
+          "3",
+          "ComSci 1200"
+        ]
+      ]
+    },
+    {
+      "key": "intech2100",
+      "code": "INTECH 2100",
+      "title": "Web Design and Multimedia",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 1100",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 20,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "INTECH 2100",
+          "Web Design and Multimedia",
+          null,
+          "2",
+          "1",
+          "3",
+          "ComSci 1100"
+        ]
+      ]
+    },
+    {
+      "key": "arts1100",
+      "code": "ARTS 1100",
+      "title": "Art Appreciation",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 21,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "ARTS 1100",
+          "Art Appreciation",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "engl3125",
+      "code": "ENGL 3125",
+      "title": "Technical Writing",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 22,
+      "source_page": 12,
+      "source_rows": [
+        [
+          "ENGL 3125",
+          "Technical Writing",
+          null,
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "pathfit3",
+      "code": "PATHFIT 3",
+      "title": "Menu of Dance, Sports, Martial Arts, Group Exercise, Outdoor and Adventure Activities",
+      "lecture_units": "2",
+      "laboratory_units": "-",
+      "units": 2,
+      "prerequisites": "PATHFIT 2",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 23,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "PATHFIT 3",
+          "Menu of Dance, Sports, Martial\nArts, Group Exercise, Outdoor and\nAdventure Activities",
+          "2",
+          "-",
+          "2",
+          "PATHFIT 2"
+        ]
+      ]
+    },
+    {
+      "key": "acct1001",
+      "code": "ACCT 1001",
+      "title": "Fundamentals of Accounting",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 2,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 24,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "ACCT 1001",
+          "Fundamentals of Accounting",
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "comsci2200",
+      "code": "COMSCI 2200",
+      "title": "Advanced Database Management Systems",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 2100",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 25,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "COMSCI\n2200",
+          "Advanced Database Management\nSystems",
+          "2",
+          "1",
+          "3",
+          "ComSci 2100"
+        ]
+      ]
+    },
+    {
+      "key": "comsci2201",
+      "code": "COMSCI 2201",
+      "title": "Systems Integration and Architecture",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "ComSci 2110",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 26,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "COMSCI\n2201",
+          "Systems Integration and",
+          "3",
+          "-",
+          "3",
+          "ComSci 2110"
+        ],
+        [
+          null,
+          "Architecture",
+          null,
+          null,
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "key": "intech2200",
+      "code": "INTECH 2200",
+      "title": "Computer Networks 1",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 2101",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 27,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 2200",
+          "Computer Networks 1",
+          "2",
+          "1",
+          "3",
+          "ComSci 2101"
+        ]
+      ]
+    },
+    {
+      "key": "intech2201",
+      "code": "INTECH 2201",
+      "title": "Web Applications Development 1",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Intech 2100",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 28,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 2201",
+          "Web Applications Development 1",
+          "2",
+          "1",
+          "3",
+          "Intech 2100"
+        ]
+      ]
+    },
+    {
+      "key": "intech2202",
+      "code": "INTECH 2202",
+      "title": "Information Assurance and Security 1",
+      "lecture_units": "3",
+      "laboratory_units": "",
+      "units": 3,
+      "prerequisites": "Comsci 1100",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 29,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 2202",
+          "Information Assurance and",
+          "3",
+          "",
+          "3",
+          "Comsci 1100"
+        ],
+        [
+          null,
+          "Security 1",
+          null,
+          null,
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "key": "socsci1105",
+      "code": "SOCSCI 1105",
+      "title": "The Contemporary World",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 30,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "SOCSCI 1105",
+          "The Contemporary World",
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "pathfit4",
+      "code": "PATHFIT 4",
+      "title": "Menu of Dance, Sports, Martial Arts, Group Exercise, Outdoor and Adventure Activities",
+      "lecture_units": "2",
+      "laboratory_units": "-",
+      "units": 2,
+      "prerequisites": "PATHFIT 2",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 31,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "PATHFIT 4",
+          "Menu of Dance, Sports, Martial\nArts, Group Exercise, Outdoor and\nAdventure Activities",
+          "2",
+          "-",
+          "2",
+          "PATHFIT 2"
+        ]
+      ]
+    },
+    {
+      "key": "geelec1",
+      "code": "GEELEC 1",
+      "title": "Communications & AI",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 2,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 32,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "GEELEC 1",
+          "Communications & AI",
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "intech3100",
+      "code": "INTECH 3100",
+      "title": "Information Assurance and Security 2",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Intech 2202",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 33,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 3100",
+          "Information Assurance and",
+          "3",
+          "-",
+          "3",
+          "Intech 2202"
+        ],
+        [
+          null,
+          "Security 2",
+          null,
+          null,
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "key": "intech3101",
+      "code": "INTECH 3101",
+      "title": "Human Computer Interaction",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Comsci 1100",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 34,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 3101",
+          "Human Computer Interaction",
+          "3",
+          "-",
+          "3",
+          "Comsci 1100"
+        ]
+      ]
+    },
+    {
+      "key": "intech3110",
+      "code": "INTECH 3110",
+      "title": "Computer Networks 2",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 2101",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 35,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 3110",
+          "Computer Networks 2",
+          "2",
+          "1",
+          "3",
+          "ComSci 2101"
+        ]
+      ]
+    },
+    {
+      "key": "intech3112",
+      "code": "INTECH 3112",
+      "title": "Web Applications Development 2",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Intech 2201",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 36,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 3112",
+          "Web Applications Development 2",
+          "2",
+          "1",
+          "3",
+          "Intech 2201"
+        ]
+      ]
+    },
+    {
+      "key": "stat3206",
+      "code": "STAT 3206",
+      "title": "Quantitative Methods",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 37,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "STAT 3206",
+          "Quantitative Methods",
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "comsci3100",
+      "code": "COMSCI 3100",
+      "title": "Applications Development and Emerging Technologies",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 2201",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 38,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "COMSCI\n3100",
+          "Applications Development and",
+          "2",
+          "1",
+          "3",
+          "ComSci 2201"
+        ],
+        [
+          null,
+          "Emerging Technologies",
+          null,
+          null,
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "key": "phili1100",
+      "code": "PHILI 1100",
+      "title": "Life, Works and Writings of Dr. Jose Rizal",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 39,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "PHILI 1100",
+          "Life, Works and Writings of Dr. Jose\nRizal",
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "itrm3100",
+      "code": "ITRM 3100",
+      "title": "Research Methods",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "None",
+      "year_level": 3,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 40,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "ITRM 3100",
+          "Research Methods",
+          "3",
+          "-",
+          "3",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "itcap3200",
+      "code": "ITCAP 3200",
+      "title": "IT Capstone Project 1",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "ComSci 3100, Intech 3110, ITRM 3100",
+      "year_level": 3,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 41,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "ITCAP 3200",
+          "IT Capstone Project 1",
+          "3",
+          "-",
+          "3",
+          "ComSci 3100, Intech 3110, ITRM 3100"
+        ]
+      ]
+    },
+    {
+      "key": "intech3200",
+      "code": "INTECH 3200",
+      "title": "Systems Administration and Maintenance",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Intech 3100",
+      "year_level": 3,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 42,
+      "source_page": 13,
+      "source_rows": [
+        [
+          "INTECH 3200",
+          "Systems Administration and\nMaintenance",
+          "2",
+          "1",
+          "3",
+          "Intech 3100"
+        ]
+      ]
+    },
+    {
+      "key": "intech3203",
+      "code": "INTECH 3203",
+      "title": "Integrative Programming and Technologies",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Intech 2201",
+      "year_level": 3,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 43,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "INTECH 3203",
+          "Integrative Programming and\nTechnologies",
+          "2",
+          "1",
+          "3",
+          "Intech 2201"
+        ]
+      ]
+    },
+    {
+      "key": "slot-1",
+      "code": "ITELEC 4____",
+      "title": "(IT Elective 1)",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "As prescribed by the elective course",
+      "year_level": 3,
+      "semester": 2,
+      "entry_type": "Elective slot",
+      "elective_group": null,
+      "position": 44,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4____",
+          "(IT Elective 1)",
+          "3",
+          "-",
+          "3",
+          "As prescribed by the elective course"
+        ]
+      ]
+    },
+    {
+      "key": "slot-2",
+      "code": "ITELEC 4____",
+      "title": "(IT Elective 2)",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "As prescribed by the elective course",
+      "year_level": 3,
+      "semester": 2,
+      "entry_type": "Elective slot",
+      "elective_group": null,
+      "position": 45,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4____",
+          "(IT Elective 2)",
+          "3",
+          "-",
+          "3",
+          "As prescribed by the elective course"
+        ]
+      ]
+    },
+    {
+      "key": "itcap4100",
+      "code": "ITCAP 4100",
+      "title": "IT Capstone Project 2",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "ITCAP 3200",
+      "year_level": 4,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 46,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITCAP 4100",
+          "IT Capstone Project 2",
+          "3",
+          "-",
+          "3",
+          "ITCAP 3200"
+        ]
+      ]
+    },
+    {
+      "key": "intech4100",
+      "code": "INTECH 4100",
+      "title": "Technopreneurship",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Junior standing",
+      "year_level": 4,
+      "semester": 1,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 47,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "INTECH 4100",
+          "Technopreneurship",
+          "3",
+          "-",
+          "3",
+          "Junior standing"
+        ]
+      ]
+    },
+    {
+      "key": "slot-3",
+      "code": "ITELEC 4____",
+      "title": "(IT Elective 3)",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "As prescribed by the elective course",
+      "year_level": 4,
+      "semester": 1,
+      "entry_type": "Elective slot",
+      "elective_group": null,
+      "position": 48,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4____",
+          "(IT Elective 3)",
+          "3",
+          "-",
+          "3",
+          "As prescribed by the elective course"
+        ]
+      ]
+    },
+    {
+      "key": "slot-4",
+      "code": "ITELEC 4____",
+      "title": "(IT Elective 4)",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "As prescribed by the elective course",
+      "year_level": 4,
+      "semester": 1,
+      "entry_type": "Elective slot",
+      "elective_group": null,
+      "position": 49,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4____",
+          "(IT Elective 4)",
+          "3",
+          "-",
+          "3",
+          "As prescribed by the elective course"
+        ]
+      ]
+    },
+    {
+      "key": "itprac4398",
+      "code": "ITPRAC 4398",
+      "title": "On-the-Job Training",
+      "lecture_units": "9",
+      "laboratory_units": "-",
+      "units": 9,
+      "prerequisites": "All academic units",
+      "year_level": 4,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 50,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITPRAC\n4398",
+          "On-the-Job Training",
+          "9",
+          "-",
+          "9",
+          "All academic units"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4100",
+      "code": "ITELEC 4100",
+      "title": "Cloud Computing Technologies",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Senior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 51,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4100",
+          "Cloud Computing Technologies",
+          "3",
+          "-",
+          "3",
+          "Senior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4111",
+      "code": "ITELEC 4111",
+      "title": "Blockchain Technology",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "COMSCI 3100",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 52,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4111",
+          "Blockchain Technology",
+          "3",
+          "-",
+          "3",
+          "COMSCI 3100"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4112",
+      "code": "ITELEC 4112",
+      "title": "Big Data",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "COMSCI 2100",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 53,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4112",
+          "Big Data",
+          "3",
+          "-",
+          "3",
+          "COMSCI 2100"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4113",
+      "code": "ITELEC 4113",
+      "title": "Advanced Systems Integration and Architecture",
+      "lecture_units": "3",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "COMSCI 2201",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 54,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4113",
+          "Advanced Systems Integration and Architecture",
+          "3",
+          "1",
+          "3",
+          "COMSCI 2201"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4114",
+      "code": "ITELEC 4114",
+      "title": "Advanced Web Applications Development",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "INTECH 3112",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 55,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4114",
+          "Advanced Web Applications Development",
+          "2",
+          "1",
+          "3",
+          "INTECH 3112"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4115",
+      "code": "ITELEC 4115",
+      "title": "Data Analytics",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "COMSCI 2100",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 56,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4115",
+          "Data Analytics",
+          "2",
+          "1",
+          "3",
+          "COMSCI 2100"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4116",
+      "code": "ITELEC 4116",
+      "title": "Augmented Reality and Virtual Reality",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "COMSCI 3100",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 57,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4116",
+          "Augmented Reality and Virtual Reality",
+          "2",
+          "1",
+          "3",
+          "COMSCI 3100"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4117",
+      "code": "ITELEC 4117",
+      "title": "Artificial Intelligence and Expert Systems",
+      "lecture_units": "3",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Junior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 58,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4117",
+          "Artificial Intelligence and Expert Systems",
+          "3",
+          "1",
+          "3",
+          "Junior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-software-itelec4118",
+      "code": "ITELEC 4118",
+      "title": "Natural Language Processing",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Junior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING",
+      "position": 59,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4118",
+          "Natural Language Processing",
+          "3",
+          "-",
+          "3",
+          "Junior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4100",
+      "code": "ITELEC 4100",
+      "title": "Cloud Computing Technologies",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Senior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 60,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4100",
+          "Cloud Computing Technologies",
+          "3",
+          "-",
+          "3",
+          "Senior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4211",
+      "code": "ITELEC 4211",
+      "title": "Advanced Cyber Security",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "INTECH 3100",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 61,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4211",
+          "Advanced Cyber Security",
+          "3",
+          "-",
+          "3",
+          "INTECH 3100"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4212",
+      "code": "ITELEC 4212",
+      "title": "Windows Enterprise Administration",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Junior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 62,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4212",
+          "Windows Enterprise Administration",
+          "3",
+          "-",
+          "3",
+          "Junior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4213",
+      "code": "ITELEC 4213",
+      "title": "Internet of Things",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Junior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 63,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4213",
+          "Internet of Things",
+          "2",
+          "1",
+          "3",
+          "Junior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4214",
+      "code": "ITELEC 4214",
+      "title": "Wide Area and Enterprise Network Technologies Development",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "INTECH 3110",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 64,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4214",
+          "Wide Area and Enterprise Network Technologies\nDevelopment",
+          "2",
+          "1",
+          "3",
+          "INTECH 3110"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4215",
+      "code": "ITELEC 4215",
+      "title": "Linux Systems Administration",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Junior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 65,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4215",
+          "Linux Systems Administration",
+          "2",
+          "1",
+          "3",
+          "Junior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4216",
+      "code": "ITELEC 4216",
+      "title": "Virtual Systems and Services",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "INTECH 3110",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 66,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4216",
+          "Virtual Systems and Services",
+          "2",
+          "1",
+          "3",
+          "INTECH 3110"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4217",
+      "code": "ITELEC 4217",
+      "title": "High Performance Computing",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "Senior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 67,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4217",
+          "High Performance Computing",
+          "2",
+          "1",
+          "3",
+          "Senior Standing"
+        ]
+      ]
+    },
+    {
+      "key": "option-network-itelec4218",
+      "code": "ITELEC 4218",
+      "title": "Advanced Systems Administration",
+      "lecture_units": "3",
+      "laboratory_units": "-",
+      "units": 3,
+      "prerequisites": "Senior Standing",
+      "year_level": null,
+      "semester": null,
+      "entry_type": "Elective option",
+      "elective_group": "MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING",
+      "position": 68,
+      "source_page": 14,
+      "source_rows": [
+        [
+          "ITELEC 4218",
+          "Advanced Systems Administration",
+          "3",
+          "-",
+          "3",
+          "Senior Standing"
+        ]
+      ]
+    }
+  ]
+}

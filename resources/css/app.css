@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+/* CLSU palette from the user's reference; see docs/design-reference.md. */
+@theme {
+    --color-clsu-green: #009639;
+    --color-clsu-yellow: #ffd700;
+    --color-cobra-green: #1e6031;
+    --color-clsu-gold: #e0a70d;
+    --color-brand-brown: #633300;
+    --color-brand-orange: #e0680d;
+    --color-brand-amber: #e08e0d;
+    --color-brand-olive: #567f13;
+    --color-brand-lime: #e0da0d;
+    --color-brand-gray: #6a6a6a;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@layer components {
+    .panel { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }
+    .eyebrow { @apply text-[10px] font-bold uppercase tracking-[0.16em] text-cobra-green/70; }
+    .college-link { @apply flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] leading-snug text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-clsu-yellow; }
+    .college-link-active { @apply bg-white/10 font-semibold text-clsu-yellow; }
+    .view-tab { @apply whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
+    .view-tab-active { @apply border-clsu-green text-cobra-green; }
+    .field-label { @apply mb-2 block text-xs font-medium text-slate-600; }
+    .control { @apply w-full min-w-0 truncate rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-clsu-green focus:ring-2 focus:ring-clsu-green/15; }
+    .button-primary { @apply inline-flex items-center justify-center gap-3 rounded-lg bg-cobra-green px-4 py-2.5 text-sm font-medium text-white transition hover:bg-cobra-green/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:opacity-50; }
+    .button-secondary { @apply inline-flex items-center justify-center rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-cobra-green; }
+    .badge { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold; }
+    .badge-latest { @apply bg-cobra-green/10 text-cobra-green; }
+    .catalog-table { @apply w-full text-left text-sm; }
+    .catalog-table th { @apply whitespace-nowrap bg-stone-50/80 px-5 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-500; }
+    .catalog-table td { @apply border-t border-stone-100 px-5 py-4; }
+    .catalog-table tbody tr { @apply hover:bg-stone-50/50; }
+    .diff-value { @apply rounded bg-clsu-yellow/30 px-1 py-0.5 text-slate-900; }
+}

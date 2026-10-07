@@ -1,0 +1,34 @@
+# CLSU design reference
+
+The user supplied the CLSU colors reference image on October 6, 2026 and requested that it guide all future design work in this project. The values below are transcribed from the HEX labels in that image.
+
+## Main colors
+
+| Reference name | HEX | Tailwind color token |
+| --- | --- | --- |
+| CLSU Green | `#009639` | `clsu-green` |
+| CLSU Yellow | `#FFD700` | `clsu-yellow` |
+| Green Cobra | `#1E6031` | `cobra-green` |
+| Gold | `#E0A70D` | `clsu-gold` |
+
+## Highlight colors
+
+The highlight swatches are unnamed in the image. These descriptive token names identify them for implementation.
+
+| Swatch | HEX | Tailwind color token |
+| --- | --- | --- |
+| Brown | `#633300` | `brand-brown` |
+| Orange | `#E0680D` | `brand-orange` |
+| Amber | `#E08E0D` | `brand-amber` |
+| Olive green | `#567F13` | `brand-olive` |
+| Yellow green | `#E0DA0D` | `brand-lime` |
+| Gray | `#6A6A6A` | `brand-gray` |
+
+## Application
+
+- Treat CLSU Green and CLSU Yellow as the main brand colors, with Green Cobra and Gold as supporting colors.
+- Use highlight colors for accents where appropriate.
+- Use shared tokens instead of repeating HEX values in components. For example: `bg-clsu-green`, `text-cobra-green`, and `border-clsu-gold`.
+- Choose foreground and background combinations with readable contrast, especially on yellow and gold surfaces.
+
+Typography, logos, page structure, and other design requirements will be defined when the user provides application details.

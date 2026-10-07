@@ -1,0 +1,34 @@
+{
+  "description": "Fictional changes for comparison testing only. These are not CLSU curriculum revisions or corrections.",
+  "changes": {
+    "comsci1100": {"title": "Introducton to Computing"},
+    "comsci1101": {"lecture_units": "1", "laboratory_units": "2"},
+    "intech1100": {"lecture_units": "4", "units": 4},
+    "intech1200": {"title": "Social and  Professional Issues"},
+    "intech2100": {"semester": 2},
+    "intech2201": {"prerequisites": "Intech 2100, ComSci 1200"},
+    "intech2202": {"laboratory_units": "-"},
+    "slot-2": {"title": "(IT Elective 2 - Network Focus)"},
+    "option-software-itelec4115": {"title": "Data analytics"},
+    "option-network-itelec4211": {"code": "ITELEC 4291"}
+  },
+  "removed": ["geelec1"],
+  "added": [
+    {
+      "key": "fictional-intech3999",
+      "code": "INTECH 3999",
+      "title": "Responsible AI Applications (Fictional Test Course)",
+      "lecture_units": "2",
+      "laboratory_units": "1",
+      "units": 3,
+      "prerequisites": "ComSci 1201",
+      "year_level": 3,
+      "semester": 2,
+      "entry_type": "Checklist course",
+      "elective_group": null,
+      "position": 51,
+      "source_page": null,
+      "source_rows": []
+    }
+  ]
+}
