@@ -1,17 +1,17 @@
 <div class="overflow-x-auto">
     <table class="catalog-table">
-        <thead><tr><th>Catalog code</th><th>Descriptive title</th><th>Lecture units</th><th>Laboratory units</th><th>Total units</th><th>Prerequisites</th>@if ($selectedCurriculum['testing'] ?? false)<th>Source</th>@endif</tr></thead>
+        <thead><tr><th>Catalog code</th><th>Descriptive title</th><th>Lecture units</th><th>Laboratory units</th><th>Total units</th><th>Prerequisites</th>@if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))<th>Source</th>@endif</tr></thead>
         <tbody>
             @foreach ($items as $item)
                 <tr wire:key="checklist-{{ $item['id'] }}">
                     <td class="whitespace-nowrap font-semibold text-cobra-green">{{ $item['code'] ?: 'No code' }}</td>
                     <td class="min-w-[220px] whitespace-pre-wrap">{{ $item['title'] ?: 'No title' }}@if (($item['entry_type'] ?? '') === 'Elective slot')<span class="mt-1 block text-xs text-slate-500">Elective slot</span>@endif</td>
                     @foreach (['lecture_units', 'laboratory_units', 'units'] as $unitField)
-                        <td>{{ ($item[$unitField] ?? null) === '' ? '(blank)' : ($item[$unitField] ?? '—') }}</td>
+                        <td>{{ $item['display_fields'][$unitField] }}</td>
                     @endforeach
                     <td class="min-w-[160px] whitespace-pre-wrap">{{ $item['prerequisites'] ?? '—' }}</td>
-                    @if ($selectedCurriculum['testing'] ?? false)
-                        <td class="text-xs text-slate-500">{{ $selectedCurriculum['fictional'] ? 'Fictional test data' : 'PDF p. '.$item['source_page'] }}</td>
+                    @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
+                        <td class="text-xs text-slate-500">{{ ($selectedCurriculum['fictional'] ?? false) ? 'Fictional test data' : 'PDF p. '.$item['source_page'] }}</td>
                     @endif
                 </tr>
             @endforeach

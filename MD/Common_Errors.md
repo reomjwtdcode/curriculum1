@@ -1,0 +1,35 @@
+# Observed Project Errors
+
+Project-specific findings from the October 7, 2026 guideline refactor.
+
+## Files Used (Source of Truth)
+
+- `app/Livewire/CurriculumExplorer.php`.
+- `tests/Feature/CurriculumValidationTest.php`.
+- `composer.lock`, `vendor/composer/platform_check.php`.
+- `package.json`, `vite.config.js`.
+
+## Conditions (If / Then)
+
+### Livewire validation hooks
+
+- If validation throws in `updating()`:
+  - Then Livewire can handle the exception and still assign the incoming value. An error message alone does not prove the component retained valid state.
+  - Then capture prior state and validate after assignment, restoring it before rethrowing a validation failure. Regression tests assert both errors and retained values.
+
+### PHP executable mismatch
+
+- If Artisan is run using `C:/xampp/php/php.exe`:
+  - Then the installed dependencies reject its PHP 8.2.12 runtime because they require PHP 8.4 or later.
+  - Then use the configured `php` on PATH, which points to Herd Lite in this environment. Do not bypass Composer's platform check.
+
+### Windows asset build restrictions
+
+- If sandboxed Vite reports `spawn EPERM` alongside a native Tailwind dependency load error:
+  - Then request the permitted build outside the sandbox before replacing dependencies. That build succeeded with the existing installation in this session.
+
+## Sequences (Typical Flow)
+
+1. Match the actual error and runtime to the relevant condition.
+2. Apply the narrow remedy and rerun the affected check.
+3. Record the result in the affected module document; preserve the original supplied examples in `MD/guidelines/11-common-errors-log.md`.

@@ -2,9 +2,9 @@
 
 ## Agreed scope
 
-This is a Laravel 10 TALL module for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, and comparison. Curriculum creation, revision entry, and OLOI approval workflows are future work. Authentication and permissions will come from the host application once its integration contract is known.
+This is a Laravel 10 TALL module for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, comparison, and PDF Program of Study import with review. Manual curriculum creation, revision entry, and OLOI approval workflows are future work. Authentication and permissions will come from the host application once its integration contract is known. The import ability currently permits local/testing environments; deployment must supply the actual CAIS permission.
 
-An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. The active database curriculum is explicitly selected in `effective_curricula`; it need not be the highest-numbered revision. Database curriculum browsing defaults to Active curriculum, while the subject catalog defaults to all versions. Approval date is not treated as effective year.
+An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. The active database curriculum is explicitly selected in `effective_curricula`; it need not be the highest-numbered revision. The module defaults to the latest revision per effective year, while the subject catalog defaults to all versions. Explicit active selections are supported by the prepared CAIS mapping once it is connected. Approval date is not treated as effective year.
 
 The user's complete reference inventory is in `database/imports/clsu-programs.json`: 9 colleges, 39 departments, and 43 program entries including named majors/tracks. Names are retained as supplied. Department-to-program ownership and program-versus-major representation are pending confirmation. No department ownership or legacy numeric IDs have been assigned in the reference manifest.
 
@@ -17,19 +17,30 @@ The user's complete reference inventory is in `database/imports/clsu-programs.js
 
 Subjects are aligned by a stable identity when supplied, otherwise a normalized catalog code. Duplicate codes within a curriculum are reported as ambiguous. Changed codes are added/removed until a stable mapping is supplied. Similar titles are search suggestions only; they do not establish subject identity. Cross-program variations are shown for review, not automatically declared erroneous.
 
-## Data sources
+## One catalog and CAIS checklist investigation
 
-The current local `.env` selects `CURRICULUM_SOURCE=bsit-test`. This file-backed testing catalog contains the imported BSIT Program of Study checklist and a fictional comparison revision. It is available immediately without a database import or seeding command. Select **BSIT testing** in the source selector, then **View imported BSIT checklist** or **Compare with fictional revision**. The baseline has 50 checklist entries totaling 152 units and 18 elective option occurrences. Test V2 has 10 changed occurrences, one added course, and one removed course; 57 occurrences match. Its checklist totals 153 units. The UI labels all synthetic metadata and content.
+The module now has **one curriculum catalog**. There is no Demonstration, BSIT testing, or CAIS database source selector. `CatalogRepository::load()` supplies the imported BSIT Program of Study and its separate fictional comparison revision directly. `CURRICULUM_SOURCE` has been removed from configuration and environment files; old `source` URL parameters no longer switch datasets. The earlier small fictional demo dataset is retained only under `tests/Fixtures` for independent filtering/comparison tests.
 
-The separate `demo` source retains the earlier fictional examples. All nine colleges and all 43 supplied program entries are available in the demonstration reference; sample curricula exist only for BS Information Technology and BS Agriculture. Sample department assignments, subjects, effective years, and revisions are not official CLSU curricula.
+The available catalog contains 50 BSIT checklist entries totaling 152 units and 18 elective option occurrences, plus Test V2 with 10 changed occurrences, one added course, one removed course, and 57 matching occurrences. Test V2 totals 153 checklist units. Use **View imported BSIT checklist** or **Compare with fictional revision** directly. Synthetic values remain clearly labelled as testing data. All nine colleges, 39 departments, and 43 supplied program entries remain in the reference inventory; other programs will acquire curriculum records as their checklists are imported.
 
-The page's source selector switches to actual CAIS data. There is no automatic fallback to demonstration records if CAIS is empty or unavailable. `.env.example` defaults to the database source for integration.
+The user clarified on October 7, 2026 that CAIS has checklists and may have no populated curriculum catalog. The local `admissions` database confirms that `tbl_curriculum`, `tbl_subjects`, and `tbl_subjects_old` currently have zero rows. This local schema-only copy cannot identify the actual production checklist query or recover checklist content.
 
-The separate `cais` connection defaults to the `admissions` database and reuses `DB_HOST`, `DB_PORT`, `DB_USERNAME`, and `DB_PASSWORD` unless overridden using corresponding `CAIS_DB_*` variables. MySQL sessions on this connection default to read-only transactions. The catalog repository and import planner issue read queries only. A separate `cais_migrations` connection uses the same CAIS database settings with write access for explicit schema migrations; normal browsing does not use it.
+The investigation found these candidates, without establishing any as the authoritative checklist source:
 
-The user confirmed `tbl_subjects` as the CAIS subject source on October 7, 2026. `.env`, `.env.example`, and the adapter default now use `CAIS_SUBJECT_TABLE=tbl_subjects`. `tbl_subjects_old` is no longer an accepted adapter source. The supplied/local scheduling table is named `tbl_class_schedule`; its application code is outside this module, so no schedule query or existing schedule reference was rewritten.
+| Table | Observed fields / limitation |
+| --- | --- |
+| `tbl_subjects` | Confirmed by the user as the scheduling subject source; has course, subject code/title, units, prerequisites, year/semester, and scheduling fields. Empty locally. Scheduling use alone does not establish the checklist query. |
+| `tbl_course_file` | Course ID, major ID, semester number, year level, and regular units; no subject-list or document-path fields. Empty locally. It may supply program/term metadata, but the schema cannot prove checklist usage. |
+| `tbl_section_subjects_list` | Section-to-subject links. Empty locally; these links do not establish curriculum revision membership. |
+| `tbl_curriculum` | Present in the original schema, but empty locally. Its name is not evidence that CAIS already stores complete curricula there. |
 
-Colleges, departments, programs, curricula, and subjects use their original CAIS IDs. Subject `course_id` provides the current program association. Department filtering uses the subject's actual `dept_id`; it does not assume that department owns the degree program. Major/track curriculum associations still need an explicit CAIS mapping before integration.
+No existing table or query was designated as the checklist source based solely on its name. The CAIS checklist page/menu/URL and the controller/query behind it are needed to confirm the mapping. Until then, the single catalog explicitly uses the imported checklist files; this is not a fallback triggered by CAIS availability.
+
+The local `C:/xampp/htdocs/CAIS/CAIS` folder was also inspected. It is an Expo client with registration, grades, and subject-schedule screens; no curriculum checklist query/controller was found there. Its README's checklist concerns installation verification, not academic checklist data.
+
+`CaisCatalogReader` retains the read-only integration adapter and its constraint tests for future wiring. It is not exposed as a separate user mode and is not called by the current catalog page. The `cais` connection defaults to `admissions`, with `CAIS_DB_*` overrides; sessions default to read-only transactions. `cais_migrations` is a separate connection for explicit schema updates. The program import planner still reads existing CAIS programs without changing them.
+
+The user-confirmed scheduling source remains `CAIS_SUBJECT_TABLE=tbl_subjects`. No scheduling query or subject ID has been rewritten. When the actual checklist mapping is confirmed, preserve existing CAIS IDs, program/major associations, subject department IDs, and historical records rather than inferring them from the reference inventory.
 
 ## Effective-year and version mapping
 
@@ -46,11 +57,11 @@ The additive migration `database/migrations/cais/2026_10_07_000001_add_curriculu
 | `effective_curricula.course_id` | Primary key: one active selection per program. |
 | `effective_curricula.curriculum_version_id` | Selected active version; a composite foreign key ensures it belongs to the same program. |
 
-The existing `tbl_curriculum` table is reused: each revision of a given program requires a distinct curriculum record and its own associated subject rows. Historical subject records must not be overwritten or reassigned to a newer revision. Keep existing subject IDs and schedule references intact; create new curriculum/subject records for new revisions. No historical data can be recovered from a link alone if the original values were already overwritten.
+The prepared module mapping reuses the empty `tbl_curriculum` table: each revision of a given program requires a distinct curriculum record and its own associated subject rows. Historical subject records must not be overwritten or reassigned to a newer revision. Keep existing subject IDs and schedule references intact; create new curriculum/subject records for new revisions. No historical data can be recovered from a link alone if the original values were already overwritten.
 
 Existing subject rows receive a null curriculum ID. No curriculum IDs, effective years, version numbers, or active selections are guessed or backfilled. The local subjects and schedule tables were both empty before and after the migration; the mapping tables are initially empty too. The BSIT test fixture remains separate and has not been inserted into these official-data tables.
 
-Select **Active curriculum**, **Latest per effective year**, or **All versions** to browse database records. No active row means no active curriculum for that program; the module never implicitly activates the highest version. Unmapped records are visible under All versions. Subject history and comparison can still use older revisions. Activation/editing screens and approval workflow remain future work.
+The prepared adapter supports **Active curriculum**, **Latest per effective year**, and **All versions**. The current page exposes the applicable filters for its single catalog; database browsing is not a separate mode. No active row means no active curriculum for that program; the module never implicitly activates the highest version. Unmapped records are visible under All versions. Subject history and comparison can still use older revisions. Activation/editing screens and approval workflow remain future work.
 
 Foreign keys restrict deletion of referenced records. Numeric types match the supplied CAIS schema (signed legacy IDs, unsigned IDs for the new version table). A future import must validate curriculum/program membership before assigning subject rows; `tbl_subjects` still carries its existing `course_id`. Major/track-specific active selections remain pending the CAIS major mapping contract and must not be inferred.
 
@@ -64,15 +75,23 @@ The migration is kept under a dedicated path so this operation does not run Lara
 
 ## Program import preparation
 
+### PDF curriculum uploads
+
+The user authorized PDF imports on October 8, 2026, with **every new upload starting at version 1**. The explorer's **Import curriculum** link opens `/curricula/import`: select any of the 43 reference program entries, name the curriculum, optionally provide a confirmed effective year, and upload a PDF. The extractor finds the Program of Study section or accepts an explicit PDF page range. Users review and correct rows, including elective slots/options, before saving.
+
+The full PDF, original extraction, reviewed rows, source pages/checksum, and version 1 metadata are retained under private `storage/app/curriculum-imports/`. Saved records join the same catalog through `CurriculumImportStore`; existing BSIT fixtures and official CAIS tables are preserved. Exact duplicate PDF bytes for the same program are rejected. Another document creates another independent curriculum at V1, not V2 and not an overwrite. Such independent curricula remain visible under the latest filter even when the program/year matches.
+
+This private storage workflow deliberately precedes CAIS publication: manifest programs have no confirmed legacy mappings, and the current CAIS uniqueness constraint on `(course_id, effective_year, version_number)` cannot represent two independent V1 uploads for the same program/year without an agreed series mapping. Confirm that contract before connecting uploads to official tables. See `MD/02_Curriculum_PDF_Import.md` for setup, limits, permissions, persistence, and verification.
+
 ### Program of Study source
 
 The user confirmed that the **Program of Study checklist** in a supplied curriculum document is the source to use for curriculum contents. The BSIT example is documented in [BSIT checklist reference](bsit-checklist-reference.md). Preserve the printed titles, prerequisites, lecture/laboratory credit units, and total units; flag apparent inconsistencies for review rather than silently correcting them. Keep elective slots separate from the lists of available elective courses.
 
-The PDF checklist is imported into `database/imports/bsit-program-of-study.json`, with source SHA-256, page numbers, original extracted cells, printed semester totals, and review notes. `database/imports/bsit-fictional-revision.json` defines deterministic testing changes separately; loading the fake revision never modifies the baseline file. `BsitTestCatalog` exposes both via `CatalogRepository` using source `bsit-test`. No CAIS database rows are inserted or changed.
+The PDF checklist is imported into `database/imports/bsit-program-of-study.json`, with source SHA-256, page numbers, original extracted cells, printed semester totals, and review notes. `database/imports/bsit-fictional-revision.json` defines deterministic testing changes separately; loading the fake revision never modifies the baseline file. `CatalogRepository` loads and validates both documents directly. No CAIS database rows are inserted or changed.
 
 Checklist views display lecture/laboratory/total credit units and retain PDF row order within each semester. Elective options are grouped separately and excluded from checklist counts and unit totals. Comparison and history include both credit-unit fields, entry type, and elective group. Explicit fixture identities preserve the four elective slots and the two group occurrences of Cloud Computing; they also allow a deliberate code change to align across the two testing records. These fixture identities are not CAIS identifiers.
 
-Test V1 and Test V2 are synthetic version labels. The filter label `2024-2025 (test)` uses the document's proposed implementation year for testing only; approved effectivity and official revision remain null in the source manifest. Subject department ownership remains unassigned because the cover identifies only the program department. The test catalog is intentionally separate from the CAIS database adapter.
+Test V1 and Test V2 are synthetic version labels. The filter label `2024-2025 (test)` uses the document's proposed implementation year for testing only; approved effectivity and official revision remain null in the source manifest. Subject department ownership remains unassigned because the cover identifies only the program department. The imported files currently populate the one catalog; connecting the prepared CAIS reader awaits confirmation of the checklist query.
 
 Run:
 
@@ -100,11 +119,13 @@ php artisan serve
 
 Open `http://127.0.0.1:8000`. Use `npm run dev` during frontend development. The root page is the module entry; CAIS can mount that entry under its own route/layout later.
 
-The initial legacy adapter loads curriculum subjects into an in-memory read model to support complete version comparisons. For a large production catalog, move filtered pagination into SQL and scope comparison reads to selected curricula. CAIS deployment also needs its authentication/authorization middleware and confirmed schema mappings.
+The prepared CAIS reader loads curriculum subjects into an in-memory read model to support complete version comparisons. For a large production catalog, move filtered pagination into SQL and scope comparison reads to selected curricula. CAIS deployment also needs its authentication/authorization middleware and confirmed schema mappings.
 
 ## Validation
 
-`php artisan test` covers latest-per-effective-year selection, all-source history, combined filtering and close spellings, exact text differences, added/removed subjects, duplicate codes, Livewire interaction rendering, legacy missing metadata, manifest completeness, and import planning without database changes.
+The user's standing coding guidelines are stored under `MD/guidelines/` and linked from `AGENTS.md`. See `MD/00_Project_Guidelines.md` for project-specific applicability and `MD/01_Curriculum_Explorer.md` for filter/action validation, catalog failure handling, and the current rendering flow. Invalid filters retain their previous valid values and show validation messages; invalid URL values reset to defaults. Missing or malformed catalog files show a retry state, never a successful empty catalog or alternate dataset.
+
+`php artisan test` covers latest-per-effective-year selection, catalog-wide history, combined filtering and close spellings, exact text differences, added/removed subjects, duplicate codes, Livewire interaction rendering, legacy missing metadata, manifest completeness, and import planning without database changes.
 
 `php artisan test --filter=BsitTestCatalogTest` verifies source preservation, all eight semester subtotals, elective separation, blank/dash handling, deterministic fictional changes, filtering, history, deep links, Livewire views, and loading without a CAIS connection.
 

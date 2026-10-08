@@ -3,115 +3,197 @@
 namespace App\Livewire;
 
 use App\Services\Curriculum\CatalogComparison;
-use App\Services\Curriculum\BsitTestCatalog;
 use App\Services\Curriculum\CatalogExplorer;
 use App\Services\Curriculum\CatalogRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-class CurriculumExplorer extends Component
-{
+class CurriculumExplorer extends Component {
     use WithPagination;
 
-    #[Url]
-    public string $source = '';
-
     #[Url(as: 'view')]
-    public string $tab = 'curricula';
+    public mixed $tab = 'curricula';
 
     #[Url]
-    public string $college = '';
+    public mixed $college = '';
 
     #[Url]
-    public string $department = '';
+    public mixed $department = '';
 
     #[Url]
-    public string $program = '';
+    public mixed $program = '';
 
     #[Url]
-    public string $effectiveYear = '';
+    public mixed $effectiveYear = '';
 
     #[Url]
-    public string $scope = 'latest';
+    public mixed $scope = 'latest';
 
     #[Url]
-    public string $prefix = '';
+    public mixed $prefix = '';
 
     #[Url]
-    public string $code = '';
+    public mixed $code = '';
 
     #[Url]
-    public string $keyword = '';
+    public mixed $keyword = '';
 
     #[Url]
-    public bool $wholePhrase = false;
+    public mixed $wholePhrase = false;
 
     #[Url]
-    public bool $similarSpellings = true;
+    public mixed $similarSpellings = true;
 
     #[Url]
-    public string $curriculum = '';
+    public mixed $curriculum = '';
 
     #[Url]
-    public string $history = '';
+    public mixed $history = '';
 
     #[Url]
-    public string $left = '';
+    public mixed $left = '';
 
     #[Url]
-    public string $right = '';
+    public mixed $right = '';
 
-    public bool $differencesOnly = true;
+    public mixed $differencesOnly = true;
 
-    public function mount(): void
-    {
-        $this->source = in_array($this->source, ['database', 'demo', 'bsit-test'], true) ? $this->source : config('curriculum.source');
-        $this->tab = in_array($this->tab, ['curricula', 'catalog', 'compare'], true) ? $this->tab : 'curricula';
-        $this->scope = in_array($this->scope, ['latest', 'all', 'active'], true) ? $this->scope : 'all';
-        if (! request()->query->has('scope') && ($this->tab === 'catalog' || $this->source === 'database')) {
+    private ?array $catalogCache = null;
+
+    private array $previousValues = [];
+
+    private function catalog(): array {
+        return $this->catalogCache ??= app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
+    }
+
+    protected function rules(): array {
+        $catalog = $this->catalog();
+        $options = app(CatalogExplorer::class)->filterOptions($catalog, $this->college, $this->program);
+        $curriculumIds = array_column($catalog['curricula'], 'id');
+        $historyIds = array_map([CatalogComparison::class, 'identity'], $catalog['subjects']);
+
+        return [
+            'tab' => ['required', 'string', Rule::in(['curricula', 'catalog', 'compare'])],
+            'scope' => ['required', 'string', Rule::in(['latest', 'all', 'active'])],
+            'college' => ['string', Rule::in(['', ...array_column($catalog['colleges'], 'id')])],
+            'program' => ['string', Rule::in(['', ...array_column($options['programOptions'], 'id')])],
+            'department' => ['string', Rule::in(['', ...array_column($options['departmentOptions'], 'id')])],
+            'effectiveYear' => ['string', Rule::in(['', ...$options['yearOptions']->all()])],
+            'prefix' => ['string', Rule::in(['', ...$options['prefixOptions']->all()])],
+            'code' => ['string', 'max:100'],
+            'keyword' => ['string', 'max:150'],
+            'wholePhrase' => ['boolean'],
+            'similarSpellings' => ['boolean'],
+            'differencesOnly' => ['boolean'],
+            'curriculum' => ['string', Rule::in(['', ...$curriculumIds])],
+            'left' => ['string', Rule::in(['', ...$curriculumIds])],
+            'right' => ['string', Rule::in(['', ...$curriculumIds])],
+            'history' => ['string', Rule::in(['', ...$historyIds])],
+        ];
+    }
+
+    public function mount(): void {
+        $booleanFields = ['wholePhrase', 'similarSpellings', 'differencesOnly'];
+        foreach (array_keys($this->rules()) as $property) {
+            $queryName = $property === 'tab' ? 'view' : $property;
+            // Livewire decodes JSON-like URL strings; retain literal search text and IDs.
+            if (request()->query->has($queryName) && $property !== 'differencesOnly') {
+                $this->$property = request()->query($queryName);
+                if (in_array($property, $booleanFields, true)) {
+                    $this->$property = match ($this->$property) {
+                        'true', '1' => true,
+                        'false', '0' => false,
+                        default => $this->$property,
+                    };
+                }
+            }
+            $validator = Validator::make([$property => $this->$property], [$property => $this->rules()[$property]]);
+            if ($validator->fails()) {
+                $this->reset($property);
+                $this->addError($property, $validator->errors()->first($property));
+            }
+        }
+        if (! request()->query->has('scope') && $this->tab === 'catalog') {
+            $this->scope = $this->defaultScope();
+        }
+        $this->normalizeSearchOptions();
+    }
+
+    public function updating(string $property, mixed $value): void {
+        abort_unless($property === 'paginators.page' || array_key_exists($property, $this->rules()), 422, 'This filter is not supported.');
+        $this->previousValues[$property] = data_get($this, $property);
+    }
+
+    private function validateInput(string $property, mixed $value, bool $required = false): void {
+        $rules = $this->rules();
+        abort_unless(array_key_exists($property, $rules), 422, 'This filter is not supported.');
+        if ($required) {
+            array_unshift($rules[$property], 'required');
+        }
+        Validator::make([$property => $value], [$property => $rules[$property]])->validate();
+        $this->resetValidation($property);
+    }
+
+    private function normalizeSearchOptions(): void {
+        if ($this->wholePhrase) {
+            $this->similarSpellings = false;
+        }
+        // An old URL can still carry a scope unsupported by the current imported catalog.
+        if ($this->scope === 'active' && ! $this->supportsActiveScope()) {
             $this->scope = $this->defaultScope();
         }
     }
 
-    public function updated(string $property): void
-    {
-        if ($property === 'source') {
-            $this->source = in_array($this->source, ['database', 'demo', 'bsit-test'], true) ? $this->source : 'database';
-            $this->resetFilters();
-            $this->reset('left', 'right', 'curriculum', 'history');
-        } elseif ($property === 'college') {
+    private function supportsActiveScope(): bool {
+        return collect($this->catalog()['curricula'])->contains(fn ($item) => array_key_exists('is_active', $item));
+    }
+
+    public function updated(string $property): void {
+        try {
+            if ($property === 'paginators.page') {
+                Validator::make(['page' => $this->getPage()], ['page' => ['required', 'integer', 'min:1']])->validate();
+                $this->resetValidation('page');
+                return;
+            }
+            $this->validateInput($property, $this->$property);
+        } catch (ValidationException $exception) {
+            // Livewire handles hook exceptions; restore state before it renders the error.
+            data_set($this, $property, $this->previousValues[$property]);
+            throw $exception;
+        }
+
+        if ($property === 'college') {
             $this->reset('department', 'program', 'effectiveYear', 'curriculum', 'history');
         } elseif ($property === 'program') {
             $this->reset('effectiveYear', 'curriculum', 'history');
-        } elseif ($property === 'wholePhrase' && $this->wholePhrase) {
-            $this->similarSpellings = false;
         }
+        $this->normalizeSearchOptions();
         if (! in_array($property, ['left', 'right', 'differencesOnly'], true)) {
             $this->resetPage();
         }
     }
 
-    public function selectCollege(string $id): void
-    {
+    public function selectCollege(mixed $id): void {
+        $this->validateInput('college', $id);
         $this->college = $id;
         $this->updated('college');
     }
 
-    public function switchTab(string $tab): void
-    {
-        if (! in_array($tab, ['curricula', 'catalog', 'compare'], true)) {
-            return;
-        }
+    public function switchTab(mixed $tab): void {
+        $this->validateInput('tab', $tab, true);
         $this->tab = $tab;
         $this->scope = $this->defaultScope();
         $this->reset('curriculum', 'history', 'prefix', 'code', 'keyword');
         $this->resetPage();
     }
 
-    public function resetFilters(): void
-    {
+    public function resetFilters(): void {
+        $this->resetValidation();
         $this->reset('college', 'department', 'program', 'effectiveYear', 'prefix', 'code', 'keyword', 'history', 'curriculum');
         $this->wholePhrase = false;
         $this->similarSpellings = true;
@@ -119,59 +201,91 @@ class CurriculumExplorer extends Component
         $this->resetPage();
     }
 
-    public function openCurriculum(string $id): void
-    {
+    public function openCurriculum(mixed $id): void {
+        $this->validateInput('curriculum', $id, true);
         $this->curriculum = $id;
         $this->tab = 'curricula';
         $this->reset('prefix', 'code', 'keyword');
     }
 
-    private function defaultScope(): string
-    {
-        return $this->tab === 'catalog' ? 'all' : ($this->source === 'database' ? 'active' : 'latest');
+    private function defaultScope(): string {
+        return $this->tab === 'catalog' ? 'all' : 'latest';
     }
 
-    public function showHistory(string $identity): void
-    {
+    public function showHistory(mixed $identity): void {
+        $this->validateInput('history', $identity, true);
         $this->history = $identity;
         $this->dispatch('history-opened');
     }
 
-    public function compareCurriculum(string $id): void
-    {
+    public function compareCurriculum(mixed $id): void {
+        $this->validateInput('left', $id, true);
         $this->left = $id;
         $this->right = '';
-        if ($this->source === 'bsit-test' && in_array($id, [BsitTestCatalog::BASELINE, BsitTestCatalog::REVISION], true)) {
-            $this->right = $id === BsitTestCatalog::BASELINE ? BsitTestCatalog::REVISION : BsitTestCatalog::BASELINE;
+        if (in_array($id, [CatalogRepository::BASELINE, CatalogRepository::REVISION], true)) {
+            $this->right = $id === CatalogRepository::BASELINE ? CatalogRepository::REVISION : CatalogRepository::BASELINE;
         }
         $this->curriculum = '';
         $this->tab = 'compare';
     }
 
-    public function render(CatalogRepository $repository, CatalogExplorer $explorer, CatalogComparison $comparator)
-    {
-        $data = $explorer->decorate($repository->load($this->source));
-        $criteria = ['college' => $this->college, 'department' => $this->department, 'program' => $this->program, 'effectiveYear' => $this->effectiveYear, 'scope' => $this->scope, 'prefix' => $this->prefix, 'code' => mb_substr($this->code, 0, 100), 'keyword' => mb_substr($this->keyword, 0, 150), 'wholePhrase' => $this->wholePhrase, 'similarSpellings' => $this->similarSpellings];
+    public function render(CatalogExplorer $explorer, CatalogComparison $comparator) {
+        $data = $this->catalog();
+        $supportsActiveScope = $this->supportsActiveScope();
+        $criteria = [
+            'college' => $this->college,
+            'department' => $this->department,
+            'program' => $this->program,
+            'effectiveYear' => $this->effectiveYear,
+            'scope' => $this->scope,
+            'prefix' => $this->prefix,
+            'code' => $this->code,
+            'keyword' => $this->keyword,
+            'wholePhrase' => $this->wholePhrase,
+            'similarSpellings' => $this->similarSpellings,
+        ];
         $filteredSubjects = $explorer->filterSubjects($data['subjects'], $criteria);
-        $filteredCurricula = $explorer->filterCurricula($data, $criteria);
-        $page = max(1, $this->getPage());
-        $subjects = new LengthAwarePaginator(array_slice($filteredSubjects, ($page - 1) * 12, 12), count($filteredSubjects), 12, $page, ['path' => request()->url()]);
-        $programOptions = array_values(array_filter($data['programs'], fn ($p) => $this->college === '' || $p['college_id'] === $this->college));
-        $departmentOptions = array_values(array_filter($data['departments'], fn ($d) => $this->college === '' || $d['college_id'] === $this->college || collect($data['subjects'])->contains(fn ($s) => $s['college_id'] === $this->college && $s['department_id'] === $d['id'])));
-        $yearOptions = collect($data['curricula'])->filter(fn ($c) => ($this->college === '' || $c['college_id'] === $this->college) && ($this->program === '' || $c['program_id'] === $this->program))->pluck('effective_year')->filter()->unique()->sortDesc()->values();
-        $prefixOptions = collect($data['subjects'])->map(fn ($s) => CatalogExplorer::prefix($s['code']))->filter()->unique()->sort()->values();
+        $filteredCurricula = $explorer->filterCurricula($data, $criteria, $filteredSubjects);
+        $lastPage = max(1, (int) ceil(count($filteredSubjects) / 12));
+        $page = min($lastPage, max(1, (int) $this->getPage()));
+        $subjects = new LengthAwarePaginator(
+            array_slice($filteredSubjects, ($page - 1) * 12, 12),
+            count($filteredSubjects),
+            12,
+            $page,
+            ['path' => request()->url()],
+        );
+        $options = $explorer->filterOptions($data, $this->college, $this->program);
         $selectedCurriculum = collect($data['curricula'])->firstWhere('id', $this->curriculum);
-        $selectedSubjects = collect($data['subjects'])->where('curriculum_id', $this->curriculum);
-        $electiveOptions = $selectedSubjects->filter(fn ($s) => ($s['entry_type'] ?? '') === 'Elective option')->groupBy('elective_group');
-        $curriculumSubjects = $selectedSubjects->reject(fn ($s) => ($s['entry_type'] ?? '') === 'Elective option')->sortBy(fn ($s) => [((int) $s['year_level']), ((int) $s['semester']), $s['position'] ?? $s['code']])->groupBy(fn ($s) => 'Year '.($s['year_level'] ?? 'unassigned').' - Semester '.($s['semester'] ?? 'unassigned'));
+        $checklist = $explorer->groupChecklist($data['subjects'], $this->curriculum);
         $historyData = $comparator->history($data['subjects'], $this->history);
         $leftCurriculum = collect($data['curricula'])->firstWhere('id', $this->left);
         $rightCurriculum = collect($data['curricula'])->firstWhere('id', $this->right);
         $comparison = $leftCurriculum && $rightCurriculum && $this->left !== $this->right
-            ? $comparator->compare(array_values(array_filter($data['subjects'], fn ($s) => $s['curriculum_id'] === $this->left)), array_values(array_filter($data['subjects'], fn ($s) => $s['curriculum_id'] === $this->right)))
+            ? $comparator->compare(
+                array_values(array_filter($data['subjects'], fn ($subject) => $subject['curriculum_id'] === $this->left)),
+                array_values(array_filter($data['subjects'], fn ($subject) => $subject['curriculum_id'] === $this->right)),
+            )
             : null;
+        $comparisonRows = [];
+        if ($comparison !== null) {
+            $comparisonRows = array_values(array_filter(
+                $comparison['rows'],
+                fn ($row) => ! $this->differencesOnly || $row['state'] !== 'same',
+            ));
+        }
+        $comparisonOptions = collect($data['curricula'])->groupBy('program_name');
+        $catalogGroups = collect($subjects->items())->groupBy('department_name');
         $fields = CatalogComparison::FIELDS;
 
-        return view('livewire.curriculum-explorer', compact('data', 'subjects', 'filteredCurricula', 'programOptions', 'departmentOptions', 'yearOptions', 'prefixOptions', 'selectedCurriculum', 'curriculumSubjects', 'electiveOptions', 'historyData', 'comparison', 'leftCurriculum', 'rightCurriculum', 'fields'));
+        return view('livewire.curriculum-explorer', [
+            ...$options,
+            ...$checklist,
+            ...compact(
+                'data', 'subjects', 'filteredCurricula', 'supportsActiveScope',
+                'selectedCurriculum', 'historyData', 'comparison', 'comparisonRows',
+                'comparisonOptions', 'catalogGroups', 'leftCurriculum', 'rightCurriculum', 'fields',
+            ),
+        ]);
     }
 }

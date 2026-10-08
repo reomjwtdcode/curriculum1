@@ -2,11 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Services\Curriculum\CatalogRepository;
+
 use App\Livewire\CurriculumExplorer;
 use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogExplorer;
-use App\Services\Curriculum\CatalogRepository;
-use App\Services\Curriculum\DemoCatalog;
+use Tests\Fixtures\DemoCatalog;
 use App\Services\Curriculum\ProgramManifest;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -61,60 +62,54 @@ class CurriculumExplorerTest extends TestCase
 
     public function test_livewire_filters_details_history_and_comparison_render(): void
     {
-        Livewire::test(CurriculumExplorer::class, ['source' => 'demo'])
-            ->assertSee('Sample curricula for review')
+        Livewire::test(CurriculumExplorer::class)
+            ->assertSee('The imported BSIT checklist is available below')
             ->call('switchTab', 'catalog')
-            ->set('code', 'IT 101')
-            ->assertViewHas('subjects', fn ($items) => $items->total() === 4)
-            ->call('showHistory', 'code:it 101')
+            ->set('code', 'COMSCI 1100')
+            ->assertViewHas('subjects', fn ($items) => $items->total() === 2)
+            ->call('showHistory', 'identity:bsit-checklist:comsci1100')
             ->assertSee('Introducton to Computing')
             ->assertSee('Descriptive title')
-            ->call('openCurriculum', 'demo-it-2024-v2')
-            ->assertSee('Web Application Development')
-            ->call('compareCurriculum', 'demo-it-2024-v1')
-            ->set('right', 'demo-it-2024-v2')
-            ->assertViewHas('comparison', fn ($result) => $result['counts']['changed'] === 3 && $result['counts']['added'] === 1 && $result['counts']['removed'] === 1)
+            ->call('openCurriculum', CatalogRepository::BASELINE)
+            ->assertSee('Web Applications Development 1')
+            ->call('compareCurriculum', CatalogRepository::BASELINE)
+            ->set('right', CatalogRepository::REVISION)
+            ->assertViewHas('comparison', fn ($result) => $result['counts']['changed'] === 10 && $result['counts']['added'] === 1 && $result['counts']['removed'] === 1)
             ->assertSee('Introducton to Computing')
             ->assertSee('Introduction to Computing')
             ->assertSee('Changed fields:');
     }
 
-    public function test_college_and_source_changes_clear_incompatible_selections(): void
+    public function test_college_changes_clear_incompatible_selections(): void
     {
-        $this->mock(CatalogRepository::class, function ($mock) {
-            $mock->shouldReceive('load')->andReturnUsing(fn ($source) => $source === 'demo'
-                ? app(DemoCatalog::class)->load()
-                : ['colleges' => [], 'departments' => [], 'programs' => [], 'curricula' => [], 'subjects' => [], 'status' => 'empty', 'message' => 'No curriculum records.']);
-        });
-        Livewire::test(CurriculumExplorer::class, ['source' => 'demo'])
+        Livewire::test(CurriculumExplorer::class)
             ->set('program', 'bachelor-of-science-in-information-technology')
             ->set('department', 'engineering:information-technology')
             ->call('selectCollege', 'agriculture')
             ->assertSet('program', '')
             ->assertSet('department', '')
-            ->set('left', 'demo-it-2024-v1')
-            ->set('source', 'invalid')
-            ->assertSet('source', 'database')
-            ->assertSet('left', '');
+            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 0)
+            ->call('resetFilters')
+            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1);
     }
 
     public function test_catalog_pagination_and_filter_reset_work_together(): void
     {
-        Livewire::test(CurriculumExplorer::class, ['source' => 'demo'])
+        Livewire::test(CurriculumExplorer::class)
             ->call('switchTab', 'catalog')
-            ->assertViewHas('subjects', fn ($items) => $items->total() === 32 && $items->currentPage() === 1 && count($items->items()) === 12)
-            ->call('gotoPage', 3)
-            ->assertViewHas('subjects', fn ($items) => $items->currentPage() === 3 && count($items->items()) === 8)
-            ->set('code', 'IT 101')
-            ->assertViewHas('subjects', fn ($items) => $items->currentPage() === 1 && $items->total() === 4);
+            ->assertViewHas('subjects', fn ($items) => $items->total() === 136 && $items->currentPage() === 1 && count($items->items()) === 12)
+            ->call('gotoPage', 12)
+            ->assertViewHas('subjects', fn ($items) => $items->currentPage() === 12 && count($items->items()) === 4)
+            ->set('code', 'COMSCI 1100')
+            ->assertViewHas('subjects', fn ($items) => $items->currentPage() === 1 && $items->total() === 2);
     }
 
     public function test_comparison_can_be_opened_from_a_url(): void
     {
-        $this->get('/?source=demo&view=compare&left=demo-it-2024-v1&right=demo-it-2024-v2')
+        $this->get('/?view=compare&left=bsit-checklist-baseline&right=bsit-fictional-revision')
             ->assertOk()
             ->assertSee('Changed fields:')
             ->assertSee('Introducton to Computing')
-            ->assertSee('Web Application Development');
+            ->assertSee('Web Applications Development 1');
     }
 }

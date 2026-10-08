@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Services\Curriculum;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class CurriculumImportStore {
+    public const FIELDS = [
+        'code', 'title', 'lecture_units', 'laboratory_units', 'units', 'prerequisites',
+        'year_level', 'semester', 'entry_type', 'elective_group', 'source_page',
+    ];
+
+    public function metadataRules(): array {
+        $programs = app(ProgramManifest::class)->reference()['programs'];
+
+        return [
+            'program' => ['required', 'string', Rule::in(array_column($programs, 'id'))],
+            'title' => ['required', 'string', 'max:180'],
+            'effectiveYear' => ['nullable', 'string', 'max:40'],
+            'startPage' => ['nullable', 'required_with:endPage', 'integer', 'min:1', 'max:150'],
+            'endPage' => ['nullable', 'required_with:startPage', 'integer', 'gte:startPage', 'max:150'],
+        ];
+    }
+
+    public function preview(UploadedFile $pdf, array $metadata, string $owner): array {
+        $metadata = Validator::make($metadata, $this->metadataRules())->validate();
+        Validator::make(['pdf' => $pdf], [
+            'pdf' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.config('curriculum_imports.max_kilobytes')],
+        ])->validate();
+        if (strtolower($pdf->getClientOriginalExtension()) !== 'pdf') {
+            throw ValidationException::withMessages(['pdf' => 'Choose a file with the .pdf extension.']);
+        }
+        $hash = hash_file('sha256', $pdf->getRealPath());
+        $id = 'import-'.hash('sha256', $metadata['program'].'|'.$hash);
+        if (Storage::disk('local')->exists('curriculum-imports/records/'.$id.'.json')) {
+            throw ValidationException::withMessages(['pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.']);
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract(
+            $pdf->getRealPath(),
+            empty($metadata['startPage']) ? null : (int) $metadata['startPage'],
+            empty($metadata['endPage']) ? null : (int) $metadata['endPage'],
+        );
+        $token = (string) Str::uuid();
+        $path = $pdf->storeAs('curriculum-imports/drafts', $token.'.pdf', 'local');
+        if (! $path) {
+            throw new \RuntimeException('Unable to store curriculum source.');
+        }
+        $draft = [
+            'id' => $id, 'token' => $token, 'owner' => $owner, 'path' => $path,
+            'sha256' => $hash, 'filename' => mb_substr($pdf->getClientOriginalName(), 0, 255),
+            'metadata' => $metadata, 'extraction' => $result,
+        ];
+        if (! Cache::put('curriculum-import:'.$token, $draft, now()->addHours(2))) {
+            Storage::disk('local')->delete($path);
+            throw new \RuntimeException('Unable to store curriculum preview.');
+        }
+
+        return ['token' => $token, ...$result];
+    }
+
+    public function draft(string $token, string $owner): array {
+        $draft = Cache::get('curriculum-import:'.$token);
+        if (! is_array($draft) || ! hash_equals($draft['owner'], $owner)) {
+            throw ValidationException::withMessages(['pdf' => 'The preview expired or belongs to another session. Extract the PDF again.']);
+        }
+
+        return $draft;
+    }
+
+    public function validateRows(mixed $rows, array $pages): array {
+        $rules = [
+            'rows' => ['required', 'array', 'min:1', 'max:500'],
+            'rows.*' => ['required', 'array:'.implode(',', self::FIELDS)],
+            'rows.*.code' => ['required', 'string', 'max:100'],
+            'rows.*.title' => ['required', 'string', 'max:1000'],
+            'rows.*.units' => ['required', 'numeric', 'min:0', 'max:100'],
+            'rows.*.lecture_units' => ['present', 'nullable', 'string', 'max:40'],
+            'rows.*.laboratory_units' => ['present', 'nullable', 'string', 'max:40'],
+            'rows.*.prerequisites' => ['present', 'nullable', 'string', 'max:2000'],
+            'rows.*.year_level' => ['present', 'nullable', 'integer', 'between:1,10'],
+            'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,4'],
+            'rows.*.entry_type' => ['required', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
+            'rows.*.elective_group' => ['present', 'nullable', 'string', 'max:255'],
+            'rows.*.source_page' => ['required', 'integer', Rule::in($pages)],
+        ];
+        $validated = Validator::make(['rows' => $rows], $rules)->validate()['rows'];
+        $errors = [];
+        foreach ($validated as $index => $row) {
+            if ($row['entry_type'] === 'Elective option') {
+                if (blank($row['elective_group'])) {
+                    $errors['rows.'.$index.'.elective_group'] = 'Enter the elective option group printed in the PDF.';
+                }
+            } else {
+                foreach (['year_level', 'semester'] as $field) {
+                    if (blank($row[$field])) {
+                        $errors['rows.'.$index.'.'.$field] = 'Enter the checklist year and semester.';
+                    }
+                }
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+        if (! collect($validated)->contains(fn ($row) => $row['entry_type'] !== 'Elective option')) {
+            throw ValidationException::withMessages(['rows' => 'Include the Program of Study checklist, not only elective options.']);
+        }
+
+        return array_values($validated);
+    }
+
+    public function save(string $token, string $owner, mixed $rows): string {
+        $draft = $this->draft($token, $owner);
+        $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
+        $rows = $this->validateRows($rows, $draft['extraction']['pages']);
+
+        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows) {
+            $disk = Storage::disk('local');
+            $recordPath = 'curriculum-imports/records/'.$draft['id'].'.json';
+            if ($disk->exists($recordPath)) {
+                $existing = json_decode($disk->get($recordPath), true, 512, JSON_THROW_ON_ERROR);
+                if ($existing['draft_token'] !== $draft['token']) {
+                    throw ValidationException::withMessages(['pdf' => 'This PDF was already imported for this program.']);
+                }
+                return $draft['id'];
+            }
+            if (! $disk->exists($draft['path']) || hash_file('sha256', $disk->path($draft['path'])) !== $draft['sha256']) {
+                throw ValidationException::withMessages(['pdf' => 'The source upload is unavailable. Extract the PDF again.']);
+            }
+            $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
+            $record = [
+                'id' => $draft['id'], 'draft_token' => $draft['token'],
+                'program_id' => $program['id'], 'college_id' => $program['college_id'],
+                'label' => $metadata['title'], 'effective_year' => ($metadata['effectiveYear'] ?? '') ?: null,
+                // Every upload starts a distinct curriculum at version 1; no auto-increment or activation.
+                'version' => 1, 'created_at' => now()->toIso8601String(),
+                'source' => [
+                    'filename' => $draft['filename'], 'sha256' => $draft['sha256'],
+                    'pages' => $draft['extraction']['pages'],
+                    'pdf_path' => 'curriculum-imports/sources/'.$draft['id'].'.pdf',
+                ],
+                'subjects' => $rows,
+                'extraction' => $draft['extraction'],
+                'review_notes' => $draft['extraction']['review_notes'],
+                'semester_totals' => $draft['extraction']['semester_totals'],
+            ];
+            if (! $disk->copy($draft['path'], $record['source']['pdf_path'])) {
+                throw new \RuntimeException('Unable to retain curriculum source.');
+            }
+            $disk->makeDirectory('curriculum-imports/records');
+            // Publish the complete manifest atomically, after the original PDF is retained.
+            File::replace($disk->path($recordPath), json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+            $disk->delete($draft['path']);
+
+            return $draft['id'];
+        });
+    }
+
+    public function appendToCatalog(array $catalog): array {
+        $disk = Storage::disk('local');
+        foreach ($disk->files('curriculum-imports/records') as $path) {
+            if (! str_ends_with($path, '.json')) {
+                continue;
+            }
+            $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
+            $catalog['has_imports'] = true;
+            $catalog['curricula'][] = [
+                'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
+                'series_id' => $record['id'],
+                'effective_year' => $record['effective_year'], 'version' => 1,
+                'label' => $record['label'].' (V1)', 'imported' => true,
+                'source_name' => $record['source']['filename'],
+                'source_note' => 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
+                'metadata_note' => 'Version 1 for this upload. Importing does not approve or activate a curriculum.',
+                'review_notes' => $record['review_notes'],
+                'printed_semester_totals' => $record['semester_totals'],
+            ];
+            foreach ($record['subjects'] as $index => $row) {
+                $catalog['subjects'][] = [
+                    ...$row,
+                    'id' => $record['id'].':'.$index, 'curriculum_id' => $record['id'],
+                    'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
+                    'department_id' => 'unassigned', 'effective_year' => $record['effective_year'],
+                    'version' => 1, 'curriculum_label' => $record['label'].' (V1)',
+                    'position' => $index + 1, 'provenance' => 'Uploaded PDF checklist',
+                    'prerequisite_units' => null, 'class_type' => null, 'lab_type' => null,
+                ];
+            }
+        }
+
+        if ($catalog['has_imports'] ?? false) {
+            $catalog['message'] = 'Uploaded curricula are available alongside the labelled BSIT test records. Test V2 contains fictional comparison data. Uploads start at version 1 and are not automatically approved or activated.';
+        }
+
+        return $catalog;
+    }
+}

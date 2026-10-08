@@ -13,13 +13,14 @@ class CatalogExplorer
         $subjectCounts = array_count_values(array_column($checklist, 'curriculum_id'));
         $latest = [];
         foreach ($data['curricula'] as $curriculum) {
-            $key = $curriculum['program_id'].'|'.$curriculum['effective_year'];
+            $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
             $latest[$key] = max($latest[$key] ?? 0, $curriculum['version'] ?? 0);
         }
         foreach ($data['curricula'] as &$curriculum) {
             $curriculum['program_name'] = $programs->get($curriculum['program_id'])['name'] ?? 'Unassigned program';
             $curriculum['college_name'] = $colleges->get($curriculum['college_id'])['name'] ?? 'Unassigned college';
-            $curriculum['is_latest'] = $curriculum['version'] !== null && $curriculum['version'] === $latest[$curriculum['program_id'].'|'.$curriculum['effective_year']];
+            $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
+            $curriculum['is_latest'] = $curriculum['version'] !== null && $curriculum['version'] === $latest[$key];
             $curriculum['subject_count'] = $subjectCounts[$curriculum['id']] ?? 0;
             $curriculum['total_units'] = collect($checklist)->where('curriculum_id', $curriculum['id'])->sum('units');
         }
@@ -30,6 +31,14 @@ class CatalogExplorer
             $subject['department_name'] = $departments->get($subject['department_id'])['name'] ?? 'Unassigned department';
             $subject['is_latest'] = $curricula->get($subject['curriculum_id'])['is_latest'] ?? false;
             $subject['is_active'] = $curricula->get($subject['curriculum_id'])['is_active'] ?? false;
+            foreach (CatalogComparison::FIELDS as $field => $label) {
+                $value = $subject[$field] ?? null;
+                $subject['display_fields'][$field] = match ($value) {
+                    null => 'Not recorded',
+                    '' => '(blank)',
+                    default => (string) $value,
+                };
+            }
         }
         unset($subject);
 
@@ -78,9 +87,9 @@ class CatalogExplorer
         return $results;
     }
 
-    public function filterCurricula(array $data, array $filters): array
+    public function filterCurricula(array $data, array $filters, ?array $subjects = null): array
     {
-        $subjects = $this->filterSubjects($data['subjects'], $filters);
+        $subjects ??= $this->filterSubjects($data['subjects'], $filters);
         $ids = array_unique(array_column($subjects, 'curriculum_id'));
         $curricula = array_values(array_filter($data['curricula'], fn ($c) => in_array($c['id'], $ids, true)));
         usort($curricula, fn ($a, $b) => [$a['program_name'], -((int) $a['effective_year']), -($a['version'] ?? 0)] <=> [$b['program_name'], -((int) $b['effective_year']), -($b['version'] ?? 0)]);
@@ -91,6 +100,53 @@ class CatalogExplorer
     public static function prefix(string $code): string
     {
         return preg_match('/^([^\d]+?)\s*\d/u', trim($code), $matches) ? trim($matches[1], ' -') : trim($code);
+    }
+
+    public function filterOptions(array $catalog, mixed $college, mixed $program): array {
+        $programOptions = array_values(array_filter(
+            $catalog['programs'],
+            fn ($item) => $college === '' || $item['college_id'] === $college,
+        ));
+        $subjectDepartments = collect($catalog['subjects'])
+            ->where('college_id', $college)
+            ->pluck('department_id');
+        $departmentOptions = array_values(array_filter(
+            $catalog['departments'],
+            fn ($item) => $college === '' || $item['college_id'] === $college || $subjectDepartments->contains($item['id']),
+        ));
+        $yearOptions = collect($catalog['curricula'])
+            ->filter(fn ($item) => ($college === '' || $item['college_id'] === $college)
+                && ($program === '' || $item['program_id'] === $program))
+            ->pluck('effective_year')->filter()->unique()->sortDesc()->values();
+        $prefixOptions = collect($catalog['subjects'])
+            ->map(fn ($subject) => self::prefix($subject['code']))
+            ->filter()->unique()->sort()->values();
+
+        return compact('programOptions', 'departmentOptions', 'yearOptions', 'prefixOptions');
+    }
+
+    public function groupChecklist(array $subjects, string $curriculumId): array {
+        $selectedSubjects = collect($subjects)->where('curriculum_id', $curriculumId);
+        $electiveOptions = $selectedSubjects
+            ->filter(fn ($subject) => ($subject['entry_type'] ?? '') === 'Elective option')
+            ->groupBy('elective_group');
+        $curriculumSubjects = $selectedSubjects
+            ->reject(fn ($subject) => ($subject['entry_type'] ?? '') === 'Elective option')
+            ->sortBy(fn ($subject) => [
+                (int) $subject['year_level'],
+                (int) $subject['semester'],
+                $subject['position'] ?? $subject['code'],
+            ])
+            ->groupBy(fn ($subject) => 'Year '.($subject['year_level'] ?? 'unassigned')
+                .' - Semester '.($subject['semester'] ?? 'unassigned'));
+        $semesterSummaries = $curriculumSubjects->map(fn ($items) => [
+            'count' => $items->count(),
+            'units' => $items->sum('units'),
+            'has_missing_units' => $items->contains(fn ($subject) => $subject['units'] === null),
+        ]);
+        $electiveOptionCount = $electiveOptions->flatten(1)->count();
+
+        return compact('curriculumSubjects', 'electiveOptions', 'semesterSummaries', 'electiveOptionCount');
     }
 
     private function similarTitle(string $query, string $title): bool

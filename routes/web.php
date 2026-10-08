@@ -16,3 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::view('/curricula/import', 'welcome', ['importing' => true])
+    ->middleware('can:import-curricula')
+    ->name('curricula.import');

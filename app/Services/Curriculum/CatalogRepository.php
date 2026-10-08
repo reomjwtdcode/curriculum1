@@ -2,93 +2,151 @@
 
 namespace App\Services\Curriculum;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
+use Illuminate\Support\Facades\Validator;
 use Throwable;
 
-class CatalogRepository
-{
-    public function __construct(private DemoCatalog $demo, private BsitTestCatalog $bsit) {}
+class CatalogRepository {
+    public const BASELINE = 'bsit-checklist-baseline';
+    public const REVISION = 'bsit-fictional-revision';
 
-    public function load(string $source): array
-    {
-        if ($source === 'bsit-test') {
-            return $this->bsit->load();
-        }
-        if ($source === 'demo') {
-            return $this->demo->load();
-        }
+    public function __construct(private ProgramManifest $manifest) {}
 
-        $empty = ['colleges' => [], 'departments' => [], 'programs' => [], 'curricula' => [], 'subjects' => []];
+    public function load(): array {
         try {
-            $connection = DB::connection(config('curriculum.connection'));
-            $table = config('curriculum.subject_table');
-            if ($table !== 'tbl_subjects') {
-                throw new InvalidArgumentException('Unsupported CAIS subject table.');
-            }
-            if (! $connection->getSchemaBuilder()->hasColumn($table, 'curriculum_id')) {
-                return [...$empty, 'status' => 'unmapped', 'message' => 'The CAIS curriculum migration must add tbl_subjects.curriculum_id before database curricula can be displayed.'];
-            }
+            $document = $this->readDocument('bsit-program-of-study.json');
+            $fiction = $this->readDocument('bsit-fictional-revision.json');
+            $this->validateDocuments($document, $fiction);
 
-            $colleges = $connection->table('tbl_college')->orderBy('college_id')->get()->map(fn ($r) => ['id' => (string) $r->college_id, 'name' => $r->college_desc ?: $r->college_name])->all();
-            $departments = $connection->table('tbl_department')->orderBy('dept_id')->get()->map(fn ($r) => ['id' => (string) $r->dept_id, 'college_id' => (string) $r->college_id, 'name' => $r->dept_desc ?: $r->dept_name])->all();
-            $programs = $connection->table('tbl_course')->orderBy('course_id')->get()->map(fn ($r) => ['id' => (string) $r->course_id, 'college_id' => (string) $r->college_id, 'name' => $r->course_desc ?: $r->course_name])->all();
-            $legacyCurricula = $connection->table('tbl_curriculum')->get()->keyBy('id');
-            $programIndex = collect($programs)->keyBy('id');
-            $versions = collect();
-            if ($connection->getSchemaBuilder()->hasTable(config('curriculum.version_table'))) {
-                $versions = $connection->table(config('curriculum.version_table'))->get()->keyBy(fn ($v) => $v->curriculum_id.':'.$v->course_id);
-            }
-            $active = $connection->getSchemaBuilder()->hasTable(config('curriculum.effective_table'))
-                ? $connection->table(config('curriculum.effective_table'))->pluck('curriculum_version_id', 'course_id')
-                : collect();
+            return app(CurriculumImportStore::class)->appendToCatalog(
+                $this->buildCatalog($document, $fiction, $this->manifest->reference()),
+            );
+        } catch (Throwable $exception) {
+            Log::error('Curriculum catalog files could not be loaded.', [
+                'operation' => 'load_catalog',
+                'exception' => get_class($exception),
+            ]);
 
-            $curricula = $subjects = [];
-            foreach ($connection->table($table)->orderBy('id')->get() as $row) {
-                $key = ($row->curriculum_id ?? 'unassigned').':'.($row->course_id ?? 'unassigned');
-                $mapping = $versions->get($key);
-                $effectiveYear = $mapping?->effective_year;
-                $version = $mapping ? (int) $mapping->version_number : null;
-                $programId = (string) ($row->course_id ?? 'unassigned');
-                $collegeId = (string) ($programIndex->get($programId)['college_id'] ?? $row->college_id ?? 'unassigned');
-                $curriculumId = 'legacy:'.$key;
-                $isActive = $mapping !== null && (string) $active->get($programId) === (string) $mapping->id;
-                $curricula[$curriculumId] = [
-                    'id' => $curriculumId, 'program_id' => $programId, 'college_id' => $collegeId,
-                    'effective_year' => $effectiveYear === null ? null : (string) $effectiveYear,
-                    'version' => $version,
-                    'is_active' => $isActive,
-                    'label' => $legacyCurricula->get($row->curriculum_id)?->code ?: 'Curriculum '.($row->curriculum_id ?? 'unassigned'),
-                ];
-                $subjects[] = [
-                    'id' => 'legacy-subject:'.$row->id, 'curriculum_id' => $curriculumId,
-                    'program_id' => $programId, 'college_id' => $collegeId,
-                    'department_id' => (string) ($row->dept_id ?? 'unassigned'),
-                    'effective_year' => $effectiveYear === null ? null : (string) $effectiveYear,
-                    'version' => $version, 'identity' => null,
-                    'is_active' => $isActive,
-                    'code' => $row->code ?? '', 'title' => $row->description ?? '',
-                    'units' => $row->units, 'year_level' => $row->year, 'semester' => $row->semester,
-                    'prerequisites' => $row->pre_req_subject, 'prerequisite_units' => $row->pre_req_unit,
-                    'class_type' => $row->class_type, 'lab_type' => $row->lab_type,
-                ];
-            }
-
-            $hasUnmapped = collect($subjects)->contains(fn ($subject) => $subject['version'] === null);
-            $status = $subjects === [] ? 'empty' : ($hasUnmapped ? 'unversioned' : 'connected');
-            $message = match ($status) {
-                'empty' => 'No curriculum subjects are available yet. The demonstration lets you review browsing and comparison while the catalog is prepared.',
-                'unversioned' => 'Some subjects have no curriculum version mapping. Missing values are shown as unversioned; select All versions to review them.',
-                default => null,
-            };
-
-            return compact('colleges', 'departments', 'programs', 'subjects', 'status', 'message') + ['curricula' => array_values($curricula)];
-        } catch (Throwable $e) {
-            // Never expose connection credentials or SQL error details in the page.
-            Log::notice('CAIS curriculum catalog is unavailable.', ['exception' => get_class($e)]);
-
-            return [...$empty, 'status' => 'unavailable', 'message' => 'The CAIS catalog is currently unavailable. You can explore the demonstration and try the database again later.'];
+            return [
+                'colleges' => [],
+                'departments' => [],
+                'programs' => [],
+                'curricula' => [],
+                'subjects' => [],
+                'status' => 'unavailable',
+                'message' => 'The curriculum catalog could not be loaded. Try again or contact the module administrator.',
+            ];
         }
+    }
+
+    private function readDocument(string $filename): array {
+        return json_decode(File::get(database_path('imports/'.$filename)), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function validateDocuments(array $document, array $fiction): void {
+        Validator::make($document, [
+            'source.filename' => ['required', 'string'],
+            'subjects' => ['required', 'array', 'min:1'],
+            'review_notes' => ['present', 'array'],
+            'review_notes.*.page' => ['required', 'integer', 'min:1'],
+            'review_notes.*.message' => ['required', 'string'],
+            'semester_totals' => ['required', 'array'],
+        ])->validate();
+        Validator::make($fiction, [
+            'changes' => ['present', 'array'],
+            'changes.*' => ['array'],
+            'removed' => ['present', 'array'],
+            'removed.*' => ['string', 'distinct'],
+            'added' => ['present', 'array'],
+        ])->validate();
+        $this->validateRows($document['subjects']);
+        $keys = array_column($document['subjects'], 'key');
+        foreach (array_merge(array_keys($fiction['changes']), $fiction['removed']) as $key) {
+            if (! in_array($key, $keys, true)) {
+                throw new \UnexpectedValueException('Fictional revision references an unknown checklist entry.');
+            }
+        }
+        $this->validateRows($this->buildRevisionRows($document['subjects'], $fiction));
+    }
+
+    private function validateRows(array $rows): void {
+        Validator::make(['rows' => $rows], [
+            'rows' => ['required', 'array'],
+            'rows.*.key' => ['required', 'string', 'distinct'],
+            'rows.*.code' => ['required', 'string'],
+            'rows.*.title' => ['required', 'string'],
+            'rows.*.units' => ['required', 'numeric', 'min:0'],
+            'rows.*.lecture_units' => ['present', 'nullable', 'string'],
+            'rows.*.laboratory_units' => ['present', 'nullable', 'string'],
+            'rows.*.prerequisites' => ['present', 'nullable', 'string'],
+            'rows.*.year_level' => ['present', 'nullable', 'integer', 'min:1'],
+            'rows.*.semester' => ['present', 'nullable', 'integer', 'min:1'],
+            'rows.*.entry_type' => ['required', 'in:Checklist course,Elective slot,Elective option'],
+            'rows.*.elective_group' => ['present', 'nullable', 'string'],
+            'rows.*.position' => ['required', 'integer', 'min:1'],
+            'rows.*.source_page' => ['present', 'nullable', 'integer', 'min:1'],
+        ])->validate();
+    }
+
+    private function buildRevisionRows(array $rows, array $fiction): array {
+        $revision = [];
+        foreach ($rows as $row) {
+            if (! in_array($row['key'], $fiction['removed'], true)) {
+                $revision[] = array_replace($row, $fiction['changes'][$row['key']] ?? []);
+            }
+        }
+
+        return array_merge($revision, $fiction['added']);
+    }
+
+    private function buildCatalog(array $document, array $fiction, array $reference): array {
+        $curricula = $subjects = [];
+
+        foreach ([self::BASELINE => 1, self::REVISION => 2] as $id => $version) {
+            $isFiction = $version === 2;
+            $curriculum = [
+                'id' => $id, 'program_id' => 'bachelor-of-science-in-information-technology',
+                'college_id' => 'engineering', 'program_department' => 'Department of Information Technology',
+                // These labels exercise version/year filters; neither is official metadata.
+                'effective_year' => '2024-2025 (test)', 'version' => $version,
+                'label' => $isFiction ? 'BSIT - Fictional comparison (Test V2)' : 'BSIT - PDF checklist (Test V1)',
+                'testing' => true, 'fictional' => $isFiction,
+                'metadata_note' => 'Test V1/V2 are testing labels. 2024-2025 is the proposed implementation year; approved effectivity and official revision are unconfirmed.',
+                'source_name' => $document['source']['filename'],
+                'source_note' => $isFiction
+                    ? 'Fictional revision derived from the PDF checklist. Modified values are for testing only.'
+                    : 'Imported from Section 3.6, pages 12-14. Printed values retained; PDF line wrapping joined for display.',
+                'review_notes' => $isFiction ? [] : $document['review_notes'],
+                'printed_semester_totals' => $isFiction ? [] : $document['semester_totals'],
+            ];
+            $curricula[] = $curriculum;
+            $rows = $document['subjects'];
+            if ($isFiction) {
+                $rows = $this->buildRevisionRows($rows, $fiction);
+            }
+            foreach ($rows as $row) {
+                $subjects[] = [
+                    ...$row,
+                    'id' => $id.':'.$row['key'], 'identity' => 'bsit-checklist:'.$row['key'],
+                    'curriculum_id' => $id, 'program_id' => $curriculum['program_id'],
+                    'college_id' => 'engineering',
+                    // The cover names the program department, not ownership of every subject.
+                    'department_id' => 'unassigned',
+                    'effective_year' => $curriculum['effective_year'], 'version' => $version,
+                    'curriculum_label' => $curriculum['label'],
+                    'provenance' => $isFiction ? 'Fictional comparison' : 'PDF checklist',
+                    'prerequisite_units' => null, 'class_type' => null, 'lab_type' => null,
+                ];
+            }
+        }
+
+        return [
+            ...$reference,
+            'curricula' => $curricula,
+            'subjects' => $subjects,
+            'status' => 'testing',
+            'message' => 'The imported BSIT checklist is available below. Test V2 contains fictional changes for comparison; version and effective-year labels are for testing.',
+        ];
     }
 }

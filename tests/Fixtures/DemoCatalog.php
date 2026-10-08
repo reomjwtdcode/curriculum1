@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace Tests\Fixtures;
+
+use App\Services\Curriculum\ProgramManifest;
 
 class DemoCatalog
 {

@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Livewire\CurriculumExplorer;
-use App\Services\Curriculum\BsitTestCatalog;
 use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogExplorer;
 use App\Services\Curriculum\CatalogRepository;
@@ -15,14 +14,14 @@ class BsitTestCatalogTest extends TestCase
 {
     private function catalog(): array
     {
-        return app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load('bsit-test'));
+        return app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
     }
 
     public function test_import_preserves_checklist_totals_elective_slots_options_and_source_anomalies(): void
     {
         DB::shouldReceive('connection')->never();
         $data = $this->catalog();
-        $baseline = collect($data['subjects'])->where('curriculum_id', BsitTestCatalog::BASELINE);
+        $baseline = collect($data['subjects'])->where('curriculum_id', CatalogRepository::BASELINE);
         $checklist = $baseline->where('entry_type', '!=', 'Elective option');
         $this->assertCount(68, $baseline);
         $this->assertCount(50, $checklist);
@@ -53,8 +52,8 @@ class BsitTestCatalogTest extends TestCase
     public function test_fictional_revision_produces_intended_differences_without_mutating_baseline(): void
     {
         $data = $this->catalog();
-        $baseline = collect($data['subjects'])->where('curriculum_id', BsitTestCatalog::BASELINE)->values()->all();
-        $revision = collect($data['subjects'])->where('curriculum_id', BsitTestCatalog::REVISION)->values()->all();
+        $baseline = collect($data['subjects'])->where('curriculum_id', CatalogRepository::BASELINE)->values()->all();
+        $revision = collect($data['subjects'])->where('curriculum_id', CatalogRepository::REVISION)->values()->all();
         $result = app(CatalogComparison::class)->compare($baseline, $revision);
         $this->assertSame(['added' => 1, 'removed' => 1, 'changed' => 10, 'same' => 57, 'ambiguous' => 0], $result['counts']);
         $rows = collect($result['rows']);
@@ -75,19 +74,22 @@ class BsitTestCatalogTest extends TestCase
 
     public function test_imported_checklist_and_fictional_comparison_are_accessible_in_livewire(): void
     {
-        Livewire::test(CurriculumExplorer::class, ['source' => 'bsit-test'])
-            ->assertSee('BSIT testing')
+        Livewire::test(CurriculumExplorer::class)
+            ->assertSee('View imported BSIT checklist')
+            ->assertDontSee('catalog-source', false)
+            ->assertDontSee('Demonstration')
+            ->assertDontSee('CAIS database')
             ->assertSee('Compare with fictional revision')
-            ->call('openCurriculum', BsitTestCatalog::BASELINE)
+            ->call('openCurriculum', CatalogRepository::BASELINE)
             ->assertSee('152 checklist units')
             ->assertSee('Lecture units')->assertSee('Laboratory units')
-            ->assertSee('IT Professional Electives')->assertSee('(IT Elective 4)')
+            ->assertSee('Elective options')->assertSee('(IT Elective 4)')
             ->assertSee('Natural Language Processing')->assertSee('ComSci 1210')
             ->assertSee('(blank)')
             ->assertViewHas('curriculumSubjects', fn ($groups) => $groups->count() === 8 && $groups->flatten(1)->count() === 50)
             ->assertViewHas('electiveOptions', fn ($groups) => $groups->count() === 2 && $groups->flatten(1)->count() === 18)
-            ->call('compareCurriculum', BsitTestCatalog::BASELINE)
-            ->assertSet('right', BsitTestCatalog::REVISION)
+            ->call('compareCurriculum', CatalogRepository::BASELINE)
+            ->assertSet('right', CatalogRepository::REVISION)
             ->assertSee('Introducton to Computing')
             ->assertSee('Fictional comparison (Test V2)')
             ->assertViewHas('comparison', fn ($result) => $result['counts']['changed'] === 10 && $result['counts']['ambiguous'] === 0)
@@ -98,18 +100,21 @@ class BsitTestCatalogTest extends TestCase
             ->assertViewHas('historyData', fn ($history) => count($history['records']) === 2 && isset($history['differences']['title']));
     }
 
-    public function test_testing_source_supports_urls_latest_filter_and_source_switching(): void
+    public function test_one_catalog_supports_urls_latest_filters_and_ignores_obsolete_source_queries(): void
     {
-        $this->get('/?source=bsit-test&view=compare&left='.BsitTestCatalog::BASELINE.'&right='.BsitTestCatalog::REVISION)
+        $this->get('/?view=compare&left='.CatalogRepository::BASELINE.'&right='.CatalogRepository::REVISION)
             ->assertOk()->assertSee('Changed fields:')->assertSee('Fictional Test Course');
-        Livewire::test(CurriculumExplorer::class, ['source' => 'bsit-test'])
-            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['id'] === BsitTestCatalog::REVISION)
+        Livewire::test(CurriculumExplorer::class)
+            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['id'] === CatalogRepository::REVISION)
             ->set('scope', 'all')
             ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 2)
             ->set('effectiveYear', '2024-2025 (test)')
             ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 2)
-            ->call('compareCurriculum', BsitTestCatalog::BASELINE)
-            ->set('source', 'demo')->assertSet('left', '')->assertSet('right', '')
-            ->assertDontSee('BSIT - PDF checklist (Test V1)');
+            ->call('compareCurriculum', CatalogRepository::BASELINE)
+            ->assertSet('left', CatalogRepository::BASELINE)->assertSet('right', CatalogRepository::REVISION);
+        foreach (['demo', 'database', 'bsit-test'] as $obsoleteSource) {
+            $this->get('/?source='.$obsoleteSource)->assertOk()->assertSee('View imported BSIT checklist')->assertDontSee('catalog-source', false);
+        }
+        $this->get('/?source=database&scope=active')->assertOk()->assertSee('BSIT - Fictional comparison (Test V2)');
     }
 }

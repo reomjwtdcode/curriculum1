@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Curriculum\CaisCatalogReader;
 use App\Services\Curriculum\CatalogRepository;
 use App\Services\Curriculum\CatalogExplorer;
 use App\Services\Curriculum\CatalogComparison;
@@ -73,7 +74,7 @@ class CaisCatalogTest extends TestCase
 
     public function test_empty_database_never_falls_back_to_fictional_records(): void
     {
-        $data = app(CatalogRepository::class)->load('database');
+        $data = app(CaisCatalogReader::class)->load();
         $this->assertSame('empty', $data['status']);
         $this->assertSame([], $data['subjects']);
         $this->assertSame([], $data['programs']);
@@ -85,14 +86,14 @@ class CaisCatalogTest extends TestCase
         $db->table('tbl_course')->insert(['course_id' => 10, 'college_id' => 1, 'course_name' => 'BSIT', 'course_desc' => 'Bachelor of Science in Information Technology']);
         $db->table('tbl_curriculum')->insert(['id' => 5, 'code' => 'IT-CURRICULUM', 'approved_date' => '2024-01-01']);
         $db->table('tbl_subjects')->insert(['id' => 7, 'college_id' => 1, 'dept_id' => 2, 'curriculum_id' => 5, 'course_id' => 10, 'code' => 'IT 101', 'description' => 'Computing', 'units' => 3, 'year' => 1, 'semester' => 1]);
-        $data = app(CatalogRepository::class)->load('database');
+        $data = app(CaisCatalogReader::class)->load();
         $this->assertNull($data['subjects'][0]['effective_year']);
         $this->assertNull($data['subjects'][0]['version']);
         $this->assertSame('unversioned', $data['status']);
         $this->assertSame(1, $db->table('tbl_subjects')->count());
 
         $db->table('curriculum_versions')->insert(['curriculum_id' => 5, 'course_id' => 10, 'effective_year' => '2020', 'version_number' => 3]);
-        $mapped = app(CatalogRepository::class)->load('database');
+        $mapped = app(CaisCatalogReader::class)->load();
         $this->assertSame('2020', $mapped['subjects'][0]['effective_year']);
         $this->assertSame(3, $mapped['subjects'][0]['version']);
         $this->assertSame(1, $db->table('tbl_curriculum')->count());
@@ -124,7 +125,7 @@ class CaisCatalogTest extends TestCase
     {
         $this->seedVersions();
         $explorer = app(CatalogExplorer::class);
-        $data = $explorer->decorate(app(CatalogRepository::class)->load('database'));
+        $data = $explorer->decorate(app(CaisCatalogReader::class)->load());
         $this->assertSame('connected', $data['status']);
         $this->assertCount(3, $data['subjects']);
         $active = $explorer->filterCurricula($data, ['scope' => 'active']);
@@ -136,8 +137,9 @@ class CaisCatalogTest extends TestCase
         $this->assertCount(3, $history['records']);
         $this->assertArrayHasKey('title', $history['differences']);
 
-        Livewire::test(CurriculumExplorer::class, ['source' => 'database'])
-            ->assertSet('scope', 'active')
+        $this->mock(CatalogRepository::class, fn ($mock) => $mock->shouldReceive('load')->andReturn(app(CaisCatalogReader::class)->load()));
+        Livewire::test(CurriculumExplorer::class)
+            ->set('scope', 'active')
             ->assertSee('Active curriculum')
             ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['version'] === 1)
             ->set('scope', 'all')
@@ -167,7 +169,7 @@ class CaisCatalogTest extends TestCase
     {
         $this->seedVersions();
         DB::connection('catalog_test')->table('tbl_subjects')->insert(['id' => 8, 'course_id' => 10, 'code' => 'UNKNOWN']);
-        $data = app(CatalogRepository::class)->load('database');
+        $data = app(CaisCatalogReader::class)->load();
         $this->assertSame('unversioned', $data['status']);
         $unmapped = collect($data['subjects'])->firstWhere('code', 'UNKNOWN');
         $this->assertNull($unmapped['version']);

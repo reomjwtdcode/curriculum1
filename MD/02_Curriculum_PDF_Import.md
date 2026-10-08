@@ -1,0 +1,154 @@
+# Curriculum PDF Import
+
+Select a program, extract and review its Program of Study, and save each new curriculum upload as version 1.
+
+## Why private import storage
+
+The 43 reference programs have not been mapped to authoritative CAIS IDs, and the CAIS checklist query remains unknown. This workflow stores complete PDFs and reviewed checklists privately and immediately exposes them through the existing catalog. It does not guess official IDs or modify `tbl_subjects`, `tbl_curriculum`, version mappings, active selections, or scheduling references. Saving an upload is not an approval or activation.
+
+## Files Used (Source of Truth)
+
+- Entry, access, and UI
+  - `routes/web.php`: `/curricula/import`, named `curricula.import`, guarded by `can:import-curricula`.
+  - `app/Providers/AppServiceProvider.php`: local/testing import ability; host CAIS must define production permission.
+  - `app/Livewire/CurriculumImport.php`: upload, review state, rate limiting, and save actions.
+  - `resources/views/welcome.blade.php`.
+  - `resources/views/livewire/curriculum-import.blade.php`.
+  - `resources/views/curriculum/partials/import-row.blade.php`.
+  - `resources/views/components/searchable-select.blade.php` and `field-error.blade.php`.
+- Extraction and storage
+  - `app/Services/Curriculum/ProgramOfStudyExtractor.php`.
+  - `scripts/pdf/extract_program_of_study.py`.
+  - `scripts/pdf/requirements.txt`.
+  - `config/curriculum_imports.php` and `.env.example`.
+  - `app/Services/Curriculum/CurriculumImportStore.php`.
+  - `app/Services/Curriculum/ProgramManifest.php`.
+  - `database/imports/clsu-programs.json`: all 43 user-supplied program entries.
+- Catalog integration
+  - `app/Services/Curriculum/CatalogRepository.php` and `CatalogExplorer.php`.
+  - `resources/views/livewire/curriculum-explorer.blade.php`.
+  - `resources/views/curriculum/curricula.blade.php` and `checklist-table.blade.php`.
+- Cleanup and verification
+  - `app/Console/Commands/PruneCurriculumImportDrafts.php`.
+  - `app/Console/Kernel.php`.
+  - `tests/Feature/CurriculumImportTest.php`.
+  - `scripts/pdf/test_extractor.py`.
+  - `tests/Feature/BsitTestCatalogTest.php`.
+
+## Conditions (If / Then)
+
+### Upload and extraction
+
+- If importing a document:
+  - Then require an existing reference program, a curriculum name of at most 180 characters, and a PDF no larger than 2 MB.
+  - Then validate the server-detected MIME type and `.pdf` extension. Retain the original filename only as display metadata; use generated storage paths.
+  - Then accept an optional effective-year label up to 40 characters, without extracting it from dates or inventing effectivity.
+- If optional page numbers are supplied:
+  - Then require both first and last page, positive integers, in order, within the actual PDF and the 150-page document limit.
+  - Then use PDF page numbers rather than printed page labels.
+- If no page range is supplied:
+  - Then search for the Program of Study heading and collect its table pages until the next numbered section or a page without tables.
+- If a table has recognizable code, title, and unit columns:
+  - Then map columns by their headers, carry year/semester context across page breaks, join extracted continuation lines, and retain raw cell rows with source pages.
+  - Then keep blank cells, dash cells, and absent columns distinct. Join PDF wrapping without normalizing internal spelling, case, or spaces.
+  - Then separate elective slots from option lists and flag missing placement/units, unrecognized rows, and printed subtotal discrepancies for review.
+- If the PDF is scanned without text, encrypted/unreadable, has an unrecognized table layout, exceeds 150 pages, or yields no checklist rows:
+  - Then show an actionable extraction error and create no curriculum record. There is no OCR or AI fallback.
+- If extraction is unusually slow:
+  - Then stop the Python process after 60 seconds and show a safe retry message.
+- If more than five extraction attempts are made per IP within a minute:
+  - Then rate-limit the action. Disabling UI buttons does not replace this server check.
+
+### Review and validation
+
+- If extraction succeeds:
+  - Then show the selected program, source pages, checklist count/unit total, separate elective-option count, and extraction notes.
+  - Then allow row corrections, additions, removals, and entry-type/group changes before saving.
+  - Then require explicit confirmation that the user checked the program and checklist against the PDF.
+- If the program, curriculum name, effective year, page range, or file changes:
+  - Then invalidate the preview and require extraction again. Save uses the server-held preview metadata.
+- If saving reviewed rows:
+  - Then allow only the known checklist fields, with 1-500 rows and at least one checklist course/slot.
+  - Then require code (100-character limit), title (1,000), total units (0-100), and a source page from the extracted section.
+  - Then require year 1-10 and semester 1-4 for checklist rows. Summer/midyear is represented as semester 3.
+  - Then require a named group for elective options. Optional lecture/lab cells allow 40 characters; prerequisites allow 2,000; elective groups allow 255.
+  - Then preserve values rather than silently correcting printed arithmetic or spelling discrepancies.
+- If a preview expires after two hours or belongs to another session:
+  - Then reject saving it and ask for extraction again.
+
+### Versioning, duplicate submissions, and persistence
+
+- If a reviewed upload is saved:
+  - Then force version 1 server-side. Neither the PDF filename nor a public field sets the version.
+  - Then create a distinct curriculum series and show it in viewing, filtering, history, and comparison.
+  - Then retain the complete PDF, SHA-256, original extraction, reviewed rows, source pages, extraction observations, and creation timestamp.
+- If the exact PDF bytes have already been saved for the selected program:
+  - Then reject another import, even if its filename or curriculum label differs.
+- If the same successful save request is replayed:
+  - Then return the same curriculum ID without inserting another record.
+- If different uploads have the same program/year:
+  - Then keep them as independent V1 curricula. Do not auto-increment, replace, or hide one as an older revision of another.
+- If saving concurrently:
+  - Then lock the deterministic program/document identifier, retain the source PDF, and atomically publish the complete JSON manifest last.
+- If a write or extraction service fails unexpectedly:
+  - Then show a safe inline error and log the operation with its exception class once, without file contents or raw exception details.
+
+Private local paths:
+
+| Path under `storage/app/curriculum-imports/` | Purpose |
+| --- | --- |
+| `drafts/{uuid}.pdf` | Temporary source while a preview is reviewed; preview data is in the configured Laravel cache. |
+| `sources/{import-id}.pdf` | Full retained source PDF for a saved curriculum. |
+| `records/{import-id}.json` | Atomically published metadata, reviewed checklist, and original extraction. |
+
+Back up both `records` and `sources`. The workflow requires a writable persistent local disk and a Laravel cache supporting locks. It is not an S3 or multi-node storage implementation.
+
+### Access and cleanup
+
+- If the application is local/testing:
+  - Then the default `import-curricula` ability permits testing the workflow.
+- If running in production without a CAIS permission implementation:
+  - Then importing is denied. Recheck the ability on the route and each Livewire request/action; do not enable production imports merely by setting `APP_ENV=local`.
+- If an unsaved draft is older than three hours and no longer has a cached preview:
+  - Then the hourly cleanup command removes its temporary PDF. Saved sources and manifests are outside the cleanup directory and are retained.
+
+## Sequences (Typical Flow)
+
+1. Click **Import curriculum** in the explorer.
+2. Search for the program, enter a curriculum name, optionally enter confirmed effectivity, and select the Contents Noted PDF.
+3. Click **Extract Program of Study**. If detection fails, provide the PDF page range and retry with a supported text PDF.
+4. Review the extracted rows and totals against the original; correct extraction errors and check elective groups separately.
+5. Confirm review and choose **Save curriculum · Version 1**.
+6. The explorer opens the saved checklist with a success message. Other programs' curricula and previous uploads remain available.
+
+## Setup and operation
+
+Use the project's supported PHP runtime on PATH (the installed Composer dependencies require PHP 8.4+), Python 3.11+, and the pinned extractor package:
+
+```powershell
+python -m pip install --no-user --target vendor/pdf-tools -r scripts/pdf/requirements.txt
+npm run build
+```
+
+`CURRICULUM_PYTHON` defaults to `python`. `CURRICULUM_PYTHON_PATH` defaults to the project's `vendor/pdf-tools`; set either to an absolute path if the web server's environment differs. The web-server account must be able to execute Python and write private storage/cache. The 2 MB limit matches this development PHP runtime's `upload_max_filesize=2M`; changing the application limit also requires matching PHP, web-server, and Livewire temporary upload limits.
+
+Run Laravel's scheduler for hourly expired-draft cleanup, or invoke:
+
+```powershell
+php artisan curriculum:prune-import-drafts
+```
+
+## Verification and supported layouts
+
+Verified on October 8, 2026: the complete PHP suite passed 42 tests / 1,158 assertions; all four Python extraction cases passed; `npm run build` succeeded. The real BSIT PDF extraction ran successfully, rather than being skipped, on this machine.
+
+`php artisan test --filter=CurriculumImportTest` covers multi-program persistence, V1 semantics, duplicate/replayed submissions, review and save, invalid inputs, MIME/size validation, forbidden access, session/expiry boundaries, retained source values, and draft cleanup. Its real PDF check uses `BSIT_REFERENCE_PDF` when set, otherwise the supplied local BSIT file if available; it explicitly skips when that document is absent.
+
+```powershell
+$env:PYTHONPATH = (Join-Path (Get-Location) 'vendor/pdf-tools')
+python scripts/pdf/test_extractor.py
+```
+
+The Python regression cases cover generic/reordered column headers, continuation tables, summer placement, unsupported tables, missing units, and preservation of spaces. The BSIT example extracts 50 checklist entries / 152 units plus 18 elective options, matching the reviewed source fixture across all imported fields. Table-based PDFs from other programs are supported by header matching and review; arbitrary layouts and scanned documents are not guaranteed. No browser or screen-reader verification was available in this session.
+
+See `docs/curriculum-module.md`, `docs/curriculum-erd.md`, and `docs/bsit-checklist-reference.md` for the pending CAIS mapping and source-preservation requirements.

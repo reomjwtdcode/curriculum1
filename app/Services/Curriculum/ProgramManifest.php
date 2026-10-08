@@ -2,11 +2,27 @@
 
 namespace App\Services\Curriculum;
 
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Validator;
+
 class ProgramManifest
 {
     public function data(): array
     {
-        return json_decode(file_get_contents(database_path('imports/clsu-programs.json')), true, 512, JSON_THROW_ON_ERROR);
+        $manifest = json_decode(File::get(database_path('imports/clsu-programs.json')), true, 512, JSON_THROW_ON_ERROR);
+        Validator::make($manifest, [
+            'colleges' => ['required', 'array'],
+            'colleges.*.key' => ['required', 'string', 'distinct'],
+            'colleges.*.name' => ['required', 'string'],
+            'colleges.*.departments' => ['present', 'array'],
+            'colleges.*.departments.*.key' => ['required', 'string'],
+            'colleges.*.departments.*.name' => ['required', 'string'],
+            'colleges.*.programs' => ['present', 'array'],
+            'colleges.*.programs.*.key' => ['required', 'string', 'distinct'],
+            'colleges.*.programs.*.name' => ['required', 'string'],
+        ])->validate();
+
+        return $manifest;
     }
 
     public function reference(): array

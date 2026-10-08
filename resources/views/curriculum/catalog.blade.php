@@ -1,5 +1,5 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 class="text-lg font-semibold text-slate-800">Subject catalog <span class="ml-2 text-sm font-normal text-slate-400">{{ $subjects->total() }} occurrences</span></h2><p class="text-xs text-slate-500">Grouped by department · Each row is a curriculum occurrence</p></div>
-@forelse (collect($subjects->items())->groupBy('department_name') as $name => $items)
+@forelse ($catalogGroups as $name => $items)
     <section class="panel mb-5" wire:key="catalog-department-{{ $name }}">
         <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-4"><h3 class="font-semibold text-cobra-green">{{ $name }}</h3><span class="text-xs text-slate-400">{{ $items->count() }} on this page</span></div>
         <div class="overflow-x-auto"><table class="catalog-table"><thead><tr><th>Subject</th><th>Program</th><th>Effective year / Version</th><th>Units</th><th><span class="sr-only">Subject history</span></th></tr></thead><tbody>

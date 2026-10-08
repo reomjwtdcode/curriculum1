@@ -1,12 +1,6 @@
-@props(['id', 'label', 'model', 'options', 'placeholder'])
-
-@php
-    $choices = array_merge([['id' => '', 'name' => $placeholder]], array_map(fn ($option) => ['id' => (string) $option['id'], 'name' => $option['name']], $options));
-@endphp
-
 <div
     class="relative min-w-0"
-    wire:key="searchable-{{ $id }}-{{ md5(json_encode($choices)) }}"
+    wire:key="searchable-{{ $id }}-{{ $optionsKey }}"
     x-data="{
         value: $wire.entangle(@js($model)).live,
         options: @js($choices),
@@ -54,6 +48,8 @@
         type="button" id="{{ $id }}" x-ref="trigger"
         class="control flex items-center justify-between gap-3 text-left"
         aria-haspopup="listbox" aria-controls="{{ $id }}-options" :aria-expanded="open"
+        aria-invalid="{{ $errors->has($model) ? 'true' : 'false' }}"
+        @if ($errors->has($model)) aria-describedby="{{ $model }}-error" @endif
         :title="selectedLabel"
         @click="open ? close() : show()"
         @keydown.arrow-down.prevent="show()" @keydown.arrow-up.prevent="show()"
@@ -61,6 +57,7 @@
         <span class="truncate" x-text="selectedLabel">{{ $placeholder }}</span>
         <svg class="h-4 w-4 shrink-0 text-slate-500" :class="{ 'rotate-180': open }" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>
     </button>
+    <x-field-error :field="$model" />
 
     <div x-cloak x-show="open" class="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-lg border border-stone-200 bg-white shadow-lg">
         <div class="border-b border-stone-100 p-2">

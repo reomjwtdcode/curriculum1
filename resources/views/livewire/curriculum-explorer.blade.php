@@ -27,18 +27,18 @@
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-5 py-4 sm:px-9">
             <p class="text-sm text-slate-500"><span class="font-semibold text-cobra-green">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
             <div class="flex items-center gap-3">
+                @can('import-curricula')
+                    <a href="{{ route('curricula.import') }}" class="button-primary">Import curriculum</a>
+                @endcan
                 <span wire:loading class="text-xs text-slate-500" role="status">Updating…</span>
-                <label for="catalog-source" class="sr-only">Catalog data source</label>
-                <select id="catalog-source" wire:model.live="source" class="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-slate-700">
-                    <option value="bsit-test">BSIT testing</option>
-                    <option value="demo">Demonstration</option>
-                    <option value="database">CAIS database</option>
-                </select>
                 <span class="hidden rounded-full bg-cobra-green/10 px-3 py-1.5 text-xs font-medium text-cobra-green sm:inline-block">Curriculum viewing</span>
             </div>
         </header>
 
         <main class="mx-auto max-w-[1500px] px-5 py-7 sm:px-9 sm:py-9" wire:loading.class="opacity-70">
+            @if (session('curriculum-imported'))
+                <p class="mb-5 rounded-lg bg-cobra-green/10 p-4 text-cobra-green" role="status">{{ session('curriculum-imported') }}</p>
+            @endif
             <div class="flex flex-wrap items-end justify-between gap-5">
                 <div>
                     <p class="eyebrow">Academic catalog</p>
@@ -54,11 +54,26 @@
             @if ($data['message'])
                 <div class="mt-6 flex items-start gap-3 rounded-xl border border-clsu-gold/30 bg-clsu-yellow/10 px-4 py-3 text-sm leading-relaxed text-slate-700" role="status">
                     <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-clsu-gold"></span>
-                    <p><span class="font-semibold">{{ $source === 'bsit-test' ? 'Testing dataset. ' : ($source === 'demo' ? 'Demonstration. ' : 'Catalog status. ') }}</span>{{ $data['message'] }}</p>
+                    <p><span class="font-semibold">{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'Testing data. ' : 'Catalog status. ' }}</span>{{ $data['message'] }}</p>
+                    @if ($data['status'] === 'unavailable')
+                        <button type="button" wire:click="$refresh" class="button-secondary" wire:loading.attr="disabled">Try again</button>
+                    @endif
                 </div>
             @endif
 
-            @if ($source === 'bsit-test')
+            @if ($errors->any())
+                <div class="mt-5 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm" role="alert">
+                    <p class="font-semibold text-brand-brown">Check the selected filters or curriculum.</p>
+                    <ul class="mt-2 list-disc space-y-1 pl-5">
+                        @foreach ($errors->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                    <button type="button" wire:click="resetFilters" class="button-secondary mt-3">Reset filters</button>
+                </div>
+            @endif
+
+            @if ($data['status'] === 'testing')
                 <div class="mt-4 flex flex-wrap gap-3">
                     <button type="button" wire:click="openCurriculum('bsit-checklist-baseline')" class="button-secondary">View imported BSIT checklist</button>
                     <button type="button" wire:click="compareCurriculum('bsit-checklist-baseline')" class="button-primary">Compare with fictional revision</button>
@@ -86,7 +101,7 @@
 
             <footer class="mt-10 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-slate-500">
                 <p>Central Luzon State University · Curriculum</p>
-                <p>{{ $source === 'bsit-test' ? 'BSIT checklist + fictional revision - Testing only' : ($source === 'demo' ? 'Sample curricula · 9 colleges · 39 departments · 43 program entries' : 'CAIS academic catalog') }}</p>
+                <p>{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'BSIT checklist + fictional revision - Testing only' : 'Academic catalog' }}</p>
             </footer>
         </main>
     </div>

@@ -8,7 +8,7 @@ The user designated the **Program of Study checklist** as the source for curricu
 
 The cover labels the document a proposed curriculum update. Section 6.0 on page 34 gives the target implementation as **1st Semester, SY 2024-2025**. Record that as a proposed target until actual effectivity is confirmed. The document filename is a source label, not a numbered revision. Approved effective year and revision number remain unconfirmed.
 
-The checklist has now been imported into the module's file-backed **BSIT testing** catalog, together with a separately defined fictional comparison revision. No official CAIS curriculum records were created or changed. The earlier Demonstration source remains available separately.
+The checklist has now been imported into the module's single file-backed curriculum catalog, together with a separately defined fictional comparison revision. No official CAIS curriculum records were created or changed. The Demonstration and CAIS database viewing modes have been removed; these imported records are directly available in one catalog.
 
 ## Checklist structure
 
@@ -61,7 +61,9 @@ Yellow highlighting is present in the source. Its meaning is unconfirmed; it mus
 4. Comparison should include lecture units, laboratory units, total units, placement, prerequisite text, titles, and catalogue numbers. Preserve spelling and case differences. PDF layout line wrapping must be distinguished from actual content changes, with the original source retained for review.
 5. Before import execution, map existing CAIS program/curriculum/subject IDs and confirm effective-year/revision metadata and elective relationships. Do not infer these from a filename or generate official IDs in a source reference.
 
-The testing catalog now implements these checklist, credit-unit, and elective views using `database/imports/bsit-program-of-study.json`. That fixture includes source page references, a source-file checksum, original extracted cells, review notes, and printed semester subtotals. `database/imports/bsit-fictional-revision.json` stores only deliberate testing changes. This is a reviewed import of this specific PDF, not a general-purpose PDF importer; production CAIS mappings still require confirmation.
+The testing catalog implements these checklist, credit-unit, and elective views using `database/imports/bsit-program-of-study.json`. That fixture includes source page references, a source-file checksum, original extracted cells, review notes, and printed semester subtotals. `database/imports/bsit-fictional-revision.json` stores only deliberate testing changes. This fixture remains the reviewed baseline for this specific PDF.
+
+The reusable PDF importer added October 8, 2026 is documented in `MD/02_Curriculum_PDF_Import.md`. Its real-PDF regression check matches all 68 baseline occurrences across catalog code, title, units, prerequisites, placement, entry type, elective group, and source page. It extracts Section 3.6 on pages 12-14 automatically and flags the two elective unit discrepancies. This is table extraction with user review, not OCR; other layouts may require a page range and corrections. Production CAIS mappings still require confirmation.
 
 ## Fictional comparison coverage
 
@@ -69,4 +71,4 @@ Test V2 deliberately changes 10 occurrences: a spelling error in COMSCI 1100, le
 
 Expected comparison: **10 changed, 1 added, 1 removed, 57 matching, 0 ambiguous**. Test V2 still has 50 checklist entries and 18 elective options; its checklist total is 153 units. These deliberate differences are not proposed corrections to the source.
 
-Open the module with `?source=bsit-test` and use the **Compare with fictional revision** button. The local `.env` selects this source by default. Test V1/V2 and `2024-2025 (test)` are synthetic metadata, while approved effectivity and official revision remain unconfirmed.
+Open the module and use **View imported BSIT checklist** or **Compare with fictional revision** directly. There is no data-source selector or `CURRICULUM_SOURCE` setting. Test V1/V2 and `2024-2025 (test)` are synthetic metadata, while approved effectivity and official revision remain unconfirmed.
