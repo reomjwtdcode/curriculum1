@@ -2,6 +2,8 @@
 
 Curriculum viewing, filtering, history, and comparison in the Laravel 10 TALL module, with the PDF import workflow documented in `MD/02_Curriculum_PDF_Import.md`.
 
+The explorer uses the regular curriculum cards and **Compare curricula** tab for navigation. The dedicated BSIT checklist and fictional-revision shortcut buttons have been removed.
+
 ## Why this structure
 
 `CatalogRepository` loads the imported checklist and fictional revision directly. The former forwarding layer and separate `BsitTestCatalog` service were consolidated. `CatalogExplorer` prepares filtering options, groupings, and checklist summaries; `CatalogComparison` compares original values. Blade renders these results. The Livewire component caches its decorated catalog for the current component request, so validation and rendering use the same loaded data.

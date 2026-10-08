@@ -213,4 +213,28 @@ class CurriculumImportTest extends TestCase {
         }
         $this->assertCount(2, $result['review_notes']);
     }
+
+    public function test_psychology_pdf_captures_units_when_columns_change_between_pages(): void {
+        $path = getenv('PSYCHOLOGY_REFERENCE_PDF');
+        if (! $path || ! is_file($path)) {
+            $this->markTestSkipped('Set PSYCHOLOGY_REFERENCE_PDF to the supplied Psychology curriculum PDF.');
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        $this->assertSame([12, 13, 14, 15], $result['pages']);
+        $this->assertCount(41, $result['subjects']);
+        foreach ($result['subjects'] as $row) {
+            $this->assertNotNull($row['units'], $row['code']);
+            $this->assertNotNull($row['year_level'], $row['code']);
+            $this->assertNotNull($row['semester'], $row['code']);
+        }
+        $rows = collect($result['subjects'])->keyBy('code');
+        foreach (['PSYCH 2104' => 5, 'PSYCH 2120' => 3, 'PSYCH 3140' => 5,
+            'PSYCH 4399A' => 3, 'PSYCH 4135' => 4, 'NSTP 1100' => 3, 'NSTP 1200' => 3] as $code => $units) {
+            $this->assertSame($units, $rows[$code]['units'], $code);
+        }
+        $this->assertSame(3, $rows['PSYCH 3190']['semester']);
+        $this->assertSame([21, 19, 18, 16, 17, 20, 3, 6, 7], array_column($result['semester_totals'], 'units'));
+        $this->assertTrue(collect($result['source_rows'])->contains(fn ($row) => $row['cells']['units'] === '[3]'));
+        $this->assertCount(4, $result['review_notes']);
+    }
 }

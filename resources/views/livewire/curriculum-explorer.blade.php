@@ -73,13 +73,6 @@
                 </div>
             @endif
 
-            @if ($data['status'] === 'testing')
-                <div class="mt-4 flex flex-wrap gap-3">
-                    <button type="button" wire:click="openCurriculum('bsit-checklist-baseline')" class="button-secondary">View imported BSIT checklist</button>
-                    <button type="button" wire:click="compareCurriculum('bsit-checklist-baseline')" class="button-primary">Compare with fictional revision</button>
-                </div>
-            @endif
-
             <nav class="mb-6 mt-7 flex gap-1 overflow-x-auto border-b border-stone-200" aria-label="Curriculum views">
                 @foreach (['curricula' => 'Curricula', 'catalog' => 'Subject catalog', 'compare' => 'Compare curricula'] as $value => $label)
                     <button type="button" wire:click="switchTab('{{ $value }}')" @class(['view-tab', 'view-tab-active' => $tab === $value]) aria-current="{{ $tab === $value ? 'page' : 'false' }}">{{ $label }}</button>

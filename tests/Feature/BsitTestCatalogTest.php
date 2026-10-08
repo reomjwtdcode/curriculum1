@@ -7,11 +7,18 @@ use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogExplorer;
 use App\Services\Curriculum\CatalogRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class BsitTestCatalogTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
     private function catalog(): array
     {
         return app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
@@ -75,11 +82,11 @@ class BsitTestCatalogTest extends TestCase
     public function test_imported_checklist_and_fictional_comparison_are_accessible_in_livewire(): void
     {
         Livewire::test(CurriculumExplorer::class)
-            ->assertSee('View imported BSIT checklist')
+            ->assertDontSee('View imported BSIT checklist')
             ->assertDontSee('catalog-source', false)
             ->assertDontSee('Demonstration')
             ->assertDontSee('CAIS database')
-            ->assertSee('Compare with fictional revision')
+            ->assertDontSee('Compare with fictional revision')
             ->call('openCurriculum', CatalogRepository::BASELINE)
             ->assertSee('152 checklist units')
             ->assertSee('Lecture units')->assertSee('Laboratory units')
@@ -113,7 +120,7 @@ class BsitTestCatalogTest extends TestCase
             ->call('compareCurriculum', CatalogRepository::BASELINE)
             ->assertSet('left', CatalogRepository::BASELINE)->assertSet('right', CatalogRepository::REVISION);
         foreach (['demo', 'database', 'bsit-test'] as $obsoleteSource) {
-            $this->get('/?source='.$obsoleteSource)->assertOk()->assertSee('View imported BSIT checklist')->assertDontSee('catalog-source', false);
+            $this->get('/?source='.$obsoleteSource)->assertOk()->assertSee('BSIT - Fictional comparison (Test V2)')->assertDontSee('catalog-source', false);
         }
         $this->get('/?source=database&scope=active')->assertOk()->assertSee('BSIT - Fictional comparison (Test V2)');
     }

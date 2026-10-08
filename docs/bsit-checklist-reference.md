@@ -71,4 +71,4 @@ Test V2 deliberately changes 10 occurrences: a spelling error in COMSCI 1100, le
 
 Expected comparison: **10 changed, 1 added, 1 removed, 57 matching, 0 ambiguous**. Test V2 still has 50 checklist entries and 18 elective options; its checklist total is 153 units. These deliberate differences are not proposed corrections to the source.
 
-Open the module and use **View imported BSIT checklist** or **Compare with fictional revision** directly. There is no data-source selector or `CURRICULUM_SOURCE` setting. Test V1/V2 and `2024-2025 (test)` are synthetic metadata, while approved effectivity and official revision remain unconfirmed.
+Open the checklist through the regular curriculum cards (choose all versions to find Test V1), or select the records in **Compare curricula**. The dedicated BSIT shortcuts have been removed. There is no data-source selector or `CURRICULUM_SOURCE` setting. Test V1/V2 and `2024-2025 (test)` are synthetic metadata, while approved effectivity and official revision remain unconfirmed.

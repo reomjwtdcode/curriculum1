@@ -11,6 +11,21 @@ Project-specific findings from the October 7, 2026 guideline refactor.
 
 ## Conditions (If / Then)
 
+### Missing subject totals in the Psychology PDF
+
+- If continuation pages resize the table or split the Total Units header:
+  - Then detect each page's headers and anchor the total column on Total rather than the trailing Units word. Keep adjacent digits together across column boundaries.
+- If source cells contain bracketed units:
+  - Then retain the raw notation, capture the numeric amount, and flag the inclusion question for review. The supplied Psychology checklist has 41 subjects over pages 12–15, including two `[3]` NSTP cells excluded from printed semester subtotals.
+- If prerequisite codes resemble numbered headings or include year standing:
+  - Then require section and placement headings at the beginning of the line, and support wrapped semester headings. Regression verification uses `PSYCHOLOGY_REFERENCE_PDF` alongside the existing BSIT reference test.
+
+### Smalot PDF table fragments do not follow visual row order
+
+- If a course title or unit cells are extracted immediately before their catalog code:
+  - Then treat those populated cells as the start of a delayed-code row and attach the following code fragment to it. Do not merge them into the preceding course.
+  - Then verify the result against the complete reviewed fixture, including blank versus dash cells, wrapped titles, prerequisites, elective groups, totals, and warnings. The supplied BSIT PDF contains this layout for NSTP and INTECH rows.
+
 ### Livewire validation hooks
 
 - If validation throws in `updating()`:

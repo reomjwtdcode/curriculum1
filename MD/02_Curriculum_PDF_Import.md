@@ -18,8 +18,7 @@ The 43 reference programs have not been mapped to authoritative CAIS IDs, and th
   - `resources/views/components/searchable-select.blade.php` and `field-error.blade.php`.
 - Extraction and storage
   - `app/Services/Curriculum/ProgramOfStudyExtractor.php`.
-  - `scripts/pdf/extract_program_of_study.py`.
-  - `scripts/pdf/requirements.txt`.
+  - `smalot/pdfparser`, declared in `composer.json` and pinned in `composer.lock`.
   - `config/curriculum_imports.php` and `.env.example`.
   - `app/Services/Curriculum/CurriculumImportStore.php`.
   - `app/Services/Curriculum/ProgramManifest.php`.
@@ -32,7 +31,6 @@ The 43 reference programs have not been mapped to authoritative CAIS IDs, and th
   - `app/Console/Commands/PruneCurriculumImportDrafts.php`.
   - `app/Console/Kernel.php`.
   - `tests/Feature/CurriculumImportTest.php`.
-  - `scripts/pdf/test_extractor.py`.
   - `tests/Feature/BsitTestCatalogTest.php`.
 
 ## Conditions (If / Then)
@@ -49,13 +47,13 @@ The 43 reference programs have not been mapped to authoritative CAIS IDs, and th
 - If no page range is supplied:
   - Then search for the Program of Study heading and collect its table pages until the next numbered section or a page without tables.
 - If a table has recognizable code, title, and unit columns:
+  - Then detect column positions again on each page with headers; continuation pages may resize their columns. Preserve whitespace fragments and adjacent subtotal digits.
+  - Then capture bracketed subject units such as `[3]` numerically, retain the printed notation in source rows, and warn that inclusion in semester totals needs review. Do not derive printed total units from lecture plus laboratory values.
   - Then map columns by their headers, carry year/semester context across page breaks, join extracted continuation lines, and retain raw cell rows with source pages.
   - Then keep blank cells, dash cells, and absent columns distinct. Join PDF wrapping without normalizing internal spelling, case, or spaces.
   - Then separate elective slots from option lists and flag missing placement/units, unrecognized rows, and printed subtotal discrepancies for review.
 - If the PDF is scanned without text, encrypted/unreadable, has an unrecognized table layout, exceeds 150 pages, or yields no checklist rows:
   - Then show an actionable extraction error and create no curriculum record. There is no OCR or AI fallback.
-- If extraction is unusually slow:
-  - Then stop the Python process after 60 seconds and show a safe retry message.
 - If more than five extraction attempts are made per IP within a minute:
   - Then rate-limit the action. Disabling UI buttons does not replace this server check.
 
@@ -123,14 +121,14 @@ Back up both `records` and `sources`. The workflow requires a writable persisten
 
 ## Setup and operation
 
-Use the project's supported PHP runtime on PATH (the installed Composer dependencies require PHP 8.4+), Python 3.11+, and the pinned extractor package:
+Use a PHP runtime compatible with `composer.json` and install the pinned PHP dependencies:
 
 ```powershell
-python -m pip install --no-user --target vendor/pdf-tools -r scripts/pdf/requirements.txt
+composer install
 npm run build
 ```
 
-`CURRICULUM_PYTHON` defaults to `python`. `CURRICULUM_PYTHON_PATH` defaults to the project's `vendor/pdf-tools`; set either to an absolute path if the web server's environment differs. The web-server account must be able to execute Python and write private storage/cache. The 2 MB limit matches this development PHP runtime's `upload_max_filesize=2M`; changing the application limit also requires matching PHP, web-server, and Livewire temporary upload limits.
+Smalot parses selectable PDF text inside the PHP request; no Python runtime or subprocess is required. The web-server account must be able to write private storage and cache. The 2 MB limit matches this development PHP runtime's `upload_max_filesize=2M`; changing the application limit also requires matching PHP, web-server, and Livewire temporary upload limits.
 
 Run Laravel's scheduler for hourly expired-draft cleanup, or invoke:
 
@@ -140,15 +138,12 @@ php artisan curriculum:prune-import-drafts
 
 ## Verification and supported layouts
 
-Verified on October 8, 2026: the complete PHP suite passed 42 tests / 1,158 assertions; all four Python extraction cases passed; `npm run build` succeeded. The real BSIT PDF extraction ran successfully, rather than being skipped, on this machine.
+Verified on October 8, 2026: the complete PHP suite passed 42 tests / 1,158 assertions and the asset build passed. The real BSIT PDF extraction ran successfully, rather than being skipped, on this machine. `composer audit --locked` found no advisory for Smalot; it reported four advisories against the locked Laravel 10 framework. Those remain unresolved under the project's Laravel 10 constraint until an upgrade is separately authorized and planned.
 
 `php artisan test --filter=CurriculumImportTest` covers multi-program persistence, V1 semantics, duplicate/replayed submissions, review and save, invalid inputs, MIME/size validation, forbidden access, session/expiry boundaries, retained source values, and draft cleanup. Its real PDF check uses `BSIT_REFERENCE_PDF` when set, otherwise the supplied local BSIT file if available; it explicitly skips when that document is absent.
 
-```powershell
-$env:PYTHONPATH = (Join-Path (Get-Location) 'vendor/pdf-tools')
-python scripts/pdf/test_extractor.py
-```
+The subject-unit correction was verified with both actual PDFs: 13 import tests / 964 assertions passed. Set `PSYCHOLOGY_REFERENCE_PDF` to run the Psychology regression check, which covers all 41 subject totals, pages 12–15, nine printed semester totals, bracketed NSTP units, and summer placement. Existing previews retain their earlier extraction; click **Extract Program of Study** again to apply the fix.
 
-The Python regression cases cover generic/reordered column headers, continuation tables, summer placement, unsupported tables, missing units, and preservation of spaces. The BSIT example extracts 50 checklist entries / 152 units plus 18 elective options, matching the reviewed source fixture across all imported fields. Table-based PDFs from other programs are supported by header matching and review; arbitrary layouts and scanned documents are not guaranteed. No browser or screen-reader verification was available in this session.
+The real-PDF regression check exercises Smalot's layout-aware extraction, continued rows, elective groups, blank and dash cells, source pages, and printed-unit warnings. The BSIT example extracts 50 checklist entries / 152 units plus 18 elective options, matching the reviewed source fixture across all imported fields. Table-based PDFs from other programs are supported by header matching and review; arbitrary layouts and scanned documents are not guaranteed. No browser or screen-reader verification was available in this session.
 
 See `docs/curriculum-module.md`, `docs/curriculum-erd.md`, and `docs/bsit-checklist-reference.md` for the pending CAIS mapping and source-preservation requirements.

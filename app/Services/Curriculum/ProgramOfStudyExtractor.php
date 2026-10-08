@@ -3,33 +3,508 @@
 namespace App\Services\Curriculum;
 
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\Process\Process;
+use Smalot\PdfParser\Config;
+use Smalot\PdfParser\Page;
+use Smalot\PdfParser\Parser;
+use Throwable;
 
-class ProgramOfStudyExtractor {
-    public function extract(string $path, ?int $startPage, ?int $endPage): array {
-        $command = [
-            config('curriculum_imports.python'),
-            base_path('scripts/pdf/extract_program_of_study.py'),
-            $path,
-            '--max-pages', (string) config('curriculum_imports.max_pages'),
-        ];
-        if ($startPage !== null) {
-            array_push($command, '--start', (string) $startPage, '--end', (string) $endPage);
+class ProgramOfStudyExtractor
+{
+    private const ORDINALS = [
+        'first' => 1,
+        'second' => 2,
+        'third' => 3,
+        'fourth' => 4,
+        'fifth' => 5,
+        'sixth' => 6,
+    ];
+
+    public function extract(string $path, ?int $startPage, ?int $endPage): array
+    {
+        try {
+            $config = new Config;
+            $config->setDataTmFontInfoHasToBeIncluded(true);
+            $document = (new Parser([], $config))->parseFile($path);
+            $pages = array_values($document->getPages());
+        } catch (Throwable) {
+            throw ValidationException::withMessages([
+                'pdf' => 'This PDF could not be read. Check that it is valid, unencrypted, and contains selectable text.',
+            ]);
         }
-        $process = new Process($command, base_path(), [
-            'PYTHONPATH' => config('curriculum_imports.python_path'),
-            'PYTHONIOENCODING' => 'utf-8',
-        ]);
-        $process->setTimeout(config('curriculum_imports.timeout'));
-        $process->run();
-        $result = json_decode($process->getOutput(), true);
-        if (in_array($process->getExitCode(), [2, 3], true) && isset($result['error'])) {
-            throw ValidationException::withMessages(['pdf' => $result['error']]);
+
+        $pageCount = count($pages);
+        $maximum = (int) config('curriculum_imports.max_pages');
+        if ($pageCount > $maximum) {
+            throw ValidationException::withMessages(['pdf' => "This PDF exceeds the {$maximum}-page limit."]);
         }
-        if (! $process->isSuccessful() || ! is_array($result) || ! isset($result['subjects'])) {
-            throw new \RuntimeException('PDF extraction service failed.');
-        }
+        $selectedPages = $this->selectPages($pages, $startPage, $endPage);
+        $layout = $this->detectLayout($selectedPages);
+        $result = $this->parsePages($selectedPages, $layout);
+        $result['pages'] = array_keys($selectedPages);
+        $result['page_count'] = $pageCount;
 
         return $result;
+    }
+
+    private function selectPages(array $pages, ?int $startPage, ?int $endPage): array
+    {
+        if (($startPage === null) !== ($endPage === null)) {
+            throw ValidationException::withMessages(['pdf' => 'Enter both the first and last Program of Study pages.']);
+        }
+        if ($startPage !== null) {
+            if ($startPage < 1 || $endPage < $startPage || $endPage > count($pages)) {
+                throw ValidationException::withMessages([
+                    'pdf' => 'The page range is outside this PDF. Use PDF page numbers starting at 1.',
+                ]);
+            }
+
+            return collect(range($startPage, $endPage))
+                ->mapWithKeys(fn ($pageNumber) => [$pageNumber => $pages[$pageNumber - 1]])
+                ->all();
+        }
+
+        $selected = [];
+        $section = null;
+        foreach ($pages as $index => $page) {
+            $content = $page->getText();
+            if ($section === null) {
+                if (! preg_match('/^\s*(\d+(?:\.\d+)*\.?)?\s*Program\s+of\s+Study\s*$/imu', $content, $heading)) {
+                    continue;
+                }
+                $section = isset($heading[1]) ? rtrim($heading[1], '.') : '';
+            } elseif (preg_match('/^\h*\d+\.\d+(?:\.\d+)*\.?\h+[A-Za-z]/mu', $content)) {
+                if (! preg_match('/^\h*\d+(?:\.\d+)*\.?\h*Program\h+of\h+Study\h*$/imu', $content)) {
+                    break;
+                }
+            }
+            $selected[$index + 1] = $page;
+        }
+        if ($section === null) {
+            throw ValidationException::withMessages([
+                'pdf' => 'Program of Study was not found. Enter its PDF page range. Scanned PDFs need a selectable text layer.',
+            ]);
+        }
+
+        return $selected;
+    }
+
+    private function detectLayout(array $pages): array
+    {
+        $fragments = collect($pages)->flatMap(fn (Page $page) => $this->fragments($page));
+        $codeHeader = $this->firstX($fragments, fn ($text) => preg_match('/^(catalog(?:ue)?|course|subject)$/iu', $text));
+        $titleHeader = $this->firstX($fragments, fn ($text) => preg_match('/^(descriptive|description|title)$/iu', $text));
+        $lecture = $this->firstX($fragments, fn ($text) => preg_match('/^(lec(?:ture)?\.?)$/iu', $text));
+        $laboratory = $this->firstX($fragments, fn ($text) => preg_match('/^(lab(?:oratory)?\.?)$/iu', $text));
+        $prerequisite = $this->firstX($fragments, fn ($text) => preg_match('/^pre[- ]?requisite$/iu', $text));
+        $unitCandidates = $fragments
+            ->filter(fn ($fragment) => preg_match('/^(total|units?|credits?)$/iu', $fragment['text']))
+            ->pluck('x')
+            ->filter(fn ($x) => $titleHeader !== null && $x > $titleHeader + 60
+                && ($prerequisite === null || $x < $prerequisite))
+            ->sort()
+            ->values();
+        $units = $this->firstX($fragments->filter(fn ($fragment) => $fragment['x'] > ($laboratory ?? $titleHeader) + 10
+            && ($prerequisite === null || $fragment['x'] < $prerequisite)), fn ($text) => preg_match('/^total(?:\s+units)?$/iu', $text))
+            ?? $unitCandidates->last();
+        if ($codeHeader === null || $titleHeader === null || $units === null) {
+            throw ValidationException::withMessages([
+                'pdf' => 'The Program of Study table columns were not recognized. Enter the exact page range or use a supported table-based PDF.',
+            ]);
+        }
+        $codeTitleBoundary = ($codeHeader + $titleHeader) / 2;
+        $titleEnd = ($lecture ?? $units) - 10;
+        $prerequisiteStart = $prerequisite === null
+            ? $units + 35
+            : $units + (($prerequisite - $units) * 0.35);
+
+        return compact(
+            'codeTitleBoundary', 'titleEnd', 'lecture', 'laboratory', 'units', 'prerequisite', 'prerequisiteStart',
+        );
+    }
+
+    private function firstX($fragments, callable $matches): ?float
+    {
+        $fragment = $fragments->first(fn ($fragment) => $matches($fragment['text']));
+
+        return $fragment === null ? null : $fragment['x'];
+    }
+
+    private function parsePages(array $pages, array $layout): array
+    {
+        $subjects = [];
+        $totals = [];
+        $warnings = [];
+        $sourceRows = [];
+        $year = null;
+        $semester = null;
+        $electiveMode = false;
+        $group = null;
+        $current = null;
+
+        foreach ($pages as $pageNumber => $page) {
+            // Continuation pages may resize the columns. Retain the preceding layout only when headers are absent.
+            try {
+                $layout = $this->detectLayout([$page]);
+            } catch (ValidationException) {
+                // A table can continue onto a page without repeating its headers.
+            }
+            $lines = $this->lines($page, $layout);
+            foreach ($lines as $lineIndex => $line) {
+                $sourceRows[] = ['page' => $pageNumber, 'cells' => $line['cells']];
+                if (preg_match('/^\[\d+(?:\.\d+)?\]$/', $line['cells']['units'])) {
+                    $warnings[] = [
+                        'page' => $pageNumber,
+                        'message' => 'The PDF prints '.$line['cells']['units'].' as bracketed units. The numeric value is captured; verify whether these units count toward the printed semester total. The original notation is retained in the source rows.',
+                    ];
+                }
+                $joined = $line['text'];
+                if ($this->isHeader($joined)) {
+                    continue;
+                }
+
+                $newYear = $this->placement($joined, 'year');
+                $placementText = $joined.' '.($lines[$lineIndex + 1]['text'] ?? '');
+                $newSemester = $this->placement($placementText, 'semester');
+                if ($newYear === null && $this->placement($joined, 'semester') === null
+                    && ! preg_match('/^(first|second|third|fourth|mid)\s*$/iu', trim($joined))) {
+                    $newSemester = null;
+                }
+                if ($newYear !== null || $newSemester !== null) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    if ($newYear !== null) {
+                        $year = $newYear;
+                        $semester = null;
+                        $electiveMode = false;
+                        $group = null;
+                    }
+                    if ($newSemester !== null) {
+                        $semester = $newSemester;
+                    }
+
+                    continue;
+                }
+                if (preg_match('/\blist of\b.*\belectives?\b|^elective (options|courses)/iu', $joined)) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $electiveMode = true;
+                    $group = $joined;
+
+                    continue;
+                }
+                if ($electiveMode && $this->isElectiveGroup($line)) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $group = $joined;
+
+                    continue;
+                }
+                if ($this->isTotalLine($line)) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $units = $this->number($line['cells']['units']);
+                    if (! $electiveMode && $units !== null) {
+                        $totals[] = [
+                            'year_level' => $year,
+                            'semester' => $semester,
+                            'units' => $units,
+                            'page' => $pageNumber,
+                        ];
+                    }
+
+                    continue;
+                }
+
+                if ($this->startsDelayedCodeRow($line)) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $current = $this->newRow($electiveMode, $year, $semester, $group, $pageNumber, $layout);
+                    $this->appendLine($current, $line['cells']);
+
+                    continue;
+                }
+
+                if ($current !== null && $current['code'] === '' && trim($line['cells']['code']) !== '') {
+                    $this->appendLine($current, $line['cells']);
+
+                    continue;
+                }
+
+                $nextCode = $lines[$lineIndex + 1]['cells']['code'] ?? '';
+                if ($this->startsCourse($line, $nextCode)) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $current = $this->newRow($electiveMode, $year, $semester, $group, $pageNumber, $layout);
+                }
+                if ($current !== null) {
+                    $this->appendLine($current, $line['cells']);
+                }
+            }
+            $this->finishRow($current, $subjects, $warnings);
+        }
+
+        foreach ($totals as $total) {
+            $actual = collect($subjects)
+                ->where('entry_type', '!=', 'Elective option')
+                ->where('year_level', $total['year_level'])
+                ->where('semester', $total['semester'])
+                ->sum('units');
+            if ((float) $actual !== (float) $total['units']) {
+                $warnings[] = [
+                    'page' => $total['page'],
+                    'message' => 'Extracted semester units do not match the printed subtotal. Check for missing rows.',
+                ];
+            }
+        }
+        if ($subjects === []) {
+            throw ValidationException::withMessages([
+                'pdf' => 'No checklist rows were recognized. Select the Program of Study pages and use a PDF with selectable table text.',
+            ]);
+        }
+
+        return [
+            'subjects' => $subjects,
+            'semester_totals' => $totals,
+            'review_notes' => $warnings,
+            'source_rows' => $sourceRows,
+        ];
+    }
+
+    private function newRow(
+        bool $electiveMode,
+        ?int $year,
+        ?int $semester,
+        ?string $group,
+        int $pageNumber,
+        array $layout,
+    ): array {
+        return [
+            'code' => '',
+            'title' => '',
+            'lecture_units' => $layout['lecture'] === null ? null : '',
+            'laboratory_units' => $layout['laboratory'] === null ? null : '',
+            'units' => null,
+            'prerequisites' => $layout['prerequisite'] === null ? null : '',
+            'year_level' => $electiveMode ? null : $year,
+            'semester' => $electiveMode ? null : $semester,
+            'entry_type' => $electiveMode ? 'Elective option' : 'Checklist course',
+            'elective_group' => $electiveMode ? $group : null,
+            'source_page' => $pageNumber,
+        ];
+    }
+
+    private function fragments(Page $page): array
+    {
+        $fragments = [];
+        foreach ($page->getDataTm() as $item) {
+            $raw = str_replace(["\r", "\n", "\u{00A0}"], [' ', ' ', ' '], (string) ($item[1] ?? ''));
+            $text = trim($raw);
+            if ($raw === '') {
+                continue;
+            }
+            $fragments[] = [
+                'x' => (float) $item[0][4],
+                'y' => (float) $item[0][5],
+                'raw' => $raw,
+                'text' => $text,
+            ];
+        }
+
+        return $fragments;
+    }
+
+    private function lines(Page $page, array $layout): array
+    {
+        $groups = [];
+        foreach (collect($this->fragments($page))->sortByDesc('y') as $fragment) {
+            if ($fragment['y'] < 65) {
+                continue;
+            }
+            $groupIndex = array_search(
+                true,
+                array_map(fn ($group) => abs($group['y'] - $fragment['y']) <= 2.5, $groups),
+                true,
+            );
+            if ($groupIndex === false) {
+                $groups[] = ['y' => $fragment['y'], 'fragments' => [$fragment]];
+            } else {
+                $groups[$groupIndex]['fragments'][] = $fragment;
+            }
+        }
+        usort($groups, fn ($left, $right) => $right['y'] <=> $left['y']);
+
+        return array_map(function ($group) use ($layout) {
+            usort($group['fragments'], fn ($left, $right) => $left['x'] <=> $right['x']);
+            $parts = [
+                'code' => [], 'title' => [], 'lecture_units' => [], 'laboratory_units' => [],
+                'units' => [], 'prerequisites' => [],
+            ];
+            $previous = null;
+            $previousField = null;
+            foreach ($group['fragments'] as $fragment) {
+                $field = $this->fieldForX($fragment['x'], $layout);
+                // PDF writers can emit adjacent digits separately (for example, subtotal 21).
+                if ($previous !== null && ctype_digit($previous['raw']) && ctype_digit($fragment['raw'])
+                    && $fragment['x'] - $previous['x'] <= 8 && abs($fragment['y'] - $previous['y']) < 1) {
+                    $field = $previousField;
+                }
+                $parts[$field][] = $fragment['raw'];
+                $previous = $fragment;
+                $previousField = $field;
+            }
+            $cells = array_map(fn ($items) => trim(implode('', $items)), $parts);
+            $text = trim(implode(' ', array_filter($cells, fn ($value) => $value !== '')));
+
+            return ['y' => $group['y'], 'cells' => $cells, 'text' => $text];
+        }, $groups);
+    }
+
+    private function fieldForX(float $x, array $layout): string
+    {
+        if ($x < $layout['codeTitleBoundary']) {
+            return 'code';
+        }
+        if ($x < $layout['titleEnd']) {
+            return 'title';
+        }
+        if ($layout['lecture'] !== null && $layout['laboratory'] !== null) {
+            if ($x < ($layout['lecture'] + $layout['laboratory']) / 2) {
+                return 'lecture_units';
+            }
+            if ($x < ($layout['laboratory'] + $layout['units']) / 2) {
+                return 'laboratory_units';
+            }
+        }
+        if ($x < $layout['prerequisiteStart']) {
+            return 'units';
+        }
+
+        return 'prerequisites';
+    }
+
+    private function startsCourse(array $line, string $nextCode): bool
+    {
+        $code = trim($line['cells']['code']);
+        if ($code === ''
+            || preg_match('/^(catalog(?:ue)?|course|subject|total)$/iu', $code)
+            || preg_match('/^\d+(?:\.\d+)+\.?\s*[A-Za-z]/u', $code)) {
+            return false;
+        }
+        if (preg_match('/[A-Za-z]/u', $code) && preg_match('/[\d_]/u', $code)) {
+            return true;
+        }
+
+        return preg_match('/^[A-Z][A-Z .-]{1,20}$/u', $code)
+            && ($line['cells']['units'] !== '' || preg_match('/^\d+[A-Za-z0-9_.-]*$/u', trim($nextCode)));
+    }
+
+    private function startsDelayedCodeRow(array $line): bool
+    {
+        return trim($line['cells']['code']) === ''
+            && trim($line['cells']['title']) !== ''
+            && collect(['lecture_units', 'laboratory_units', 'units'])
+                ->contains(fn ($field) => trim($line['cells'][$field]) !== '');
+    }
+
+    private function appendLine(array &$row, array $cells): void
+    {
+        foreach (['code', 'title', 'prerequisites'] as $field) {
+            if ($cells[$field] !== '') {
+                $row[$field] = $this->append($row[$field], $cells[$field]);
+            }
+        }
+        foreach (['lecture_units', 'laboratory_units'] as $field) {
+            if ($cells[$field] !== '') {
+                $row[$field] = $this->append($row[$field], $cells[$field]);
+            }
+        }
+        if ($cells['units'] !== '') {
+            $row['units'] = $this->number($cells['units']);
+        }
+    }
+
+    private function finishRow(?array &$row, array &$subjects, array &$warnings): void
+    {
+        if ($row === null) {
+            return;
+        }
+        $row['code'] = preg_replace('/^([A-Za-z]+)(?=[\d_])/u', '$1 ', trim($row['code']));
+        $row['title'] = trim($row['title']);
+        if ($row['prerequisites'] !== null) {
+            $row['prerequisites'] = preg_replace('/\b([A-Za-z]{2,})(?=\d)/u', '$1 ', trim($row['prerequisites']));
+        }
+        if (str_contains($row['code'], '_') || preg_match('/^\(?[\w ]*Elective\s+\d+\)?$/iu', $row['title'])) {
+            $row['entry_type'] = 'Elective slot';
+        }
+        if ($row['units'] === null || ($row['entry_type'] !== 'Elective option'
+            && ($row['year_level'] === null || $row['semester'] === null))) {
+            $warnings[] = [
+                'page' => $row['source_page'],
+                'message' => $row['code'].': fill in missing units or year/semester before saving.',
+            ];
+        }
+        $lecture = $this->number($row['lecture_units']);
+        $laboratory = $this->number($row['laboratory_units']);
+        if ($lecture !== null && $laboratory !== null && $lecture + $laboratory !== $row['units']) {
+            $warnings[] = [
+                'page' => $row['source_page'],
+                'message' => $row['code'].': lecture plus laboratory units differ from the printed total. Printed values retained.',
+            ];
+        }
+        if (count($subjects) >= 500) {
+            throw ValidationException::withMessages([
+                'pdf' => 'The selected section contains more than 500 rows. Select only the Program of Study pages.',
+            ]);
+        }
+        $subjects[] = $row;
+        $row = null;
+    }
+
+    private function append(?string $current, string $next): string
+    {
+        return $current === null || $current === '' ? trim($next) : trim($current).' '.trim($next);
+    }
+
+    private function isHeader(string $text): bool
+    {
+        return preg_match('/^(catalog(?:ue)?|course|subject)\b.*(no\.?|number|code)/iu', $text)
+            || preg_match('/^(catalog(?:ue)?|No\.|Descriptive|Title|Lec\b|Lab\b|Total\s+Units\b|Units\b|Prereq)/iu', $text)
+            || preg_match('/^(descriptive )?title\b.*(units?|credits?|prerequisite)/iu', $text)
+            || preg_match('/^(lec(?:ture)?\.?\s+lab(?:oratory)?\.?)$/iu', $text);
+    }
+
+    private function isElectiveGroup(array $line): bool
+    {
+        $text = $line['text'];
+
+        return $line['cells']['units'] === ''
+            && ! preg_match('/\d/u', $text)
+            && mb_strlen($text) > 10
+            && mb_strtoupper($text) === $text;
+    }
+
+    private function isTotalLine(array $line): bool
+    {
+        return preg_match('/\btotal\b/iu', $line['text'])
+            && $this->number($line['cells']['units']) !== null;
+    }
+
+    private function placement(string $value, string $kind): ?int
+    {
+        if ($kind === 'semester' && preg_match('/^\s*(?:term\/)?(summer|mid\s*year|mid-year)\b/iu', $value)) {
+            return 3;
+        }
+        if (! preg_match('/^\s*(first|second|third|fourth|fifth|sixth|[1-6](?:st|nd|rd|th)?)\s+'.preg_quote($kind, '/').'/iu', $value, $match)
+            && ! preg_match('/^\s*'.preg_quote($kind, '/').'\s+([1-6])\b/iu', $value, $match)) {
+            return null;
+        }
+        $ordinal = mb_strtolower($match[1]);
+
+        return self::ORDINALS[$ordinal] ?? (int) $ordinal[0];
+    }
+
+    private function number(?string $value): int|float|null
+    {
+        if ($value === null || ! preg_match('/^(?:\d+(?:\.\d+)?|\[\d+(?:\.\d+)?\])$/', trim($value))) {
+            return null;
+        }
+
+        $value = trim(trim($value), '[]');
+
+        return str_contains($value, '.') ? (float) $value : (int) $value;
     }
 }
