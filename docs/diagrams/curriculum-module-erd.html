@@ -1,0 +1,423 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAIS + curriculum module ERD</title>
+<style>body{margin:0;background:#eef3ee;color:#24352b;font:14px Arial,sans-serif;height:100dvh;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;background:white;border-bottom:3px solid #ffd700}h1{font-size:17px;margin:0 auto 0 0}button,a{border:1px solid #d6dfd9;border-radius:6px;padding:8px 13px;background:white;color:#1e6031;font:inherit;text-decoration:none;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #e0a70d}#canvas{overflow:auto;flex:1;min-height:0;padding:12px;box-sizing:border-box}svg{display:block;max-width:none;height:auto;box-shadow:0 3px 18px #0001}@media print{body{display:block;height:auto}header{display:none}#canvas{overflow:visible;padding:0}svg{width:100%!important;box-shadow:none}}</style>
+<header><h1>CAIS + Curriculum module</h1><button id="out" aria-label="Zoom out">−</button><output id="zoom" aria-live="polite"></output><button id="in" aria-label="Zoom in">+</button><button id="fit">Fit width</button><button id="actual">100%</button><a href="curriculum-module-erd.svg" download>Download SVG</a><a href="cais-existing-erd.html">Original CAIS ERD</a></header><main id="canvas" aria-label="Scrollable curriculum module ERD"><svg xmlns="http://www.w3.org/2000/svg" width="2240" height="2370" viewBox="0 0 2240 2370" role="img" aria-labelledby="title description">
+<title id="title">CAIS with the curriculum module — crow's foot ERD</title>
+<desc id="description">Applied curriculum version and active selection tables, the added subject curriculum link, and candidate CAIS scheduling relationships. Gold headers mark new tables; the yellow subject row marks the added column. PDF import publication and active scheduling integration remain pending.</desc>
+<defs>
+<marker id="start-one" markerWidth="30" markerHeight="26" refX="0" refY="13" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 3 V23 M18 3 V23" stroke="#1e6031" stroke-width="2"/></marker>
+<marker id="start-optional" markerWidth="34" markerHeight="26" refX="0" refY="13" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 3 V23" stroke="#1e6031" stroke-width="2"/><circle cx="23" cy="13" r="5" fill="#fff" stroke="#1e6031" stroke-width="2"/></marker>
+<marker id="start-candidate" markerWidth="34" markerHeight="26" refX="0" refY="13" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 3 V23" stroke="#6a6a6a" stroke-width="2"/><circle cx="23" cy="13" r="5" fill="#fff" stroke="#6a6a6a" stroke-width="2"/></marker>
+<marker id="end-many" markerWidth="38" markerHeight="26" refX="38" refY="13" orient="auto" markerUnits="userSpaceOnUse"><circle cx="8" cy="13" r="5" fill="#fff" stroke="#1e6031" stroke-width="2"/><path d="M21 13 L38 2 M21 13 L38 13 M21 13 L38 24" stroke="#1e6031" fill="none" stroke-width="2"/></marker><marker id="end-candidate" markerWidth="38" markerHeight="26" refX="38" refY="13" orient="auto" markerUnits="userSpaceOnUse"><circle cx="8" cy="13" r="5" fill="#fff" stroke="#6a6a6a" stroke-width="2"/><path d="M21 13 L38 2 M21 13 L38 13 M21 13 L38 24" stroke="#6a6a6a" fill="none" stroke-width="2"/></marker>
+<marker id="end-optional" markerWidth="34" markerHeight="26" refX="34" refY="13" orient="auto" markerUnits="userSpaceOnUse"><circle cx="9" cy="13" r="5" fill="#fff" stroke="#1e6031" stroke-width="2"/><path d="M26 3 V23" stroke="#1e6031" stroke-width="2"/></marker>
+</defs>
+<style>text{font-family:Arial,Helvetica,sans-serif}.heading{font-size:26px;font-weight:700}.muted{font-size:18px;fill:#6a6a6a}</style>
+<rect x="0" y="0" width="2240" height="2370" rx="10" fill="#eef3ee" stroke="none"/>
+<rect width="2240" height="8" fill="#ffd700"/>
+<text x="50" y="58" font-size="15" font-weight="700" fill="#1e6031" letter-spacing="2">CLSU / CAIS + CURRICULUM MODULE</text>
+<text x="50" y="106" font-size="38" font-weight="700" fill="#1e6031">Curriculum versions, active selection &amp; subjects</text>
+<text x="50" y="144" class="muted">Applied additive schema + existing scheduling context • relevant columns • 10 October 2026</text>
+<rect x="50" y="169" width="2140" height="58" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="70" y="184" width="24" height="24" rx="10" fill="#e0a70d" stroke="none"/>
+<text x="105" y="202" font-size="17">New table</text>
+<rect x="255" y="184" width="24" height="24" rx="10" fill="#ffd700" stroke="none"/>
+<text x="290" y="202" font-size="17">Added column</text>
+<path d="M490 196 H550" stroke="#1e6031" stroke-width="3"/><path d="M825 196 H885" stroke="#6a6a6a" stroke-width="3" stroke-dasharray="7 6"/>
+<text x="565" y="202" font-size="17">Declared foreign key</text>
+<text x="900" y="202" font-size="17">Candidate CAIS join</text>
+<text x="1250" y="202" font-size="17">|| exactly one    o| zero or one    o&lt; zero or many</text>
+<rect x="30" y="250" width="2180" height="985" rx="10" fill="#f7faf7" stroke="#d6dfd9"/>
+<text x="55" y="294" class="heading">01  Applied curriculum module mapping</text>
+<path data-relationship="declared" d="M510 430 L750 430" fill="none" stroke="#1e6031" stroke-width="2.5"  marker-start="url(#start-one)" marker-end="url(#end-many)"/>
+<rect x="573" y="395" width="86" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="580" y="413" font-size="15" fill="#1e6031">course_id</text>
+<path data-relationship="declared" d="M510 815 L640 815 L640 520 L750 520" fill="none" stroke="#1e6031" stroke-width="2.5"  marker-start="url(#start-one)" marker-end="url(#end-many)"/>
+<rect x="523" y="656" width="118" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="530" y="674" font-size="15" fill="#1e6031">curriculum_id</text>
+<path data-relationship="declared" d="M510 900 L750 900" fill="none" stroke="#1e6031" stroke-width="2.5"  marker-start="url(#start-optional)" marker-end="url(#end-many)"/>
+<rect x="548" y="864" width="118" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="555" y="882" font-size="15" fill="#1e6031">curriculum_id</text>
+<path data-relationship="declared" d="M1250 430 L1530 430" fill="none" stroke="#1e6031" stroke-width="2.5"  marker-start="url(#start-one)" marker-end="url(#end-optional)"/>
+<rect x="1313" y="395" width="110" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="1320" y="413" font-size="15" fill="#1e6031">composite FK</text>
+<g data-table="tbl_course">
+<rect x="70" y="340" width="440" height="216" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="70" y="340" width="440" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="70" y="400" width="440" height="16" fill="#1e6031"/>
+<text x="88" y="366" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="88" y="395" font-size="23" font-weight="700" fill="#fff">tbl_course</text>
+<g data-field="course_id"><title>course_id</title>
+<text x="82" y="438" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="132" y="438" font-size="17">course_id</text>
+<text x="494" y="438" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="college_id"><title>college_id</title>
+<rect x="71" y="448" width="438" height="32" fill="#f4f7f4"/>
+<text x="82" y="470" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="470" font-size="17">college_id</text>
+<text x="494" y="470" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="course_name"><title>course_name</title>
+<text x="82" y="502" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="502" font-size="17">course_name</text>
+<text x="494" y="502" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="course_desc"><title>course_desc</title>
+<rect x="71" y="512" width="438" height="32" fill="#f4f7f4"/>
+<text x="82" y="534" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="534" font-size="17">course_desc</text>
+<text x="494" y="534" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+</g>
+<g data-table="curriculum_versions">
+<rect x="750" y="340" width="500" height="248" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="750" y="340" width="500" height="76" rx="10" fill="#e0a70d" stroke="none"/>
+<rect x="750" y="400" width="500" height="16" fill="#e0a70d"/>
+<text x="768" y="366" font-size="12" font-weight="700" fill="#1e6031" letter-spacing="1">MODULE TABLE / ADDED</text>
+<text x="768" y="395" font-size="23" font-weight="700" fill="#1e6031">curriculum_versions</text>
+<g data-field="id"><title>id</title>
+<text x="762" y="438" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="812" y="438" font-size="17">id</text>
+<text x="1234" y="438" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="curriculum_id"><title>curriculum_id</title>
+<rect x="751" y="448" width="498" height="32" fill="#f4f7f4"/>
+<text x="762" y="470" font-size="11" font-weight="700" fill="#1e6031">FK</text>
+<text x="812" y="470" font-size="17">curriculum_id</text>
+<text x="1234" y="470" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="course_id"><title>course_id</title>
+<text x="762" y="502" font-size="11" font-weight="700" fill="#1e6031">FK</text>
+<text x="812" y="502" font-size="17">course_id</text>
+<text x="1234" y="502" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="effective_year"><title>effective_year</title>
+<rect x="751" y="512" width="498" height="32" fill="#f4f7f4"/>
+<text x="762" y="534" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="534" font-size="17">effective_year</text>
+<text x="1234" y="534" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="version_number"><title>version_number</title>
+<text x="762" y="566" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="566" font-size="17">version_number</text>
+<text x="1234" y="566" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+</g>
+<g data-table="effective_curricula">
+<rect x="1530" y="340" width="600" height="152" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1530" y="340" width="600" height="76" rx="10" fill="#e0a70d" stroke="none"/>
+<rect x="1530" y="400" width="600" height="16" fill="#e0a70d"/>
+<text x="1548" y="366" font-size="12" font-weight="700" fill="#1e6031" letter-spacing="1">MODULE TABLE / ADDED</text>
+<text x="1548" y="395" font-size="23" font-weight="700" fill="#1e6031">effective_curricula</text>
+<g data-field="course_id"><title>Part of composite FK to curriculum_versions</title>
+<text x="1542" y="438" font-size="11" font-weight="700" fill="#1e6031">PK,FK</text>
+<text x="1592" y="438" font-size="17">course_id</text>
+<text x="2114" y="438" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="curriculum_version_id"><title>Part of same composite FK</title>
+<rect x="1531" y="448" width="598" height="32" fill="#f4f7f4"/>
+<text x="1542" y="470" font-size="11" font-weight="700" fill="#1e6031">FK</text>
+<text x="1592" y="470" font-size="17">curriculum_version_id</text>
+<text x="2114" y="470" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+</g>
+<g data-table="tbl_curriculum">
+<rect x="70" y="760" width="440" height="184" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="70" y="760" width="440" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="70" y="820" width="440" height="16" fill="#1e6031"/>
+<text x="88" y="786" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="88" y="815" font-size="23" font-weight="700" fill="#fff">tbl_curriculum</text>
+<g data-field="id"><title>id</title>
+<text x="82" y="858" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="132" y="858" font-size="17">id</text>
+<text x="494" y="858" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="code"><title>code</title>
+<rect x="71" y="868" width="438" height="32" fill="#f4f7f4"/>
+<text x="82" y="890" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="890" font-size="17">code</text>
+<text x="494" y="890" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="approved_date"><title>approved_date</title>
+<text x="82" y="922" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="922" font-size="17">approved_date</text>
+<text x="494" y="922" text-anchor="end" font-size="15" fill="#6a6a6a">date</text>
+</g>
+</g>
+<g data-table="tbl_subjects">
+<rect x="750" y="760" width="600" height="408" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="750" y="760" width="600" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="750" y="820" width="600" height="16" fill="#1e6031"/>
+<text x="768" y="786" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="768" y="815" font-size="23" font-weight="700" fill="#fff">tbl_subjects</text>
+<g data-field="id"><title>id</title>
+<text x="762" y="858" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="812" y="858" font-size="17">id</text>
+<text x="1334" y="858" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="curriculum_id"><title>Nullable - added by module</title>
+<rect x="751" y="868" width="598" height="32" fill="#ffd700"/>
+<text x="762" y="890" font-size="11" font-weight="700" fill="#1e6031">FK</text>
+<text x="812" y="890" font-size="17">curriculum_id  [ADDED; nullable]</text>
+<text x="1334" y="890" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="course_id"><title>Existing program reference; no declared FK</title>
+<text x="762" y="922" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="922" font-size="17">course_id</text>
+<text x="1334" y="922" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="dept_id"><title>dept_id</title>
+<rect x="751" y="932" width="598" height="32" fill="#f4f7f4"/>
+<text x="762" y="954" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="954" font-size="17">dept_id</text>
+<text x="1334" y="954" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="code"><title>code</title>
+<text x="762" y="986" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="986" font-size="17">code</text>
+<text x="1334" y="986" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="description"><title>description</title>
+<rect x="751" y="996" width="598" height="32" fill="#f4f7f4"/>
+<text x="762" y="1018" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="1018" font-size="17">description</text>
+<text x="1334" y="1018" text-anchor="end" font-size="15" fill="#6a6a6a">text</text>
+</g>
+<g data-field="units"><title>units</title>
+<text x="762" y="1050" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="1050" font-size="17">units</text>
+<text x="1334" y="1050" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="year"><title>year</title>
+<rect x="751" y="1060" width="598" height="32" fill="#f4f7f4"/>
+<text x="762" y="1082" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="1082" font-size="17">year</text>
+<text x="1334" y="1082" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="semester"><title>semester</title>
+<text x="762" y="1114" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="1114" font-size="17">semester</text>
+<text x="1334" y="1114" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="pre_req_subject"><title>pre_req_subject</title>
+<rect x="751" y="1124" width="598" height="32" fill="#f4f7f4"/>
+<text x="762" y="1146" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="812" y="1146" font-size="17">pre_req_subject</text>
+<text x="1334" y="1146" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+</g>
+<text x="70" y="995" font-size="18" font-weight="700">Each revision needs its own curriculum record</text>
+<text x="70" y="1027" class="muted">and subject rows under this mapping.</text>
+<text x="70" y="1068" class="muted">Keep historical subject IDs intact.</text>
+<rect x="1530" y="620" width="600" height="546" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<text x="1555" y="661" font-size="23" font-weight="700">Constraints &amp; meaning</text>
+<text x="1555" y="701" font-size="18" font-weight="700">Composite FK:</text>
+<text x="1555" y="733" font-size="17">effective_curricula.(course_id, curriculum_version_id)</text>
+<text x="1555" y="764" font-size="17">→ curriculum_versions.(course_id, id)</text>
+<text x="1555" y="804" font-size="18">A program cannot select another program’s version.</text>
+<text x="1555" y="851" font-size="18" font-weight="700">Unique version mappings:</text>
+<text x="1555" y="883" font-size="17">• (curriculum_id, course_id)</text>
+<text x="1555" y="914" font-size="17">• (course_id, effective_year, version_number)</text>
+<text x="1555" y="945" font-size="17">• (course_id, id)</text>
+<text x="1555" y="989" font-size="18">One active selection per program (course_id PK).</text>
+<text x="1555" y="1030" font-size="18">Active selection is explicit; latest ≠ automatically active.</text>
+<text x="1555" y="1071" font-size="18">Declared module FKs restrict parent deletion.</text>
+<text x="1555" y="1112" font-size="17">Timestamps omitted from table cards for readability.</text>
+<rect x="30" y="1260" width="2180" height="655" rx="10" fill="#f7faf7" stroke="#d6dfd9"/>
+<text x="55" y="1304" class="heading">02  Where CAIS scheduling connects</text>
+<text x="55" y="1338" class="muted">Repeated tables provide context. Every dashed join below remains unconfirmed by a backend query or declared FK.</text>
+<path data-relationship="candidate" d="M470 1450 L590 1450" fill="none" stroke="#6a6a6a" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#start-candidate)" marker-end="url(#end-candidate)"/>
+<rect x="470" y="1413" width="86" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="477" y="1431" font-size="15" fill="#6a6a6a">course_id</text>
+<path data-relationship="candidate" d="M270 1522 L270 1600" fill="none" stroke="#6a6a6a" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#start-candidate)" marker-end="url(#end-candidate)"/>
+<rect x="283" y="1552" width="86" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="290" y="1570" font-size="15" fill="#6a6a6a">course_id</text>
+<path data-relationship="candidate" d="M1020 1450 L1150 1450" fill="none" stroke="#6a6a6a" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#start-candidate)" marker-end="url(#end-candidate)"/>
+<rect x="1013" y="1345" width="150" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="1020" y="1363" font-size="15" fill="#6a6a6a">id → subject_code</text>
+<path data-relationship="candidate" d="M1020 1700 L1090 1700 L1090 1580 L1150 1580" fill="none" stroke="#6a6a6a" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#start-candidate)" marker-end="url(#end-candidate)"/>
+<rect x="1023" y="1627" width="102" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="1030" y="1645" font-size="15" fill="#6a6a6a">semester_id</text>
+<path data-relationship="candidate" d="M1590 1450 L1740 1450" fill="none" stroke="#6a6a6a" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#start-candidate)" marker-end="url(#end-candidate)"/>
+<rect x="1623" y="1413" width="70" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="1630" y="1431" font-size="15" fill="#6a6a6a">schedid</text>
+<path data-relationship="candidate" d="M1590 1530 L1660 1530 L1660 1690 L1740 1690" fill="none" stroke="#6a6a6a" stroke-width="2.5" stroke-dasharray="7 6" marker-start="url(#start-candidate)" marker-end="url(#end-candidate)"/>
+<rect x="1660" y="1606" width="70" height="26" rx="10" fill="#f7faf7" stroke="none"/>
+<text x="1667" y="1624" font-size="15" fill="#6a6a6a">schedid</text>
+<g data-table="tbl_course">
+<rect x="70" y="1370" width="400" height="152" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="70" y="1370" width="400" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="70" y="1430" width="400" height="16" fill="#1e6031"/>
+<text x="88" y="1396" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="88" y="1425" font-size="23" font-weight="700" fill="#fff">tbl_course</text>
+<g data-field="course_id"><title>course_id</title>
+<text x="82" y="1468" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="132" y="1468" font-size="17">course_id</text>
+<text x="454" y="1468" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="course_desc"><title>course_desc</title>
+<rect x="71" y="1478" width="398" height="32" fill="#f4f7f4"/>
+<text x="82" y="1500" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="1500" font-size="17">course_desc</text>
+<text x="454" y="1500" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+</g>
+<g data-table="tbl_major">
+<rect x="70" y="1600" width="400" height="184" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="70" y="1600" width="400" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="70" y="1660" width="400" height="16" fill="#1e6031"/>
+<text x="88" y="1626" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="88" y="1655" font-size="23" font-weight="700" fill="#fff">tbl_major</text>
+<g data-field="major_id"><title>major_id</title>
+<text x="82" y="1698" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="132" y="1698" font-size="17">major_id</text>
+<text x="454" y="1698" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="course_id"><title>course_id</title>
+<rect x="71" y="1708" width="398" height="32" fill="#f4f7f4"/>
+<text x="82" y="1730" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="1730" font-size="17">course_id</text>
+<text x="454" y="1730" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="name"><title>name</title>
+<text x="82" y="1762" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="132" y="1762" font-size="17">name</text>
+<text x="454" y="1762" text-anchor="end" font-size="15" fill="#6a6a6a">text</text>
+</g>
+</g>
+<g data-table="tbl_subjects">
+<rect x="590" y="1370" width="430" height="216" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="590" y="1370" width="430" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="590" y="1430" width="430" height="16" fill="#1e6031"/>
+<text x="608" y="1396" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="608" y="1425" font-size="23" font-weight="700" fill="#fff">tbl_subjects</text>
+<g data-field="id"><title>id</title>
+<text x="602" y="1468" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="652" y="1468" font-size="17">id</text>
+<text x="1004" y="1468" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="course_id"><title>Existing program reference; no declared FK</title>
+<rect x="591" y="1478" width="428" height="32" fill="#f4f7f4"/>
+<text x="602" y="1500" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="652" y="1500" font-size="17">course_id</text>
+<text x="1004" y="1500" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="code"><title>code</title>
+<text x="602" y="1532" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="652" y="1532" font-size="17">code</text>
+<text x="1004" y="1532" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="units"><title>units</title>
+<rect x="591" y="1542" width="428" height="32" fill="#f4f7f4"/>
+<text x="602" y="1564" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="652" y="1564" font-size="17">units</text>
+<text x="1004" y="1564" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+</g>
+<g data-table="tbl_semester">
+<rect x="590" y="1600" width="430" height="184" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="590" y="1600" width="430" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="590" y="1660" width="430" height="16" fill="#1e6031"/>
+<text x="608" y="1626" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="608" y="1655" font-size="23" font-weight="700" fill="#fff">tbl_semester</text>
+<g data-field="semester_id"><title>semester_id</title>
+<text x="602" y="1698" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="652" y="1698" font-size="17">semester_id</text>
+<text x="1004" y="1698" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+<g data-field="semester_year"><title>semester_year</title>
+<rect x="591" y="1708" width="428" height="32" fill="#f4f7f4"/>
+<text x="602" y="1730" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="652" y="1730" font-size="17">semester_year</text>
+<text x="1004" y="1730" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="semester_number"><title>semester_number</title>
+<text x="602" y="1762" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="652" y="1762" font-size="17">semester_number</text>
+<text x="1004" y="1762" text-anchor="end" font-size="15" fill="#6a6a6a">int</text>
+</g>
+</g>
+<g data-table="tbl_class_schedule">
+<rect x="1150" y="1370" width="440" height="248" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1150" y="1370" width="440" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1150" y="1430" width="440" height="16" fill="#1e6031"/>
+<text x="1168" y="1396" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="1168" y="1425" font-size="23" font-weight="700" fill="#fff">tbl_class_schedule</text>
+<g data-field="schedid"><title>schedid</title>
+<text x="1162" y="1468" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="1212" y="1468" font-size="17">schedid</text>
+<text x="1574" y="1468" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="subject_code"><title>Candidate subject ID, not printable code</title>
+<rect x="1151" y="1478" width="438" height="32" fill="#f4f7f4"/>
+<text x="1162" y="1500" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="1212" y="1500" font-size="17">subject_code</text>
+<text x="1574" y="1500" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="semester_id"><title>semester_id</title>
+<text x="1162" y="1532" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="1212" y="1532" font-size="17">semester_id</text>
+<text x="1574" y="1532" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="cat_no"><title>Printable catalog number</title>
+<rect x="1151" y="1542" width="438" height="32" fill="#f4f7f4"/>
+<text x="1162" y="1564" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="1212" y="1564" font-size="17">cat_no</text>
+<text x="1574" y="1564" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+<g data-field="units"><title>units</title>
+<text x="1162" y="1596" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="1212" y="1596" font-size="17">units</text>
+<text x="1574" y="1596" text-anchor="end" font-size="15" fill="#6a6a6a">float</text>
+</g>
+</g>
+<g data-table="tbl_registration">
+<rect x="1740" y="1370" width="430" height="152" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1740" y="1370" width="430" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1740" y="1430" width="430" height="16" fill="#1e6031"/>
+<text x="1758" y="1396" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="1758" y="1425" font-size="23" font-weight="700" fill="#fff">tbl_registration</text>
+<g data-field="registration_id"><title>registration_id</title>
+<text x="1752" y="1468" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="1802" y="1468" font-size="17">registration_id</text>
+<text x="2154" y="1468" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="schedid"><title>schedid</title>
+<rect x="1741" y="1478" width="428" height="32" fill="#f4f7f4"/>
+<text x="1752" y="1500" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="1802" y="1500" font-size="17">schedid</text>
+<text x="2154" y="1500" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+</g>
+<g data-table="tbl_grades">
+<rect x="1740" y="1600" width="430" height="152" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1740" y="1600" width="430" height="76" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1740" y="1660" width="430" height="16" fill="#1e6031"/>
+<text x="1758" y="1626" font-size="12" font-weight="700" fill="#fff" letter-spacing="1">EXISTING CAIS TABLE</text>
+<text x="1758" y="1655" font-size="23" font-weight="700" fill="#fff">tbl_grades</text>
+<g data-field="grade_id"><title>grade_id</title>
+<text x="1752" y="1698" font-size="11" font-weight="700" fill="#1e6031">PK</text>
+<text x="1802" y="1698" font-size="17">grade_id</text>
+<text x="2154" y="1698" text-anchor="end" font-size="15" fill="#6a6a6a">bigint</text>
+</g>
+<g data-field="schedid"><title>Nullable</title>
+<rect x="1741" y="1708" width="428" height="32" fill="#f4f7f4"/>
+<text x="1752" y="1730" font-size="11" font-weight="700" fill="#1e6031"></text>
+<text x="1802" y="1730" font-size="17">schedid</text>
+<text x="2154" y="1730" text-anchor="end" font-size="15" fill="#6a6a6a">varchar</text>
+</g>
+</g>
+<text x="1150" y="1715" font-size="17">subject_code is a numeric candidate subject ID.</text>
+<text x="1150" y="1745" font-size="17">cat_no is the printable catalog number.</text>
+<text x="55" y="1874" font-size="19" font-weight="700">Activation must be integrated into offering selection; existing schedules, registrations and grades retain their references.</text>
+<rect x="30" y="1940" width="2180" height="335" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<text x="55" y="1985" class="heading">03  Current import storage &amp; remaining integration</text>
+<text x="55" y="2027" font-size="20">PDFs, raw extraction and reviewed manifests currently persist as private files. They are not additional database tables.</text>
+<text x="55" y="2067" font-size="20">Database publication and the scheduling query that selects the active curriculum have not been connected.</text>
+<text x="55" y="2114" font-size="19">• Each new upload starts an independent V1. The program/year/version uniqueness needs an explicit curriculum series design.</text>
+<text x="55" y="2153" font-size="19">• Program/major mapping, unknown effective years, lecture/lab units and elective membership still require integration decisions.</text>
+<text x="55" y="2192" font-size="19">• Neither subjects nor schedules currently has major_id. No major-to-curriculum relationship is invented here.</text>
+<text x="55" y="2231" class="muted">This diagram documents the applied schema; it does not implement database publication or change CAIS scheduling.</text>
+<path d="M50 2308 H2190" stroke="#e0a70d" stroke-width="2"/>
+<text x="50" y="2343" font-size="17">Source: applied CAIS migration + original CAIS schema. Full legacy context: cais-existing-erd.svg.</text>
+</svg></main>
+<script>const diagram=document.querySelector('svg'),canvas=document.getElementById('canvas');let scale=1;function setScale(value){scale=Math.max(.1,Math.min(2,value));diagram.style.width=(2240*scale)+'px';document.getElementById('zoom').textContent=Math.round(scale*100)+'%'}document.getElementById('in').onclick=()=>setScale(scale*1.25);document.getElementById('out').onclick=()=>setScale(scale/1.25);document.getElementById('actual').onclick=()=>setScale(1);document.getElementById('fit').onclick=()=>setScale((canvas.clientWidth-24)/2240);setScale((canvas.clientWidth-24)/2240);</script></html>

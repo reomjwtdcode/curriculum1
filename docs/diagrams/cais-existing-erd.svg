@@ -1,0 +1,512 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="2340" viewBox="0 0 2120 2340" role="img" aria-labelledby="title description">
+<title id="title">Pre-existing CAIS tables — crow's foot ERD</title>
+<desc id="description">Fifteen original CAIS tables, grouped into program and scheduling, student and schedule references, and tables without confirmed joins. All dotted relationship lines are candidate joins without declared foreign keys. Module additions are excluded.</desc>
+<defs>
+<marker id="optional-one" markerWidth="34" markerHeight="24" refX="0" refY="12" orient="auto" markerUnits="userSpaceOnUse"><path d="M8 3 V21" fill="none" stroke="#6a6a6a" stroke-width="2"/><circle cx="23" cy="12" r="5" fill="#fff" stroke="#6a6a6a" stroke-width="2"/></marker>
+<marker id="optional-many" markerWidth="38" markerHeight="26" refX="38" refY="13" orient="auto" markerUnits="userSpaceOnUse"><circle cx="8" cy="13" r="5" fill="#fff" stroke="#6a6a6a" stroke-width="2"/><path d="M21 13 L38 2 M21 13 L38 13 M21 13 L38 24" fill="none" stroke="#6a6a6a" stroke-width="2"/></marker>
+</defs>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#24352b}.table-title{fill:white;font-size:19px;font-weight:700}.field{font-size:16px}.type{font-size:14px}.key{font-size:11px;font-weight:700}.edge-label{font-size:14px}.heading{font-size:25px;font-weight:700}.muted{font-size:17px;fill:#6a6a6a}</style>
+<rect x="0" y="0" width="2120" height="2340" rx="0" fill="#eef3ee" stroke="none"/>
+<rect x="0" y="0" width="2120" height="8" rx="0" fill="#ffd700" stroke="none"/>
+<text x="50" y="58" font-size="14" font-weight="700" fill="#1e6031" letter-spacing="2">CAIS / PRE-EXISTING DATABASE</text>
+<text x="50" y="103" font-size="36" font-weight="700" fill="#1e6031">Programs, subjects &amp; class schedules</text>
+<text x="50" y="135" class="muted">15 original tables • relevant columns • crow’s foot notation • reviewed 10 October 2026</text>
+<rect x="1410" y="35" width="660" height="110" rx="12" fill="#fff" stroke="#d6dfd9"/>
+<path d="M1430 66 H1490" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="1505" y="72" font-size="17" font-weight="700">Candidate join — no declared FK</text>
+<text x="1430" y="102" font-size="16">o|  zero or one     o&lt;  zero or many     PK  primary key</text>
+<text x="1430" y="127" font-size="15">Parent references may be missing or unmatched.</text>
+<rect x="30" y="165" width="2060" height="970" rx="12" fill="#f7faf7" stroke="#d6dfd9"/>
+<text x="55" y="203" class="heading">01  Programs, majors &amp; scheduled offerings</text>
+<path d="M390 274 L550 274" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="422" y="245" width="94" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="430" y="261" class="edge-label" fill="#1e6031">college_id</text>
+<path d="M225 354 L225 470" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="232" y="402" width="94" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="240" y="418" class="edge-label" fill="#1e6031">college_id</text>
+<path d="M725 458 L725 610" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="733" y="517" width="86.2" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="741" y="533" class="edge-label" fill="#1e6031">course_id</text>
+<path d="M550 406 L470 406 L470 908 L390 908" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="404" y="836" width="86.2" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="412" y="852" class="edge-label" fill="#1e6031">course_id</text>
+<path d="M550 699 L435 699 L435 986 L390 986" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="434" y="951" width="78.4" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="442" y="967" class="edge-label" fill="#1e6031">major_id</text>
+<path d="M900 354 L985 354 L985 510 L1050 510" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="906" y="376" width="86.2" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="914" y="392" class="edge-label" fill="#1e6031">course_id</text>
+<path d="M390 560 L415 560 L415 806 L1010 806 L1010 680 L1050 680" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="790" y="779" width="70.6" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="798" y="795" class="edge-label" fill="#1e6031">dept_id</text>
+<path d="M1450 560 L1600 560" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="1451" y="530" width="148.6" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="1459" y="546" class="edge-label" fill="#1e6031">id → subject_code</text>
+<path d="M900 274 L945 274 L945 230 L1520 230 L1520 638 L1600 638" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="1162" y="204" width="86.2" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="1170" y="220" class="edge-label" fill="#1e6031">course_id</text>
+<path d="M1820 406 L1820 470" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="1832" y="426" width="101.8" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="1840" y="442" class="edge-label" fill="#1e6031">semester_id</text>
+<rect x="60" y="220" width="330" height="134" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="60" y="220" width="330" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="60" y="248" width="330" height="16" fill="#1e6031"/>
+<text x="76" y="249" class="table-title">tbl_college</text>
+<text x="72" y="283" class="key" fill="#1e6031">PK</text>
+<text x="102" y="283" class="field">college_id</text>
+<text x="376" y="283" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_college.college_id</title>
+<rect x="61" y="290" width="328" height="26" fill="#f5f8f5"/>
+<text x="102" y="309" class="field">college_name</text>
+<text x="376" y="309" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_college.college_name</title>
+<text x="102" y="335" class="field">college_desc</text>
+<text x="376" y="335" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_college.college_desc</title>
+<rect x="60" y="470" width="330" height="186" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="60" y="470" width="330" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="60" y="498" width="330" height="16" fill="#1e6031"/>
+<text x="76" y="499" class="table-title">tbl_department</text>
+<text x="72" y="533" class="key" fill="#1e6031">PK</text>
+<text x="102" y="533" class="field">dept_id</text>
+<text x="376" y="533" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_department.dept_id</title>
+<rect x="61" y="540" width="328" height="26" fill="#f5f8f5"/>
+<text x="102" y="559" class="field">college_id</text>
+<text x="376" y="559" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_department.college_id</title>
+<text x="102" y="585" class="field">dept_name</text>
+<text x="376" y="585" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_department.dept_name</title>
+<rect x="61" y="592" width="328" height="26" fill="#f5f8f5"/>
+<text x="102" y="611" class="field">dept_desc</text>
+<text x="376" y="611" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_department.dept_desc</title>
+<text x="102" y="637" class="field">status</text>
+<text x="376" y="637" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_department.status</title>
+<rect x="550" y="220" width="350" height="238" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="550" y="220" width="350" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="550" y="248" width="350" height="16" fill="#1e6031"/>
+<text x="566" y="249" class="table-title">tbl_course</text>
+<text x="562" y="283" class="key" fill="#1e6031">PK</text>
+<text x="592" y="283" class="field">course_id</text>
+<text x="886" y="283" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_course.course_id</title>
+<rect x="551" y="290" width="348" height="26" fill="#f5f8f5"/>
+<text x="592" y="309" class="field">college_id</text>
+<text x="886" y="309" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course.college_id</title>
+<text x="592" y="335" class="field">course_name</text>
+<text x="886" y="335" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_course.course_name</title>
+<rect x="551" y="342" width="348" height="26" fill="#f5f8f5"/>
+<text x="592" y="361" class="field">course_desc</text>
+<text x="886" y="361" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_course.course_desc</title>
+<text x="592" y="387" class="field">course_type</text>
+<text x="886" y="387" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_course.course_type</title>
+<rect x="551" y="394" width="348" height="26" fill="#f5f8f5"/>
+<text x="592" y="413" class="field">course_variant</text>
+<text x="886" y="413" class="type" text-anchor="end" fill="#6a6a6a">tinyint</text>
+<title>tbl_course.course_variant</title>
+<text x="592" y="439" class="field">course_status</text>
+<text x="886" y="439" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course.course_status</title>
+<rect x="550" y="610" width="350" height="160" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="550" y="610" width="350" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="550" y="638" width="350" height="16" fill="#1e6031"/>
+<text x="566" y="639" class="table-title">tbl_major</text>
+<text x="562" y="673" class="key" fill="#1e6031">PK</text>
+<text x="592" y="673" class="field">major_id</text>
+<text x="886" y="673" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_major.major_id</title>
+<rect x="551" y="680" width="348" height="26" fill="#f5f8f5"/>
+<text x="592" y="699" class="field">course_id</text>
+<text x="886" y="699" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_major.course_id</title>
+<text x="592" y="725" class="field">name</text>
+<text x="886" y="725" class="type" text-anchor="end" fill="#6a6a6a">text</text>
+<title>tbl_major.name</title>
+<rect x="551" y="732" width="348" height="26" fill="#f5f8f5"/>
+<text x="592" y="751" class="field">status</text>
+<text x="886" y="751" class="type" text-anchor="end" fill="#6a6a6a">tinyint</text>
+<title>tbl_major.status</title>
+<rect x="60" y="870" width="330" height="212" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="60" y="870" width="330" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="60" y="898" width="330" height="16" fill="#1e6031"/>
+<text x="76" y="899" class="table-title">tbl_course_file</text>
+<text x="72" y="933" class="key" fill="#1e6031">PK</text>
+<text x="102" y="933" class="field">course_file_id</text>
+<text x="376" y="933" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_course_file.course_file_id</title>
+<rect x="61" y="940" width="328" height="26" fill="#f5f8f5"/>
+<text x="102" y="959" class="field">course_id</text>
+<text x="376" y="959" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course_file.course_id</title>
+<text x="102" y="985" class="field">major_id</text>
+<text x="376" y="985" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course_file.major_id</title>
+<rect x="61" y="992" width="328" height="26" fill="#f5f8f5"/>
+<text x="102" y="1011" class="field">sem_num</text>
+<text x="376" y="1011" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course_file.sem_num</title>
+<text x="102" y="1037" class="field">year_level</text>
+<text x="376" y="1037" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course_file.year_level</title>
+<rect x="61" y="1044" width="328" height="26" fill="#f5f8f5"/>
+<text x="102" y="1063" class="field">regular_units</text>
+<text x="376" y="1063" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_course_file.regular_units</title>
+<rect x="1050" y="470" width="400" height="368" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1050" y="470" width="400" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1050" y="498" width="400" height="16" fill="#1e6031"/>
+<text x="1066" y="499" class="table-title">tbl_subjects</text>
+<text x="1062" y="533" class="key" fill="#1e6031">PK</text>
+<text x="1092" y="533" class="field">id</text>
+<text x="1436" y="533" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_subjects.id</title>
+<rect x="1051" y="540" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="559" class="field">college_id</text>
+<text x="1436" y="559" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_subjects.college_id: Nullable</title>
+<text x="1092" y="585" class="field">dept_id</text>
+<text x="1436" y="585" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_subjects.dept_id: Nullable</title>
+<rect x="1051" y="592" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="611" class="field">course_id</text>
+<text x="1436" y="611" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_subjects.course_id: Nullable</title>
+<text x="1092" y="637" class="field">semester_id</text>
+<text x="1436" y="637" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_subjects.semester_id: Nullable</title>
+<rect x="1051" y="644" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="663" class="field">code</text>
+<text x="1436" y="663" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_subjects.code: Printable catalog code</title>
+<text x="1092" y="689" class="field">description</text>
+<text x="1436" y="689" class="type" text-anchor="end" fill="#6a6a6a">text</text>
+<title>tbl_subjects.description</title>
+<rect x="1051" y="696" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="715" class="field">units</text>
+<text x="1436" y="715" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_subjects.units</title>
+<text x="1092" y="741" class="field">year</text>
+<text x="1436" y="741" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_subjects.year: Checklist placement</title>
+<rect x="1051" y="748" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="767" class="field">semester</text>
+<text x="1436" y="767" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_subjects.semester: Checklist placement</title>
+<text x="1092" y="793" class="field">pre_req_subject</text>
+<text x="1436" y="793" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_subjects.pre_req_subject</title>
+<rect x="1051" y="800" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="819" class="field">pre_req_unit</text>
+<text x="1436" y="819" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_subjects.pre_req_unit</title>
+<rect x="1600" y="470" width="440" height="446" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1600" y="470" width="440" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1600" y="498" width="440" height="16" fill="#1e6031"/>
+<text x="1616" y="499" class="table-title">tbl_class_schedule</text>
+<text x="1612" y="533" class="key" fill="#1e6031">PK</text>
+<text x="1642" y="533" class="field">schedid</text>
+<text x="2026" y="533" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.schedid</title>
+<rect x="1601" y="540" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="559" class="field">subject_code</text>
+<text x="2026" y="559" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_class_schedule.subject_code: Candidate subject ID, not printable code</title>
+<text x="1642" y="585" class="field">course_id</text>
+<text x="2026" y="585" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_class_schedule.course_id</title>
+<rect x="1601" y="592" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="611" class="field">semester_id</text>
+<text x="2026" y="611" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_class_schedule.semester_id</title>
+<text x="1642" y="637" class="field">cat_no</text>
+<text x="2026" y="637" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.cat_no: Printable catalog number</title>
+<rect x="1601" y="644" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="663" class="field">subject_title</text>
+<text x="2026" y="663" class="type" text-anchor="end" fill="#6a6a6a">text</text>
+<title>tbl_class_schedule.subject_title</title>
+<text x="1642" y="689" class="field">units</text>
+<text x="2026" y="689" class="type" text-anchor="end" fill="#6a6a6a">float</text>
+<title>tbl_class_schedule.units</title>
+<rect x="1601" y="696" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="715" class="field">time</text>
+<text x="2026" y="715" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.time</title>
+<text x="1642" y="741" class="field">day</text>
+<text x="2026" y="741" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.day</title>
+<rect x="1601" y="748" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="767" class="field">room</text>
+<text x="2026" y="767" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.room</title>
+<text x="1642" y="793" class="field">section</text>
+<text x="2026" y="793" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.section</title>
+<rect x="1601" y="800" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="819" class="field">department_id</text>
+<text x="2026" y="819" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_class_schedule.department_id</title>
+<text x="1642" y="845" class="field">no_of_slot</text>
+<text x="2026" y="845" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_class_schedule.no_of_slot</title>
+<rect x="1601" y="852" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="871" class="field">lec_schedid</text>
+<text x="2026" y="871" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.lec_schedid: Nullable lecture offering reference</title>
+<text x="1642" y="897" class="field">year_level</text>
+<text x="2026" y="897" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_class_schedule.year_level</title>
+<rect x="1600" y="220" width="440" height="186" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1600" y="220" width="440" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1600" y="248" width="440" height="16" fill="#1e6031"/>
+<text x="1616" y="249" class="table-title">tbl_semester</text>
+<text x="1612" y="283" class="key" fill="#1e6031">PK</text>
+<text x="1642" y="283" class="field">semester_id</text>
+<text x="2026" y="283" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_semester.semester_id</title>
+<rect x="1601" y="290" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="309" class="field">semester_name</text>
+<text x="2026" y="309" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_semester.semester_name</title>
+<text x="1642" y="335" class="field">semester_number</text>
+<text x="2026" y="335" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_semester.semester_number</title>
+<rect x="1601" y="342" width="438" height="26" fill="#f5f8f5"/>
+<text x="1642" y="361" class="field">semester_year</text>
+<text x="2026" y="361" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_semester.semester_year</title>
+<text x="1642" y="387" class="field">semester_status</text>
+<text x="2026" y="387" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_semester.semester_status</title>
+<rect x="550" y="904" width="900" height="164" rx="12" fill="#fff" stroke="#d6dfd9"/>
+<text x="575" y="940" font-size="19" font-weight="700">Important distinctions</text>
+<text x="575" y="971" font-size="17">• subject_code is numeric; cat_no holds the printable catalog number.</text>
+<text x="575" y="999" font-size="17">• Neither subjects nor schedules has a major_id column.</text>
+<text x="575" y="1027" font-size="17">• A curriculum semester position differs from an actual academic term.</text>
+<text x="575" y="1055" font-size="17">• tbl_major and tbl_course_file use MyISAM.</text>
+<rect x="30" y="1160" width="2060" height="620" rx="12" fill="#f7faf7" stroke="#d6dfd9"/>
+<text x="55" y="1201" class="heading">02  Student program/major &amp; schedule references</text>
+<text x="55" y="1232" class="muted">Repeated tables provide context. Student identity joins are outside this diagram.</text>
+<path d="M410 1324 L570 1324" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="441" y="1296" width="86.2" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="449" y="1312" class="edge-label" fill="#1e6031">course_id</text>
+<path d="M410 1516 L490 1516 L490 1428 L570 1428" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="420" y="1450" width="78.4" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="428" y="1466" class="edge-label" fill="#1e6031">major_id</text>
+<path d="M1430 1324 L1560 1324" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="1454" y="1296" width="70.6" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="1462" y="1312" class="edge-label" fill="#1e6031">schedid</text>
+<path d="M1430 1376 L1480 1376 L1480 1585 L1560 1585" fill="none" stroke="#6a6a6a" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#optional-one)" marker-end="url(#optional-many)"/>
+<rect x="1481" y="1517" width="70.6" height="23" rx="4" fill="#f7faf7" stroke="none"/>
+<text x="1489" y="1533" class="edge-label" fill="#1e6031">schedid</text>
+<rect x="60" y="1270" width="350" height="108" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="60" y="1270" width="350" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="60" y="1298" width="350" height="16" fill="#1e6031"/>
+<text x="76" y="1299" class="table-title">tbl_course</text>
+<text x="72" y="1333" class="key" fill="#1e6031">PK</text>
+<text x="102" y="1333" class="field">course_id</text>
+<text x="396" y="1333" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_course.course_id</title>
+<rect x="61" y="1340" width="348" height="26" fill="#f5f8f5"/>
+<text x="102" y="1359" class="field">course_desc</text>
+<text x="396" y="1359" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_course.course_desc</title>
+<rect x="60" y="1450" width="350" height="134" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="60" y="1450" width="350" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="60" y="1478" width="350" height="16" fill="#1e6031"/>
+<text x="76" y="1479" class="table-title">tbl_major</text>
+<text x="72" y="1513" class="key" fill="#1e6031">PK</text>
+<text x="102" y="1513" class="field">major_id</text>
+<text x="396" y="1513" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_major.major_id</title>
+<rect x="61" y="1520" width="348" height="26" fill="#f5f8f5"/>
+<text x="102" y="1539" class="field">course_id</text>
+<text x="396" y="1539" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_major.course_id</title>
+<text x="102" y="1565" class="field">name</text>
+<text x="396" y="1565" class="type" text-anchor="end" fill="#6a6a6a">text</text>
+<title>tbl_major.name</title>
+<rect x="570" y="1270" width="390" height="212" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="570" y="1270" width="390" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="570" y="1298" width="390" height="16" fill="#1e6031"/>
+<text x="586" y="1299" class="table-title">tbl_profile</text>
+<text x="582" y="1333" class="key" fill="#1e6031">PK</text>
+<text x="612" y="1333" class="field">profile_id</text>
+<text x="946" y="1333" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_profile.profile_id</title>
+<rect x="571" y="1340" width="388" height="26" fill="#f5f8f5"/>
+<text x="612" y="1359" class="field">user_id</text>
+<text x="946" y="1359" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_profile.user_id</title>
+<text x="612" y="1385" class="field">course_id</text>
+<text x="946" y="1385" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_profile.course_id</title>
+<rect x="571" y="1392" width="388" height="26" fill="#f5f8f5"/>
+<text x="612" y="1411" class="field">major_id</text>
+<text x="946" y="1411" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_profile.major_id: Nullable</title>
+<text x="612" y="1437" class="field">year_level</text>
+<text x="946" y="1437" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_profile.year_level</title>
+<rect x="571" y="1444" width="388" height="26" fill="#f5f8f5"/>
+<text x="612" y="1463" class="field">section</text>
+<text x="946" y="1463" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_profile.section</title>
+<rect x="1050" y="1270" width="380" height="134" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1050" y="1270" width="380" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1050" y="1298" width="380" height="16" fill="#1e6031"/>
+<text x="1066" y="1299" class="table-title">tbl_class_schedule</text>
+<text x="1062" y="1333" class="key" fill="#1e6031">PK</text>
+<text x="1092" y="1333" class="field">schedid</text>
+<text x="1416" y="1333" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_class_schedule.schedid</title>
+<rect x="1051" y="1340" width="378" height="26" fill="#f5f8f5"/>
+<text x="1092" y="1359" class="field">subject_code</text>
+<text x="1416" y="1359" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_class_schedule.subject_code</title>
+<text x="1092" y="1385" class="field">semester_id</text>
+<text x="1416" y="1385" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_class_schedule.semester_id</title>
+<rect x="1560" y="1270" width="480" height="186" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1560" y="1270" width="480" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1560" y="1298" width="480" height="16" fill="#1e6031"/>
+<text x="1576" y="1299" class="table-title">tbl_registration</text>
+<text x="1572" y="1333" class="key" fill="#1e6031">PK</text>
+<text x="1602" y="1333" class="field">registration_id</text>
+<text x="2026" y="1333" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_registration.registration_id</title>
+<rect x="1561" y="1340" width="478" height="26" fill="#f5f8f5"/>
+<text x="1602" y="1359" class="field">user_id</text>
+<text x="2026" y="1359" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_registration.user_id</title>
+<text x="1602" y="1385" class="field">semester_id</text>
+<text x="2026" y="1385" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_registration.semester_id</title>
+<rect x="1561" y="1392" width="478" height="26" fill="#f5f8f5"/>
+<text x="1602" y="1411" class="field">schedid</text>
+<text x="2026" y="1411" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_registration.schedid</title>
+<text x="1602" y="1437" class="field">status</text>
+<text x="2026" y="1437" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_registration.status</title>
+<rect x="1560" y="1510" width="480" height="238" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1560" y="1510" width="480" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1560" y="1538" width="480" height="16" fill="#1e6031"/>
+<text x="1576" y="1539" class="table-title">tbl_grades</text>
+<text x="1572" y="1573" class="key" fill="#1e6031">PK</text>
+<text x="1602" y="1573" class="field">grade_id</text>
+<text x="2026" y="1573" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_grades.grade_id</title>
+<rect x="1561" y="1580" width="478" height="26" fill="#f5f8f5"/>
+<text x="1602" y="1599" class="field">user_id</text>
+<text x="2026" y="1599" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_grades.user_id</title>
+<text x="1602" y="1625" class="field">semester_id</text>
+<text x="2026" y="1625" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_grades.semester_id</title>
+<rect x="1561" y="1632" width="478" height="26" fill="#f5f8f5"/>
+<text x="1602" y="1651" class="field">subject</text>
+<text x="2026" y="1651" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_grades.subject</title>
+<text x="1602" y="1677" class="field">schedid</text>
+<text x="2026" y="1677" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_grades.schedid: Nullable</title>
+<rect x="1561" y="1684" width="478" height="26" fill="#f5f8f5"/>
+<text x="1602" y="1703" class="field">units</text>
+<text x="2026" y="1703" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_grades.units</title>
+<text x="1602" y="1729" class="field">grades</text>
+<text x="2026" y="1729" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_grades.grades</title>
+<text x="570" y="1570" font-size="20" font-weight="700">Historical schedule IDs must remain stable</text>
+<text x="570" y="1604" class="muted">Registrations and grades may reference existing offerings.</text>
+<text x="570" y="1634" class="muted">Publishing a curriculum revision must preserve those references.</text>
+<rect x="30" y="1805" width="2060" height="450" rx="12" fill="#f7faf7" stroke="#d6dfd9"/>
+<text x="55" y="1848" class="heading">03  Original tables without confirmed joins</text>
+<text x="55" y="1880" class="muted">The original curriculum table has no subject FK. The target of section-list section_id is unconfirmed.</text>
+<rect x="60" y="1920" width="400" height="186" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="60" y="1920" width="400" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="60" y="1948" width="400" height="16" fill="#1e6031"/>
+<text x="76" y="1949" class="table-title">tbl_curriculum</text>
+<text x="72" y="1983" class="key" fill="#1e6031">PK</text>
+<text x="102" y="1983" class="field">id</text>
+<text x="446" y="1983" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_curriculum.id</title>
+<rect x="61" y="1990" width="398" height="26" fill="#f5f8f5"/>
+<text x="102" y="2009" class="field">code</text>
+<text x="446" y="2009" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_curriculum.code: Nullable</title>
+<text x="102" y="2035" class="field">approved_date</text>
+<text x="446" y="2035" class="type" text-anchor="end" fill="#6a6a6a">date</text>
+<title>tbl_curriculum.approved_date: Nullable</title>
+<rect x="61" y="2042" width="398" height="26" fill="#f5f8f5"/>
+<text x="102" y="2061" class="field">created_at</text>
+<text x="446" y="2061" class="type" text-anchor="end" fill="#6a6a6a">timestamp</text>
+<title>tbl_curriculum.created_at: Nullable</title>
+<text x="102" y="2087" class="field">updated_at</text>
+<text x="446" y="2087" class="type" text-anchor="end" fill="#6a6a6a">timestamp</text>
+<title>tbl_curriculum.updated_at</title>
+<rect x="570" y="1920" width="400" height="186" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="570" y="1920" width="400" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="570" y="1948" width="400" height="16" fill="#1e6031"/>
+<text x="586" y="1949" class="table-title">tbl_section</text>
+<text x="582" y="1983" class="key" fill="#1e6031">PK</text>
+<text x="612" y="1983" class="field">section_id</text>
+<text x="956" y="1983" class="type" text-anchor="end" fill="#6a6a6a">bigint</text>
+<title>tbl_section.section_id</title>
+<rect x="571" y="1990" width="398" height="26" fill="#f5f8f5"/>
+<text x="612" y="2009" class="field">section_name</text>
+<text x="956" y="2009" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_section.section_name</title>
+<text x="612" y="2035" class="field">section_capacity</text>
+<text x="956" y="2035" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section.section_capacity</title>
+<rect x="571" y="2042" width="398" height="26" fill="#f5f8f5"/>
+<text x="612" y="2061" class="field">college_id</text>
+<text x="956" y="2061" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section.college_id</title>
+<text x="612" y="2087" class="field">schedule_remarks</text>
+<text x="956" y="2087" class="type" text-anchor="end" fill="#6a6a6a">text</text>
+<title>tbl_section.schedule_remarks</title>
+<rect x="1050" y="1920" width="400" height="134" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1050" y="1920" width="400" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1050" y="1948" width="400" height="16" fill="#1e6031"/>
+<text x="1066" y="1949" class="table-title">tbl_section_subjects</text>
+<text x="1062" y="1983" class="key" fill="#1e6031">PK</text>
+<text x="1092" y="1983" class="field">id</text>
+<text x="1436" y="1983" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section_subjects.id</title>
+<rect x="1051" y="1990" width="398" height="26" fill="#f5f8f5"/>
+<text x="1092" y="2009" class="field">semester_id</text>
+<text x="1436" y="2009" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section_subjects.semester_id</title>
+<text x="1092" y="2035" class="field">section_name</text>
+<text x="1436" y="2035" class="type" text-anchor="end" fill="#6a6a6a">varchar</text>
+<title>tbl_section_subjects.section_name</title>
+<rect x="1560" y="1920" width="480" height="134" rx="10" fill="#fff" stroke="#d6dfd9"/>
+<rect x="1560" y="1920" width="480" height="44" rx="10" fill="#1e6031" stroke="none"/>
+<rect x="1560" y="1948" width="480" height="16" fill="#1e6031"/>
+<text x="1576" y="1949" class="table-title">tbl_section_subjects_list</text>
+<text x="1572" y="1983" class="key" fill="#1e6031">PK</text>
+<text x="1602" y="1983" class="field">id</text>
+<text x="2026" y="1983" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section_subjects_list.id</title>
+<rect x="1561" y="1990" width="478" height="26" fill="#f5f8f5"/>
+<text x="1602" y="2009" class="field">section_id</text>
+<text x="2026" y="2009" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section_subjects_list.section_id: Target not confirmed</title>
+<text x="1602" y="2035" class="field">subject_id</text>
+<text x="2026" y="2035" class="type" text-anchor="end" fill="#6a6a6a">int</text>
+<title>tbl_section_subjects_list.subject_id: Candidate tbl_subjects.id</title>
+<text x="55" y="2205" class="muted">No relationship line is drawn where choosing a target would require an unsupported assumption.</text>
+<path d="M50 2283 H2070" stroke="#e0a70d" stroke-width="2"/>
+<text x="50" y="2318" font-size="17">Original schema only. Excludes curriculum_versions, effective_curricula and the added tbl_subjects.curriculum_id.</text>
+<text x="2070" y="2318" text-anchor="end" font-size="18" font-weight="700" fill="#1e6031">CLSU</text>
+</svg>
