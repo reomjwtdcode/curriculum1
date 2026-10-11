@@ -6,7 +6,7 @@ Select a program, extract and review its Program of Study, and save each new cur
 
 The integration developer's permission to add attributes/connecting tables and the October 10 CAIS schema findings are recorded in `MD/03_CAIS_Database_Map.md`. The known program, major, subject, and schedule tables provide a basis for database persistence. Private storage remains the current implementation while series identity, major membership, missing source fields, and database publication are implemented; the authorization itself is no longer pending.
 
-The 43 reference programs have not been mapped to authoritative CAIS IDs, and the CAIS checklist query remains unknown. This workflow stores complete PDFs and reviewed checklists privately and immediately exposes them through the existing catalog. It does not guess official IDs or modify `tbl_subjects`, `tbl_curriculum`, version mappings, active selections, or scheduling references. Saving an upload is not an approval or activation.
+On October 11, 2026, the user relayed the project lead's permission to use `tbl_subjects` for module subject records. The target table is settled; the 43 reference programs still need authoritative CAIS ID mappings, and series/major/source-value storage and publication remain to be implemented. The host checklist query remains uninspected and requires compatibility review. This workflow stores complete PDFs and reviewed checklists privately and immediately exposes them through the existing catalog. It does not guess official IDs or modify `tbl_subjects`, `tbl_curriculum`, version mappings, active selections, or scheduling references. Saving an upload is not an approval or activation.
 
 ## Files Used (Source of Truth)
 

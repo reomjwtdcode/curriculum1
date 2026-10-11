@@ -92,7 +92,7 @@ Since October 8, saved PDF imports are appended by `app/Services/Curriculum/Curr
   - Then load the imported BSIT checklist, clearly labelled fictional revision, and saved uploaded curricula through one catalog.
   - Then make no CAIS database writes and do not offer separate database/demo source modes.
 - If connecting CAIS later:
-  - Then first confirm its checklist query, authentication/authorization contract, and pending program mappings described in `docs/curriculum-module.md`.
+  - Then use the project-lead-permitted `tbl_subjects` target, complete publication and pending program/source-value mappings, and verify the host checklist and authentication/authorization contracts described in `docs/curriculum-module.md`.
   - Then preserve historical subject IDs and scheduling references. This refactor introduces no database migration or production access-control claim.
 
 ## Sequences (Typical Flow)

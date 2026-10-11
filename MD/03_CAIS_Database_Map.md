@@ -62,6 +62,8 @@ Foreign keys establish only the relationships explicitly declared in the SQL. Ot
 
 The user subsequently suggested that `tbl_class_schedule` may drive all CAIS workflows, including potentially checklist viewing. This remains an investigation lead. Rechecking the available client confirms the schedule endpoint, but no Laravel backend controller/query was found in that CAIS client folder. The supplied schedule table has no curriculum/version identifier or prerequisite field. Confirm the existing checklist query and the query that creates an offering (including where `subject_code` comes from) before treating schedule rows as the complete curriculum source or changing the ERD's candidate joins.
 
+On October 11, 2026, the user relayed the project lead's permission to use `tbl_subjects` for the module. This settles the module's subject-table target and allows publication design around its existing curriculum link. It does not establish the host's exact checklist query or prove the candidate `tbl_class_schedule.subject_code → tbl_subjects.id` join. Review those for compatibility alongside schema work. Current uploads remain private files until publication is implemented; this confirmation does not itself migrate data or activate a curriculum.
+
 ## Table responsibilities
 
 | Table and primary key | Observed fields | Curriculum implication |

@@ -8,6 +8,8 @@ Verified against the local `admissions` database on October 7, 2026. This shows 
 
 ## Visual module integration ERD
 
+The project lead's permission to use `tbl_subjects` was relayed on October 11, 2026. This confirms the module's subject-table target shown here; it does not change the applied constraints or confirm the candidate scheduling joins. Database publication remains pending.
+
 [Open the zoomable module ERD](diagrams/curriculum-module-erd.html) or [open/download the SVG](diagrams/curriculum-module-erd.svg).
 
 ![CAIS with the curriculum module in crow's foot notation](diagrams/curriculum-module-erd.svg)
