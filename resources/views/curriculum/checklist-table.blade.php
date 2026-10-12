@@ -3,7 +3,7 @@
         <thead><tr><th>Catalog code</th><th>Descriptive title</th><th>Lecture units</th><th>Laboratory units</th><th>Total units</th><th>Prerequisites</th>@if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))<th>Source</th>@endif</tr></thead>
         <tbody>
             @foreach ($items as $item)
-                <tr wire:key="checklist-{{ $item['id'] }}">
+                <tr>
                     <td class="whitespace-nowrap font-semibold text-cobra-green">{{ $item['code'] ?: 'No code' }}</td>
                     <td class="min-w-[220px] whitespace-pre-wrap">{{ $item['title'] ?: 'No title' }}@if (($item['entry_type'] ?? '') === 'Elective slot')<span class="mt-1 block text-xs text-slate-500">Elective slot</span>@endif</td>
                     @foreach (['lecture_units', 'laboratory_units', 'units'] as $unitField)

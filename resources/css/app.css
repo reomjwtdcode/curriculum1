@@ -17,9 +17,7 @@
     --color-brand-gray: #6a6a6a;
 }
 
-[x-cloak] {
-    display: none !important;
-}
+[hidden] { display: none !important; }
 
 @layer components {
     .panel { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }

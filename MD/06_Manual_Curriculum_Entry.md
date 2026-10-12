@@ -1,5 +1,7 @@
 # Manual Curriculum Entry
 
+Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
+
 Enter a Contents Noted document's Program of Study checklist without relying on PDF table extraction.
 
 ## Why manual entry
@@ -13,14 +15,14 @@ Manual entries use the existing private catalog record store. This is persistent
 - Entry and access
   - `routes/web.php`: `/curricula/create`, named `curricula.create`, guarded by `can:import-curricula`.
   - `app/Providers/AppServiceProvider.php`: existing local/testing permission; production requires host CAIS authorization.
-  - `resources/views/welcome.blade.php`: mounts the manual-entry component.
+  - `resources/views/welcome.blade.php`: includes the manual-entry Blade page.
 - UI and state
-  - `app/Livewire/CurriculumManualEntry.php`.
-  - `resources/views/livewire/curriculum-manual-entry.blade.php`.
-  - `resources/views/curriculum/partials/import-row.blade.php`: shared editable row fields.
+  - `app/Http/Controllers/CurriculumController.php`.
+  - `resources/views/curriculum/manual-entry.blade.php`.
+  - `resources/views/curriculum/partials/row-template.blade.php`: shared editable row fields.
   - `resources/views/curriculum/partials/program-major-fields.blade.php`: linked program/major selectors.
   - `resources/views/components/searchable-select.blade.php` and `field-error.blade.php`.
-  - `resources/views/livewire/curriculum-explorer.blade.php` and `curriculum-import.blade.php`: entry links.
+  - `resources/views/curriculum/explorer.blade.php` and `resources/views/curriculum/import.blade.php`: entry links.
   - `resources/css/app.css`: shared CLSU color tokens.
 - Storage and catalog
   - `app/Services/Curriculum/CurriculumImportStore.php`: authoritative validation, manual save, and catalog append.
@@ -37,7 +39,7 @@ Manual entries use the existing private catalog record store. This is persistent
 ### Details and checklist rows
 
 - If opening manual entry:
-  - Then start with one empty checklist course and a server-generated, locked form token.
+  - Then start with one empty checklist course and a server-generated, encrypted session-bound form token.
   - Then offer 31 base-program choices and a dependent Major/Track selector representing all 43 supplied entries; require a listed specialization when applicable. See `MD/07_Program_Major_Selection.md`. Do not infer CAIS IDs or department ownership.
 - If saving curriculum details:
   - Then require a manifest program and curriculum name of at most 180 characters.
@@ -80,11 +82,11 @@ Manual entries use the existing private catalog record store. This is persistent
   - Then show the saved checklist in the single catalog, with filtering, history, and comparison available immediately.
   - Then leave previous curricula, CAIS records, and schedules untouched. Saving does not approve or activate the curriculum.
 - If the same form save is replayed:
-  - Then use its locked UUID and session identity to return the original curriculum ID under a cache lock. Do not duplicate or overwrite the original record.
+  - Then use its verified UUID and session identity to return the original curriculum ID under a cache lock. Do not duplicate or overwrite the original record.
 - If a new manual form is opened:
   - Then create a new independent V1 identity even if its program/year/rows match another record. Content-based duplicate detection is only defined for uploaded PDFs, not manual entries.
 - If the permission is absent:
-  - Then deny the route and every Livewire request/action. The existing `import-curricula` ability permits local/testing only until CAIS authorization is integrated.
+  - Then deny the route and every HTTP request. The existing `import-curricula` ability permits local/testing only until CAIS authorization is integrated.
 - If saving fails unexpectedly:
   - Then retain the form's entered values for retry, show a safe inline message, and log the exception class without source content or raw paths.
 
@@ -106,6 +108,6 @@ php artisan test --compact tests/Feature/CurriculumManualEntryTest.php tests/Fea
 npm run build
 ```
 
-Browser interaction/visual verification requires a connected browser; none was available during this session. Request rendering and Livewire behavior are covered by the feature tests. Additional PDF layout support remains separate work in `MD/02_Curriculum_PDF_Import.md`.
+Browser interaction/visual verification requires a connected browser; none was available during this session. HTTP rendering/persistence is covered by feature tests; native state and request helpers have JavaScript tests. Current refactor verification is recorded in `MD/08_Native_JavaScript_Refactor.md`. Additional PDF layout support remains separate work in `MD/02_Curriculum_PDF_Import.md`.
 
 October 12 verification: **38 tests passed / 1,137 assertions; one optional Psychology PDF test skipped because `PSYCHOLOGY_REFERENCE_PDF` was not set**. The real BSIT reference extraction test passed. `npm run build` passed; the initial sandboxed build hit a process-spawn permission error, and the approved retry succeeded.

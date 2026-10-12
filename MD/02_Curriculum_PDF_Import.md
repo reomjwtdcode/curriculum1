@@ -1,5 +1,7 @@
 # Curriculum PDF Import
 
+Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
+
 Select a program, extract and review its Program of Study, and save each new curriculum upload as version 1.
 
 For documents whose layout cannot be extracted reliably, choose **Enter the checklist manually** on the import page or **Manual Entry** in the explorer. This separate, PDF-optional workflow is documented in `MD/06_Manual_Curriculum_Entry.md`. Existing PDF validation, duplicate detection, source retention, and review rules remain in effect.
@@ -17,10 +19,10 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
 - Entry, access, and UI
   - `routes/web.php`: `/curricula/import`, named `curricula.import`, guarded by `can:import-curricula`.
   - `app/Providers/AppServiceProvider.php`: local/testing import ability; host CAIS must define production permission.
-  - `app/Livewire/CurriculumImport.php`: upload, review state, rate limiting, and save actions.
+  - `app/Http/Controllers/CurriculumController.php`: upload, review state, rate limiting, and save actions.
   - `resources/views/welcome.blade.php`.
-  - `resources/views/livewire/curriculum-import.blade.php`.
-  - `resources/views/curriculum/partials/import-row.blade.php`.
+  - `resources/views/curriculum/import.blade.php`.
+  - `resources/views/curriculum/partials/row-template.blade.php`.
   - `resources/views/components/searchable-select.blade.php` and `field-error.blade.php`.
 - Extraction and storage
   - `app/Services/Curriculum/ProgramOfStudyExtractor.php`.
@@ -31,7 +33,7 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
   - `database/imports/clsu-programs.json`: all 43 user-supplied program entries.
 - Catalog integration
   - `app/Services/Curriculum/CatalogRepository.php` and `CatalogExplorer.php`.
-  - `resources/views/livewire/curriculum-explorer.blade.php`.
+  - `resources/views/curriculum/explorer.blade.php`.
   - `resources/views/curriculum/curricula.blade.php` and `checklist-table.blade.php`.
 - Cleanup and verification
   - `app/Console/Commands/PruneCurriculumImportDrafts.php`.
@@ -112,7 +114,7 @@ Back up both `records` and `sources`. The workflow requires a writable persisten
 - If the application is local/testing:
   - Then the default `import-curricula` ability permits testing the workflow.
 - If running in production without a CAIS permission implementation:
-  - Then importing is denied. Recheck the ability on the route and each Livewire request/action; do not enable production imports merely by setting `APP_ENV=local`.
+  - Then importing is denied. Recheck the ability on the route and each HTTP request; do not enable production imports merely by setting `APP_ENV=local`.
 - If an unsaved draft is older than three hours and no longer has a cached preview:
   - Then the hourly cleanup command removes its temporary PDF. Saved sources and manifests are outside the cleanup directory and are retained.
 
@@ -134,7 +136,7 @@ composer install
 npm run build
 ```
 
-Smalot parses selectable PDF text inside the PHP request; no Python runtime or subprocess is required. The web-server account must be able to write private storage and cache. The 2 MB limit matches this development PHP runtime's `upload_max_filesize=2M`; changing the application limit also requires matching PHP, web-server, and Livewire temporary upload limits.
+Smalot parses selectable PDF text inside the PHP request; no Python runtime or subprocess is required. The web-server account must be able to write private storage and cache. The 2 MB limit matches this development PHP runtime's `upload_max_filesize=2M`; changing the application limit also requires matching PHP, web-server, and request timeouts and proxy upload limits.
 
 `tmp/pdf-tools/` contains temporary Python PDF tooling from earlier document inspection. It is excluded by `.gitignore` and removed from Git tracking; local files are retained. Do not commit these dependencies or include them in application deployment. Committing and pushing this cleanup removes them from the current remote tree; existing Git history is unchanged.
 

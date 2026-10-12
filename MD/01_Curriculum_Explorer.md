@@ -1,6 +1,8 @@
 # Curriculum Explorer
 
-Curriculum viewing, filtering, history, and comparison in the Laravel 10 TALL module, with the PDF import workflow documented in `MD/02_Curriculum_PDF_Import.md`.
+Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
+
+Curriculum viewing, filtering, history, and comparison in the Laravel 10 module with Blade, Tailwind, and native JavaScript, with the PDF import workflow documented in `MD/02_Curriculum_PDF_Import.md`.
 
 Since October 12, **Manual Entry** opens `/curricula/create`; `MD/06_Manual_Curriculum_Entry.md` documents manual Program of Study entry. Saved manual records join the same catalog as independent V1 curricula, carry **Manual entry** provenance, and participate in the existing filters, history, and comparison. No PDF pages are fabricated. Both entry routes use the existing import permission. Entry now uses separate program/major selectors (`MD/07_Program_Major_Selection.md`); curriculum cards and details show the base program and major separately, while browsing filters retain the original 43 full inventory entries.
 
@@ -8,22 +10,22 @@ The explorer uses the regular curriculum cards and **Compare curricula** tab for
 
 ## Why this structure
 
-`CatalogRepository` loads the imported checklist and fictional revision directly. The former forwarding layer and separate `BsitTestCatalog` service were consolidated. `CatalogExplorer` prepares filtering options, groupings, and checklist summaries; `CatalogComparison` compares original values. Blade renders these results. The Livewire component caches its decorated catalog for the current component request, so validation and rendering use the same loaded data.
+`CatalogRepository` loads the imported checklist and fictional revision directly. The former forwarding layer and separate `BsitTestCatalog` service were consolidated. `CatalogExplorer` prepares filtering options, groupings, and checklist summaries; `CatalogComparison` compares original values. Blade renders these results. `CatalogPage` caches its decorated catalog per HTTP request; `CurriculumController` returns Blade HTML or a JSON envelope with the escaped catalog fragment and canonical state. Native JavaScript owns browser interaction; see `MD/08_Native_JavaScript_Refactor.md`.
 
 Since October 8, saved PDF imports are appended by `app/Services/Curriculum/CurriculumImportStore.php`. Each upload has its own curriculum series and starts at version 1. Separate uploads remain visible under the latest filter even when they have the same program/effective year; no relationship between their revision histories is inferred. Uploaded rows use catalog-code matching unless an explicit stable identity is available. Repeated elective codes remain ambiguous when compared, rather than being paired speculatively.
 
 ## Files Used (Source of Truth)
 
-- Entry and component
+- Entry and state
   - `routes/web.php`: module entry at `/`.
-  - `app/Livewire/CurriculumExplorer.php`: URL state, validation, actions, pagination, and rendering.
+  - `app/Services/Curriculum/CatalogPage.php`: URL state, validation, pagination, and view data; `resources/js/explorer.js` handles interaction.
 - Services
   - `app/Services/Curriculum/CatalogRepository.php`: file loading, source validation, and fictional revision construction.
   - `app/Services/Curriculum/ProgramManifest.php`: validates and exposes the reference inventory.
   - `app/Services/Curriculum/CatalogExplorer.php`: filtering, grouping, display values, and checklist totals.
   - `app/Services/Curriculum/CatalogComparison.php`: field comparisons and subject history.
 - Views and reusable components
-  - `resources/views/livewire/curriculum-explorer.blade.php`.
+  - `resources/views/curriculum/explorer.blade.php`.
   - `resources/views/curriculum/filters.blade.php`.
   - `resources/views/curriculum/curricula.blade.php`.
   - `resources/views/curriculum/checklist-table.blade.php`.
@@ -49,7 +51,7 @@ Since October 8, saved PDF imports are appended by `app/Services/Curriculum/Curr
 
 ### Input validation
 
-- If a filter arrives through the URL or a Livewire update:
+- If a filter arrives through a direct URL or AJAX request:
   - Then validate it on the server before using it in filtering or comparison.
   - Then require `tab` to be `curricula`, `catalog`, or `compare`; `scope` must be `latest`, `all`, or `active`.
   - Then require college, program, department, effective-year, and prefix values to match the available options or the empty selection.
@@ -61,9 +63,9 @@ Since October 8, saved PDF imports are appended by `app/Services/Curriculum/Curr
   - Then reset that field to its default and show an error.
   - Then retain literal valid search strings such as `1100` or `true`; boolean URL fields alone accept the string forms `true`, `false`, `1`, and `0`.
 - If an interactive update is invalid:
-  - Then restore the previous valid field value before rendering its error. Livewire's handling of validation exceptions in hooks requires restoration after assignment.
-- If `openCurriculum`, `compareCurriculum`, `showHistory`, `selectCollege`, or `switchTab` is called:
-  - Then validate its argument independently. Required selection actions reject empty or unknown IDs; selecting all colleges accepts an empty college ID.
+  - Then return 422 with field errors and retain the displayed results. The client can correct the filter or reset it.
+- If native JavaScript opens a curriculum, comparison, history, college, or tab:
+  - Then validate all resulting query selections independently on the server. Unknown IDs are rejected; empty selections clear the field.
 - If an interactive pagination update is supplied:
   - Then require a positive integer. Rendering clamps the page to the available result range.
 - If a valid college or program selection changes:

@@ -1,20 +1,15 @@
-<!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Curriculum · CLSU CAIS</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>CLSU Curriculum Module</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles
 </head>
-<body class="min-h-screen bg-stone-50 text-slate-900 antialiased">
-    @if ($manualEntry ?? false)
-        @livewire('curriculum-manual-entry')
-    @elseif ($importing ?? false)
-        @livewire('curriculum-import')
-    @else
-        @livewire('curriculum-explorer')
-    @endif
-    @livewireScripts
+<body class="bg-stone-50 font-sans text-slate-800 antialiased">
+    <div id="request-feedback" class="sticky top-0 z-50 bg-white px-5 py-3 text-sm text-brand-brown" role="status" hidden></div>
+    @include($screen)
+    <noscript><p class="p-5">Enable JavaScript to filter, compare, or enter curricula.</p></noscript>
 </body>
 </html>

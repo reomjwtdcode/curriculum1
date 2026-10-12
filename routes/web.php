@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CurriculumController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,14 +14,13 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', [CurriculumController::class, 'index'])->name('curricula.index');
+
+Route::prefix('curricula')->middleware('can:import-curricula')->group(function () {
+    Route::get('/create', [CurriculumController::class, 'create'])->name('curricula.create');
+    Route::get('/import', [CurriculumController::class, 'import'])->name('curricula.import');
+    Route::get('/majors', [CurriculumController::class, 'majors'])->name('curricula.majors');
+    Route::post('/manual', [CurriculumController::class, 'storeManual'])->middleware('throttle:curriculum-save')->name('curricula.manual.store');
+    Route::post('/extract', [CurriculumController::class, 'extract'])->middleware('throttle:curriculum-extract')->name('curricula.extract');
+    Route::post('/imports', [CurriculumController::class, 'storeImport'])->middleware('throttle:curriculum-save')->name('curricula.imports.store');
 });
-
-Route::view('/curricula/import', 'welcome', ['importing' => true])
-    ->middleware('can:import-curricula')
-    ->name('curricula.import');
-
-Route::view('/curricula/create', 'welcome', ['manualEntry' => true])
-    ->middleware('can:import-curricula')
-    ->name('curricula.create');

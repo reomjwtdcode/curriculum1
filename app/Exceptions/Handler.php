@@ -41,6 +41,30 @@ class Handler extends ExceptionHandler
      */
     public function register(): void
     {
+        $this->renderable(function (Throwable $exception, $request) {
+            if (! $request->expectsJson() || ! ($request->is('/') || $request->is('curricula/*'))) {
+                return null;
+            }
+            $errors = null;
+            $status = 500;
+            $message = 'The request could not be completed. Please try again.';
+            if ($exception instanceof \Illuminate\Validation\ValidationException) {
+                $status = 422;
+                $message = 'Check the highlighted fields.';
+                $errors = $exception->errors();
+            } elseif ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                $status = $exception->getStatusCode();
+                $message = match ($status) {
+                    403 => 'You do not have permission to perform this action.',
+                    419 => 'Your session expired. Refresh the page before trying again.',
+                    429 => 'Too many requests. Please wait a minute and try again.',
+                    413 => 'The upload is too large. Choose a PDF up to 2 MB.',
+                    default => 'The request could not be completed. Please try again.',
+                };
+            }
+
+            return response()->json(['success' => false, 'message' => $message, 'data' => null, 'errors' => $errors], $status);
+        });
         $this->reportable(function (Throwable $e) {
             //
         });

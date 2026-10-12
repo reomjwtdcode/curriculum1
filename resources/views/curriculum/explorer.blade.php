@@ -1,4 +1,4 @@
-<div class="min-h-screen lg:grid lg:grid-cols-[254px_minmax(0,1fr)]" x-data x-on:history-opened.window="$nextTick(() => { const panel = document.getElementById('subject-history'); if (panel) { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); panel.focus({ preventScroll: true }); } })">
+<div data-explorer data-state="{{ json_encode($state) }}" class="min-h-screen lg:grid lg:grid-cols-[254px_minmax(0,1fr)]">
     <aside class="hidden min-h-screen bg-cobra-green text-white lg:block">
         <div class="sticky top-0 flex h-screen flex-col overflow-y-auto px-5 py-8">
             <a href="{{ url('/') }}" class="flex items-center gap-3 text-white">
@@ -11,9 +11,9 @@
             </div>
             <p class="mb-3 mt-9 px-3 text-xs font-semibold uppercase tracking-widest text-white/60">Browse by college</p>
             <nav aria-label="College filters" class="space-y-1">
-                <button type="button" wire:click="selectCollege('')" @class(['college-link', 'college-link-active' => $college === '']) aria-pressed="{{ $college === '' ? 'true' : 'false' }}">All colleges <span class="text-xs opacity-70">{{ count($data['colleges']) }}</span></button>
+                <button type="button" data-action="selectCollege" data-value="" @class(['college-link', 'college-link-active' => $college === '']) aria-pressed="{{ $college === '' ? 'true' : 'false' }}">All colleges <span class="text-xs opacity-70">{{ count($data['colleges']) }}</span></button>
                 @foreach ($data['colleges'] as $collegeItem)
-                    <button type="button" wire:key="college-{{ $collegeItem['id'] }}" wire:click="selectCollege(@js($collegeItem['id']))" @class(['college-link', 'college-link-active' => $college === $collegeItem['id']]) aria-pressed="{{ $college === $collegeItem['id'] ? 'true' : 'false' }}">{{ str_replace('College of ', '', $collegeItem['name']) }}</button>
+                    <button type="button" data-action="selectCollege" data-value="{{ $collegeItem['id'] }}" @class(['college-link', 'college-link-active' => $college === $collegeItem['id']]) aria-pressed="{{ $college === $collegeItem['id'] ? 'true' : 'false' }}">{{ str_replace('College of ', '', $collegeItem['name']) }}</button>
                 @endforeach
             </nav>
             <div class="mt-auto pt-10 text-xs leading-relaxed text-white/60">
@@ -31,12 +31,12 @@
                     <a href="{{ route('curricula.create') }}" class="button-secondary">Manual Entry</a>
                     <a href="{{ route('curricula.import') }}" class="button-primary">Import curriculum</a>
                 @endcan
-                <span wire:loading class="text-xs text-slate-500" role="status">Updating…</span>
+                <span hidden class="text-xs text-slate-500" role="status">Updating…</span>
                 <span class="hidden rounded-full bg-cobra-green/10 px-3 py-1.5 text-xs font-medium text-cobra-green sm:inline-block">Curriculum viewing</span>
             </div>
         </header>
 
-        <main class="mx-auto max-w-[1500px] px-5 py-7 sm:px-9 sm:py-9" wire:loading.class="opacity-70">
+        <main class="mx-auto max-w-[1500px] px-5 py-7 sm:px-9 sm:py-9">
             @if (session('curriculum-imported'))
                 <p class="mb-5 rounded-lg bg-cobra-green/10 p-4 text-cobra-green" role="status">{{ session('curriculum-imported') }}</p>
             @endif
@@ -57,7 +57,7 @@
                     <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-clsu-gold"></span>
                     <p><span class="font-semibold">{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'Testing data. ' : 'Catalog status. ' }}</span>{{ $data['message'] }}</p>
                     @if ($data['status'] === 'unavailable')
-                        <button type="button" wire:click="$refresh" class="button-secondary" wire:loading.attr="disabled">Try again</button>
+                        <button type="button" data-action="refresh" class="button-secondary">Try again</button>
                     @endif
                 </div>
             @endif
@@ -70,13 +70,13 @@
                             <li>{{ $message }}</li>
                         @endforeach
                     </ul>
-                    <button type="button" wire:click="resetFilters" class="button-secondary mt-3">Reset filters</button>
+                    <button type="button" data-action="resetFilters" class="button-secondary mt-3">Reset filters</button>
                 </div>
             @endif
 
             <nav class="mb-6 mt-7 flex gap-1 overflow-x-auto border-b border-stone-200" aria-label="Curriculum views">
                 @foreach (['curricula' => 'Curricula', 'catalog' => 'Subject catalog', 'compare' => 'Compare curricula'] as $value => $label)
-                    <button type="button" wire:click="switchTab('{{ $value }}')" @class(['view-tab', 'view-tab-active' => $tab === $value]) aria-current="{{ $tab === $value ? 'page' : 'false' }}">{{ $label }}</button>
+                    <button type="button" data-action="switchTab" data-value="{{ $value }}" @class(['view-tab', 'view-tab-active' => $tab === $value]) aria-current="{{ $tab === $value ? 'page' : 'false' }}">{{ $label }}</button>
                 @endforeach
             </nav>
 

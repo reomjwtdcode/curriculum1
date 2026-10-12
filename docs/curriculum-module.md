@@ -1,10 +1,12 @@
 # Curriculum module
 
+Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
+
 The prioritized implementation checklist is maintained in [Module TODO](../MD/04_Module_TODO.md), reviewed October 12, 2026. It separates existing functionality, remaining CAIS integration, verification, and later scope.
 
 ## Agreed scope
 
-This is a Laravel 10 TALL module for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, comparison, PDF Program of Study import with review, and manual V1 checklist entry. V2+ revision entry and OLOI approval workflows remain future work. Authentication and permissions will come from the host application once its integration contract is known. The import ability guards both entry routes and currently permits local/testing environments; deployment must supply the actual CAIS permission.
+This is a Laravel 10 module with Blade, Tailwind, and native JavaScript for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, comparison, PDF Program of Study import with review, and manual V1 checklist entry. V2+ revision entry and OLOI approval workflows remain future work. Authentication and permissions will come from the host application once its integration contract is known. The import ability guards both entry routes and currently permits local/testing environments; deployment must supply the actual CAIS permission.
 
 An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. On October 12, the user confirmed replacing `effective_curricula`: the effective curriculum is the highest `tbl_curriculum.id` per program among mappings whose `curriculum_versions.status` is `1`. Status `0` is inactive; an inactive newest record is skipped, and no eligible mappings means no effective curriculum. Status belongs on versions. This is implemented in the prepared reader and the follow-up migration applied locally; see [the ERD](curriculum-erd.md) and `MD/05_ERD_Review.md`. Latest-per-effective-year browsing remains separate from this effective-curriculum rule, while the subject catalog defaults to all versions. Approval date is not treated as effective year.
 
@@ -144,8 +146,8 @@ The prepared CAIS reader loads curriculum subjects into an in-memory read model 
 
 The user's standing coding guidelines are stored under `MD/guidelines/` and linked from `AGENTS.md`. See `MD/00_Project_Guidelines.md` for project-specific applicability and `MD/01_Curriculum_Explorer.md` for filter/action validation, catalog failure handling, and the current rendering flow. Invalid filters retain their previous valid values and show validation messages; invalid URL values reset to defaults. Missing or malformed catalog files show a retry state, never a successful empty catalog or alternate dataset.
 
-`php artisan test` covers latest-per-effective-year selection, catalog-wide history, combined filtering and close spellings, exact text differences, added/removed subjects, duplicate codes, Livewire interaction rendering, legacy missing metadata, manifest completeness, and import planning without database changes.
+`php artisan test` covers latest-per-effective-year selection, catalog-wide history, combined filtering and close spellings, exact text differences, added/removed subjects, duplicate codes, HTTP response rendering and native JavaScript state transitions, legacy missing metadata, manifest completeness, and import planning without database changes.
 
-`php artisan test --filter=BsitTestCatalogTest` verifies source preservation, all eight semester subtotals, elective separation, blank/dash handling, deterministic fictional changes, filtering, history, deep links, Livewire views, and loading without a CAIS connection.
+`php artisan test --filter=BsitTestCatalogTest` verifies source preservation, all eight semester subtotals, elective separation, blank/dash handling, deterministic fictional changes, filtering, history, deep links, Blade views, and loading without a CAIS connection.
 
 CAIS integration tests apply both migrations to SQLite fixtures, verify subject/schedule preservation, select the highest eligible curriculum ID independently of mapping IDs/years/revision numbers, isolate programs, skip inactive/unknown statuses, handle no eligible records and missing migrations, and exercise upgrade/rollback behavior. The migrations were applied successfully to local MySQL/MariaDB. On October 12 the focused CAIS suite passed 13 tests / 92 assertions.

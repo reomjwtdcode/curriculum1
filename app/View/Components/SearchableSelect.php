@@ -7,7 +7,6 @@ use Illuminate\View\View;
 
 class SearchableSelect extends Component {
     public array $choices;
-    public string $optionsKey;
 
     public function __construct(
         public string $id,
@@ -20,8 +19,6 @@ class SearchableSelect extends Component {
         foreach ($options as $option) {
             $this->choices[] = ['id' => (string) $option['id'], 'name' => $option['name']];
         }
-        // Reinitialize Alpine's options when a dependent filter changes the available list.
-        $this->optionsKey = md5(json_encode($this->choices, JSON_THROW_ON_ERROR));
     }
 
     public function render(): View {

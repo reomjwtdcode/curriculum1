@@ -6,9 +6,7 @@ use App\Services\Curriculum\CaisCatalogReader;
 use App\Services\Curriculum\CatalogRepository;
 use App\Services\Curriculum\CatalogExplorer;
 use App\Services\Curriculum\CatalogComparison;
-use App\Livewire\CurriculumExplorer;
 use Illuminate\Database\QueryException;
-use Livewire\Livewire;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -137,15 +135,11 @@ class CaisCatalogTest extends TestCase
         $history = app(CatalogComparison::class)->history($data['subjects'], 'code:it 101');
         $this->assertCount(3, $history['records']);
         $this->assertArrayHasKey('title', $history['differences']);
-
         $this->mock(CatalogRepository::class, fn ($mock) => $mock->shouldReceive('load')->andReturn(app(CaisCatalogReader::class)->load()));
-        Livewire::test(CurriculumExplorer::class)
-            ->set('scope', 'active')
-            ->assertSee('Active curriculum')
-            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['id'] === 'legacy:3:10')
-            ->set('scope', 'all')
-            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 3)
-            ->call('switchTab', 'catalog')->assertSet('scope', 'all');
+        $this->get('/?scope=active')->assertOk()->assertSee('Active curriculum')
+            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['id'] === 'legacy:3:10');
+        $this->get('/?scope=all')->assertOk()->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 3);
+        $this->get('/?view=catalog')->assertOk()->assertViewHas('scope', 'all');
     }
 
     public function test_effective_selection_is_scoped_to_each_program(): void

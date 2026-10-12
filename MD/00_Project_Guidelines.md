@@ -17,8 +17,8 @@ Standing application of the user's AI guidelines to the CLSU curriculum module.
 - If starting a task:
   - Then read the relevant module documents and applicable guides before editing.
   - Then apply the review, validation, error-handling, and documentation standards to the affected workflow.
-- If a guide's example assumes Laravel 12 or Livewire 4:
-  - Then use the installed Laravel 10 / Livewire 3 APIs. No framework upgrade is authorized by adopting these guidelines.
+- If a guide's example assumes Laravel 12, Livewire, Alpine, or another frontend framework:
+  - Then apply its validation, security, and review principles using Laravel 10, Blade, Tailwind, and native JavaScript. The user's October 12 instruction supersedes the former TALL requirement: no Livewire, Alpine.js, or jQuery; use `fetch()` with `async`/`await` and promises for AJAX. See `MD/08_Native_JavaScript_Refactor.md`. No Laravel upgrade is authorized.
 - If general naming or schema conventions conflict with existing CAIS identifiers:
   - Then preserve the integration identifiers and signed legacy key types. Introduce schema changes only through a justified migration.
 - If normalization would alter imported titles, prerequisites, spelling, whitespace, blank cells, or dash cells:

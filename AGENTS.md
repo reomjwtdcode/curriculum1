@@ -3,10 +3,10 @@
 - Follow the user-supplied rules in `MD/guidelines/00-INDEX.md` and its relevant guides. Start with `MD/00_Project_Guidelines.md` for project-specific applicability and conflict resolutions. These are standing instructions for future work.
 - Update affected documentation in the same session. Use `MD/` for numbered module/workflow documents and maintain the existing `docs/` reference documents when their behavior changes.
 
-- Use Laravel 10 and the TALL stack (Tailwind CSS, Alpine.js, Livewire, Laravel).
+- Use Laravel 10 for the backend, Blade views, Tailwind CSS, and native JavaScript ES modules. The user's October 12 direction replaces TALL: no Livewire, Alpine.js, or jQuery. Use `fetch()` with `async`/`await` and promises for AJAX. See `MD/08_Native_JavaScript_Refactor.md`.
 - For all future design work in this project, follow the user's CLSU color reference documented in `docs/design-reference.md`.
 - Use the shared brand color tokens in `resources/css/app.css` so the palette stays consistent across screens and components.
-- Livewire supplies Alpine.js; avoid loading another copy.
+- Keep frontend behavior in `resources/js/`; validate and authorize requests in Laravel independently of the browser.
 - Read `docs/curriculum-module.md` for the module scope, data-source assumptions, comparison rules, and pending CAIS mappings.
 - Preserve the user's complete college/department/program inventory in `database/imports/clsu-programs.json`. Do not invent program ownership, effective years, or legacy IDs.
 - The user confirmed separate Program and Major/Track selectors on October 12. Use explicit manifest grouping for 31 base-program choices resolving to the original 43 entries; see `MD/07_Program_Major_Selection.md`. Keep original keys/names and validate membership server-side. Local base-program/major keys are not CAIS IDs; authoritative mappings and major-aware database selection remain pending.

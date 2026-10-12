@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\CurriculumManualEntry;
 use App\Services\Curriculum\CatalogExplorer;
 use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogRepository;
@@ -13,8 +12,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class CurriculumManualEntryTest extends TestCase {
@@ -43,41 +40,6 @@ class CurriculumManualEntryTest extends TestCase {
         ], $overrides);
     }
 
-    public function test_manual_entry_saves_reviewed_rows_without_a_pdf_and_joins_the_catalog(): void {
-        $slot = $this->row(['code' => 'ELEC 1', 'title' => 'Elective 1', 'entry_type' => 'Elective slot',
-            'units' => '3', 'elective_group' => 'Specialization', 'semester' => 3]);
-        $option = $this->row(['code' => 'IT 211', 'entry_type' => 'Elective option',
-            'units' => '3', 'elective_group' => 'Specialization', 'year_level' => null, 'semester' => null]);
-        $component = Livewire::test(CurriculumManualEntry::class)
-            ->set('program', self::BSIT)->set('title', 'Manual BSIT')->set('sourceReference', 'Contents Noted reference')
-            ->set('rows', [$this->row(), $slot, $option])
-            ->assertSee('5.5 units')->assertSee('1 elective option')
-            ->assertSee('Year 1 / Semester 3')
-            ->call('saveCurriculum')->assertHasErrors('reviewed')
-            ->set('reviewed', true)->call('saveCurriculum')->assertHasNoErrors();
-        $data = app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
-        $curriculum = collect($data['curricula'])->firstWhere('source_kind', 'manual');
-        $component->assertRedirect('/?curriculum='.$curriculum['id']);
-        $this->assertSame(1, $curriculum['version']);
-        $this->assertNull($curriculum['effective_year']);
-        $this->assertSame(5.5, $curriculum['total_units']);
-        $this->assertSame(2, $curriculum['subject_count']);
-        $this->assertSame('Contents Noted reference', $curriculum['source_name']);
-        $this->assertFalse($curriculum['is_active'] ?? false);
-        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$curriculum['id'].'.json'), true);
-        $this->assertNull($saved['source']['pdf_path']);
-        $this->assertNull($saved['source']['sha256']);
-        $this->assertNull($saved['extraction']);
-        $this->assertSame([], $saved['source']['pages']);
-        $this->assertSame('Original  Title', $saved['subjects'][0]['title']);
-        $this->assertSame('', $saved['subjects'][0]['laboratory_units']);
-        $this->assertSame('-', $saved['subjects'][0]['prerequisites']);
-        $this->assertNull($saved['subjects'][0]['source_page']);
-        $this->assertSame([], Storage::disk('local')->allFiles('curriculum-imports/sources'));
-        $this->get('/?curriculum='.$curriculum['id'])->assertOk()
-            ->assertSee('Original  Title')->assertSee('Manual entry')->assertDontSee('PDF p.');
-    }
-
     public function test_retries_do_not_duplicate_or_overwrite_and_new_forms_remain_independent_version_one(): void {
         $store = app(CurriculumImportStore::class);
         $token = (string) Str::uuid();
@@ -90,29 +52,6 @@ class CurriculumManualEntryTest extends TestCase {
         $this->assertSame([1], $records->pluck('version')->unique()->values()->all());
         $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
         $this->assertSame('2.5', $record['subjects'][0]['units']);
-    }
-
-    public function test_program_changes_preserve_rows_and_every_edit_requires_review_again(): void {
-        Livewire::test(CurriculumManualEntry::class)
-            ->set('rows', [$this->row()])->set('reviewed', true)
-            ->set('program', self::AGRICULTURE)->assertSet('rows.0.code', 'IT 101')->assertSet('reviewed', false)
-            ->set('reviewed', true)->set('title', 'Updated name')->assertSet('reviewed', false)
-            ->set('reviewed', true)->set('rows.0.units', '4')->assertSet('reviewed', false)
-            ->call('addRow')->assertCount('rows', 2)->assertSet('rows.1.year_level', 1)
-            ->set('rows.1.code', 'IT 102')->set('reviewed', true)
-            ->call('removeRow', 0)->assertCount('rows', 1)->assertSet('rows.0.code', 'IT 102')->assertSet('reviewed', false)
-            ->call('removeRow', 0)->assertSee('No rows yet.')
-            ->set('program', self::BSIT)->set('title', 'Empty checklist')->set('reviewed', true)
-            ->call('saveCurriculum')->assertHasErrors('rows');
-        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
-    }
-
-    public function test_invalid_metadata_is_reported_and_no_record_is_saved(): void {
-        Livewire::test(CurriculumManualEntry::class)
-            ->set('program', 'invented')->set('title', '')->set('effectiveYear', ['wrong type'])
-            ->set('sourceReference', str_repeat('x', 256))->set('rows', [$this->row()])->set('reviewed', true)
-            ->call('saveCurriculum')->assertHasErrors(['program', 'title', 'effectiveYear', 'sourceReference']);
-        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
     }
 
     public function test_service_rejects_invalid_rows_even_when_called_without_the_form(): void {
@@ -178,28 +117,4 @@ class CurriculumManualEntryTest extends TestCase {
             ->assertSee('<b>Title</b>')->assertDontSee('<b>Title</b>', false);
     }
 
-    public function test_failed_save_preserves_the_entered_rows_and_shows_a_safe_error(): void {
-        $this->partialMock(CurriculumImportStore::class)->shouldReceive('saveManual')->once()
-            ->andThrow(new \RuntimeException('private path'));
-        Log::shouldReceive('error')->once()->with('Manual curriculum could not be saved.', ['exception' => 'RuntimeException']);
-        Livewire::test(CurriculumManualEntry::class)->set('program', self::BSIT)->set('title', 'Manual curriculum')
-            ->set('rows', [$this->row()])->set('reviewed', true)->call('saveCurriculum')
-            ->assertHasErrors('rows')->assertSet('rows.0.title', 'Original  Title')->assertDontSee('private path');
-        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
-    }
-
-    public function test_route_and_livewire_actions_enforce_the_existing_import_permission(): void {
-        $this->get('/')->assertOk()->assertSee('href="'.route('curricula.create').'"', false);
-        $this->get('/curricula/create')->assertOk()->assertSee('Enter a curriculum manually');
-        $component = Livewire::test(CurriculumManualEntry::class);
-        Gate::define('import-curricula', fn ($user = null) => false);
-        $this->get('/curricula/create')->assertForbidden();
-        $component->call('addRow')->assertForbidden();
-        Livewire::test(CurriculumManualEntry::class)->assertForbidden();
-    }
-
-    public function test_form_identity_cannot_be_replaced_by_the_client(): void {
-        $this->expectException(CannotUpdateLockedPropertyException::class);
-        Livewire::test(CurriculumManualEntry::class)->set('draftToken', (string) Str::uuid());
-    }
 }

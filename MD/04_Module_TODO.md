@@ -1,10 +1,19 @@
 # Curriculum Module TODO
 
-Prioritized work for the Laravel 10 TALL curriculum module integrated into CLSU CAIS. Reviewed October 12, 2026.
+Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
+
+Prioritized work for the Laravel 10 curriculum module with Blade, Tailwind, and native JavaScript integrated into CLSU CAIS. Reviewed October 12, 2026.
 
 This is a development roadmap. Checked items describe existing implementation; they do not imply production readiness or a fresh test run. Unchecked items are remaining work. The current scope is viewing, filtering, history, comparison, reviewed PDF imports, and manual V1 checklist entry.
 
 ## Files Used (Source of Truth)
+
+Native frontend refactor completed October 12 (`MD/08_Native_JavaScript_Refactor.md`):
+
+- [x] Replace Livewire components with Laravel controllers, Form Requests, Blade pages, and native JavaScript modules.
+- [x] Use `fetch()` with `async`/`await`, session/CSRF protection, field errors, request cancellation, and separate extraction/save rate limits.
+- [x] Preserve manual/PDF entry, unit totals, program/major selection, browsing, history, and comparison; remove Livewire, Alpine runtime bindings, and Axios.
+- [ ] Verify visual and keyboard workflows in a connected host browser before release.
 
 - Scope and database integration
   - `docs/curriculum-module.md`.
@@ -20,7 +29,7 @@ This is a development roadmap. Checked items describe existing implementation; t
   - `app/Services/Curriculum/ProgramOfStudyExtractor.php` and `CurriculumImportStore.php`.
 - Browsing, access, and verification
   - `MD/01_Curriculum_Explorer.md`.
-  - `app/Livewire/CurriculumExplorer.php` and `CurriculumImport.php`.
+  - `app/Services/Curriculum/CatalogPage.php` and `app/Http/Controllers/CurriculumController.php`.
   - `app/Services/Curriculum/CatalogRepository.php` and `CatalogComparison.php`.
   - `app/Providers/AppServiceProvider.php` and `routes/web.php`.
   - `tests/Feature/CaisCatalogTest.php`, `CurriculumImportTest.php`, and `CurriculumExplorerTest.php`.
@@ -80,7 +89,7 @@ Use the existing tables and additive attributes/connecting tables under the inte
 Depends on the relevant mappings and schema decisions above.
 
 - [ ] Implement program import execution after reviewing the planner's output. Reuse existing college/program/major IDs; create missing records only through the agreed mapping and required-value rules.
-- [ ] Introduce the Eloquent models and relationships needed by the agreed database persistence. Keep Livewire actions and use controllers for additional HTTP endpoints where needed.
+- [ ] Introduce the Eloquent models and relationships needed by the agreed database persistence. Use controllers and Form Requests for HTTP coordination and native JavaScript for frontend behavior.
 - [ ] Implement validated, transactional curriculum publication with duplicate/concurrent-request protection, source references, and an explicit result for failed writes.
 - [ ] Provide a repeatable migration/publication path for existing PDF and manual JSON records. Preserve IDs, reviewed values, manual provenance, original extraction/PDFs where present, and independent V1 identities; do not require re-entry or re-uploading.
 - [ ] Connect the verified CAIS reader to the single catalog and reconcile published imports so one curriculum is not shown twice. Show database failures explicitly; do not silently switch to fixtures.
@@ -113,13 +122,13 @@ This work can proceed before database publication is connected.
 
 ## Priority 6 — Prepare the module for CAIS deployment
 
-- [ ] Integrate host authentication and permissions on routes and every Livewire action; replace the local/testing-only import ability with CAIS authorization.
+- [ ] Integrate host authentication and permissions on routes and every state-changing HTTP endpoint; replace the local/testing-only import ability with CAIS authorization.
 - [ ] Record who imported, published, or activated a curriculum and when, according to the host audit requirements.
 - [ ] Define backups and restore procedures covering database records and retained private sources/manifests; rehearse recovery on a copy.
 - [ ] Configure persistent private storage, cache locks, upload limits, and expired-draft scheduling for the actual hosting environment.
 - [ ] Run focused tests for changed behavior, then the integration suite/build required for release. Exercise real MySQL/MariaDB constraints, concurrent publication, failed writes, permissions, and historical-reference preservation.
-- [ ] Review dependency audit results and resolve release blockers within the agreed Laravel 10/TALL constraints or raise a separate upgrade decision.
-- [ ] Mount the module under the agreed CAIS routes/layout without loading a second Alpine instance; document deployment, migration, and recovery steps with the integration developer.
+- [ ] Review dependency audit results and resolve release blockers within the agreed Laravel 10/native JavaScript constraints or raise a separate upgrade decision.
+- [ ] Mount the module under the agreed CAIS routes/layout using the native JavaScript modules and shared Tailwind tokens; document deployment, migration, and recovery steps with the integration developer.
 
 **Completion evidence:** an agreed staging checklist passes with realistic records and permissions, source files can be restored, and the CAIS developer verifies offering selection and historical records.
 

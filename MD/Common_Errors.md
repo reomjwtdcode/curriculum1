@@ -4,7 +4,7 @@ Project-specific findings from the October 7, 2026 guideline refactor.
 
 ## Files Used (Source of Truth)
 
-- `app/Livewire/CurriculumExplorer.php`.
+- `app/Services/Curriculum/CatalogPage.php`.
 - `tests/Feature/CurriculumValidationTest.php`.
 - `composer.lock`, `vendor/composer/platform_check.php`.
 - `package.json`, `vite.config.js`.
@@ -26,11 +26,17 @@ Project-specific findings from the October 7, 2026 guideline refactor.
   - Then treat those populated cells as the start of a delayed-code row and attach the following code fragment to it. Do not merge them into the preceding course.
   - Then verify the result against the complete reviewed fixture, including blank versus dash cells, wrapped titles, prerequisites, elective groups, totals, and warnings. The supplied BSIT PDF contains this layout for NSTP and INTECH rows.
 
-### Livewire validation hooks
+### Historical Livewire validation hooks (retired October 12)
 
 - If validation throws in `updating()`:
   - Then Livewire can handle the exception and still assign the incoming value. An error message alone does not prove the component retained valid state.
   - Then capture prior state and validate after assignment, restoring it before rethrowing a validation failure. Regression tests assert both errors and retained values.
+
+### Cached views after Livewire removal
+
+- If compiled Blade views reference `Livewire\Mechanisms\ExtendBlade` after dependency removal:
+  - Then run `php artisan view:clear` to rebuild generated views from current templates. Do not delete source PDFs or catalog records.
+- The current HTTP/frontend architecture is documented in `MD/08_Native_JavaScript_Refactor.md`; the previous hook behavior above is historical.
 
 ### PHP executable mismatch
 

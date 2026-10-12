@@ -1,5 +1,7 @@
 # Program and Major Selection
 
+Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
+
 Choose a base program and its listed major or track when adding a curriculum manually or importing a PDF.
 
 ## Why separate selectors
@@ -14,9 +16,9 @@ The original inventory keys, full names, department lists, and null legacy IDs r
   - `database/imports/clsu-programs.json`.
   - `app/Services/Curriculum/ProgramManifest.php`: entry options, membership validation, and resolution to the original inventory entry.
 - Entry state and views
-  - `app/Livewire/CurriculumManualEntry.php` and `CurriculumImport.php`.
+  - `app/Http/Controllers/CurriculumController.php`, `app/Http/Requests/CurriculumEntryRequest.php`, and `resources/js/entry.js`.
   - `resources/views/curriculum/partials/program-major-fields.blade.php`.
-  - `resources/views/livewire/curriculum-manual-entry.blade.php` and `curriculum-import.blade.php`.
+  - `resources/views/curriculum/manual-entry.blade.php` and `resources/views/curriculum/import.blade.php`.
   - `resources/views/components/searchable-select.blade.php`.
 - Persistence and viewing
   - `app/Services/Curriculum/CurriculumImportStore.php`.

@@ -1,5 +1,5 @@
 @if ($selectedCurriculum)
-    <button type="button" wire:click="$set('curriculum', '')" class="mb-5 text-sm font-medium text-cobra-green hover:underline">← Back to curricula</button>
+    <button type="button" data-action="clear" data-field="curriculum" class="mb-5 text-sm font-medium text-cobra-green hover:underline">← Back to curricula</button>
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
             <p class="eyebrow">{{ $selectedCurriculum['college_name'] }}</p>
@@ -9,7 +9,7 @@
             @endif
             <p class="mt-2 text-sm text-slate-500">Effective year {{ $selectedCurriculum['effective_year'] ?? 'not mapped' }} <span class="mx-2">·</span> {{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }} <span class="mx-2">·</span> {{ $selectedCurriculum['subject_count'] }} subjects</p>
         </div>
-        <button type="button" wire:click="compareCurriculum(@js($selectedCurriculum['id']))" class="button-primary">Compare this curriculum →</button>
+        <button type="button" data-action="compareCurriculum" data-value="{{ $selectedCurriculum['id'] }}" class="button-primary">Compare this curriculum →</button>
     </div>
     @if ($selectedCurriculum['is_active'] ?? false)<p class="mb-4 text-sm font-semibold text-cobra-green">Active curriculum for this program</p>@endif
     @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
@@ -29,7 +29,7 @@
         </div>
     @endif
     @foreach ($curriculumSubjects as $placement => $items)
-        <section class="panel mb-5" wire:key="placement-{{ $placement }}">
+        <section class="panel mb-5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-4"><h3 class="font-semibold text-cobra-green">{{ $placement }}</h3><span class="text-xs text-slate-500">{{ $semesterSummaries[$placement]['count'] }} subjects · {{ $semesterSummaries[$placement]['units'] }} recorded units{{ $semesterSummaries[$placement]['has_missing_units'] ? ' (some units missing)' : '' }}</span></div>
             @include('curriculum.checklist-table')
         </section>
@@ -38,7 +38,7 @@
         <h3 class="mb-2 mt-8 text-xl font-semibold text-cobra-green">Elective options</h3>
         <p class="mb-5 text-sm text-slate-500">Options for elective slots; these rows are excluded from checklist unit totals. Group membership and printed values are retained.</p>
         @foreach ($electiveOptions as $group => $items)
-            <section class="panel mb-5" wire:key="elective-group-{{ $group }}">
+            <section class="panel mb-5">
                 <h4 class="border-b border-stone-100 px-5 py-4 text-sm font-semibold text-cobra-green">{{ $group }}</h4>
                 @include('curriculum.checklist-table')
             </section>
@@ -51,14 +51,14 @@
     </div>
     <div class="grid gap-5 xl:grid-cols-2">
         @forelse ($filteredCurricula as $item)
-            <article class="panel flex flex-col border-t-4 border-t-clsu-green p-6" wire:key="curriculum-{{ $item['id'] }}">
+            <article class="panel flex flex-col border-t-4 border-t-clsu-green p-6">
                 <div class="flex items-center justify-between gap-3"><p class="eyebrow">{{ str_replace('College of ', '', $item['college_name']) }}</p>@if ($item['is_active'] ?? false)<span class="badge bg-clsu-yellow/40 text-cobra-green">Active</span>@endif @if ($item['is_latest'])<span class="badge badge-latest">Latest</span>@else<span class="badge bg-stone-100 text-slate-600">{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span>@endif</div>
                 <h3 class="mb-4 mt-4 text-lg font-semibold leading-snug text-slate-900">{{ $item['base_program_name'] ?? $item['program_name'] }}</h3>
                 @if ($item['major_name'] ?? null)<p class="mb-4 text-sm font-semibold text-cobra-green">Major / Track: {{ $item['major_name'] }}</p>@endif
                 @if ($item['testing'] ?? false)<p class="mb-4 text-sm font-semibold text-brand-brown">{{ $item['label'] }}</p>@endif
                 @if ($item['imported'] ?? false)<p class="mb-4 text-sm font-semibold text-cobra-green">{{ $item['label'] }}</p>@endif
                 <dl class="mb-5 grid grid-cols-3 gap-3 border-t border-stone-100 pt-4"><div><dt class="text-xs text-slate-400">Effective year</dt><dd class="mt-1 text-sm font-semibold">{{ $item['effective_year'] ?? 'Not mapped' }}</dd></div><div><dt class="text-xs text-slate-400">Version</dt><dd class="mt-1 text-sm font-semibold">{{ $item['version'] ?? 'Not mapped' }}</dd></div><div><dt class="text-xs text-slate-400">Subjects</dt><dd class="mt-1 text-sm font-semibold">{{ $item['subject_count'] }}</dd></div></dl>
-                <div class="mt-auto flex items-center justify-between gap-3"><button type="button" wire:click="openCurriculum(@js($item['id']))" class="button-primary">View curriculum →</button><button type="button" wire:click="compareCurriculum(@js($item['id']))" class="text-sm font-semibold text-cobra-green hover:underline">Compare</button></div>
+                <div class="mt-auto flex items-center justify-between gap-3"><button type="button" data-action="openCurriculum" data-value="{{ $item['id'] }}" class="button-primary">View curriculum →</button><button type="button" data-action="compareCurriculum" data-value="{{ $item['id'] }}" class="text-sm font-semibold text-cobra-green hover:underline">Compare</button></div>
             </article>
         @empty
             <div class="panel col-span-full px-6 py-14 text-center">
@@ -68,7 +68,7 @@
                 @else
                     <h3 class="text-lg font-semibold text-cobra-green">No curricula to display</h3>
                     <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500">{{ $data['subjects'] === [] ? 'Curriculum records will appear here once their checklists have been imported.' : ($scope === 'active' ? 'No active curriculum matches these filters. Select All versions to browse historical or unmapped records.' : 'Try another program or clear the filters to browse the available curricula.') }}</p>
-                    <button type="button" wire:click="resetFilters" class="button-secondary mt-5">Clear filters</button>
+                    <button type="button" data-action="resetFilters" class="button-secondary mt-5">Clear filters</button>
                 @endif
             </div>
         @endforelse

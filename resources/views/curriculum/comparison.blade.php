@@ -5,7 +5,7 @@
         @foreach (['left' => 'Reference curriculum', 'right' => 'Comparison curriculum'] as $side => $label)
             <div>
                 <label for="compare-{{ $side }}" class="field-label">{{ $label }}</label>
-                <select id="compare-{{ $side }}" class="control" wire:model.live="{{ $side }}"
+                <select id="compare-{{ $side }}" class="control" name="{{ $side }}" data-filter
                     aria-invalid="{{ $errors->has($side) ? 'true' : 'false' }}" @error($side) aria-describedby="{{ $side }}-error" @enderror>
                     <option value="">Choose a curriculum</option>
                     @foreach ($comparisonOptions as $programName => $options)
@@ -24,10 +24,10 @@
 
 @if ($comparison)
     <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">@foreach (['changed' => 'Changed', 'added' => 'Added', 'removed' => 'Removed', 'same' => 'Matching', 'ambiguous' => 'Needs matching'] as $state => $label)<div class="panel px-4 py-4"><p class="text-2xl font-semibold text-cobra-green">{{ $comparison['counts'][$state] }}</p><p class="mt-1 text-xs text-slate-500">{{ $label }}</p></div>@endforeach</div>
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"><p>Added and removed are relative to the reference curriculum. Text differences include spelling, case, and whitespace.</p><label class="flex items-center gap-2 text-slate-700"><input type="checkbox" wire:model.live="differencesOnly" class="h-4 w-4 accent-cobra-green">Show differences only</label></div>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"><p>Added and removed are relative to the reference curriculum. Text differences include spelling, case, and whitespace.</p><label class="flex items-center gap-2 text-slate-700"><input type="checkbox" name="differencesOnly" data-filter class="h-4 w-4 accent-cobra-green">Show differences only</label></div>
     @if ($leftCurriculum['version'] === null || $rightCurriculum['version'] === null)<p class="mb-5 rounded-lg bg-clsu-yellow/15 p-3 text-sm text-brand-brown">These are existing curriculum records; version numbers or effective years have not been mapped.</p>@endif
     @forelse ($comparisonRows as $row)
-        <section class="panel mb-4 overflow-hidden" wire:key="comparison-{{ $row['key'] }}">
+        <section class="panel mb-4 overflow-hidden">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-3"><h3 class="font-semibold text-cobra-green">{{ ($row['left'][0]['code'] ?? $row['right'][0]['code'] ?? '') ?: 'Uncoded subject' }}</h3><span @class(['badge', 'bg-clsu-yellow/40 text-brand-brown' => $row['state'] === 'changed', 'bg-cobra-green/10 text-cobra-green' => in_array($row['state'], ['added', 'same']), 'bg-brand-orange/10 text-brand-brown' => in_array($row['state'], ['removed', 'ambiguous'])])>{{ ['same' => 'Matching', 'ambiguous' => 'Needs matching'][$row['state']] ?? ucfirst($row['state']) }}</span></div>
             @if ($row['state'] === 'ambiguous')
                 <div class="border-b border-stone-100 bg-clsu-yellow/10 px-5 py-3 text-xs text-brand-brown">Multiple records share this catalog code in one curriculum. Review their identity before pairing them.</div>
