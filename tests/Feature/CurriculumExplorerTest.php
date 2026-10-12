@@ -9,11 +9,18 @@ use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogExplorer;
 use Tests\Fixtures\DemoCatalog;
 use App\Services\Curriculum\ProgramManifest;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class CurriculumExplorerTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+    }
+
     private function catalog(): array
     {
         return app(CatalogExplorer::class)->decorate(app(DemoCatalog::class)->load());

@@ -26,7 +26,7 @@ Standing application of the user's AI guidelines to the CLSU curriculum module.
 - If security examples conflict:
   - Then follow the canonical validation/output section of guide 06: validate and reject invalid input, bind queries, and escape output. Do not use SQL keyword blacklists or silently strip stored text.
 - If a generic checklist suggests authentication, approvals, notifications, or deployment:
-  - Then apply it only to the authorized module scope. PDF checklist import and review are now authorized; see `MD/02_Curriculum_PDF_Import.md`. CAIS authentication/authorization integration, official revision editing, and approval remain future work. The local catalog contains labelled test data and saved PDF imports.
+  - Then apply it only to the authorized module scope. PDF checklist import/review and manual V1 checklist entry are authorized; see `MD/02_Curriculum_PDF_Import.md` and `MD/06_Manual_Curriculum_Entry.md`. CAIS authentication/authorization integration, official revision editing, and approval remain future work. The local catalog contains labelled test data and saved private PDF/manual records.
 - If a referenced guide is unavailable:
   - Then record the gap rather than invent its contents. Files 18 and 19 are referenced but were not included in the supplied folder; this does not block the current read-only refactor.
 - If new module documentation is required:

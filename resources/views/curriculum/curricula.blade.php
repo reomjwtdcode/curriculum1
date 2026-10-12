@@ -1,7 +1,14 @@
 @if ($selectedCurriculum)
     <button type="button" wire:click="$set('curriculum', '')" class="mb-5 text-sm font-medium text-cobra-green hover:underline">← Back to curricula</button>
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div><p class="eyebrow">{{ $selectedCurriculum['college_name'] }}</p><h2 class="mt-2 text-2xl font-semibold text-slate-900">{{ $selectedCurriculum['program_name'] }}</h2><p class="mt-2 text-sm text-slate-500">Effective year {{ $selectedCurriculum['effective_year'] ?? 'not mapped' }} <span class="mx-2">·</span> {{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }} <span class="mx-2">·</span> {{ $selectedCurriculum['subject_count'] }} subjects</p></div>
+        <div>
+            <p class="eyebrow">{{ $selectedCurriculum['college_name'] }}</p>
+            <h2 class="mt-2 text-2xl font-semibold text-slate-900">{{ $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] }}</h2>
+            @if ($selectedCurriculum['major_name'] ?? null)
+                <p class="mt-2 text-sm font-semibold text-cobra-green">Major / Track: {{ $selectedCurriculum['major_name'] }}</p>
+            @endif
+            <p class="mt-2 text-sm text-slate-500">Effective year {{ $selectedCurriculum['effective_year'] ?? 'not mapped' }} <span class="mx-2">·</span> {{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }} <span class="mx-2">·</span> {{ $selectedCurriculum['subject_count'] }} subjects</p>
+        </div>
         <button type="button" wire:click="compareCurriculum(@js($selectedCurriculum['id']))" class="button-primary">Compare this curriculum →</button>
     </div>
     @if ($selectedCurriculum['is_active'] ?? false)<p class="mb-4 text-sm font-semibold text-cobra-green">Active curriculum for this program</p>@endif
@@ -46,7 +53,8 @@
         @forelse ($filteredCurricula as $item)
             <article class="panel flex flex-col border-t-4 border-t-clsu-green p-6" wire:key="curriculum-{{ $item['id'] }}">
                 <div class="flex items-center justify-between gap-3"><p class="eyebrow">{{ str_replace('College of ', '', $item['college_name']) }}</p>@if ($item['is_active'] ?? false)<span class="badge bg-clsu-yellow/40 text-cobra-green">Active</span>@endif @if ($item['is_latest'])<span class="badge badge-latest">Latest</span>@else<span class="badge bg-stone-100 text-slate-600">{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span>@endif</div>
-                <h3 class="mb-4 mt-4 text-lg font-semibold leading-snug text-slate-900">{{ $item['program_name'] }}</h3>
+                <h3 class="mb-4 mt-4 text-lg font-semibold leading-snug text-slate-900">{{ $item['base_program_name'] ?? $item['program_name'] }}</h3>
+                @if ($item['major_name'] ?? null)<p class="mb-4 text-sm font-semibold text-cobra-green">Major / Track: {{ $item['major_name'] }}</p>@endif
                 @if ($item['testing'] ?? false)<p class="mb-4 text-sm font-semibold text-brand-brown">{{ $item['label'] }}</p>@endif
                 @if ($item['imported'] ?? false)<p class="mb-4 text-sm font-semibold text-cobra-green">{{ $item['label'] }}</p>@endif
                 <dl class="mb-5 grid grid-cols-3 gap-3 border-t border-stone-100 pt-4"><div><dt class="text-xs text-slate-400">Effective year</dt><dd class="mt-1 text-sm font-semibold">{{ $item['effective_year'] ?? 'Not mapped' }}</dd></div><div><dt class="text-xs text-slate-400">Version</dt><dd class="mt-1 text-sm font-semibold">{{ $item['version'] ?? 'Not mapped' }}</dd></div><div><dt class="text-xs text-slate-400">Subjects</dt><dd class="mt-1 text-sm font-semibold">{{ $item['subject_count'] }}</dd></div></dl>

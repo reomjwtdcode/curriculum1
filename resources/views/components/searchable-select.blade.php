@@ -86,6 +86,6 @@
                 </li>
             </template>
         </ul>
-        <p x-show="filtered.length === 0" role="status" class="px-4 py-3 text-sm text-slate-500">No matching {{ strtolower($label) === 'program' ? 'programs' : 'departments' }}.</p>
+        <p x-show="filtered.length === 0" role="status" class="px-4 py-3 text-sm text-slate-500">No matching options.</p>
     </div>
 </div>

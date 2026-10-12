@@ -4,6 +4,8 @@ namespace App\Services\Curriculum;
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProgramManifest
 {
@@ -20,6 +22,8 @@ class ProgramManifest
             'colleges.*.programs' => ['present', 'array'],
             'colleges.*.programs.*.key' => ['required', 'string', 'distinct'],
             'colleges.*.programs.*.name' => ['required', 'string'],
+            'colleges.*.programs.*.base_program_name' => ['required_with:colleges.*.programs.*.specialization_name', 'string'],
+            'colleges.*.programs.*.specialization_name' => ['required_with:colleges.*.programs.*.base_program_name', 'string'],
         ])->validate();
 
         return $manifest;
@@ -35,10 +39,49 @@ class ProgramManifest
                 $departments[] = ['id' => $college['key'].':'.$department['key'], 'college_id' => $college['key'], 'name' => $department['name']];
             }
             foreach ($college['programs'] as $program) {
-                $programs[] = ['id' => $program['key'], 'college_id' => $college['key'], 'name' => $program['name']];
+                $programs[] = [
+                    'id' => $program['key'], 'college_id' => $college['key'], 'name' => $program['name'],
+                    'base_program_id' => isset($program['base_program_name']) ? Str::slug($program['base_program_name']) : $program['key'],
+                    'base_program_name' => $program['base_program_name'] ?? $program['name'],
+                    'major_name' => $program['specialization_name'] ?? null,
+                ];
             }
         }
 
         return compact('colleges', 'departments', 'programs');
+    }
+
+    public function entryOptions(mixed $program = ''): array
+    {
+        $programOptions = $majorOptions = [];
+        foreach ($this->reference()['programs'] as $entry) {
+            $programOptions[$entry['base_program_id']] = [
+                'id' => $entry['base_program_id'], 'name' => $entry['base_program_name'],
+            ];
+            if (is_string($program) && $entry['base_program_id'] === $program && $entry['major_name'] !== null) {
+                // The value remains the original inventory entry, not a CAIS major ID.
+                $majorOptions[] = ['id' => $entry['id'], 'name' => $entry['major_name']];
+            }
+        }
+
+        return ['programOptions' => array_values($programOptions), 'majorOptions' => $majorOptions];
+    }
+
+    public function selectionRules(mixed $program): array
+    {
+        $options = $this->entryOptions($program);
+
+        return [
+            'program' => ['required', 'string', Rule::in(array_column($options['programOptions'], 'id'))],
+            'major' => [Rule::requiredIf($options['majorOptions'] !== []), 'nullable', 'string',
+                Rule::in(array_column($options['majorOptions'], 'id'))],
+        ];
+    }
+
+    public function resolveSelection(mixed $program, mixed $major): array
+    {
+        Validator::make(compact('program', 'major'), $this->selectionRules($program))->validate();
+
+        return collect($this->reference()['programs'])->firstWhere('id', filled($major) ? $major : $program);
     }
 }

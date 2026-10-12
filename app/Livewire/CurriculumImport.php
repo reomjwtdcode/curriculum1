@@ -18,6 +18,7 @@ class CurriculumImport extends Component {
     use WithFileUploads;
 
     public mixed $program = '';
+    public mixed $major = '';
     public mixed $title = '';
     public mixed $effectiveYear = '';
     public mixed $startPage = '';
@@ -44,19 +45,24 @@ class CurriculumImport extends Component {
     }
 
     public function updated(string $property): void {
-        if (in_array($property, ['program', 'title', 'effectiveYear', 'startPage', 'endPage', 'pdf'], true)) {
+        if ($property === 'program') {
+            $this->major = '';
+        }
+        if (in_array($property, ['program', 'major', 'title', 'effectiveYear', 'startPage', 'endPage', 'pdf'], true)) {
             $this->reset('draftToken', 'rows', 'pages', 'notes', 'reviewed');
             $this->resetValidation();
         }
     }
 
-    public function extractChecklist(CurriculumImportStore $store): void {
+    public function extractChecklist(CurriculumImportStore $store, ProgramManifest $manifest): void {
         Gate::authorize('import-curricula');
         $metadata = $this->only(['program', 'title', 'effectiveYear', 'startPage', 'endPage']);
         $this->validate([
             ...$store->metadataRules(),
+            ...$manifest->selectionRules($this->program),
             'pdf' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.config('curriculum_imports.max_kilobytes')],
         ]);
+        $metadata['program'] = $manifest->resolveSelection($this->program, $this->major)['id'];
         $key = 'curriculum-extract:'.hash('sha256', (string) request()->ip());
         if (RateLimiter::tooManyAttempts($key, 5)) {
             $this->addError('pdf', 'Please wait a minute before extracting another PDF.');
@@ -123,16 +129,20 @@ class CurriculumImport extends Component {
     }
 
     public function render(ProgramManifest $manifest) {
-        $programOptions = $manifest->reference()['programs'];
+        ['programOptions' => $programOptions, 'majorOptions' => $majorOptions] = $manifest->entryOptions($this->program);
         $reviewRows = is_array($this->rows) ? $this->rows : [];
         $checklist = collect($reviewRows)->filter(fn ($row) => is_array($row) && ($row['entry_type'] ?? '') !== 'Elective option');
         $checklistCount = $checklist->count();
         $checklistUnits = $checklist->sum(fn ($row) => is_numeric($row['units'] ?? null) ? (float) $row['units'] : 0);
         $optionCount = count($reviewRows) - $checklistCount;
         $selectedProgram = collect($programOptions)->firstWhere('id', $this->program)['name'] ?? '';
+        $selectedMajor = collect($majorOptions)->firstWhere('id', $this->major)['name'] ?? '';
+        if ($selectedMajor !== '') {
+            $selectedProgram .= ' — '.$selectedMajor;
+        }
 
         return view('livewire.curriculum-import', compact(
-            'programOptions', 'reviewRows', 'checklistCount', 'checklistUnits', 'optionCount', 'selectedProgram',
+            'programOptions', 'majorOptions', 'reviewRows', 'checklistCount', 'checklistUnits', 'optionCount', 'selectedProgram',
         ));
     }
 }

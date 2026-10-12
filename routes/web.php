@@ -20,3 +20,7 @@ Route::get('/', function () {
 Route::view('/curricula/import', 'welcome', ['importing' => true])
     ->middleware('can:import-curricula')
     ->name('curricula.import');
+
+Route::view('/curricula/create', 'welcome', ['manualEntry' => true])
+    ->middleware('can:import-curricula')
+    ->name('curricula.create');

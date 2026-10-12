@@ -29,12 +29,20 @@ class CaisCatalogReader
             $legacyCurricula = $connection->table('tbl_curriculum')->get()->keyBy('id');
             $programIndex = collect($programs)->keyBy('id');
             $versions = collect();
+            $effective = collect();
             if ($connection->getSchemaBuilder()->hasTable(config('curriculum.version_table'))) {
+                if (! $connection->getSchemaBuilder()->hasColumn(config('curriculum.version_table'), 'status')) {
+                    return [...$empty, 'status' => 'unmapped', 'message' => 'Apply the CAIS version-status migration before database curricula can be displayed.'];
+                }
                 $versions = $connection->table(config('curriculum.version_table'))->get()->keyBy(fn ($v) => $v->curriculum_id.':'.$v->course_id);
+                // Curriculum IDs determine effectivity, not mapping IDs, years,
+                // revision numbers, or the subset of curricula with subjects.
+                $effective = $connection->table(config('curriculum.version_table').' as versions')
+                    ->join('tbl_curriculum as curricula', 'curricula.id', '=', 'versions.curriculum_id')
+                    ->where('versions.status', 1)
+                    ->select('versions.course_id')->selectRaw('MAX(curricula.id) as curriculum_id')
+                    ->groupBy('versions.course_id')->pluck('curriculum_id', 'course_id');
             }
-            $active = $connection->getSchemaBuilder()->hasTable(config('curriculum.effective_table'))
-                ? $connection->table(config('curriculum.effective_table'))->pluck('curriculum_version_id', 'course_id')
-                : collect();
 
             $curricula = $subjects = [];
             foreach ($connection->table($table)->orderBy('id')->get() as $row) {
@@ -45,11 +53,13 @@ class CaisCatalogReader
                 $programId = (string) ($row->course_id ?? 'unassigned');
                 $collegeId = (string) ($programIndex->get($programId)['college_id'] ?? $row->college_id ?? 'unassigned');
                 $curriculumId = 'legacy:'.$key;
-                $isActive = $mapping !== null && (string) $active->get($programId) === (string) $mapping->id;
+                $isActive = $mapping !== null && (int) $mapping->status === 1
+                    && (string) $effective->get($programId) === (string) $row->curriculum_id;
                 $curricula[$curriculumId] = [
                     'id' => $curriculumId, 'program_id' => $programId, 'college_id' => $collegeId,
                     'effective_year' => $effectiveYear === null ? null : (string) $effectiveYear,
                     'version' => $version,
+                    'version_status' => $mapping === null ? null : (int) $mapping->status,
                     'is_active' => $isActive,
                     'label' => $legacyCurricula->get($row->curriculum_id)?->code ?: 'Curriculum '.($row->curriculum_id ?? 'unassigned'),
                 ];
@@ -59,6 +69,7 @@ class CaisCatalogReader
                     'department_id' => (string) ($row->dept_id ?? 'unassigned'),
                     'effective_year' => $effectiveYear === null ? null : (string) $effectiveYear,
                     'version' => $version, 'identity' => null,
+                    'version_status' => $mapping === null ? null : (int) $mapping->status,
                     'is_active' => $isActive,
                     'code' => $row->code ?? '', 'title' => $row->description ?? '',
                     'units' => $row->units, 'year_level' => $row->year, 'semester' => $row->semester,

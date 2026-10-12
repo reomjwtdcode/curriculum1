@@ -70,6 +70,8 @@ class CaisCatalogTest extends TestCase
         $this->assertSame('EXISTING', DB::connection('catalog_test')->table('tbl_subjects')->where('id', 999)->value('code'));
         $this->assertSame(999, DB::connection('catalog_test')->table('tbl_class_schedule')->value('subject_code'));
         DB::connection('catalog_test')->table('tbl_subjects')->where('id', 999)->delete();
+        $statusMigration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $statusMigration->up();
     }
 
     public function test_empty_database_never_falls_back_to_fictional_records(): void
@@ -115,13 +117,12 @@ class CaisCatalogTest extends TestCase
         $db->table('tbl_course')->insert(['course_id' => 10, 'college_id' => 1, 'course_name' => 'BSIT', 'course_desc' => 'Information Technology']);
         foreach ([1 => ['2024', 1], 2 => ['2024', 2], 3 => ['2026', 1]] as $id => [$year, $version]) {
             $db->table('tbl_curriculum')->insert(['id' => $id, 'code' => 'TEST-'.$id, 'approved_date' => '2024-01-01']);
-            $db->table('curriculum_versions')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'effective_year' => $year, 'version_number' => $version]);
+            $db->table('curriculum_versions')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'effective_year' => $year, 'version_number' => $version, 'status' => 1]);
             $db->table('tbl_subjects')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'code' => 'IT 101', 'description' => 'Computing revision '.$id, 'units' => 3, 'year' => 1, 'semester' => 1]);
         }
-        $db->table('effective_curricula')->insert(['course_id' => 10, 'curriculum_version_id' => 1]);
     }
 
-    public function test_active_version_is_explicit_and_history_remains_available(): void
+    public function test_highest_eligible_curriculum_id_is_effective_and_history_remains_available(): void
     {
         $this->seedVersions();
         $explorer = app(CatalogExplorer::class);
@@ -129,8 +130,8 @@ class CaisCatalogTest extends TestCase
         $this->assertSame('connected', $data['status']);
         $this->assertCount(3, $data['subjects']);
         $active = $explorer->filterCurricula($data, ['scope' => 'active']);
-        $this->assertSame(['legacy:1:10'], array_column($active, 'id'));
-        $this->assertFalse($active[0]['is_latest']);
+        $this->assertSame(['legacy:3:10'], array_column($active, 'id'));
+        $this->assertTrue($active[0]['is_latest']);
         $this->assertCount(2, $explorer->filterCurricula($data, ['scope' => 'latest']));
         $this->assertCount(3, $explorer->filterCurricula($data, ['scope' => 'all']));
         $history = app(CatalogComparison::class)->history($data['subjects'], 'code:it 101');
@@ -141,19 +142,22 @@ class CaisCatalogTest extends TestCase
         Livewire::test(CurriculumExplorer::class)
             ->set('scope', 'active')
             ->assertSee('Active curriculum')
-            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['version'] === 1)
+            ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 1 && $rows[0]['id'] === 'legacy:3:10')
             ->set('scope', 'all')
             ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === 3)
             ->call('switchTab', 'catalog')->assertSet('scope', 'all');
     }
 
-    public function test_active_selection_cannot_reference_another_programs_version(): void
+    public function test_effective_selection_is_scoped_to_each_program(): void
     {
         $this->seedVersions();
         $db = DB::connection('catalog_test');
         $db->table('tbl_course')->insert(['course_id' => 20, 'college_id' => 1, 'course_name' => 'OTHER', 'course_desc' => 'Other program']);
-        $this->expectException(QueryException::class);
-        $db->table('effective_curricula')->insert(['course_id' => 20, 'curriculum_version_id' => 1]);
+        $db->table('tbl_curriculum')->insert(['id' => 100, 'code' => 'OTHER', 'approved_date' => '2024-01-01']);
+        $db->table('curriculum_versions')->insert(['id' => 4, 'curriculum_id' => 100, 'course_id' => 20, 'effective_year' => '2024', 'version_number' => 1, 'status' => 1]);
+        $db->table('tbl_subjects')->insert(['id' => 20, 'curriculum_id' => 100, 'course_id' => 20, 'code' => 'OTHER 101']);
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame(['legacy:3:10', 'legacy:100:20'], array_values(array_column(array_filter($data['curricula'], fn ($row) => $row['is_active']), 'id')));
     }
 
     public function test_duplicate_revision_numbers_within_a_program_and_year_are_rejected(): void
@@ -163,6 +167,85 @@ class CaisCatalogTest extends TestCase
         $db->table('tbl_curriculum')->insert(['id' => 4, 'code' => 'DUPLICATE', 'approved_date' => '2024-01-01']);
         $this->expectException(QueryException::class);
         $db->table('curriculum_versions')->insert(['curriculum_id' => 4, 'course_id' => 10, 'effective_year' => '2024', 'version_number' => 1]);
+    }
+
+    public function test_curriculum_id_takes_precedence_over_mapping_id_year_and_revision(): void
+    {
+        $this->seedVersions();
+        DB::table('curriculum_versions')->where('curriculum_id', 1)
+            ->update(['id' => 500, 'effective_year' => '2099', 'version_number' => 99]);
+        $data = app(CaisCatalogReader::class)->load();
+        $effective = array_values(array_filter($data['curricula'], fn ($row) => $row['is_active']));
+        $this->assertSame(['legacy:3:10'], array_column($effective, 'id'));
+    }
+
+    public function test_inactive_and_unknown_statuses_are_excluded_with_no_eligible_result(): void
+    {
+        $this->seedVersions();
+        DB::table('curriculum_versions')->where('curriculum_id', 3)->update(['status' => 0]);
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame(['legacy:2:10'], array_values(array_column(array_filter($data['curricula'], fn ($row) => $row['is_active']), 'id')));
+        $this->assertCount(3, $data['subjects']);
+        DB::table('curriculum_versions')->where('curriculum_id', 2)->update(['status' => 2]);
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame(['legacy:1:10'], array_values(array_column(array_filter($data['curricula'], fn ($row) => $row['is_active']), 'id')));
+        DB::table('curriculum_versions')->where('curriculum_id', 1)->update(['status' => 0]);
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame([], array_values(array_filter($data['curricula'], fn ($row) => $row['is_active'])));
+        $this->assertCount(3, $data['subjects']);
+    }
+
+    public function test_effectivity_is_not_guessed_from_curricula_with_subjects_only(): void
+    {
+        $this->seedVersions();
+        DB::table('tbl_curriculum')->insert(['id' => 4, 'code' => 'NO-SUBJECTS-YET', 'approved_date' => '2024-01-01']);
+        DB::table('curriculum_versions')->insert(['curriculum_id' => 4, 'course_id' => 10, 'effective_year' => '2027', 'version_number' => 1, 'status' => 1]);
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame([], array_values(array_filter($data['curricula'], fn ($row) => $row['is_active'])));
+        $this->assertCount(3, $data['subjects']);
+    }
+
+    public function test_status_migration_retains_previous_selection_and_subject_schedule_records(): void
+    {
+        $migration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $migration->down();
+        DB::table('tbl_course')->insert(['course_id' => 10, 'college_id' => 1, 'course_name' => 'BSIT', 'course_desc' => 'Information Technology']);
+        foreach ([1, 2] as $id) {
+            DB::table('tbl_curriculum')->insert(['id' => $id, 'code' => 'OLD-'.$id, 'approved_date' => '2024-01-01']);
+            DB::table('curriculum_versions')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'effective_year' => '2024', 'version_number' => $id]);
+            DB::table('tbl_subjects')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'code' => 'IT 101']);
+        }
+        DB::table('effective_curricula')->insert(['course_id' => 10, 'curriculum_version_id' => 1]);
+        DB::table('tbl_class_schedule')->insert(['schedid' => 'old-offering', 'subject_code' => 1]);
+        $migration->up();
+        $this->assertFalse(Schema::hasTable('effective_curricula'));
+        $this->assertSame(1, DB::table('curriculum_versions')->where('id', 1)->value('status'));
+        $this->assertSame(0, DB::table('curriculum_versions')->where('id', 2)->value('status'));
+        $this->assertSame([1, 2], DB::table('tbl_subjects')->orderBy('id')->pluck('id')->all());
+        $this->assertSame(1, DB::table('tbl_class_schedule')->where('schedid', 'old-offering')->value('subject_code'));
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame(['legacy:1:10'], array_values(array_column(array_filter($data['curricula'], fn ($row) => $row['is_active']), 'id')));
+    }
+
+    public function test_missing_status_migration_is_reported_without_using_legacy_selection(): void
+    {
+        $migration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $migration->down();
+        $data = app(CaisCatalogReader::class)->load();
+        $this->assertSame('unmapped', $data['status']);
+        $this->assertSame([], $data['subjects']);
+        $this->assertStringContainsString('version-status migration', $data['message']);
+    }
+
+    public function test_rollback_reconstructs_the_effective_selection_without_touching_history(): void
+    {
+        $this->seedVersions();
+        DB::table('curriculum_versions')->where('curriculum_id', 3)->update(['status' => 0]);
+        $migration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $migration->down();
+        $this->assertSame(2, DB::table('effective_curricula')->where('course_id', 10)->value('curriculum_version_id'));
+        $this->assertFalse(Schema::hasColumn('curriculum_versions', 'status'));
+        $this->assertSame([1, 2, 3], DB::table('tbl_subjects')->orderBy('id')->pluck('id')->all());
     }
 
     public function test_mixed_mapped_and_unmapped_subjects_are_reported_without_guessing(): void

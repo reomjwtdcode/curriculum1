@@ -8,7 +8,9 @@
     @livewireStyles
 </head>
 <body class="min-h-screen bg-stone-50 text-slate-900 antialiased">
-    @if ($importing ?? false)
+    @if ($manualEntry ?? false)
+        @livewire('curriculum-manual-entry')
+    @elseif ($importing ?? false)
         @livewire('curriculum-import')
     @else
         @livewire('curriculum-explorer')

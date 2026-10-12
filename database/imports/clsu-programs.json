@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "User-provided CLSU college, department, and program inventory",
   "department_program_mapping": "pending_confirmation",
-  "program_specialization_grouping": "pending_confirmation",
+  "program_specialization_grouping": "confirmed_for_entry_ui_cais_mapping_pending",
   "colleges": [
     {
       "key": "agriculture",
@@ -107,6 +107,8 @@
         {
           "key": "bachelor-of-arts-in-international-studies-global-sustainable-development",
           "name": "Bachelor of Arts in International Studies - Global Sustainable Development",
+          "base_program_name": "Bachelor of Arts in International Studies",
+          "specialization_name": "Global Sustainable Development",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -137,6 +139,8 @@
         {
           "key": "bachelor-of-science-in-business-administration-marketing-mngt",
           "name": "Bachelor of Science in Business Administration - Marketing Mngt",
+          "base_program_name": "Bachelor of Science in Business Administration",
+          "specialization_name": "Marketing Mngt",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -144,6 +148,8 @@
         {
           "key": "bachelor-of-science-in-business-administration-business-economics",
           "name": "Bachelor of Science in Business Administration - Business Economics",
+          "base_program_name": "Bachelor of Science in Business Administration",
+          "specialization_name": "Business Economics",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -151,6 +157,8 @@
         {
           "key": "bachelor-of-science-in-business-administration-human-resource-mngt",
           "name": "Bachelor of Science in Business Administration - Human Resource Mngt",
+          "base_program_name": "Bachelor of Science in Business Administration",
+          "specialization_name": "Human Resource Mngt",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -215,6 +223,8 @@
         {
           "key": "bachelor-of-secondary-education-math",
           "name": "Bachelor of Secondary Education - Math",
+          "base_program_name": "Bachelor of Secondary Education",
+          "specialization_name": "Math",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -222,6 +232,8 @@
         {
           "key": "bachelor-of-secondary-education-filipino",
           "name": "Bachelor of Secondary Education - Filipino",
+          "base_program_name": "Bachelor of Secondary Education",
+          "specialization_name": "Filipino",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -229,6 +241,8 @@
         {
           "key": "bachelor-of-secondary-education-values-education",
           "name": "Bachelor of Secondary Education - Values Education",
+          "base_program_name": "Bachelor of Secondary Education",
+          "specialization_name": "Values Education",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -236,6 +250,8 @@
         {
           "key": "bachelor-of-secondary-education-english",
           "name": "Bachelor of Secondary Education - English",
+          "base_program_name": "Bachelor of Secondary Education",
+          "specialization_name": "English",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -243,6 +259,8 @@
         {
           "key": "bachelor-of-secondary-education-science",
           "name": "Bachelor of Secondary Education - Science",
+          "base_program_name": "Bachelor of Secondary Education",
+          "specialization_name": "Science",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -271,6 +289,8 @@
         {
           "key": "bachelor-of-technology-and-livelihood-education-he",
           "name": "Bachelor of Technology and Livelihood Education - HE",
+          "base_program_name": "Bachelor of Technology and Livelihood Education",
+          "specialization_name": "HE",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -278,6 +298,8 @@
         {
           "key": "bachelor-of-technology-and-livelihood-education-ia",
           "name": "Bachelor of Technology and Livelihood Education - IA",
+          "base_program_name": "Bachelor of Technology and Livelihood Education",
+          "specialization_name": "IA",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -285,6 +307,8 @@
         {
           "key": "bachelor-of-technology-and-livelihood-education-afa",
           "name": "Bachelor of Technology and Livelihood Education - AFA",
+          "base_program_name": "Bachelor of Technology and Livelihood Education",
+          "specialization_name": "AFA",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -478,6 +502,8 @@
         {
           "key": "bachelor-of-science-in-biology-biotechnology",
           "name": "Bachelor of Science in Biology - Biotechnology",
+          "base_program_name": "Bachelor of Science in Biology",
+          "specialization_name": "Biotechnology",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -485,6 +511,8 @@
         {
           "key": "bachelor-of-science-in-biology-zoology",
           "name": "Bachelor of Science in Biology - Zoology",
+          "base_program_name": "Bachelor of Science in Biology",
+          "specialization_name": "Zoology",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -492,6 +520,8 @@
         {
           "key": "bachelor-of-science-in-biology-botany",
           "name": "Bachelor of Science in Biology - Botany",
+          "base_program_name": "Bachelor of Science in Biology",
+          "specialization_name": "Botany",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -499,6 +529,8 @@
         {
           "key": "bachelor-of-science-in-biology-microbiology",
           "name": "Bachelor of Science in Biology - Microbiology",
+          "base_program_name": "Bachelor of Science in Biology",
+          "specialization_name": "Microbiology",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -506,6 +538,8 @@
         {
           "key": "bachelor-of-science-in-mathematics-computer-application-track",
           "name": "Bachelor of Science in Mathematics ( COMPUTER APPLICATION TRACK)",
+          "base_program_name": "Bachelor of Science in Mathematics",
+          "specialization_name": "COMPUTER APPLICATION TRACK",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
@@ -513,6 +547,8 @@
         {
           "key": "bachelor-of-science-in-mathematics-biomathematics",
           "name": "Bachelor of Science in Mathematics (BIOMATHEMATICS)",
+          "base_program_name": "Bachelor of Science in Mathematics",
+          "specialization_name": "BIOMATHEMATICS",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null

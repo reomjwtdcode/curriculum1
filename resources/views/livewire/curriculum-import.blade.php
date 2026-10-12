@@ -7,6 +7,7 @@
             Choose a program and upload its curriculum document (Contents Noted).
             We will extract the Program of Study checklist for you to review. Each new curriculum starts at version 1.
         </p>
+        <a href="{{ route('curricula.create') }}" class="mt-4 inline-block text-sm font-semibold text-cobra-green hover:underline">Different document format? Enter the checklist manually &rarr;</a>
     </header>
 
     <form wire:submit="extractChecklist" class="panel p-5 sm:p-7"
@@ -17,8 +18,7 @@
         x-on:livewire-upload-progress="progress = $event.detail.progress">
         <h2 class="text-lg font-semibold text-cobra-green">1. Choose the program and document</h2>
         <fieldset wire:loading.attr="disabled" wire:target="extractChecklist,saveImport" class="mt-5 grid gap-5 sm:grid-cols-2">
-            <x-searchable-select id="import-program" model="program" label="Program (required)"
-                :options="$programOptions" placeholder="Choose a program" />
+            @include('curriculum.partials.program-major-fields', ['selectorPrefix' => 'import'])
             <div>
                 <label for="import-title" class="field-label">Curriculum name (required)</label>
                 <input id="import-title" wire:model.blur="title" class="control" maxlength="180"

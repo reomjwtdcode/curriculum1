@@ -1,14 +1,14 @@
 # Curriculum module
 
-The prioritized implementation checklist is maintained in [Module TODO](../MD/04_Module_TODO.md), reviewed October 11, 2026. It separates existing functionality, remaining CAIS integration, verification, and later scope.
+The prioritized implementation checklist is maintained in [Module TODO](../MD/04_Module_TODO.md), reviewed October 12, 2026. It separates existing functionality, remaining CAIS integration, verification, and later scope.
 
 ## Agreed scope
 
-This is a Laravel 10 TALL module for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, comparison, and PDF Program of Study import with review. Manual curriculum creation, revision entry, and OLOI approval workflows are future work. Authentication and permissions will come from the host application once its integration contract is known. The import ability currently permits local/testing environments; deployment must supply the actual CAIS permission.
+This is a Laravel 10 TALL module for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, comparison, PDF Program of Study import with review, and manual V1 checklist entry. V2+ revision entry and OLOI approval workflows remain future work. Authentication and permissions will come from the host application once its integration contract is known. The import ability guards both entry routes and currently permits local/testing environments; deployment must supply the actual CAIS permission.
 
-An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. The active database curriculum is explicitly selected in `effective_curricula`; it need not be the highest-numbered revision. The module defaults to the latest revision per effective year, while the subject catalog defaults to all versions. Explicit active selections are supported by the prepared CAIS mapping once it is connected. Approval date is not treated as effective year.
+An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. On October 12, the user confirmed replacing `effective_curricula`: the effective curriculum is the highest `tbl_curriculum.id` per program among mappings whose `curriculum_versions.status` is `1`. Status `0` is inactive; an inactive newest record is skipped, and no eligible mappings means no effective curriculum. Status belongs on versions. This is implemented in the prepared reader and the follow-up migration applied locally; see [the ERD](curriculum-erd.md) and `MD/05_ERD_Review.md`. Latest-per-effective-year browsing remains separate from this effective-curriculum rule, while the subject catalog defaults to all versions. Approval date is not treated as effective year.
 
-The user's complete reference inventory is in `database/imports/clsu-programs.json`: 9 colleges, 39 departments, and 43 program entries including named majors/tracks. Names are retained as supplied. Department-to-program ownership and program-versus-major representation are pending confirmation. No department ownership or legacy numeric IDs have been assigned in the reference manifest.
+The user's complete reference inventory is in `database/imports/clsu-programs.json`: 9 colleges, 39 departments, and 43 program entries including named majors/tracks. Names and original keys are retained as supplied. On October 12, the user confirmed separate Program and Major/Track selectors for curriculum entry: explicit reference metadata groups the inventory into 31 base-program choices with dependent specializations. This confirms local entry grouping; authoritative CAIS program/major representation and IDs, along with department ownership, remain pending. See `MD/07_Program_Major_Selection.md`.
 
 ## Available views
 
@@ -56,6 +56,8 @@ The confirmed module subject table remains `CAIS_SUBJECT_TABLE=tbl_subjects`. No
 
 ## Effective-year and version mapping
 
+The October 7 migration introduced the mapping and a separate selection table. The October 12 follow-up `database/migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php` adds status and removes that selection table. Both have been applied locally. The original migration remains unchanged for migration history.
+
 The additive migration `database/migrations/cais/2026_10_07_000001_add_curriculum_version_mapping.php` was applied to local `admissions` on October 7, 2026. It adds:
 
 | Table/column | Meaning |
@@ -66,16 +68,15 @@ The additive migration `database/migrations/cais/2026_10_07_000001_add_curriculu
 | `curriculum_versions.course_id` | Existing `tbl_course.course_id`; paired with curriculum ID uniquely. |
 | `curriculum_versions.effective_year` | Explicit effective-year label, independent of approval date. |
 | `curriculum_versions.version_number` | Revision number within the program and effective year; the tuple is unique. |
-| `effective_curricula.course_id` | Primary key: one active selection per program. |
-| `effective_curricula.curriculum_version_id` | Selected active version; a composite foreign key ensures it belongs to the same program. |
+| `curriculum_versions.status` | Unsigned tiny integer: `1` eligible/active, `0` inactive; default `0`. |
 
 The prepared module mapping reuses the empty `tbl_curriculum` table: each revision of a given program requires a distinct curriculum record and its own associated subject rows. Historical subject records must not be overwritten or reassigned to a newer revision. Keep existing subject IDs and schedule references intact; create new curriculum/subject records for new revisions. No historical data can be recovered from a link alone if the original values were already overwritten.
 
 Existing subject rows receive a null curriculum ID. No curriculum IDs, effective years, version numbers, or active selections are guessed or backfilled. The local subjects and schedule tables were both empty before and after the migration; the mapping tables are initially empty too. The BSIT test fixture remains separate and has not been inserted into these official-data tables.
 
-The prepared adapter supports **Active curriculum**, **Latest per effective year**, and **All versions**. The current page exposes the applicable filters for its single catalog; database browsing is not a separate mode. No active row means no active curriculum for that program; the module never implicitly activates the highest version. Unmapped records are visible under All versions. Subject history and comparison can still use older revisions. Activation/editing screens and approval workflow remain future work.
+The prepared adapter supports **Active curriculum**, **Latest per effective year**, and **All versions**. Active means the highest eligible curriculum ID for the program; mapping IDs, year labels, and revision numbers do not determine it. Inactive/older mappings remain available under All versions and for history/comparison. New mappings default to inactive, and old explicit selections are preserved as status `1` during migration. Missing status schema is reported as requiring the migration, with no legacy-selection fallback. Eligibility editing and approval screens remain future work; the current file-backed catalog has not been switched to database persistence.
 
-Foreign keys restrict deletion of referenced records. Numeric types match the supplied CAIS schema (signed legacy IDs, unsigned IDs for the new version table). A future import must validate curriculum/program membership before assigning subject rows; `tbl_subjects` still carries its existing `course_id`. Major/track-specific active selections remain pending the CAIS major mapping contract and must not be inferred.
+Foreign keys restrict deletion of referenced records. Numeric types match the supplied CAIS schema (signed legacy IDs, unsigned IDs for the new version table). A future import must validate curriculum/program membership before assigning subject rows; `tbl_subjects` still carries its existing `course_id`. Major/track-specific eligibility and effective selection remain pending the CAIS major mapping contract and must not be inferred.
 
 For another configured CAIS database, apply only the integration migration:
 
@@ -83,17 +84,23 @@ For another configured CAIS database, apply only the integration migration:
 php artisan migrate --database=cais_migrations --path=database/migrations/cais
 ```
 
-The migration is kept under a dedicated path so this operation does not run Laravel's scaffold user/authentication migrations. Rolling it back removes the new mapping tables and subject link column, so retain those mappings before any deliberate rollback. Normal browsing uses the read-only `cais` connection.
+The migrations are kept under a dedicated path so this operation does not run Laravel's scaffold user/authentication migrations. Rolling back the October 12 change reconstructs one effective selection per program, but the old schema cannot retain eligibility of other revisions; back up statuses first. Rolling back the original migration removes mapping tables and the subject link, so retain mappings before any deliberate rollback. Normal browsing uses the read-only `cais` connection.
 
 ## Program import preparation
 
 ### PDF curriculum uploads
 
-The user authorized PDF imports on October 8, 2026, with **every new upload starting at version 1**. The explorer's **Import curriculum** link opens `/curricula/import`: select any of the 43 reference program entries, name the curriculum, optionally provide a confirmed effective year, and upload a PDF. The extractor finds the Program of Study section or accepts an explicit PDF page range. Users review and correct rows, including elective slots/options, before saving.
+The user authorized PDF imports on October 8, 2026, with **every new upload starting at version 1**. The explorer's **Import curriculum** link opens `/curricula/import`: choose a base program and its listed major/track (resolving to one of the original 43 entries), name the curriculum, optionally provide a confirmed effective year, and upload a PDF. The extractor finds the Program of Study section or accepts an explicit PDF page range. Users review and correct rows, including elective slots/options, before saving. Changing program or major invalidates an extracted preview.
 
 The full PDF, original extraction, reviewed rows, source pages/checksum, and version 1 metadata are retained under private `storage/app/curriculum-imports/`. Saved records join the same catalog through `CurriculumImportStore`; existing BSIT fixtures and official CAIS tables are preserved. Exact duplicate PDF bytes for the same program are rejected. Another document creates another independent curriculum at V1, not V2 and not an overwrite. Such independent curricula remain visible under the latest filter even when the program/year matches.
 
 This private storage workflow deliberately precedes CAIS publication: manifest programs have no confirmed legacy mappings, and the current CAIS uniqueness constraint on `(course_id, effective_year, version_number)` cannot represent two independent V1 uploads for the same program/year without an agreed series mapping. The project lead has permitted `tbl_subjects`; complete these storage/mapping requirements before connecting uploads to official tables. See `MD/02_Curriculum_PDF_Import.md` for setup, limits, permissions, persistence, and verification.
+
+### Manual curriculum entry
+
+On October 12, the user authorized manual entry before adding support for further PDF formats. **Manual Entry** opens `/curricula/create`. Users choose a base program and its listed major/track, name the curriculum, optionally enter confirmed effectivity and a source reference, and copy checklist courses, elective slots, and elective options into the shared row editor. Semester and overall totals exclude elective options. Review confirmation is required and cleared after edits; changing program or major preserves entered rows and changing program resets its previous major. Saved records retain local base-program/major metadata, which is shown on curriculum cards and details. Original inventory identities remain in use for catalog filters/history/comparison; no CAIS IDs are inferred.
+
+Each new manual form saves a distinct V1 series into private `storage/app/curriculum-imports/records/` and opens in the same catalog for filtering, history, and comparison. Retrying one form does not duplicate or overwrite it. Records carry manual provenance, null PDF/checksum/extraction/page fields, and no invented printed totals. No PDF attachment is required or retained by this workflow. Unsaved forms are not autosaved. CAIS publication remains pending under the same integration requirements as PDF imports. See `MD/06_Manual_Curriculum_Entry.md` for validation, access, and persistence details.
 
 ### Program of Study source
 
@@ -141,4 +148,4 @@ The user's standing coding guidelines are stored under `MD/guidelines/` and link
 
 `php artisan test --filter=BsitTestCatalogTest` verifies source preservation, all eight semester subtotals, elective separation, blank/dash handling, deterministic fictional changes, filtering, history, deep links, Livewire views, and loading without a CAIS connection.
 
-CAIS integration tests apply the actual migration to SQLite fixtures, verify preservation of existing subjects/schedule references, exercise explicit active selection versus latest revisions, reject duplicate program/year/version mappings and cross-program active selections, and preserve unmapped records. The migration was also applied successfully to local MySQL/MariaDB.
+CAIS integration tests apply both migrations to SQLite fixtures, verify subject/schedule preservation, select the highest eligible curriculum ID independently of mapping IDs/years/revision numbers, isolate programs, skip inactive/unknown statuses, handle no eligible records and missing migrations, and exercise upgrade/rollback behavior. The migrations were applied successfully to local MySQL/MariaDB. On October 12 the focused CAIS suite passed 13 tests / 92 assertions.

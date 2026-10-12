@@ -1,8 +1,8 @@
 # Curriculum Module TODO
 
-Prioritized work for the Laravel 10 TALL curriculum module integrated into CLSU CAIS. Reviewed October 11, 2026.
+Prioritized work for the Laravel 10 TALL curriculum module integrated into CLSU CAIS. Reviewed October 12, 2026.
 
-This is a development roadmap. Checked items describe existing implementation; they do not imply production readiness or a fresh test run. Unchecked items are remaining work. The current scope is viewing, filtering, history, comparison, and reviewed PDF imports.
+This is a development roadmap. Checked items describe existing implementation; they do not imply production readiness or a fresh test run. Unchecked items are remaining work. The current scope is viewing, filtering, history, comparison, reviewed PDF imports, and manual V1 checklist entry.
 
 ## Files Used (Source of Truth)
 
@@ -16,6 +16,7 @@ This is a development roadmap. Checked items describe existing implementation; t
   - `database/imports/clsu-programs.json`.
   - `app/Console/Commands/PlanProgramImport.php`.
   - `MD/02_Curriculum_PDF_Import.md`.
+  - `MD/06_Manual_Curriculum_Entry.md`.
   - `app/Services/Curriculum/ProgramOfStudyExtractor.php` and `CurriculumImportStore.php`.
 - Browsing, access, and verification
   - `MD/01_Curriculum_Explorer.md`.
@@ -28,15 +29,19 @@ This is a development roadmap. Checked items describe existing implementation; t
 ## Existing implementation
 
 - [x] Preserve the supplied inventory: 9 colleges, 39 departments, and 43 program entries, including majors/tracks.
+- [x] Separate Program and Major/Track selection in manual/PDF entry, validate membership, and persist local grouping metadata while retaining all original inventory keys. See `MD/07_Program_Major_Selection.md`; authoritative CAIS mappings remain pending.
 - [x] Provide one catalog with curriculum viewing, filters, searchable program/department dropdowns, and year/semester checklist grouping.
 - [x] Provide subject searching, catalog-wide history, and curriculum comparison, including raw spelling, punctuation, case, and whitespace differences.
 - [x] Import selectable-text PDFs with Smalot, select a program, detect Program of Study pages, and review/correct rows before saving.
 - [x] Capture subject total units, lecture/laboratory cells, prerequisites, elective slots/options, source pages, and extraction warnings for supported layouts.
 - [x] Save reviewed imports and full source PDFs privately; start each distinct upload at V1 and prevent exact PDF duplicates for the same program.
+- [x] Enter Program of Study checklists manually for any supplied program, review semester/overall totals, and save independent V1 records in the same catalog with manual provenance. See `MD/06_Manual_Curriculum_Entry.md`.
 - [x] Prepare a read-only program import planner and CAIS catalog reader.
 - [x] Apply the additive version/active-selection schema and subject curriculum link; document original and module ERDs.
+- [x] Review the October 12 replacement ERD and revise the target visual to remove the separate effective-curriculum entity; record discrepancies in `MD/05_ERD_Review.md`.
+- [x] Confirm latest-ID/status semantics, replace `effective_curricula` through the October 12 follow-up migration, and update the prepared reader with regression tests. Highest `tbl_curriculum.id` per program among status-1 mappings is effective; status 0 is inactive. Applied locally; 13 CAIS tests / 92 assertions passed.
 
-**Current persistence:** the catalog reads the imported BSIT reference, its labelled fictional comparison revision, and saved private PDF/JSON imports. The prepared CAIS reader is not connected to the catalog, and reviewed uploads do not yet publish to CAIS tables or alter schedules.
+**Current persistence:** the catalog reads the imported BSIT reference, its labelled fictional comparison revision, and saved private PDF/manual JSON records. The prepared CAIS reader is not connected to the catalog, and saved curricula do not yet publish to CAIS tables or alter schedules.
 
 ## Priority 1 — Confirm CAIS integration details
 
@@ -48,7 +53,7 @@ These answers are needed from the CAIS developer or authoritative backend code/p
 
 - [ ] Review the existing checklist controller/query for compatibility with the module's `tbl_subjects` records. This review can proceed alongside schema/publication work; selection of the module's subject table is settled.
 - [ ] Inspect how a class offering is created. Confirm whether `tbl_class_schedule.subject_code` references `tbl_subjects.id`, where schedule titles/units come from, and how subject choices are filtered.
-- [ ] Confirm how to select the active curriculum for a program, major, academic term, and any continuing student cohort. Document whether activation affects only future offerings and how older curricula remain available when required.
+- [ ] Confirm how the implemented per-program highest-eligible-ID rule integrates with majors, academic terms, and continuing student cohorts. Document future-offering selection and how older curricula remain available when required.
 - [ ] Map all 43 manifest entries to authoritative `tbl_course` and optional `tbl_major` IDs. Review tracks explicitly; do not automatically create 43 base-program rows.
 - [ ] Confirm college IDs, department/program ownership, shared program arrangements, and required CAIS naming/status/type conventions.
 - [ ] Identify the host CAIS route/layout, authenticated user model, and permissions for viewing, importing, and selecting an active curriculum.
@@ -77,9 +82,9 @@ Depends on the relevant mappings and schema decisions above.
 - [ ] Implement program import execution after reviewing the planner's output. Reuse existing college/program/major IDs; create missing records only through the agreed mapping and required-value rules.
 - [ ] Introduce the Eloquent models and relationships needed by the agreed database persistence. Keep Livewire actions and use controllers for additional HTTP endpoints where needed.
 - [ ] Implement validated, transactional curriculum publication with duplicate/concurrent-request protection, source references, and an explicit result for failed writes.
-- [ ] Provide a repeatable migration/publication path for PDFs and JSON records already imported. Preserve IDs, reviewed corrections, original extraction, PDFs, and independent V1 identities; do not require re-uploading.
+- [ ] Provide a repeatable migration/publication path for existing PDF and manual JSON records. Preserve IDs, reviewed values, manual provenance, original extraction/PDFs where present, and independent V1 identities; do not require re-entry or re-uploading.
 - [ ] Connect the verified CAIS reader to the single catalog and reconcile published imports so one curriculum is not shown twice. Show database failures explicitly; do not silently switch to fixtures.
-- [ ] Implement explicit active selection and integrate it with the verified offering-selection query. Creating a curriculum must not automatically activate it or rewrite historical schedules.
+- [ ] Integrate the implemented latest-ID/status selection with the verified host offering-selection query and eligibility permissions. Preserve historical schedules. The separate selection table has been removed locally; see `MD/05_ERD_Review.md`.
 - [ ] Keep the fictional BSIT comparison revision visibly labelled in testing and exclude it from official publication and the production catalog.
 
 **Completion evidence:** a reviewed import survives an application restart, appears once in the database-backed catalog, supports filtering/comparison, and leaves historical schedules, registrations, and grades unchanged.
@@ -92,7 +97,8 @@ This work can proceed before database publication is connected.
 - [ ] Extend Smalot header/column detection for actual failing formats, continued tables, wrapped titles/prerequisites, and elective sections; add real-document regression coverage for each correction.
 - [ ] Reconcile extracted subject units with printed semester and overall totals, explaining discrepancies and keeping bracketed/excluded units and elective options distinct.
 - [ ] Make review practical for long checklists: keep source-page references, missing fields, warnings, and editable values easy to locate; verify that required corrections cannot be bypassed.
-- [ ] Agree on a manual-entry or OCR-assisted workflow if scanned PDFs must be supported. OCR is not currently implemented; require review and preserve the original document if it is added.
+- [x] Provide manual entry when document extraction is unreliable; manual records do not require a PDF or claim extracted provenance.
+- [ ] Decide whether OCR or optional source-PDF attachment for manual entries is needed. Neither is currently implemented; retain the complete source and require review if added.
 
 **Completion evidence:** reviewed samples from several programs extract correctly or fail with a clear recovery path, without silently changing source values.
 
@@ -100,7 +106,7 @@ This work can proceed before database publication is connected.
 
 - [ ] Verify combined college/program/department/year/version filters and searchable dropdowns against real mapped records, including empty results and unassigned metadata.
 - [ ] Verify subject history across programs and effective years, spelling-level differences, repeated catalog codes, changed codes, and elective ambiguity. Similar titles must not silently establish identity.
-- [ ] Verify latest revision per curriculum series separately from explicit active selection; independent V1 curricula must remain visible.
+- [ ] Verify latest revision per curriculum series separately from highest-eligible-curriculum-ID selection with real mapped records; independent V1 curricula must remain visible.
 - [ ] Verify counters distinguish reference program entries, mapped CAIS programs/majors, and actual curriculum records.
 - [ ] Review checklist, catalog, comparison, and import screens with users; check keyboard operation, focus/errors, responsive tables, and the shared CLSU palette.
 - [ ] Move large-catalog filtering/pagination into database queries and limit comparison reads to the selected records when production volumes require it.
@@ -119,7 +125,7 @@ This work can proceed before database publication is connected.
 
 ## Later scope — Requires a separate feature decision
 
-- [ ] Define manual curriculum creation and recording V2+ revisions, including how they relate to an existing series. New independent PDF uploads continue to start at V1.
+- [ ] Define recording V2+ revisions and their relationship to an existing series. New independent PDF uploads and manual curricula start at V1.
 - [ ] Clarify whether any OLOI approval status must be displayed or integrated. The approval process itself is outside the currently agreed module scope.
 
 ## Conditions (If / Then)
@@ -138,7 +144,7 @@ This work can proceed before database publication is connected.
 1. Use the confirmed `tbl_subjects` target, review program/major mappings, and inspect host checklist/offering queries for compatibility.
 2. Finalize the additive schema for series, majors, units, electives, and provenance.
 3. Implement publication and migrate existing reviewed imports without re-uploading.
-4. Connect the single catalog and explicit active selection to the verified CAIS workflow.
+4. Connect the single catalog and highest-eligible-ID selection to the verified CAIS workflow.
 5. Validate program PDFs and the integrated viewing/filtering/comparison experience.
 6. Complete staging verification and deploy with the CAIS developer.
 

@@ -26,8 +26,9 @@
     <div class="min-w-0">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-5 py-4 sm:px-9">
             <p class="text-sm text-slate-500"><span class="font-semibold text-cobra-green">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 @can('import-curricula')
+                    <a href="{{ route('curricula.create') }}" class="button-secondary">Manual Entry</a>
                     <a href="{{ route('curricula.import') }}" class="button-primary">Import curriculum</a>
                 @endcan
                 <span wire:loading class="text-xs text-slate-500" role="status">Updating…</span>

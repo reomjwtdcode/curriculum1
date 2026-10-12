@@ -11,7 +11,7 @@
                     @endforeach
                     <td class="min-w-[160px] whitespace-pre-wrap">{{ $item['prerequisites'] ?? '—' }}</td>
                     @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
-                        <td class="text-xs text-slate-500">{{ ($selectedCurriculum['fictional'] ?? false) ? 'Fictional test data' : 'PDF p. '.$item['source_page'] }}</td>
+                        <td class="text-xs text-slate-500">{{ ($selectedCurriculum['fictional'] ?? false) ? 'Fictional test data' : (($selectedCurriculum['source_kind'] ?? '') === 'manual' ? 'Manual entry' : 'PDF p. '.$item['source_page']) }}</td>
                     @endif
                 </tr>
             @endforeach

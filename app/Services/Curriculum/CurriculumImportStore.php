@@ -74,7 +74,7 @@ class CurriculumImportStore {
         return $draft;
     }
 
-    public function validateRows(mixed $rows, array $pages): array {
+    public function validateRows(mixed $rows, ?array $pages = null): array {
         $rules = [
             'rows' => ['required', 'array', 'min:1', 'max:500'],
             'rows.*' => ['required', 'array:'.implode(',', self::FIELDS)],
@@ -88,14 +88,16 @@ class CurriculumImportStore {
             'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,4'],
             'rows.*.entry_type' => ['required', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
             'rows.*.elective_group' => ['present', 'nullable', 'string', 'max:255'],
-            'rows.*.source_page' => ['required', 'integer', Rule::in($pages)],
+            'rows.*.source_page' => $pages === null
+                ? ['present', 'nullable', 'integer', 'prohibited']
+                : ['required', 'integer', Rule::in($pages)],
         ];
         $validated = Validator::make(['rows' => $rows], $rules)->validate()['rows'];
         $errors = [];
         foreach ($validated as $index => $row) {
             if ($row['entry_type'] === 'Elective option') {
                 if (blank($row['elective_group'])) {
-                    $errors['rows.'.$index.'.elective_group'] = 'Enter the elective option group printed in the PDF.';
+                    $errors['rows.'.$index.'.elective_group'] = 'Enter the elective option group from the Program of Study.';
                 }
             } else {
                 foreach (['year_level', 'semester'] as $field) {
@@ -113,6 +115,53 @@ class CurriculumImportStore {
         }
 
         return array_values($validated);
+    }
+
+    public function manualMetadataRules(): array {
+        return [
+            ...array_intersect_key($this->metadataRules(), array_flip(['program', 'title', 'effectiveYear'])),
+            'sourceReference' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string {
+        Validator::make(['token' => $token, 'owner' => $owner], [
+            'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
+        ])->validate();
+        $metadata = Validator::make($metadata, $this->manualMetadataRules())->validate();
+        $rows = $this->validateRows($rows);
+        foreach ($rows as &$row) {
+            $row['source_page'] = null;
+        }
+        unset($row);
+        // A signed, locked form token and session identity make retries idempotent.
+        $id = 'manual-'.hash('sha256', $owner.'|'.$token);
+
+        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows) {
+            $disk = Storage::disk('local');
+            $recordPath = 'curriculum-imports/records/'.$id.'.json';
+            if ($disk->exists($recordPath)) {
+                return $id;
+            }
+            $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
+            $record = [
+                'id' => $id, 'program_id' => $program['id'], 'college_id' => $program['college_id'],
+                'base_program_id' => $program['base_program_id'], 'base_program_name' => $program['base_program_name'],
+                'major_key' => $program['major_name'] === null ? null : $program['id'], 'major_name' => $program['major_name'],
+                'label' => $metadata['title'], 'effective_year' => ($metadata['effectiveYear'] ?? '') ?: null,
+                'version' => 1, 'created_at' => now()->toIso8601String(),
+                'source' => [
+                    'kind' => 'manual', 'reference' => $metadata['sourceReference'] ?? null,
+                    'filename' => null, 'sha256' => null, 'pages' => [], 'pdf_path' => null,
+                ],
+                'subjects' => $rows, 'extraction' => null,
+                'review_notes' => [], 'semester_totals' => [],
+            ];
+            $disk->makeDirectory('curriculum-imports/records');
+            File::replace($disk->path($recordPath), json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+
+            return $id;
+        });
     }
 
     public function save(string $token, string $owner, mixed $rows): string {
@@ -137,6 +186,8 @@ class CurriculumImportStore {
             $record = [
                 'id' => $draft['id'], 'draft_token' => $draft['token'],
                 'program_id' => $program['id'], 'college_id' => $program['college_id'],
+                'base_program_id' => $program['base_program_id'], 'base_program_name' => $program['base_program_name'],
+                'major_key' => $program['major_name'] === null ? null : $program['id'], 'major_name' => $program['major_name'],
                 'label' => $metadata['title'], 'effective_year' => ($metadata['effectiveYear'] ?? '') ?: null,
                 // Every upload starts a distinct curriculum at version 1; no auto-increment or activation.
                 'version' => 1, 'created_at' => now()->toIso8601String(),
@@ -169,15 +220,24 @@ class CurriculumImportStore {
                 continue;
             }
             $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
+            $manual = ($record['source']['kind'] ?? 'pdf') === 'manual';
+            $program = collect($catalog['programs'])->firstWhere('id', $record['program_id']);
+            // Resolve older records by their unchanged inventory entry; do not rewrite stored files.
+            $majorName = array_key_exists('major_name', $record) ? $record['major_name'] : ($program['major_name'] ?? null);
+            $baseProgramName = $record['base_program_name'] ?? $program['base_program_name'] ?? null;
             $catalog['has_imports'] = true;
             $catalog['curricula'][] = [
                 'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
                 'series_id' => $record['id'],
+                'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
+                'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => 1,
                 'label' => $record['label'].' (V1)', 'imported' => true,
-                'source_name' => $record['source']['filename'],
-                'source_note' => 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
-                'metadata_note' => 'Version 1 for this upload. Importing does not approve or activate a curriculum.',
+                'source_kind' => $manual ? 'manual' : 'pdf',
+                'source_name' => $manual ? ($record['source']['reference'] ?: 'Manual entry') : $record['source']['filename'],
+                'source_note' => $manual ? 'Manually entered Program of Study checklist. No source PDF is attached.'
+                    : 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
+                'metadata_note' => 'Version 1 for this curriculum. Saving does not approve or activate a curriculum.',
                 'review_notes' => $record['review_notes'],
                 'printed_semester_totals' => $record['semester_totals'],
             ];
@@ -186,16 +246,17 @@ class CurriculumImportStore {
                     ...$row,
                     'id' => $record['id'].':'.$index, 'curriculum_id' => $record['id'],
                     'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
+                    'major_name' => $majorName,
                     'department_id' => 'unassigned', 'effective_year' => $record['effective_year'],
                     'version' => 1, 'curriculum_label' => $record['label'].' (V1)',
-                    'position' => $index + 1, 'provenance' => 'Uploaded PDF checklist',
+                    'position' => $index + 1, 'provenance' => $manual ? 'Manual entry' : 'Uploaded PDF checklist',
                     'prerequisite_units' => null, 'class_type' => null, 'lab_type' => null,
                 ];
             }
         }
 
         if ($catalog['has_imports'] ?? false) {
-            $catalog['message'] = 'Uploaded curricula are available alongside the labelled BSIT test records. Test V2 contains fictional comparison data. Uploads start at version 1 and are not automatically approved or activated.';
+            $catalog['message'] = 'Saved curricula are available alongside the labelled BSIT test records. Test V2 contains fictional comparison data. New curricula start at version 1 and are not automatically approved or activated.';
         }
 
         return $catalog;

@@ -2,6 +2,10 @@
 
 Select a program, extract and review its Program of Study, and save each new curriculum upload as version 1.
 
+For documents whose layout cannot be extracted reliably, choose **Enter the checklist manually** on the import page or **Manual Entry** in the explorer. This separate, PDF-optional workflow is documented in `MD/06_Manual_Curriculum_Entry.md`. Existing PDF validation, duplicate detection, source retention, and review rules remain in effect.
+
+Program and Major/Track are separate linked searchable selectors in both workflows; `MD/07_Program_Major_Selection.md` documents the 31 base-program choices and their resolution to all 43 original inventory entries. PDF previews are bound to that resolved entry. Changing either selection invalidates the preview; saved records retain local base-program and major metadata without assigning CAIS IDs.
+
 ## Why private import storage
 
 The integration developer's permission to add attributes/connecting tables and the October 10 CAIS schema findings are recorded in `MD/03_CAIS_Database_Map.md`. The known program, major, subject, and schedule tables provide a basis for database persistence. Private storage remains the current implementation while series identity, major membership, missing source fields, and database publication are implemented; the authorization itself is no longer pending.
@@ -115,8 +119,8 @@ Back up both `records` and `sources`. The workflow requires a writable persisten
 ## Sequences (Typical Flow)
 
 1. Click **Import curriculum** in the explorer.
-2. Search for the program, enter a curriculum name, optionally enter confirmed effectivity, and select the Contents Noted PDF.
-3. Click **Extract Program of Study**. If detection fails, provide the PDF page range and retry with a supported text PDF.
+2. Search for the program, choose its major/track if listed, enter a curriculum name, optionally enter confirmed effectivity, and select the Contents Noted PDF.
+3. Click **Extract Program of Study**. If detection fails, provide the PDF page range and retry with a supported text PDF, or use manual entry to transcribe the checklist without extraction.
 4. Review the extracted rows and totals against the original; correct extraction errors and check elective groups separately.
 5. Confirm review and choose **Save curriculum · Version 1**.
 6. The explorer opens the saved checklist with a success message. Other programs' curricula and previous uploads remain available.
@@ -131,6 +135,8 @@ npm run build
 ```
 
 Smalot parses selectable PDF text inside the PHP request; no Python runtime or subprocess is required. The web-server account must be able to write private storage and cache. The 2 MB limit matches this development PHP runtime's `upload_max_filesize=2M`; changing the application limit also requires matching PHP, web-server, and Livewire temporary upload limits.
+
+`tmp/pdf-tools/` contains temporary Python PDF tooling from earlier document inspection. It is excluded by `.gitignore` and removed from Git tracking; local files are retained. Do not commit these dependencies or include them in application deployment. Committing and pushing this cleanup removes them from the current remote tree; existing Git history is unchanged.
 
 Run Laravel's scheduler for hourly expired-draft cleanup, or invoke:
 

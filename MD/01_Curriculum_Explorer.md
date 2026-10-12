@@ -2,6 +2,8 @@
 
 Curriculum viewing, filtering, history, and comparison in the Laravel 10 TALL module, with the PDF import workflow documented in `MD/02_Curriculum_PDF_Import.md`.
 
+Since October 12, **Manual Entry** opens `/curricula/create`; `MD/06_Manual_Curriculum_Entry.md` documents manual Program of Study entry. Saved manual records join the same catalog as independent V1 curricula, carry **Manual entry** provenance, and participate in the existing filters, history, and comparison. No PDF pages are fabricated. Both entry routes use the existing import permission. Entry now uses separate program/major selectors (`MD/07_Program_Major_Selection.md`); curriculum cards and details show the base program and major separately, while browsing filters retain the original 43 full inventory entries.
+
 The explorer uses the regular curriculum cards and **Compare curricula** tab for navigation. The dedicated BSIT checklist and fictional-revision shortcut buttons have been removed.
 
 ## Why this structure

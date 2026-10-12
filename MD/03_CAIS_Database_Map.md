@@ -45,14 +45,17 @@ Comparing both supplied dumps finds **108 pre-existing tables** and **110 tables
 | Module addition | Change |
 | --- | --- |
 | `curriculum_versions` | New connecting table between a curriculum record and a program, with effective year and revision number. |
-| `effective_curricula` | New connecting table selecting an active version per program. |
+| `effective_curricula` | Added by the October 7 migration and present in the supplied updated dump; removed locally by the October 12 status migration. |
 | `tbl_subjects.curriculum_id` | New nullable column, index, and FK to the pre-existing `tbl_curriculum.id`. |
+| `curriculum_versions.status` | Added October 12: `1` eligible, `0` inactive (default); highest eligible curriculum ID per program is effective. |
 
 The migration history table `migrations` already existed; the newer dump adds the module migration entry. Do not classify it as a new curriculum table.
 
 The original-table crow's foot ERDs are in [the ERD reference](../docs/cais-existing-erd.md), with a [zoomable visual](../docs/diagrams/cais-existing-erd.html) and [SVG diagram](../docs/diagrams/cais-existing-erd.svg). Generate the visual artifacts with `node scripts/docs/render-cais-erd.mjs`; fields come from the reference's Mermaid definitions, connector layout from the script, and colors from the shared CSS tokens. The module additions and their enforced FKs remain in `docs/curriculum-erd.md`.
 
 The [module integration visual](../docs/diagrams/curriculum-module-erd.html) and [module SVG](../docs/diagrams/curriculum-module-erd.svg) highlight those additions and show the candidate scheduling context alongside the applied constraints. Regenerate them with `node scripts/docs/render-curriculum-erd.mjs`. They document the existing additive migration; private import files are not represented as database tables, and database publication/active scheduling integration remain pending.
+
+On October 12, 2026, the module ERD was expanded to include the pre-existing `tbl_college` table and the candidate `tbl_course.college_id → tbl_college.college_id` relationship in its core panel. This makes college membership visible through the program reference. The supplied schema declares no FK for that legacy relationship; no direct college-to-curriculum constraint or database migration was added.
 
 ## Evidence boundaries
 
@@ -89,7 +92,7 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
 | `curriculum_versions.course_id → tbl_course.course_id` | Declared FK. |
 | `curriculum_versions.curriculum_id → tbl_curriculum.id` | Declared FK. |
 | `tbl_subjects.curriculum_id → tbl_curriculum.id` | Declared nullable FK, added by the module migration. |
-| `effective_curricula.(course_id, curriculum_version_id) → curriculum_versions.(course_id, id)` | Declared composite FK; selected revision must belong to the same program. |
+| `effective_curricula.(course_id, curriculum_version_id) → curriculum_versions.(course_id, id)` | Historical composite FK from the October 7 migration/dump; removed with its table on October 12. |
 | `tbl_major.course_id → tbl_course.course_id` | Apparent application relationship; no declared FK. |
 | `tbl_profile.major_id → tbl_major.major_id` | Apparent application relationship; no declared FK. |
 | `tbl_course_file.(course_id, major_id) → program and major` | Apparent application relationships; no declared FKs. |
@@ -102,11 +105,13 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
 
 ### Programs and majors
 
+The user confirmed separate entry selectors on October 12; local reference grouping and persistence are documented in `MD/07_Program_Major_Selection.md`. Its base-program and major string keys retain the supplied inventory identities; they are not authoritative CAIS IDs and do not resolve the database membership/selection requirements below.
+
 - If mapping a named specialization such as a Biology major:
   - Then map its manifest key to the appropriate base `course_id` and, where applicable, `major_id`. Do not silently collapse the source inventory or create a separate base program for every specialization.
   - Then validate that the selected major belongs to the selected program using authoritative records.
 - If curricula differ by major:
-  - Then the current program-only version/active mapping needs a major-aware extension. Neither `tbl_subjects`, `curriculum_versions`, nor `effective_curricula` currently records major membership.
+  - Then the current program-only version/eligibility mapping needs a major-aware extension. Neither `tbl_subjects` nor `curriculum_versions` currently records major membership.
   - Then distinguish a curriculum for the whole program from a curriculum for a specific major and support subjects shared across majors through an explicit membership design.
 
 ### Checklist placement and scheduled terms
@@ -121,12 +126,14 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
 
 ### Versions and activation
 
+- If following the October 12 latest-ID/status design request:
+  - Then select the maximum `tbl_curriculum.id` per program among version mappings with `status = 1`. The user confirmed the ID, status meanings, inactive exclusion, and version-table status location. The follow-up migration and prepared reader implement this rule; see `MD/05_ERD_Review.md` and `docs/curriculum-erd.md`.
 - If uploading another independent curriculum for the same program and effective year:
   - Then retain the user's V1 rule by adding an explicit series identity before applying revision uniqueness. The current `(course_id, effective_year, version_number)` unique constraint cannot represent this case.
 - If effective year is unconfirmed:
   - Then preserve that state explicitly. The import accepts a blank year, while `curriculum_versions.effective_year` currently requires a value; a filename or approval date cannot supply it.
 - If activating a curriculum:
-  - Then select it explicitly through the agreed program/major policy. A row in `effective_curricula` does not automatically change an existing CAIS scheduling query.
+  - Then set version eligibility according to the agreed permissions: `1` participates in the highest-curriculum-ID rule, `0` does not. No eligible record means no effective curriculum. This derived selection does not automatically change the existing host scheduling query.
   - Then ensure offering creation selects eligible subject rows through that policy. Keep historical `tbl_subjects.id`, `tbl_class_schedule.subject_code`, `schedid`, and related registration/grade references intact.
 - If creating a revision:
   - Then create new revision membership/subject records according to the agreed design. Never reassign scheduled historical rows to the new curriculum or automatically rewrite schedule copies of titles and units.
@@ -146,7 +153,7 @@ The following is the intended integration sequence, not an implemented database 
 
 1. Resolve a reference program to an existing CAIS program and optional major, or use an agreed program creation process.
 2. Review a PDF checklist with source values and document provenance retained.
-3. Save an independent curriculum series at V1 with its subjects, elective membership, and source metadata; leave it inactive until explicitly selected.
+3. Save an independent curriculum series at V1 with subjects, elective membership, and source metadata; leave its version inactive until explicitly made eligible. Eligible records participate in the highest-curriculum-ID rule.
 4. Let CAIS offering creation select eligible subjects for the required program/major and academic term using the agreed active-curriculum query.
 5. Preserve existing class schedules and related records when publishing later revisions.
 
@@ -154,4 +161,4 @@ The missing backend scheduling query is needed to verify step 4, not to justify 
 
 ## Diagram correction
 
-The proposed SVG is a design reference, not an exact copy of the supplied SQL. It omits `tbl_subjects.curriculum_id`, shows an extra `effective_curricula.curriculum_id` absent from the SQL, and displays `effective_year` as varchar(255) instead of varchar(32). Use `docs/curriculum-erd.md` for the applied version mapping and this document for the wider integration findings.
+The original proposed SVG was a design reference, not an exact copy of the supplied SQL. It omitted `tbl_subjects.curriculum_id`, showed an extra `effective_curricula.curriculum_id`, and displayed `effective_year` as varchar(255) instead of varchar(32). The newer `admissions---Copy (3).svg` removes the selection entity and puts status on the curriculum table; the user confirmed this location was a mistake and moved it to versions. Its detailed review is in `MD/05_ERD_Review.md`. `docs/curriculum-erd.md` now shows the revised schema applied by the October 12 follow-up migration, with the confirmed highest-eligible-curriculum-ID rule.
