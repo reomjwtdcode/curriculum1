@@ -8,6 +8,10 @@ For documents whose layout cannot be extracted reliably, choose **Enter the chec
 
 Program and Major/Track are separate linked searchable selectors in both workflows; `MD/07_Program_Major_Selection.md` documents the 31 base-program choices and their resolution to all 43 original inventory entries. PDF previews are bound to that resolved entry. Changing either selection invalidates the preview; saved records retain local base-program and major metadata without assigning CAIS IDs.
 
+PDF row review shares the searchable multiple-prerequisite selector described in `MD/06_Manual_Curriculum_Entry.md`. Choices come from strictly earlier semesters in the current checklist. Extracted prerequisite values initialize the optional specific-requirements text field verbatim; no subject links are guessed from source wording. Reviewed selections and text are saved separately, and Laravel builds the catalog's prerequisite display value after validating membership and placement. The retained PDF and raw extraction remain the original source. Same-semester/later/missing/self selections are rejected, and row edits/removal leave invalid selections visible for correction.
+
+Prerequisite-selector verification: 31 focused PHP tests passed (1,141 assertions), ten JavaScript tests passed, and the production build passed. The unchanged real BSIT extraction fixture passed; one optional Psychology PDF test was skipped because its reference-file setting was absent. Browser interaction remains unverified. See `MD/06_Manual_Curriculum_Entry.md` for the covered prerequisite conditions.
+
 ## Why private import storage
 
 The integration developer's permission to add attributes/connecting tables and the October 10 CAIS schema findings are recorded in `MD/03_CAIS_Database_Map.md`. The known program, major, subject, and schedule tables provide a basis for database persistence. Private storage remains the current implementation while series identity, major membership, missing source fields, and database publication are implemented; the authorization itself is no longer pending.
@@ -20,15 +24,17 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
   - `routes/web.php`: `/curricula/import`, named `curricula.import`, guarded by `can:import-curricula`.
   - `app/Providers/AppServiceProvider.php`: local/testing import ability; host CAIS must define production permission.
   - `app/Http/Controllers/CurriculumController.php`: upload, review state, rate limiting, and save actions.
-  - `resources/views/welcome.blade.php`.
+  - `resources/views/index.blade.php`: shared layout and public JavaScript asset base.
   - `resources/views/curriculum/import.blade.php`.
   - `resources/views/curriculum/partials/row-template.blade.php`.
+  - `resources/views/curriculum/partials/prerequisite-fields.blade.php` and `public/js/prerequisites.js`.
   - `resources/views/components/searchable-select.blade.php` and `field-error.blade.php`.
 - Extraction and storage
   - `app/Services/Curriculum/ProgramOfStudyExtractor.php`.
   - `smalot/pdfparser`, declared in `composer.json` and pinned in `composer.lock`.
   - `config/curriculum_imports.php` and `.env.example`.
   - `app/Services/Curriculum/CurriculumImportStore.php`.
+  - `app/Services/Curriculum/ChecklistPrerequisites.php`.
   - `app/Services/Curriculum/ProgramManifest.php`.
   - `database/imports/clsu-programs.json`: all 43 user-supplied program entries.
 - Catalog integration
@@ -44,6 +50,9 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
 ## Conditions (If / Then)
 
 ### Upload and extraction
+
+- If a PDF is selected:
+  - Then hide the native “Choose File” button and retain the filename in the same input. Clicking or keyboard-activating the input can choose a replacement; selecting a different file still invalidates the preview. If the selection becomes empty, show the button again. Native JavaScript tracks selection and `resources/css/app.css` styles its file-selector button.
 
 - If importing a document:
   - Then require an existing reference program, a curriculum name of at most 180 characters, and a PDF no larger than 2 MB.

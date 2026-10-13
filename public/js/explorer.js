@@ -1,6 +1,6 @@
-import {request, feedback, showErrors} from './http';
-import {initializeSelects} from './searchable-select';
-import {actionState, filterState, catalogUrl} from './catalog-state';
+import {request, feedback, showErrors} from './http.js';
+import {initializeSelects} from './searchable-select.js';
+import {actionState, filterState, catalogUrl} from './catalog-state.js';
 
 export function initializeExplorer() {
     let root = document.querySelector('[data-explorer]');

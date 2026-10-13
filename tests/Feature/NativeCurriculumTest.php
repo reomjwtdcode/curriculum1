@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 use Illuminate\Support\Facades\Storage;
 
@@ -66,9 +68,17 @@ class NativeCurriculumTest extends TestCase {
     public function test_pages_render_native_controls_without_livewire_or_alpine(): void {
         foreach (['/', '/curricula/create', '/curricula/import'] as $url) {
             $this->get($url)->assertOk()->assertDontSee('wire:', false)->assertDontSee('x-data', false)
-                ->assertDontSee('/livewire/', false)->assertSee('csrf-token', false);
+                ->assertDontSee('/livewire/', false)->assertSee('csrf-token', false)
+                ->assertSee('name="curriculum-js-base"', false)
+                ->assertSee('src="'.Vite::asset('resources/js/app.js').'"', false);
         }
         $this->get('/curricula/create')->assertSee('data-row-template', false)->assertSee('Total units (required)');
+        $this->get('/curricula/create')->assertSee('readonly aria-label="Total units, calculated', false);
+        $this->get('/curricula/import')->assertDontSee('readonly aria-label="Total units, calculated', false);
+        foreach (['/curricula/create', '/curricula/import'] as $url) {
+            $this->get($url)->assertSee('data-prerequisite-search', false)
+                ->assertSee('data-prerequisite-choice', false)->assertSee('data-row-field="prerequisite_text"', false);
+        }
     }
 
     public function test_explorer_filters_paginates_opens_history_and_compares_through_http(): void {
@@ -121,8 +131,8 @@ class NativeCurriculumTest extends TestCase {
 
     public function test_manual_http_save_preserves_source_cells_units_electives_and_idempotency(): void {
         $form = $this->form(['rows' => [
-            $this->row(), $this->row(['code' => 'ELEC 1', 'entry_type' => 'Elective slot', 'units' => '3', 'semester' => 3]),
-            $this->row(['code' => 'IT 211', 'entry_type' => 'Elective option', 'units' => '3', 'elective_group' => 'Options', 'year_level' => null, 'semester' => null]),
+            $this->row(['lecture_units' => '2.5']), $this->row(['code' => 'ELEC 1', 'entry_type' => 'Elective slot', 'lecture_units' => '3', 'units' => '3', 'semester' => 3]),
+            $this->row(['code' => 'IT 211', 'entry_type' => 'Elective option', 'lecture_units' => '3', 'units' => '3', 'elective_group' => 'Options', 'year_level' => null, 'semester' => null]),
         ]]);
         $response = $this->postJson('/curricula/manual', $form)->assertOk()->assertJsonPath('success', true);
         $id = $response->json('data.id');
@@ -137,6 +147,41 @@ class NativeCurriculumTest extends TestCase {
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('5.5 checklist units')->assertSee('Manual entry');
         $this->postJson('/curricula/manual', array_replace($form, ['title' => 'Changed retry']))->assertOk()->assertJsonPath('data.id', $id);
         $this->assertCount(1, Storage::disk('local')->files('curriculum-imports/records'));
+    }
+
+    public function test_manual_multiple_prerequisites_and_specific_text_are_saved_and_displayed(): void {
+        $first = (string) Str::uuid();
+        $second = (string) Str::uuid();
+        $current = (string) Str::uuid();
+        $row = fn ($key, $overrides = []) => $this->row([
+            'row_key' => $key, 'prerequisite_subjects' => [], 'prerequisite_text' => '', ...$overrides,
+        ]);
+        $form = $this->form(['rows' => [
+            $row($first, ['code' => 'IT 101', 'year_level' => 1, 'semester' => 4]),
+            $row($second, ['code' => 'IT 102', 'year_level' => 2, 'semester' => 1]),
+            $row($current, ['code' => 'IT 201', 'year_level' => 2, 'semester' => 2,
+                'prerequisite_subjects' => [$first, $second], 'prerequisite_text' => '  Third-year standing  ',
+                'prerequisites' => 'untrusted display text']),
+        ]]);
+        $id = $this->postJson('/curricula/manual', $form)->assertOk()->json('data.id');
+        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $this->assertSame([$first, $second], $saved['subjects'][2]['prerequisite_subjects']);
+        $this->assertSame('  Third-year standing  ', $saved['subjects'][2]['prerequisite_text']);
+        $this->assertSame('IT 101, IT 102;   Third-year standing  ', $saved['subjects'][2]['prerequisites']);
+        $this->get('/?curriculum='.$id)->assertOk()->assertSee('IT 101, IT 102;   Third-year standing  ');
+    }
+
+    public function test_manual_http_save_recalculates_units_instead_of_trusting_the_submitted_total(): void {
+        $form = $this->form(['rows' => [
+            $this->row(['lecture_units' => '3', 'laboratory_units' => '1.5', 'units' => '99']),
+            $this->row(['lecture_units' => '0', 'laboratory_units' => '-', 'units' => '99']),
+            $this->row(['lecture_units' => '0.1', 'laboratory_units' => '0.2', 'units' => '99']),
+        ]]);
+        $id = $this->postJson('/curricula/manual', $form)->assertOk()->json('data.id');
+        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $this->assertSame(['4.5', '0', '0.3'], array_column($saved['subjects'], 'units'));
+        $this->assertSame('-', $saved['subjects'][1]['laboratory_units']);
+        $this->get('/?curriculum='.$id)->assertOk()->assertSee('4.8 checklist units');
     }
 
     public function test_manual_review_metadata_and_row_errors_use_field_keys_without_saving(): void {
@@ -193,6 +238,26 @@ class NativeCurriculumTest extends TestCase {
         $this->assertSame(self::BOTANY, $record['program_id']);
         Storage::disk('local')->assertExists('curriculum-imports/sources/'.$id.'.pdf');
         $this->extract(['program' => self::BIOLOGY, 'major' => self::BOTANY])->assertUnprocessable()->assertJsonValidationErrors('pdf');
+    }
+
+    public function test_pdf_prerequisite_selection_retains_original_extraction_and_validates_placement(): void {
+        $this->mockExtraction();
+        $preview = $this->extract()->assertOk()->json('data');
+        $first = (string) Str::uuid();
+        $rows = [
+            $this->row(['source_page' => 2, 'row_key' => $first, 'prerequisite_subjects' => [], 'prerequisite_text' => '-']),
+            $this->row(['source_page' => 2, 'row_key' => (string) Str::uuid(), 'code' => 'IT 102',
+                'prerequisite_subjects' => [$first], 'prerequisite_text' => 'Consent of instructor']),
+        ];
+        $body = ['draftToken' => $preview['token'], 'reviewed' => true, 'rows' => $rows];
+        $this->postJson('/curricula/imports', $body)->assertUnprocessable()->assertJsonValidationErrors('rows.1.prerequisite_subjects');
+        $body['rows'][1]['semester'] = 2;
+        $id = $this->postJson('/curricula/imports', $body)->assertOk()->json('data.id');
+        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $this->assertSame('-', $saved['extraction']['subjects'][0]['prerequisites']);
+        $this->assertSame('-', $saved['subjects'][0]['prerequisites']);
+        $this->assertSame('IT 101; Consent of instructor', $saved['subjects'][1]['prerequisites']);
+        $this->assertSame('2.5', $saved['subjects'][0]['units']);
     }
 
     public function test_pdf_draft_owner_page_and_extra_row_attributes_are_checked(): void {

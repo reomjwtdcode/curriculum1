@@ -5,12 +5,21 @@
             @foreach (['code' => 'Catalog code (required)', 'title' => 'Descriptive title (required)', 'lecture_units' => 'Lecture units', 'laboratory_units' => 'Laboratory units', 'units' => 'Total units (required)', 'prerequisites' => 'Prerequisites', 'year_level' => 'Year level', 'semester' => 'Semester', 'elective_group' => 'Elective group', 'source_page' => 'PDF page'] as $field => $label)
                 @continue($mode === 'manual' && $field === 'source_page')
                 <div>
-                    <label data-row-label="{{ $field }}" class="field-label">{{ $label }}</label>
-                    @if (in_array($field, ['title', 'prerequisites'], true))
-                        <textarea data-row-field="{{ $field }}" class="control whitespace-pre-wrap" rows="2" maxlength="{{ $field === 'title' ? 1000 : 2000 }}"></textarea>
+                    @if ($field === 'prerequisites')
+                        @include('curriculum.partials.prerequisite-fields')
                     @else
-                        <input data-row-field="{{ $field }}" class="control"
-                            @if (in_array($field, ['units', 'year_level', 'semester', 'source_page'], true)) type="number" min="{{ $field === 'units' ? 0 : 1 }}" step="{{ $field === 'units' ? 'any' : 1 }}" @else maxlength="{{ in_array($field, ['lecture_units', 'laboratory_units'], true) ? 40 : ($field === 'code' ? 100 : 255) }}" @endif>
+                        <label data-row-label="{{ $field }}" class="field-label">{{ $label }}</label>
+                        @if ($field === 'title')
+                            <textarea data-row-field="{{ $field }}" class="control whitespace-pre-wrap" rows="2" maxlength="1000"></textarea>
+                        @else
+                            <input data-row-field="{{ $field }}" class="control"
+                                @if ($mode === 'manual' && $field === 'units') readonly aria-label="Total units, calculated from lecture and laboratory units" @endif
+                                @if ($mode === 'manual' && in_array($field, ['lecture_units', 'laboratory_units'], true)) inputmode="decimal" @endif
+                                @if (in_array($field, ['units', 'year_level', 'semester', 'source_page'], true)) type="number" min="{{ $field === 'units' ? 0 : 1 }}" step="{{ $field === 'units' ? 'any' : 1 }}" @else maxlength="{{ in_array($field, ['lecture_units', 'laboratory_units'], true) ? 40 : ($field === 'code' ? 100 : 255) }}" @endif>
+                            @if ($mode === 'manual' && $field === 'units')
+                                <p class="mt-2 text-xs text-slate-500">Calculated from lecture + laboratory units.</p>
+                            @endif
+                        @endif
                     @endif
                 </div>
             @endforeach

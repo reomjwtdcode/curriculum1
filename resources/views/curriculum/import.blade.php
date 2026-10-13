@@ -32,7 +32,7 @@
             <div>
                 <label for="curriculum-pdf" class="field-label">Curriculum PDF (required)</label>
                 <input id="curriculum-pdf" type="file" name="pdf" accept=".pdf,application/pdf"
-                    class="control" aria-describedby="pdf-help pdf-error"
+                    class="control pdf-file-control cursor-pointer" aria-describedby="pdf-help pdf-error"
                     aria-invalid="{{ $errors->has('pdf') ? 'true' : 'false' }}">
                 <p id="pdf-help" class="mt-2 text-xs text-slate-500">PDF with selectable text, up to 2 MB and 150 pages. The full document is retained privately.</p>
                 
@@ -74,6 +74,7 @@
                     <p data-totals class="mt-2 font-semibold text-cobra-green" role="status"></p>
                     <div data-semester-totals class="mt-3 grid gap-3 sm:grid-cols-2"></div>
                     <p class="mt-3 text-sm leading-relaxed text-slate-500">Compare every row and semester total with your PDF. Open a row to correct extraction errors; retain spelling and values as printed. Blank cells and dashes are different. Summer / midyear uses semester 3.</p>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
                     <ul data-review-notes class="mt-4 list-disc space-y-2 pl-5 text-sm text-brand-brown"></ul>
                     @if ($errors->any())
                         <p class="mt-4 text-sm font-semibold text-brand-brown" role="alert">Check the highlighted fields. Open the rows below to see their errors.</p>

@@ -2,6 +2,7 @@
 
 @source "../**/*.blade.php";
 @source "../**/*.js";
+@source "../../public/js/*.js";
 
 /* CLSU palette from the user's reference; see docs/design-reference.md. */
 @theme {
@@ -18,6 +19,10 @@
 }
 
 [hidden] { display: none !important; }
+
+.pdf-file-control[data-file-selected="true"]::file-selector-button {
+    display: none;
+}
 
 @layer components {
     .panel { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }

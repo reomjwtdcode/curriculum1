@@ -2,6 +2,10 @@
 
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
+Manual-entry subject totals are calculated automatically from lecture + laboratory units in the browser and recalculated by Laravel before saving. The total is read-only; at least one numeric component is required. See `MD/06_Manual_Curriculum_Entry.md` for blank/dash handling and verification.
+
+Manual entry and PDF review support searching/selecting multiple prerequisite subjects from earlier semesters in the same checklist, plus optional specific-requirement text. Laravel validates the references and builds the prerequisite text used by viewing, history and comparison. Local row UUIDs are private record metadata, not CAIS subject IDs. See `MD/06_Manual_Curriculum_Entry.md` for placement and source-preservation rules.
+
 The prioritized implementation checklist is maintained in [Module TODO](../MD/04_Module_TODO.md), reviewed October 12, 2026. It separates existing functionality, remaining CAIS integration, verification, and later scope.
 
 ## Agreed scope

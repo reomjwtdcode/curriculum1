@@ -49,6 +49,24 @@ Project-specific findings from the October 7, 2026 guideline refactor.
 - If sandboxed Vite reports `spawn EPERM` alongside a native Tailwind dependency load error:
   - Then request the permitted build outside the sandbox before replacing dependencies. That build succeeded with the existing installation in this session.
 
+### Vite entry filename mismatch
+
+- If the HTML renders but none of the page's JavaScript controls initialize:
+  - Then inspect the entry script URL as well as the PHP response status. On October 12, the layout requested nonexistent `resources/js/script.js` (HTTP 404), while the actual Vite entry was `resources/js/app.js` (HTTP 200).
+  - Then align the layout's `@vite` entry with the source file, Vite configuration and production manifest. The correction retained the public modules and their existing asset base URL.
+  - Then verify all three page layouts include the correct entry script. The extended rendering regression failed before this correction and passed afterward (23 assertions); direct public-module imports also resolved. A successful HTML response alone had missed the missing script in development mode.
+
+### Public module imports resolve against the Vite origin
+
+- If the entry loads but the page displays its script-loading error banner:
+  - Then inspect the origin of the dynamic module requests. A root-relative `import('/js/explorer.js')` in a Vite-served entry resolves against Vite's port, not the HTML page's port. In this session Vite returned 404 while Laravel served the same module with HTTP 200 and `application/javascript`.
+  - Then resolve the Laravel-supplied asset base against `window.location.href` before importing public modules. Keep explicit `.js` extensions and retain `public/js/` as the modules' location.
+  - Then exercise the actual bootstrap with different page and module origins. The new regression failed before the correction; afterward all eight JavaScript checks, the production build, and the three-page rendering check (23 assertions) passed. All six public modules were also checked through the running Laravel server.
+
+### Extraction fields mixed with prerequisite editor metadata
+
+The prerequisite-selector update initially added UI linkage metadata to `CurriculumImportStore::FIELDS`, which the real PDF regression uses as its extraction-field contract. That regression failed on absent `row_key`. Keep the original extraction fields in `FIELDS`; allow optional linkage fields separately during reviewed-row validation. The unchanged BSIT source fixture then passed again.
+
 ## Sequences (Typical Flow)
 
 1. Match the actual error and runtime to the relevant condition.

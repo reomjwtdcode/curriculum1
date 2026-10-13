@@ -1,8 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultState, filterState, actionState, catalogUrl} from '../../resources/js/catalog-state.js';
-import {blankRow, checklistSummary, updateRow} from '../../resources/js/checklist.js';
-import {request, RequestError} from '../../resources/js/http.js';
+import {registerHooks} from 'node:module';
+import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog-state.js';
+import {blankRow, checklistSummary, updateRow, calculatedUnits} from '../../public/js/checklist.js';
+import {request, RequestError} from '../../public/js/http.js';
+import {preparePrerequisites, earlierSubjects} from '../../public/js/prerequisites.js';
+
+test('bootstrap loads public modules from the page URL instead of the Vite origin', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const requested = [];
+    const initialized = [];
+    const panel = {hidden: true};
+    const hooks = registerHooks({
+        resolve(specifier, context, nextResolve) {
+            if (/\/(explorer|entry)\.js$/.test(specifier)) {
+                requested.push(specifier);
+                return nextResolve(new URL(`../../public/js/${specifier.split('/').at(-1)}`, import.meta.url).href, context);
+            }
+            return nextResolve(specifier, context);
+        },
+    });
+    try {
+        for (const [base, page, expected] of [
+            ['/js', 'http://localhost:8000/curricula/import', 'http://localhost:8000/js'],
+            ['/cais/js', 'https://example.test/cais/curricula/create', 'https://example.test/cais/js'],
+            ['https://assets.example.test/js', 'https://example.test/', 'https://assets.example.test/js'],
+        ]) {
+            requested.length = 0;
+            initialized.length = 0;
+            globalThis.window = {location: {href: page}};
+            globalThis.document = {
+                querySelector(selector) {
+                    if (selector === 'meta[name="curriculum-js-base"]') return {content: base};
+                    initialized.push(selector);
+                    return null;
+                },
+                getElementById: () => panel,
+            };
+            await import(`../../resources/js/app.js?bootstrap=${encodeURIComponent(base)}`);
+            assert.deepEqual(requested, [`${expected}/explorer.js`, `${expected}/entry.js`]);
+            assert.deepEqual(initialized, ['[data-explorer]', '[data-entry]']);
+            assert.equal(panel.hidden, true);
+        }
+    } finally {
+        hooks.deregister();
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+    }
+});
 
 test('dependent college/program filters clear stale choices and pagination', () => {
     const state = {...defaultState('catalog'), program: 'bsit', department: 'it', effectiveYear: '2024', history: 'subject', page: 12};
@@ -40,6 +86,57 @@ test('row edits preserve blank/null/dash cells and fractional totals exclude ele
         {...row, units: '9', entry_type: 'Elective option'}, {...row, units: ''}]);
     assert.equal(summary.count, 3); assert.equal(summary.units, 5.5); assert.equal(summary.options, 1); assert.equal(summary.missing, 1);
     assert.equal(summary.semesters.get('Year 1 / Semester 3'), 3);
+});
+
+test('manual row totals follow lecture and laboratory edits, including fractions and clearing', () => {
+    let row = updateRow(blankRow(), 'lecture_units', '3', true);
+    assert.equal(row.units, '3');
+    row = updateRow(row, 'laboratory_units', '1.5', true);
+    assert.equal(row.units, '4.5');
+    assert.equal(checklistSummary([row]).units, 4.5);
+    row = updateRow(row, 'lecture_units', '', true);
+    assert.equal(row.units, '1.5');
+    row = updateRow(row, 'laboratory_units', '', true);
+    assert.equal(row.units, '');
+    for (const [lecture, laboratory, expected] of [
+        ['0', '', '0'], ['', '2', '2'], [' 2.5 ', '-', '2.5'], [null, '-', ''],
+        ['0.1', '0.2', '0.3'], ['100', '0', '100'], ['99', '2', ''],
+        ['-1', '2', ''], ['NaN', '2', ''], ['3 hours', '1', ''], ['0x10', '0', ''],
+    ]) {
+        assert.equal(calculatedUnits({lecture_units: lecture, laboratory_units: laboratory}), expected);
+    }
+    // PDF source totals remain independent until explicitly reviewed/edited.
+    assert.equal(updateRow({lecture_units: '2', units: '2.5'}, 'laboratory_units', '').units, '2.5');
+});
+
+test('prerequisite choices use earlier academic placement and stable row identities', () => {
+    const subject = (code, year, semester, extra = {}) => preparePrerequisites({
+        ...blankRow(), code, title: `${code} title`, year_level: year, semester, ...extra,
+    });
+    const first = subject('A', 1, 4);
+    const second = subject('B', 2, 1);
+    const current = subject('C', 2, 2);
+    const same = subject('D', 2, 2);
+    const future = subject('E', 2, 3);
+    const unplaced = subject('F', null, null);
+    const option = subject('G', 1, 1, {entry_type: 'Elective option'});
+    const incomplete = subject('', 1, 1);
+    const rows = [current, future, first, same, unplaced, second, option, incomplete];
+    assert.deepEqual(earlierSubjects(rows, current).map(row => row.code), ['A', 'B']);
+    assert.deepEqual(earlierSubjects(rows, unplaced), []);
+    current.prerequisite_subjects = [first.row_key, second.row_key];
+    const afterRemoval = rows.filter(row => row.row_key !== first.row_key);
+    assert.deepEqual(current.prerequisite_subjects, [first.row_key, second.row_key]);
+    assert.deepEqual(earlierSubjects(afterRemoval, current).map(row => row.code), ['B']);
+    assert.equal(preparePrerequisites(current).row_key, current.row_key);
+    first.year_level = 3;
+    assert.deepEqual(earlierSubjects(rows, current).map(row => row.code), ['B']);
+    for (const text of ['', '-', null, '  Third-year standing  ', 'IT 101 OR IT 102']) {
+        const prepared = preparePrerequisites({...blankRow(), prerequisites: text});
+        assert.equal(prepared.prerequisite_text, text);
+        assert.equal(prepared.prerequisites, text);
+        assert.deepEqual(prepared.prerequisite_subjects, []);
+    }
 });
 
 test('fetch wrapper sends CSRF, JSON, credentials and returns only successful data', async () => {

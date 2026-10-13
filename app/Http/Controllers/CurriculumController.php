@@ -31,7 +31,7 @@ class CurriculumController extends Controller {
             return $this->success(['html' => view('curriculum.explorer', $data)->render(), 'state' => $page->state()]);
         }
 
-        return view('welcome', [...$data, 'screen' => 'curriculum.explorer']);
+        return view('index', [...$data, 'screen' => 'curriculum.explorer']);
     }
 
     public function create(Request $request, ProgramManifest $manifest) {
@@ -40,7 +40,7 @@ class CurriculumController extends Controller {
             'token' => (string) Str::uuid(), 'owner' => $this->owner($request),
         ], JSON_THROW_ON_ERROR));
 
-        return view('welcome', [
+        return view('index', [
             ...$manifest->entryOptions(), 'program' => '', 'draftToken' => $draftToken,
             'screen' => 'curriculum.manual-entry', 'mode' => 'manual',
         ]);
@@ -49,7 +49,7 @@ class CurriculumController extends Controller {
     public function import(ProgramManifest $manifest) {
         Gate::authorize('import-curricula');
 
-        return view('welcome', [
+        return view('index', [
             ...$manifest->entryOptions(), 'program' => '', 'draftToken' => '',
             'screen' => 'curriculum.import', 'mode' => 'pdf',
         ]);

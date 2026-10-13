@@ -15,14 +15,27 @@ The module still has one catalog, the reviewed BSIT reference, labelled fictiona
 | Catalog validation, URL state and view data | `app/Services/Curriculum/CatalogPage.php` |
 | Source cell preservation at the HTTP boundary | `app/Http/Middleware/TrimStrings.php`, `ConvertEmptyStringsToNull.php` |
 | JSON errors | `app/Exceptions/Handler.php` |
-| Entry pages and escaped catalog markup | `resources/views/welcome.blade.php`, `resources/views/curriculum/` |
-| Requests and error display | `resources/js/http.js` |
-| Explorer interaction and state | `resources/js/explorer.js`, `catalog-state.js` |
-| Local row editing and totals | `resources/js/entry.js`, `checklist.js`, `resources/views/curriculum/partials/row-template.blade.php` |
-| Searchable dropdowns | `resources/js/searchable-select.js`, `resources/views/components/searchable-select.blade.php` |
+| Entry pages and escaped catalog markup | `resources/views/index.blade.php`, `resources/views/curriculum/` |
+| Requests and error display | `public/js/http.js` |
+| Explorer interaction and state | `public/js/explorer.js`, `catalog-state.js` |
+| Local row editing and totals | `public/js/entry.js`, `checklist.js`, `resources/views/curriculum/partials/row-template.blade.php` |
+| Prerequisite selection and validation | `public/js/prerequisites.js`, `resources/views/curriculum/partials/prerequisite-fields.blade.php`, `app/Services/Curriculum/ChecklistPrerequisites.php` |
+| Searchable dropdowns | `public/js/searchable-select.js`, `resources/views/components/searchable-select.blade.php` |
 | Verification | `tests/Feature/NativeCurriculumTest.php`, existing domain/service tests, `tests/js/curriculum.test.js` |
 
 ## HTTP contract
+
+### Public JavaScript modules
+
+On October 12, the user moved all JavaScript modules except `app.js` into `public/js/` and renamed the layout to `index.blade.php`. The layout retains `@vite(['resources/css/app.css', 'resources/js/app.js'])` and supplies `asset('js')` through the `curriculum-js-base` meta tag. The Vite entry resolves that base against `window.location.href` before dynamically importing `explorer.js` and `entry.js`, then initializes the current page. This ensures a root-relative `/js` uses Laravel's origin rather than the Vite development server's origin. Absolute asset URLs and configured subdirectory prefixes are preserved. `@vite-ignore` keeps these runtime imports external to the bundle. A failed import shows an actionable page message.
+
+Public module imports use explicit relative filenames such as `./http.js`; browsers do not perform Vite's extension resolution. `public/js/checklist.js` is served at the Laravel asset URL ending in `/js/checklist.js`, without `/public` in the web path. Deploy all of `public/js/` along with the built entry/CSS. Public modules are not content-hashed by Vite; refresh or invalidate their browser/CDN caches when deploying edits. Rebuild after changes to `resources/js/app.js` or Tailwind inputs. JavaScript tests import the public modules directly.
+
+The folder-move update passed the production build, all seven JavaScript tests, direct import resolution of both public entry modules, and the three-page HTTP rendering check (17 assertions). Browser interaction remains unverified.
+
+The subsequent loading fix corrected the layout's accidental `resources/js/script.js` reference to `resources/js/app.js`, matching the existing Vite input and manifest. The running development server returned 404 for `script.js` and 200 for `app.js`. The three-page rendering regression now checks the actual entry script URL and the public-module base meta tag; it failed before the correction and passed afterward (23 assertions). Direct imports of both public entry modules also resolved. Keep the Blade entry filename synchronized with `vite.config.js`; moving the other modules to `public/js/` does not change the Vite bootstrap filename.
+
+The user's subsequent loading-error banner exposed a second issue: the supplied `/js` base was resolved by native `import()` against the Vite entry's origin (`http://[::1]:5173`), which returned 404 for `/js/explorer.js`. Laravel at `http://localhost:8000/js/explorer.js` returned 200. Resolving the base against the page URL corrected the requests without relocating the public modules. The bootstrap regression executes the actual entry and checks requested URLs plus initialization for root-relative, subdirectory-prefixed and absolute asset bases; it failed before this correction and passed afterward. Verification: all eight JavaScript tests passed, the three-page rendering check passed (23 assertions), and the production build passed. All six public modules returned HTTP 200 with `application/javascript` from the running Laravel server. Browser interaction remains unverified.
 
 All routes use Laravel's web session and CSRF middleware. Fetch includes same-origin credentials and sends `Accept: application/json`; POST requests include the CSRF header. The PDF extraction request uses `FormData`; the browser supplies its multipart boundary. Save requests use JSON.
 
@@ -46,7 +59,11 @@ Save routes share a separate 30-request-per-IP-per-minute limiter. Every entry e
 - If a catalog request succeeds, synchronize controls to canonical server state and update the URL. Browser Back/Forward reloads that URL state; history requests focus the history panel.
 - If a filter is malformed in a direct HTML URL, show an error and use its default. For AJAX return 422 and retain the displayed results. Pagination must be an integer from 1 to 1,000,000 and is clamped to the result range.
 - If a program changes, reset Major/Track and load its allowed choices. Failed choice loading blocks extraction/saving until retry succeeds. Manual rows remain intact; PDF metadata changes invalidate its preview.
+- If no program is selected or the program has no listed major/track, disable the Major/Track trigger with a gray background/text and a disabled cursor. Keep its panel closed and display the specific placeholder (for example, “No majors or tracks listed”), even when the native list has no selected option. Programs with listed majors enable the same control after choices load.
+- If a searchable dropdown has more choices than its six visible rows, allow vertical scrolling independently of the shared control's text truncation. Scrollbar/empty-space clicks keep the list open; choosing an option or pressing Enter confirms selection. October 12 correction: explicitly override the shared `overflow: hidden` on these lists.
 - If a row or metadata changes, clear review confirmation. Local totals include checklist courses and elective slots, exclude elective options, and flag missing/invalid units. The server independently validates every saved field.
+- If lecture/laboratory units change in manual entry, calculate the read-only subject total immediately and update row, semester and overall summaries. Treat a blank/dash component as zero when another component is numeric; retain an empty total if both are absent or any component is invalid. Laravel recalculates manual totals before saving. PDF review retains its independent printed source-total field. See `MD/06_Manual_Curriculum_Entry.md` for the calculation and verification rules.
+- If editing prerequisites in manual entry or PDF review, offer a searchable checkbox list of earlier-semester subjects and a separate specific-requirements text field. Preserve local row UUID selections across edits, show invalid references after removal/placement changes, and validate again in Laravel. Search Enter does not submit the form; Escape closes the picker and restores focus. Add/remove/selection/text changes clear review confirmation. PDF source text is retained for review; links are explicit. See `MD/06_Manual_Curriculum_Entry.md` for stored fields and validation.
 - If a source cell contains blank, null, dash, leading/trailing spaces, spelling or case differences, preserve it. HTTP trimming/null conversion excludes `rows.*`; ordinary metadata still uses Laravel normalization.
 - If manual saving is retried, decrypt and verify the form UUID/session binding and reuse the existing store's idempotent save. Tampered or other-session tokens are rejected. A newly opened form creates a separate V1 identity.
 - If PDF saving is retried, use the server-held, session-bound preview and existing duplicate/idempotency rules. Source PDFs and raw extraction remain private; Smalot remains the parser.
@@ -64,6 +81,8 @@ Save routes share a separate 30-request-per-IP-per-minute limiter. Every entry e
 Run `php artisan test --compact`, `npm test`, and `npm run build`. HTTP tests replace the retired component tests; service tests still cover real BSIT PDF extraction, source preservation, comparison and CAIS mapping constraints. JavaScript tests cover filter transitions, URL encoding, fractional/elective totals, source cell distinctions, CSRF/FormData requests and failure handling.
 
 October 12 verification: **55 PHP tests passed (1,438 assertions), seven JavaScript tests passed, and the Vite production build passed**. One optional Psychology PDF regression was skipped because `PSYCHOLOGY_REFERENCE_PDF` was not set. The real BSIT extraction regression passed. Tests use fake private storage; existing imported records were preserved.
+
+The subsequent dropdown scrolling correction passed the asset build and all seven existing JavaScript checks. Those checks do not exercise browser scrolling; visual verification remains pending as described below.
 
 After updating an installation, run `composer install`, `npm ci`, `php artisan view:clear`, and `npm run build`. Clearing compiled views removes generated references to the retired Livewire package. Do not clear private import storage or recreate the database.
 

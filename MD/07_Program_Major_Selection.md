@@ -16,7 +16,7 @@ The original inventory keys, full names, department lists, and null legacy IDs r
   - `database/imports/clsu-programs.json`.
   - `app/Services/Curriculum/ProgramManifest.php`: entry options, membership validation, and resolution to the original inventory entry.
 - Entry state and views
-  - `app/Http/Controllers/CurriculumController.php`, `app/Http/Requests/CurriculumEntryRequest.php`, and `resources/js/entry.js`.
+  - `app/Http/Controllers/CurriculumController.php`, `app/Http/Requests/CurriculumEntryRequest.php`, and `public/js/entry.js`.
   - `resources/views/curriculum/partials/program-major-fields.blade.php`.
   - `resources/views/curriculum/manual-entry.blade.php` and `resources/views/curriculum/import.blade.php`.
   - `resources/views/components/searchable-select.blade.php`.

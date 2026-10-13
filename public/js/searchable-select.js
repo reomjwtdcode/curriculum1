@@ -1,8 +1,13 @@
 export function refreshSelect(container) {
     const select = container.querySelector('select');
     const trigger = container.querySelector('[data-select-trigger]');
-    container.querySelector('[data-select-label]').textContent = select.selectedOptions[0]?.textContent ?? 'Choose an option';
+    container.querySelector('[data-select-label]').textContent = select.selectedOptions[0]?.textContent
+        ?? select.options[0]?.textContent ?? 'Choose an option';
     trigger.disabled = select.disabled;
+    if (select.disabled) {
+        container.querySelector('[data-select-panel]').hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+    }
     container.dataset.committed = select.value;
 }
 
@@ -53,7 +58,10 @@ export function initializeSelects(root = document) {
         // keyboard navigation is not interrupted by an AJAX replacement.
         select.addEventListener('change', event => event.stopPropagation());
         select.addEventListener('input', event => event.stopPropagation());
-        select.addEventListener('click', commit);
+        select.addEventListener('click', event => {
+            // Scrollbar/empty-space clicks must not confirm a choice and close the list.
+            if (event.target.tagName === 'OPTION' || select.value !== container.dataset.committed) commit();
+        });
         select.addEventListener('keydown', event => {
             if (event.key === 'Enter') { event.preventDefault(); commit(); }
         });

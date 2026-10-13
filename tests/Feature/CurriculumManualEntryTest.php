@@ -27,7 +27,7 @@ class CurriculumManualEntryTest extends TestCase {
     private function row(array $overrides = []): array {
         return array_replace([
             'code' => 'IT 101', 'title' => 'Original  Title', 'units' => '2.5',
-            'lecture_units' => '2', 'laboratory_units' => '', 'prerequisites' => '-',
+            'lecture_units' => '2.5', 'laboratory_units' => '', 'prerequisites' => '-',
             'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
             'elective_group' => '', 'source_page' => null,
         ], $overrides);
@@ -59,6 +59,10 @@ class CurriculumManualEntryTest extends TestCase {
             [[], ['rows']],
             [[$this->row(['code' => '', 'title' => '', 'units' => -1])], ['rows.0.code', 'rows.0.title', 'rows.0.units']],
             [[$this->row(['units' => ['wrong type']])], ['rows.0.units']],
+            [[$this->row(['lecture_units' => '-1'])], ['rows.0.lecture_units']],
+            [[$this->row(['laboratory_units' => '3 hours'])], ['rows.0.laboratory_units']],
+            [[$this->row(['lecture_units' => '', 'laboratory_units' => '-'])], ['rows.0.units']],
+            [[$this->row(['lecture_units' => '99', 'laboratory_units' => '2'])], ['rows.0.units']],
             [[$this->row(['year_level' => null, 'semester' => 5])], ['rows.0.semester']],
             [[$this->row(['year_level' => null, 'semester' => null])], ['rows.0.year_level', 'rows.0.semester']],
             [[$this->row(['source_page' => 2])], ['rows.0.source_page']],
@@ -79,6 +83,73 @@ class CurriculumManualEntryTest extends TestCase {
             }
         }
         $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
+    }
+
+    public function test_prerequisite_references_reject_self_same_later_missing_and_duplicate_subjects(): void {
+        $first = (string) Str::uuid();
+        $current = (string) Str::uuid();
+        $later = (string) Str::uuid();
+        $linked = fn ($key, $overrides = []) => $this->row([
+            'row_key' => $key, 'prerequisite_subjects' => [], 'prerequisite_text' => '', ...$overrides,
+        ]);
+        $rows = [
+            $linked($first, ['semester' => 1]),
+            $linked($current, ['code' => 'IT 102', 'semester' => 2]),
+            $linked($later, ['code' => 'IT 103', 'semester' => 3]),
+        ];
+        $cases = [
+            [1, ['prerequisite_subjects' => [$current]], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => [$later]], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => [(string) Str::uuid()]], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => [$first, $first]], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => [$first], 'semester' => 1], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => [$first], 'year_level' => null, 'entry_type' => 'Elective option', 'elective_group' => 'Options'], 'prerequisite_subjects'],
+            [1, ['row_key' => $first], 'row_key'],
+            [1, ['prerequisite_subjects' => 'IT 101'], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => [123]], 'prerequisite_subjects.0'],
+            [1, ['prerequisite_text' => str_repeat('x', 2001)], 'prerequisite_text'],
+        ];
+        foreach ($cases as [$index, $overrides, $field]) {
+            $invalid = $rows;
+            $invalid[$index] = array_replace($invalid[$index], $overrides);
+            try {
+                app(CurriculumImportStore::class)->validateRows($invalid);
+                $this->fail('Invalid prerequisite selection must be rejected.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey("rows.$index.$field", $exception->errors());
+            }
+        }
+        $rows[1]['prerequisite_subjects'] = [$first];
+        $rows[0]['entry_type'] = 'Elective option';
+        $rows[0]['elective_group'] = 'Options';
+        $this->expectException(ValidationException::class);
+        app(CurriculumImportStore::class)->validateRows($rows);
+    }
+
+    public function test_structured_prerequisite_text_preserves_blank_null_dash_and_length_limits(): void {
+        $store = app(CurriculumImportStore::class);
+        foreach (['', null, '-', '  Consent of instructor  '] as $text) {
+            $row = $this->row(['row_key' => (string) Str::uuid(), 'prerequisite_subjects' => [], 'prerequisite_text' => $text]);
+            $this->assertSame($text, $store->validateRows([$row])[0]['prerequisites']);
+        }
+        $first = (string) Str::uuid();
+        $rows = [
+            $this->row(['row_key' => $first, 'prerequisite_subjects' => [], 'prerequisite_text' => '']),
+            $this->row(['row_key' => (string) Str::uuid(), 'semester' => 2, 'prerequisite_subjects' => [$first], 'prerequisite_text' => str_repeat('x', 1999)]),
+        ];
+        try {
+            $store->validateRows($rows);
+            $this->fail('Combined prerequisite text must respect the limit.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rows.1.prerequisite_subjects', $exception->errors());
+        }
+        unset($rows[0]['prerequisite_subjects']);
+        try {
+            $store->validateRows($rows);
+            $this->fail('Partial prerequisite structure must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('rows.0.prerequisite_subjects', $exception->errors());
+        }
     }
 
     public function test_manual_service_revalidates_program_and_optional_metadata(): void {

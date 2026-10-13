@@ -17,6 +17,8 @@ class CurriculumImportStore {
         'year_level', 'semester', 'entry_type', 'elective_group', 'source_page',
     ];
 
+    private const PREREQUISITE_FIELDS = ['row_key', 'prerequisite_subjects', 'prerequisite_text'];
+
     public function metadataRules(): array {
         $programs = app(ProgramManifest::class)->reference()['programs'];
 
@@ -77,13 +79,17 @@ class CurriculumImportStore {
     public function validateRows(mixed $rows, ?array $pages = null): array {
         $rules = [
             'rows' => ['required', 'array', 'min:1', 'max:500'],
-            'rows.*' => ['required', 'array:'.implode(',', self::FIELDS)],
+            'rows.*' => ['required', 'array:'.implode(',', [...self::FIELDS, ...self::PREREQUISITE_FIELDS])],
             'rows.*.code' => ['required', 'string', 'max:100'],
             'rows.*.title' => ['required', 'string', 'max:1000'],
             'rows.*.units' => ['required', 'numeric', 'min:0', 'max:100'],
             'rows.*.lecture_units' => ['present', 'nullable', 'string', 'max:40'],
             'rows.*.laboratory_units' => ['present', 'nullable', 'string', 'max:40'],
             'rows.*.prerequisites' => ['present', 'nullable', 'string', 'max:2000'],
+            'rows.*.row_key' => ['sometimes', 'required', 'uuid', 'distinct:strict'],
+            'rows.*.prerequisite_subjects' => ['sometimes', 'array', 'max:500'],
+            'rows.*.prerequisite_subjects.*' => ['required', 'string', 'uuid'],
+            'rows.*.prerequisite_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'rows.*.year_level' => ['present', 'nullable', 'integer', 'between:1,10'],
             'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,4'],
             'rows.*.entry_type' => ['required', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
@@ -114,7 +120,7 @@ class CurriculumImportStore {
             throw ValidationException::withMessages(['rows' => 'Include the Program of Study checklist, not only elective options.']);
         }
 
-        return array_values($validated);
+        return app(ChecklistPrerequisites::class)->resolve(array_values($validated));
     }
 
     public function manualMetadataRules(): array {
@@ -124,12 +130,38 @@ class CurriculumImportStore {
         ];
     }
 
+    private function calculateManualUnits(array $rows): array {
+        $errors = [];
+        foreach ($rows as $index => &$row) {
+            $total = 0;
+            $hasUnits = false;
+            foreach (['lecture_units', 'laboratory_units'] as $field) {
+                $value = trim($row[$field] ?? '');
+                if ($value === '' || $value === '-') continue;
+                if (! preg_match('/^(?:\d+(?:\.\d*)?|\.\d+)$/D', $value)) {
+                    $errors['rows.'.$index.'.'.$field] = 'Enter non-negative numeric units, a blank, or a dash.';
+                    continue;
+                }
+                $hasUnits = true;
+                $total += (float) $value;
+            }
+            if (! $hasUnits || ! is_finite($total) || $total > 100) {
+                $errors['rows.'.$index.'.units'] = 'Enter lecture or laboratory units with a combined total from 0 through 100.';
+            }
+            $row['units'] = (string) $total;
+        }
+        unset($row);
+        if ($errors) throw ValidationException::withMessages($errors);
+
+        return $rows;
+    }
+
     public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string {
         Validator::make(['token' => $token, 'owner' => $owner], [
             'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
         ])->validate();
         $metadata = Validator::make($metadata, $this->manualMetadataRules())->validate();
-        $rows = $this->validateRows($rows);
+        $rows = $this->calculateManualUnits($this->validateRows($rows));
         foreach ($rows as &$row) {
             $row['source_page'] = null;
         }

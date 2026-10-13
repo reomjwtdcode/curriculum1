@@ -21,7 +21,17 @@ export function checklistSummary(rows) {
     return {count: checklist.length, options: rows.length - checklist.length, units, missing, semesters};
 }
 
-export function updateRow(row, field, value) {
+export function calculatedUnits(row) {
+    const cells = [row.lecture_units, row.laboratory_units].map(value => String(value ?? '').trim());
+    const numbers = cells.filter(value => value !== '' && value !== '-');
+    if (!numbers.length || numbers.some(value => !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))) return '';
+    const total = numbers.reduce((sum, value) => sum + Number(value), 0);
+    return Number.isFinite(total) && total <= 100 ? String(Number(total.toPrecision(15))) : '';
+}
+
+export function updateRow(row, field, value, calculateUnits = false) {
     // Empty placement is nullable for elective options; source text stays verbatim.
-    return {...row, [field]: ['year_level', 'semester'].includes(field) && value === '' ? null : value};
+    const next = {...row, [field]: ['year_level', 'semester'].includes(field) && value === '' ? null : value};
+    if (calculateUnits && ['lecture_units', 'laboratory_units'].includes(field)) next.units = calculatedUnits(next);
+    return next;
 }

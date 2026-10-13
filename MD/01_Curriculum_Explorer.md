@@ -18,7 +18,7 @@ Since October 8, saved PDF imports are appended by `app/Services/Curriculum/Curr
 
 - Entry and state
   - `routes/web.php`: module entry at `/`.
-  - `app/Services/Curriculum/CatalogPage.php`: URL state, validation, pagination, and view data; `resources/js/explorer.js` handles interaction.
+  - `app/Services/Curriculum/CatalogPage.php`: URL state, validation, pagination, and view data; `public/js/explorer.js` handles interaction.
 - Services
   - `app/Services/Curriculum/CatalogRepository.php`: file loading, source validation, and fictional revision construction.
   - `app/Services/Curriculum/ProgramManifest.php`: validates and exposes the reference inventory.
