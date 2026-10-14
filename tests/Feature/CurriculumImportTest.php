@@ -8,23 +8,24 @@ use App\Services\Curriculum\CurriculumImportStore;
 use App\Services\Curriculum\ProgramOfStudyExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-class CurriculumImportTest extends TestCase {
+class CurriculumImportTest extends TestCase
+{
     private const BSIT = 'bachelor-of-science-in-information-technology';
     private const AGRICULTURE = 'bachelor-of-science-in-agriculture';
 
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         parent::setUp();
         Storage::fake('local');
         Cache::flush();
     }
 
-    private function extraction(): array {
+    private function extraction(): array
+    {
         return [
             'pages' => [2], 'page_count' => 3, 'semester_totals' => [], 'review_notes' => [], 'source_rows' => [],
             'subjects' => [[
@@ -36,15 +37,18 @@ class CurriculumImportTest extends TestCase {
         ];
     }
 
-    private function pdf(string $content = 'first'): UploadedFile {
+    private function pdf(string $content = 'first'): UploadedFile
+    {
         return UploadedFile::fake()->createWithContent('curriculum.pdf', "%PDF-1.4\n".$content);
     }
 
-    private function metadata(string $program = self::BSIT): array {
+    private function metadata(string $program = self::BSIT): array
+    {
         return ['program' => $program, 'title' => 'Uploaded curriculum', 'effectiveYear' => '', 'startPage' => '', 'endPage' => ''];
     }
 
-    public function test_multiple_programs_and_new_uploads_join_one_catalog_as_version_one(): void {
+    public function test_multiple_programs_and_new_uploads_join_one_catalog_as_version_one(): void
+    {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn($this->extraction());
         $store = app(CurriculumImportStore::class);
         $ids = [];
@@ -67,7 +71,8 @@ class CurriculumImportTest extends TestCase {
         Storage::disk('local')->assertExists('curriculum-imports/sources/'.$ids[0].'.pdf');
     }
 
-    public function test_save_is_idempotent_and_duplicate_pdf_for_a_program_is_rejected(): void {
+    public function test_save_is_idempotent_and_duplicate_pdf_for_a_program_is_rejected(): void
+    {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
         $store = app(CurriculumImportStore::class);
         $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
@@ -78,7 +83,8 @@ class CurriculumImportTest extends TestCase {
         $store->preview($this->pdf(), $this->metadata(), 'owner');
     }
 
-    public function test_draft_owner_and_expiry_are_checked(): void {
+    public function test_draft_owner_and_expiry_are_checked(): void
+    {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
         $store = app(CurriculumImportStore::class);
         $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
@@ -93,7 +99,8 @@ class CurriculumImportTest extends TestCase {
         $store->save($preview['token'], 'owner', $preview['subjects']);
     }
 
-    public function test_missing_placement_and_elective_groups_are_reported(): void {
+    public function test_missing_placement_and_elective_groups_are_reported(): void
+    {
         $store = app(CurriculumImportStore::class);
         $rows = $this->extraction()['subjects'];
         $rows[0]['year_level'] = null;
@@ -112,7 +119,8 @@ class CurriculumImportTest extends TestCase {
         }
     }
 
-    public function test_expired_preview_cleanup_does_not_remove_saved_sources_or_live_drafts(): void {
+    public function test_expired_preview_cleanup_does_not_remove_saved_sources_or_live_drafts(): void
+    {
         $disk = Storage::disk('local');
         $expired = 'curriculum-imports/drafts/11111111-1111-1111-1111-111111111111.pdf';
         $live = 'curriculum-imports/drafts/22222222-2222-2222-2222-222222222222.pdf';
@@ -128,7 +136,8 @@ class CurriculumImportTest extends TestCase {
         $disk->assertExists('curriculum-imports/sources/saved.pdf');
     }
 
-    public function test_real_bsit_pdf_extraction_matches_the_reviewed_reference(): void {
+    public function test_real_bsit_pdf_extraction_matches_the_reviewed_reference(): void
+    {
         $path = getenv('BSIT_REFERENCE_PDF') ?: 'C:/Users/NitroV/Downloads/Curriculum Revision for the BSIT program_ver after CHEDRO review 2024.pdf';
         if (! is_file($path)) {
             $this->markTestSkipped('Set BSIT_REFERENCE_PDF to run the real PDF extraction check.');
@@ -145,7 +154,8 @@ class CurriculumImportTest extends TestCase {
         $this->assertCount(2, $result['review_notes']);
     }
 
-    public function test_psychology_pdf_captures_units_when_columns_change_between_pages(): void {
+    public function test_psychology_pdf_captures_units_when_columns_change_between_pages(): void
+    {
         $path = getenv('PSYCHOLOGY_REFERENCE_PDF');
         if (! $path || ! is_file($path)) {
             $this->markTestSkipped('Set PSYCHOLOGY_REFERENCE_PDF to the supplied Psychology curriculum PDF.');

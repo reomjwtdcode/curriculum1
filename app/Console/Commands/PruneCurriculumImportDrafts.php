@@ -6,11 +6,13 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
-class PruneCurriculumImportDrafts extends Command {
+class PruneCurriculumImportDrafts extends Command
+{
     protected $signature = 'curriculum:prune-import-drafts';
     protected $description = 'Remove expired temporary PDF previews; retain all saved curriculum sources.';
 
-    public function handle(): int {
+    public function handle(): int
+    {
         $disk = Storage::disk('local');
         $count = 0;
         foreach ($disk->files('curriculum-imports/drafts') as $path) {

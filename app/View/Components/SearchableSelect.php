@@ -5,7 +5,8 @@ namespace App\View\Components;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
-class SearchableSelect extends Component {
+class SearchableSelect extends Component
+{
     public array $choices;
 
     public function __construct(
@@ -21,7 +22,8 @@ class SearchableSelect extends Component {
         }
     }
 
-    public function render(): View {
+    public function render(): View
+    {
         return view('components.searchable-select');
     }
 }

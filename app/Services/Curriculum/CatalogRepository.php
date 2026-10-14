@@ -7,13 +7,17 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
-class CatalogRepository {
+class CatalogRepository
+{
     public const BASELINE = 'bsit-checklist-baseline';
     public const REVISION = 'bsit-fictional-revision';
 
-    public function __construct(private ProgramManifest $manifest) {}
+    public function __construct(private ProgramManifest $manifest)
+    {
+    }
 
-    public function load(): array {
+    public function load(): array
+    {
         try {
             $document = $this->readDocument('bsit-program-of-study.json');
             $fiction = $this->readDocument('bsit-fictional-revision.json');
@@ -40,11 +44,13 @@ class CatalogRepository {
         }
     }
 
-    private function readDocument(string $filename): array {
+    private function readDocument(string $filename): array
+    {
         return json_decode(File::get(database_path('imports/'.$filename)), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    private function validateDocuments(array $document, array $fiction): void {
+    private function validateDocuments(array $document, array $fiction): void
+    {
         Validator::make($document, [
             'source.filename' => ['required', 'string'],
             'subjects' => ['required', 'array', 'min:1'],
@@ -70,7 +76,8 @@ class CatalogRepository {
         $this->validateRows($this->buildRevisionRows($document['subjects'], $fiction));
     }
 
-    private function validateRows(array $rows): void {
+    private function validateRows(array $rows): void
+    {
         Validator::make(['rows' => $rows], [
             'rows' => ['required', 'array'],
             'rows.*.key' => ['required', 'string', 'distinct'],
@@ -89,7 +96,8 @@ class CatalogRepository {
         ])->validate();
     }
 
-    private function buildRevisionRows(array $rows, array $fiction): array {
+    private function buildRevisionRows(array $rows, array $fiction): array
+    {
         $revision = [];
         foreach ($rows as $row) {
             if (! in_array($row['key'], $fiction['removed'], true)) {
@@ -100,7 +108,8 @@ class CatalogRepository {
         return array_merge($revision, $fiction['added']);
     }
 
-    private function buildCatalog(array $document, array $fiction, array $reference): array {
+    private function buildCatalog(array $document, array $fiction, array $reference): array
+    {
         $curricula = $subjects = [];
 
         foreach ([self::BASELINE => 1, self::REVISION => 2] as $id => $version) {

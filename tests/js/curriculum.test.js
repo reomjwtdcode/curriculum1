@@ -6,7 +6,7 @@ import {blankRow, checklistSummary, updateRow, calculatedUnits} from '../../publ
 import {request, RequestError} from '../../public/js/http.js';
 import {preparePrerequisites, earlierSubjects} from '../../public/js/prerequisites.js';
 
-test('bootstrap loads public modules from the page URL instead of the Vite origin', async () => {
+test('public bootstrap lazy loads only the current screen using the Laravel asset base', async () => {
     const originalDocument = globalThis.document;
     const originalWindow = globalThis.window;
     const requested = [];
@@ -22,15 +22,16 @@ test('bootstrap loads public modules from the page URL instead of the Vite origi
         },
     });
     try {
-        for (const [base, page, expected] of [
-            ['/js', 'http://localhost:8000/curricula/import', 'http://localhost:8000/js'],
-            ['/cais/js', 'https://example.test/cais/curricula/create', 'https://example.test/cais/js'],
-            ['https://assets.example.test/js', 'https://example.test/', 'https://assets.example.test/js'],
+        for (const [base, page, expected, screen] of [
+            ['/js', 'http://localhost:8000/curricula/import', 'http://localhost:8000/js', 'entry'],
+            ['/cais/js', 'https://example.test/cais/curricula/create', 'https://example.test/cais/js', 'entry'],
+            ['https://assets.example.test/js', 'https://example.test/', 'https://assets.example.test/js', 'explorer'],
         ]) {
             requested.length = 0;
             initialized.length = 0;
             globalThis.window = {location: {href: page}};
             globalThis.document = {
+                body: {dataset: {curriculumPage: screen}},
                 querySelector(selector) {
                     if (selector === 'meta[name="curriculum-js-base"]') return {content: base};
                     initialized.push(selector);
@@ -38,11 +39,41 @@ test('bootstrap loads public modules from the page URL instead of the Vite origi
                 },
                 getElementById: () => panel,
             };
-            await import(`../../resources/js/app.js?bootstrap=${encodeURIComponent(base)}`);
-            assert.deepEqual(requested, [`${expected}/explorer.js`, `${expected}/entry.js`]);
-            assert.deepEqual(initialized, ['[data-explorer]', '[data-entry]']);
+            await import(`../../public/js/app.js?bootstrap=${encodeURIComponent(base)}`);
+            assert.deepEqual(requested, [`${expected}/${screen}.js`]);
+            assert.deepEqual(initialized, [`[data-${screen}]`]);
             assert.equal(panel.hidden, true);
         }
+    } finally {
+        hooks.deregister();
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+    }
+});
+
+test('bootstrap reports a module loading failure without exposing internal errors', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const panel = {hidden: true, textContent: ''};
+    const hooks = registerHooks({
+        resolve(specifier, context, nextResolve) {
+            if (specifier === 'https://broken.example.test/js/explorer.js') {
+                throw new Error('private deployment details');
+            }
+            return nextResolve(specifier, context);
+        },
+    });
+    try {
+        globalThis.window = {location: {href: 'https://example.test/'}};
+        globalThis.document = {
+            body: {dataset: {curriculumPage: 'explorer'}},
+            querySelector: () => ({content: 'https://broken.example.test/js'}),
+            getElementById: () => panel,
+        };
+        await import('../../public/js/app.js?bootstrap=failure');
+        assert.equal(panel.hidden, false);
+        assert.match(panel.textContent, /Refresh the page/);
+        assert.doesNotMatch(panel.textContent, /private deployment/);
     } finally {
         hooks.deregister();
         globalThis.document = originalDocument;

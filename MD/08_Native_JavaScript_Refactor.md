@@ -13,10 +13,12 @@ The module still has one catalog, the reviewed BSIT reference, labelled fictiona
 | Routes, authorization and responses | `routes/web.php`, `app/Http/Controllers/CurriculumController.php`, `app/Providers/AppServiceProvider.php` |
 | Metadata validation | `app/Http/Requests/CurriculumEntryRequest.php`, existing `ProgramManifest` and `CurriculumImportStore` rules |
 | Catalog validation, URL state and view data | `app/Services/Curriculum/CatalogPage.php` |
+| Page factories, DTOs and entry workflows | `app/Factories/CurriculumPageFactory.php`, `app/Data/Curriculum/`, `app/Services/Curriculum/CurriculumEntryService.php` |
 | Source cell preservation at the HTTP boundary | `app/Http/Middleware/TrimStrings.php`, `ConvertEmptyStringsToNull.php` |
-| JSON errors | `app/Exceptions/Handler.php` |
+| JSON responses and errors | `app/Http/Resources/CurriculumResponse.php`, `app/Exceptions/Handler.php`, `app/Exceptions/CurriculumOperationFailed.php` |
 | Entry pages and escaped catalog markup | `resources/views/index.blade.php`, `resources/views/curriculum/` |
 | Requests and error display | `public/js/http.js` |
+| Page-specific lazy loading | `public/js/app.js` |
 | Explorer interaction and state | `public/js/explorer.js`, `catalog-state.js` |
 | Local row editing and totals | `public/js/entry.js`, `checklist.js`, `resources/views/curriculum/partials/row-template.blade.php` |
 | Prerequisite selection and validation | `public/js/prerequisites.js`, `resources/views/curriculum/partials/prerequisite-fields.blade.php`, `app/Services/Curriculum/ChecklistPrerequisites.php` |
@@ -27,15 +29,13 @@ The module still has one catalog, the reviewed BSIT reference, labelled fictiona
 
 ### Public JavaScript modules
 
-On October 12, the user moved all JavaScript modules except `app.js` into `public/js/` and renamed the layout to `index.blade.php`. The layout retains `@vite(['resources/css/app.css', 'resources/js/app.js'])` and supplies `asset('js')` through the `curriculum-js-base` meta tag. The Vite entry resolves that base against `window.location.href` before dynamically importing `explorer.js` and `entry.js`, then initializes the current page. This ensures a root-relative `/js` uses Laravel's origin rather than the Vite development server's origin. Absolute asset URLs and configured subdirectory prefixes are preserved. `@vite-ignore` keeps these runtime imports external to the bundle. A failed import shows an actionable page message.
+On October 14, the CAIS standard moved the startup file into `public/js/app.js` as well. Blade loads it using `<script type="module" src="{{ asset('js/app.js') }}"></script>`; `@vite` and `vite.config.js` now contain only the CSS entry. The body marks the current page as `explorer` or `entry`, and the loader imports only that page's module. This supersedes the earlier exception for a Vite JavaScript entry.
 
-Public module imports use explicit relative filenames such as `./http.js`; browsers do not perform Vite's extension resolution. `public/js/checklist.js` is served at the Laravel asset URL ending in `/js/checklist.js`, without `/public` in the web path. Deploy all of `public/js/` along with the built entry/CSS. Public modules are not content-hashed by Vite; refresh or invalidate their browser/CDN caches when deploying edits. Rebuild after changes to `resources/js/app.js` or Tailwind inputs. JavaScript tests import the public modules directly.
+The layout still supplies `asset('js')` in the `curriculum-js-base` meta tag. The loader resolves that base against `window.location.href`, preserving Laravel's origin, configured subdirectories and absolute asset hosts. Module-loading failures show the existing actionable page message. Explicit `.js` imports remain required throughout public modules.
 
-The folder-move update passed the production build, all seven JavaScript tests, direct import resolution of both public entry modules, and the three-page HTTP rendering check (17 assertions). Browser interaction remains unverified.
+Deploy the entire `public/js/` directory alongside the built CSS. Public modules are not content-hashed by Vite; refresh or invalidate their browser/CDN caches when deploying edits. Run `npm run build` for Tailwind changes. JavaScript edits no longer require a Vite build.
 
-The subsequent loading fix corrected the layout's accidental `resources/js/script.js` reference to `resources/js/app.js`, matching the existing Vite input and manifest. The running development server returned 404 for `script.js` and 200 for `app.js`. The three-page rendering regression now checks the actual entry script URL and the public-module base meta tag; it failed before the correction and passed afterward (23 assertions). Direct imports of both public entry modules also resolved. Keep the Blade entry filename synchronized with `vite.config.js`; moving the other modules to `public/js/` does not change the Vite bootstrap filename.
-
-The user's subsequent loading-error banner exposed a second issue: the supplied `/js` base was resolved by native `import()` against the Vite entry's origin (`http://[::1]:5173`), which returned 404 for `/js/explorer.js`. Laravel at `http://localhost:8000/js/explorer.js` returned 200. Resolving the base against the page URL corrected the requests without relocating the public modules. The bootstrap regression executes the actual entry and checks requested URLs plus initialization for root-relative, subdirectory-prefixed and absolute asset bases; it failed before this correction and passed afterward. Verification: all eight JavaScript tests passed, the three-page rendering check passed (23 assertions), and the production build passed. All six public modules returned HTTP 200 with `application/javascript` from the running Laravel server. Browser interaction remains unverified.
+Earlier startup regressions involved a nonexistent Vite entry filename and imports resolving to Vite's origin. Their protection remains in the HTTP script-URL test and the actual bootstrap test, now covering root/subdirectory/asset-host loading and only the selected page module. Current verification and backend changes are in `MD/10_CAIS_Standard_Refactor.md`.
 
 All routes use Laravel's web session and CSRF middleware. Fetch includes same-origin credentials and sends `Accept: application/json`; POST requests include the CSRF header. The PDF extraction request uses `FormData`; the browser supplies its multipart boundary. Save requests use JSON.
 

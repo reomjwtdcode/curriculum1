@@ -1,5 +1,9 @@
 # Curriculum module
 
+For a beginner's explanation of how routes, controllers, Blade, JavaScript, services and saving fit together, see [Codebase Walkthrough](../MD/09_Codebase_Walkthrough.md).
+
+October 14 CAIS standard refactor: page factory methods prepare typed page data; Form Requests create submission DTOs for entry services; `CurriculumResponse` provides the JSON envelope; the import route Gate provides the single HTTP permission check. All browser JavaScript now lives in `public/js/`, including the page-specific lazy loader, while Vite builds CSS. See [CAIS Standard Refactor](../MD/10_CAIS_Standard_Refactor.md). Bootstrap staff screens and role-specific permissions await the host CAIS session contract. Private saved records and database-publication status are unchanged.
+
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
 Manual-entry subject totals are calculated automatically from lecture + laboratory units in the browser and recalculated by Laravel before saving. The total is read-only; at least one numeric component is required. See `MD/06_Manual_Curriculum_Entry.md` for blank/dash handling and verification.

@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\CatalogRepository;
-
 use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogExplorer;
 use Tests\Fixtures\DemoCatalog;

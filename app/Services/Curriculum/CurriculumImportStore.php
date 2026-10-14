@@ -11,7 +11,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-class CurriculumImportStore {
+class CurriculumImportStore
+{
     public const FIELDS = [
         'code', 'title', 'lecture_units', 'laboratory_units', 'units', 'prerequisites',
         'year_level', 'semester', 'entry_type', 'elective_group', 'source_page',
@@ -19,7 +20,8 @@ class CurriculumImportStore {
 
     private const PREREQUISITE_FIELDS = ['row_key', 'prerequisite_subjects', 'prerequisite_text'];
 
-    public function metadataRules(): array {
+    public function metadataRules(): array
+    {
         $programs = app(ProgramManifest::class)->reference()['programs'];
 
         return [
@@ -31,7 +33,8 @@ class CurriculumImportStore {
         ];
     }
 
-    public function preview(UploadedFile $pdf, array $metadata, string $owner): array {
+    public function preview(UploadedFile $pdf, array $metadata, string $owner): array
+    {
         $metadata = Validator::make($metadata, $this->metadataRules())->validate();
         Validator::make(['pdf' => $pdf], [
             'pdf' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.config('curriculum_imports.max_kilobytes')],
@@ -67,7 +70,8 @@ class CurriculumImportStore {
         return ['token' => $token, ...$result];
     }
 
-    public function draft(string $token, string $owner): array {
+    public function draft(string $token, string $owner): array
+    {
         $draft = Cache::get('curriculum-import:'.$token);
         if (! is_array($draft) || ! hash_equals($draft['owner'], $owner)) {
             throw ValidationException::withMessages(['pdf' => 'The preview expired or belongs to another session. Extract the PDF again.']);
@@ -76,7 +80,8 @@ class CurriculumImportStore {
         return $draft;
     }
 
-    public function validateRows(mixed $rows, ?array $pages = null): array {
+    public function validateRows(mixed $rows, ?array $pages = null): array
+    {
         $rules = [
             'rows' => ['required', 'array', 'min:1', 'max:500'],
             'rows.*' => ['required', 'array:'.implode(',', [...self::FIELDS, ...self::PREREQUISITE_FIELDS])],
@@ -123,21 +128,25 @@ class CurriculumImportStore {
         return app(ChecklistPrerequisites::class)->resolve(array_values($validated));
     }
 
-    public function manualMetadataRules(): array {
+    public function manualMetadataRules(): array
+    {
         return [
             ...array_intersect_key($this->metadataRules(), array_flip(['program', 'title', 'effectiveYear'])),
             'sourceReference' => ['nullable', 'string', 'max:255'],
         ];
     }
 
-    private function calculateManualUnits(array $rows): array {
+    private function calculateManualUnits(array $rows): array
+    {
         $errors = [];
         foreach ($rows as $index => &$row) {
             $total = 0;
             $hasUnits = false;
             foreach (['lecture_units', 'laboratory_units'] as $field) {
                 $value = trim($row[$field] ?? '');
-                if ($value === '' || $value === '-') continue;
+                if ($value === '' || $value === '-') {
+                    continue;
+                }
                 if (! preg_match('/^(?:\d+(?:\.\d*)?|\.\d+)$/D', $value)) {
                     $errors['rows.'.$index.'.'.$field] = 'Enter non-negative numeric units, a blank, or a dash.';
                     continue;
@@ -151,12 +160,15 @@ class CurriculumImportStore {
             $row['units'] = (string) $total;
         }
         unset($row);
-        if ($errors) throw ValidationException::withMessages($errors);
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
 
         return $rows;
     }
 
-    public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string {
+    public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string
+    {
         Validator::make(['token' => $token, 'owner' => $owner], [
             'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
         ])->validate();
@@ -196,7 +208,8 @@ class CurriculumImportStore {
         });
     }
 
-    public function save(string $token, string $owner, mixed $rows): string {
+    public function save(string $token, string $owner, mixed $rows): string
+    {
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
         $rows = $this->validateRows($rows, $draft['extraction']['pages']);
@@ -245,7 +258,8 @@ class CurriculumImportStore {
         });
     }
 
-    public function appendToCatalog(array $catalog): array {
+    public function appendToCatalog(array $catalog): array
+    {
         $disk = Storage::disk('local');
         foreach ($disk->files('curriculum-imports/records') as $path) {
             if (! str_ends_with($path, '.json')) {

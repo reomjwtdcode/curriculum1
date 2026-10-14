@@ -6,7 +6,8 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-class CatalogPage {
+class CatalogPage
+{
     public int $page = 1;
 
     public mixed $tab = 'curricula';
@@ -44,11 +45,13 @@ class CatalogPage {
     private ?array $catalogCache = null;
 
 
-    private function catalog(): array {
+    private function catalog(): array
+    {
         return $this->catalogCache ??= app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
     }
 
-    protected function rules(): array {
+    protected function rules(): array
+    {
         $catalog = $this->catalog();
         $options = app(CatalogExplorer::class)->filterOptions($catalog, $this->college, $this->program);
         $curriculumIds = array_column($catalog['curricula'], 'id');
@@ -74,7 +77,8 @@ class CatalogPage {
         ];
     }
 
-    public function __construct(array $input = []) {
+    public function __construct(array $input = [])
+    {
         $defaults = get_class_vars(self::class);
         $input['tab'] = $input['view'] ?? 'curricula';
         if (! array_key_exists('scope', $input) && $input['tab'] === 'catalog') {
@@ -110,7 +114,8 @@ class CatalogPage {
 
     public array $errors = [];
 
-    public function state(): array {
+    public function state(): array
+    {
         $state = [];
         foreach (array_keys($this->rules()) as $property) {
             $state[$property === 'tab' ? 'view' : $property] = $this->$property;
@@ -119,7 +124,8 @@ class CatalogPage {
         return $state;
     }
 
-    private function normalizeSearchOptions(): void {
+    private function normalizeSearchOptions(): void
+    {
         if ($this->wholePhrase) {
             $this->similarSpellings = false;
         }
@@ -129,15 +135,18 @@ class CatalogPage {
         }
     }
 
-    private function supportsActiveScope(): bool {
+    private function supportsActiveScope(): bool
+    {
         return collect($this->catalog()['curricula'])->contains(fn ($item) => array_key_exists('is_active', $item));
     }
 
-    private function defaultScope(): string {
+    private function defaultScope(): string
+    {
         return $this->tab === 'catalog' ? 'all' : 'latest';
     }
 
-    public function viewData(CatalogExplorer $explorer, CatalogComparison $comparator): array {
+    public function viewData(CatalogExplorer $explorer, CatalogComparison $comparator): array
+    {
         $data = $this->catalog();
         $supportsActiveScope = $this->supportsActiveScope();
         $criteria = [
@@ -193,9 +202,19 @@ class CatalogPage {
             ...$options,
             ...$checklist,
             ...compact(
-                'data', 'subjects', 'filteredCurricula', 'supportsActiveScope',
-                'selectedCurriculum', 'historyData', 'comparison', 'comparisonRows',
-                'comparisonOptions', 'catalogGroups', 'leftCurriculum', 'rightCurriculum', 'fields',
+                'data',
+                'subjects',
+                'filteredCurricula',
+                'supportsActiveScope',
+                'selectedCurriculum',
+                'historyData',
+                'comparison',
+                'comparisonRows',
+                'comparisonOptions',
+                'catalogGroups',
+                'leftCurriculum',
+                'rightCurriculum',
+                'fields',
             ),
         ];
     }

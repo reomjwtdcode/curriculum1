@@ -51,6 +51,8 @@ Project-specific findings from the October 7, 2026 guideline refactor.
 
 ### Vite entry filename mismatch
 
+Historical context: since the October 14 CAIS refactor, the entry is `public/js/app.js`, loaded directly with `asset()`, and Vite builds CSS only. For current failures, check that public script URL and its imported modules. The Vite filename checks below describe the former startup arrangement.
+
 - If the HTML renders but none of the page's JavaScript controls initialize:
   - Then inspect the entry script URL as well as the PHP response status. On October 12, the layout requested nonexistent `resources/js/script.js` (HTTP 404), while the actual Vite entry was `resources/js/app.js` (HTTP 200).
   - Then align the layout's `@vite` entry with the source file, Vite configuration and production manifest. The correction retained the public modules and their existing asset base URL.

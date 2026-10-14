@@ -7,9 +7,10 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
-class CurriculumValidationTest extends TestCase {
-
-    public function test_malformed_url_filters_show_errors_instead_of_crashing_and_numeric_search_stays_literal(): void {
+class CurriculumValidationTest extends TestCase
+{
+    public function test_malformed_url_filters_show_errors_instead_of_crashing_and_numeric_search_stays_literal(): void
+    {
         $this->get('/?program[]=unexpected&view[]=catalog&keyword[]=bad')
             ->assertOk()->assertSee('Check the selected filters or curriculum.');
         $this->get('/?view=catalog&code=1100')
@@ -20,7 +21,8 @@ class CurriculumValidationTest extends TestCase {
             ->assertOk()->assertDontSee('<script>alert(1)</script>', false);
     }
 
-    public function test_incomplete_catalog_documents_are_not_treated_as_an_empty_success(): void {
+    public function test_incomplete_catalog_documents_are_not_treated_as_an_empty_success(): void
+    {
         File::shouldReceive('get')->twice()->andReturn('{}', '{}');
         Log::shouldReceive('error')->once();
         $catalog = app(CatalogRepository::class)->load();

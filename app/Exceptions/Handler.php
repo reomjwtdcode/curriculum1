@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Http\Resources\CurriculumResponse;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 
@@ -48,7 +49,10 @@ class Handler extends ExceptionHandler
             $errors = null;
             $status = 500;
             $message = 'The request could not be completed. Please try again.';
-            if ($exception instanceof \Illuminate\Validation\ValidationException) {
+            if ($exception instanceof CurriculumOperationFailed) {
+                $message = $exception->getMessage();
+                $errors = [$exception->field => [$message]];
+            } elseif ($exception instanceof \Illuminate\Validation\ValidationException) {
                 $status = 422;
                 $message = 'Check the highlighted fields.';
                 $errors = $exception->errors();
@@ -63,7 +67,11 @@ class Handler extends ExceptionHandler
                 };
             }
 
-            return response()->json(['success' => false, 'message' => $message, 'data' => null, 'errors' => $errors], $status);
+            $headers = $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+                ? $exception->getHeaders() : [];
+
+            return (new CurriculumResponse(null, $message, false, $errors))
+                ->response()->setStatusCode($status)->withHeaders($headers);
         });
         $this->reportable(function (Throwable $e) {
             //

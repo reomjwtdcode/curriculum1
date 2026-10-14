@@ -5,27 +5,28 @@ namespace Tests\Feature;
 use App\Services\Curriculum\CatalogRepository;
 use App\Services\Curriculum\CurriculumImportStore;
 use App\Services\Curriculum\ProgramManifest;
-use App\Services\Curriculum\ProgramOfStudyExtractor;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-class CurriculumMajorSelectionTest extends TestCase {
+class CurriculumMajorSelectionTest extends TestCase
+{
     private const BIOLOGY = 'bachelor-of-science-in-biology';
     private const BOTANY = 'bachelor-of-science-in-biology-botany';
     private const ZOOLOGY = 'bachelor-of-science-in-biology-zoology';
     private const BSIT = 'bachelor-of-science-in-information-technology';
     private const MARKETING = 'bachelor-of-science-in-business-administration-marketing-mngt';
 
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         parent::setUp();
         Storage::fake('local');
         Cache::flush();
     }
 
-    private function row(): array {
+    private function row(): array
+    {
         return [
             'code' => 'BIO 101', 'title' => 'Biology', 'units' => 3,
             'lecture_units' => '3', 'laboratory_units' => '', 'prerequisites' => '-',
@@ -34,7 +35,8 @@ class CurriculumMajorSelectionTest extends TestCase {
         ];
     }
 
-    public function test_entry_options_group_programs_and_resolve_all_original_inventory_entries(): void {
+    public function test_entry_options_group_programs_and_resolve_all_original_inventory_entries(): void
+    {
         $manifest = app(ProgramManifest::class);
         $entries = $manifest->reference()['programs'];
         $this->assertCount(43, $entries);
@@ -51,7 +53,8 @@ class CurriculumMajorSelectionTest extends TestCase {
         $this->assertSame(['COMPUTER APPLICATION TRACK', 'BIOMATHEMATICS'], array_column($tracks, 'name'));
     }
 
-    public function test_older_specialized_records_still_load_without_rewriting_them(): void {
+    public function test_older_specialized_records_still_load_without_rewriting_them(): void
+    {
         $disk = Storage::disk('local');
         $id = app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner', [
             'program' => self::BOTANY, 'title' => 'Older Botany curriculum',

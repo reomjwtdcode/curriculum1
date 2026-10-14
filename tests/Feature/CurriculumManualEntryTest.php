@@ -7,24 +7,25 @@ use App\Services\Curriculum\CatalogComparison;
 use App\Services\Curriculum\CatalogRepository;
 use App\Services\Curriculum\CurriculumImportStore;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-class CurriculumManualEntryTest extends TestCase {
+class CurriculumManualEntryTest extends TestCase
+{
     private const BSIT = 'bachelor-of-science-in-information-technology';
     private const AGRICULTURE = 'bachelor-of-science-in-agriculture';
 
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         parent::setUp();
         Storage::fake('local');
         Cache::flush();
     }
 
-    private function row(array $overrides = []): array {
+    private function row(array $overrides = []): array
+    {
         return array_replace([
             'code' => 'IT 101', 'title' => 'Original  Title', 'units' => '2.5',
             'lecture_units' => '2.5', 'laboratory_units' => '', 'prerequisites' => '-',
@@ -33,14 +34,16 @@ class CurriculumManualEntryTest extends TestCase {
         ], $overrides);
     }
 
-    private function metadata(array $overrides = []): array {
+    private function metadata(array $overrides = []): array
+    {
         return array_replace([
             'program' => self::BSIT, 'title' => 'Manually entered curriculum',
             'effectiveYear' => '', 'sourceReference' => 'Contents Noted reference',
         ], $overrides);
     }
 
-    public function test_retries_do_not_duplicate_or_overwrite_and_new_forms_remain_independent_version_one(): void {
+    public function test_retries_do_not_duplicate_or_overwrite_and_new_forms_remain_independent_version_one(): void
+    {
         $store = app(CurriculumImportStore::class);
         $token = (string) Str::uuid();
         $id = $store->saveManual($token, 'owner', $this->metadata(), [$this->row()]);
@@ -54,7 +57,8 @@ class CurriculumManualEntryTest extends TestCase {
         $this->assertSame('2.5', $record['subjects'][0]['units']);
     }
 
-    public function test_service_rejects_invalid_rows_even_when_called_without_the_form(): void {
+    public function test_service_rejects_invalid_rows_even_when_called_without_the_form(): void
+    {
         $cases = [
             [[], ['rows']],
             [[$this->row(['code' => '', 'title' => '', 'units' => -1])], ['rows.0.code', 'rows.0.title', 'rows.0.units']],
@@ -85,7 +89,8 @@ class CurriculumManualEntryTest extends TestCase {
         $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
     }
 
-    public function test_prerequisite_references_reject_self_same_later_missing_and_duplicate_subjects(): void {
+    public function test_prerequisite_references_reject_self_same_later_missing_and_duplicate_subjects(): void
+    {
         $first = (string) Str::uuid();
         $current = (string) Str::uuid();
         $later = (string) Str::uuid();
@@ -126,7 +131,8 @@ class CurriculumManualEntryTest extends TestCase {
         app(CurriculumImportStore::class)->validateRows($rows);
     }
 
-    public function test_structured_prerequisite_text_preserves_blank_null_dash_and_length_limits(): void {
+    public function test_structured_prerequisite_text_preserves_blank_null_dash_and_length_limits(): void
+    {
         $store = app(CurriculumImportStore::class);
         foreach (['', null, '-', '  Consent of instructor  '] as $text) {
             $row = $this->row(['row_key' => (string) Str::uuid(), 'prerequisite_subjects' => [], 'prerequisite_text' => $text]);
@@ -152,18 +158,27 @@ class CurriculumManualEntryTest extends TestCase {
         }
     }
 
-    public function test_manual_service_revalidates_program_and_optional_metadata(): void {
+    public function test_manual_service_revalidates_program_and_optional_metadata(): void
+    {
         $this->expectException(ValidationException::class);
-        app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner',
-            $this->metadata(['program' => 'invented']), [$this->row()]);
+        app(CurriculumImportStore::class)->saveManual(
+            (string) Str::uuid(),
+            'owner',
+            $this->metadata(['program' => 'invented']),
+            [$this->row()]
+        );
     }
 
-    public function test_manual_curricula_support_filtering_history_and_spelling_level_comparison(): void {
+    public function test_manual_curricula_support_filtering_history_and_spelling_level_comparison(): void
+    {
         $store = app(CurriculumImportStore::class);
         $first = $store->saveManual((string) Str::uuid(), 'owner', $this->metadata(), [$this->row()]);
-        $second = $store->saveManual((string) Str::uuid(), 'owner',
+        $second = $store->saveManual(
+            (string) Str::uuid(),
+            'owner',
             $this->metadata(['program' => self::AGRICULTURE, 'effectiveYear' => '2026']),
-            [$this->row(['title' => 'Original  Tittle'])]);
+            [$this->row(['title' => 'Original  Tittle'])]
+        );
         $explorer = app(CatalogExplorer::class);
         $data = $explorer->decorate(app(CatalogRepository::class)->load());
         $filtered = $explorer->filterSubjects($data['subjects'], ['program' => self::AGRICULTURE, 'effectiveYear' => '2026']);
@@ -179,10 +194,14 @@ class CurriculumManualEntryTest extends TestCase {
         $this->get('/?view=compare&left='.$first.'&right='.$second)->assertOk()->assertSee('Original  Tittle');
     }
 
-    public function test_source_text_is_escaped_when_the_saved_curriculum_is_viewed(): void {
-        $id = app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner',
+    public function test_source_text_is_escaped_when_the_saved_curriculum_is_viewed(): void
+    {
+        $id = app(CurriculumImportStore::class)->saveManual(
+            (string) Str::uuid(),
+            'owner',
             $this->metadata(['sourceReference' => '<script>alert(1)</script>']),
-            [$this->row(['title' => '<b>Title</b>'])]);
+            [$this->row(['title' => '<b>Title</b>'])]
+        );
         $this->get('/?curriculum='.$id)->assertOk()
             ->assertSee('<script>alert(1)</script>')->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('<b>Title</b>')->assertDontSee('<b>Title</b>', false);

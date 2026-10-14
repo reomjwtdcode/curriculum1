@@ -22,7 +22,7 @@ class ProgramOfStudyExtractor
     public function extract(string $path, ?int $startPage, ?int $endPage): array
     {
         try {
-            $config = new Config;
+            $config = new Config();
             $config->setDataTmFontInfoHasToBeIncluded(true);
             $document = (new Parser([], $config))->parseFile($path);
             $pages = array_values($document->getPages());
@@ -118,7 +118,13 @@ class ProgramOfStudyExtractor
             : $units + (($prerequisite - $units) * 0.35);
 
         return compact(
-            'codeTitleBoundary', 'titleEnd', 'lecture', 'laboratory', 'units', 'prerequisite', 'prerequisiteStart',
+            'codeTitleBoundary',
+            'titleEnd',
+            'lecture',
+            'laboratory',
+            'units',
+            'prerequisite',
+            'prerequisiteStart',
         );
     }
 

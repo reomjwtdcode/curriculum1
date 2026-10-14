@@ -10,24 +10,26 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 use Illuminate\Support\Facades\Storage;
 
-class NativeCurriculumTest extends TestCase {
+class NativeCurriculumTest extends TestCase
+{
     private const BSIT = 'bachelor-of-science-in-information-technology';
     private const BIOLOGY = 'bachelor-of-science-in-biology';
     private const BOTANY = 'bachelor-of-science-in-biology-botany';
 
-    protected function setUp(): void {
+    protected function setUp(): void
+    {
         parent::setUp();
         Storage::fake('local');
         Cache::flush();
         $this->withCredentials();
     }
 
-    private function row(array $overrides = []): array {
+    private function row(array $overrides = []): array
+    {
         return array_replace([
             'code' => 'IT 101', 'title' => ' Original  Title ', 'units' => '2.5',
             'lecture_units' => '2', 'laboratory_units' => '', 'prerequisites' => '-',
@@ -36,7 +38,8 @@ class NativeCurriculumTest extends TestCase {
         ], $overrides);
     }
 
-    private function form(array $overrides = []): array {
+    private function form(array $overrides = []): array
+    {
         $response = $this->get('/curricula/create')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
 
@@ -47,7 +50,8 @@ class NativeCurriculumTest extends TestCase {
         ], $overrides);
     }
 
-    private function extract(array $overrides = []) {
+    private function extract(array $overrides = [])
+    {
         if (! session()->isStarted()) {
             $this->get('/curricula/import')->assertOk();
         }
@@ -58,19 +62,21 @@ class NativeCurriculumTest extends TestCase {
         ], $overrides), ['Accept' => 'application/json']);
     }
 
-    private function mockExtraction(): void {
+    private function mockExtraction(): void
+    {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn([
             'pages' => [2], 'page_count' => 3, 'semester_totals' => [], 'review_notes' => [], 'source_rows' => [],
             'subjects' => [$this->row(['source_page' => 2])],
         ]);
     }
 
-    public function test_pages_render_native_controls_without_livewire_or_alpine(): void {
+    public function test_pages_render_native_controls_without_livewire_or_alpine(): void
+    {
         foreach (['/', '/curricula/create', '/curricula/import'] as $url) {
             $this->get($url)->assertOk()->assertDontSee('wire:', false)->assertDontSee('x-data', false)
                 ->assertDontSee('/livewire/', false)->assertSee('csrf-token', false)
                 ->assertSee('name="curriculum-js-base"', false)
-                ->assertSee('src="'.Vite::asset('resources/js/app.js').'"', false);
+                ->assertSee('src="'.asset('js/app.js').'"', false);
         }
         $this->get('/curricula/create')->assertSee('data-row-template', false)->assertSee('Total units (required)');
         $this->get('/curricula/create')->assertSee('readonly aria-label="Total units, calculated', false);
@@ -81,7 +87,8 @@ class NativeCurriculumTest extends TestCase {
         }
     }
 
-    public function test_explorer_filters_paginates_opens_history_and_compares_through_http(): void {
+    public function test_explorer_filters_paginates_opens_history_and_compares_through_http(): void
+    {
         $this->get('/?view=catalog')->assertOk()->assertViewHas('subjects', fn ($items) => $items->total() === 136 && count($items) === 12);
         $this->get('/?view=catalog&page=12')->assertOk()->assertViewHas('subjects', fn ($items) => $items->currentPage() === 12 && count($items) === 4);
         $this->get('/?view=catalog&code=COMSCI%201100&history=identity:bsit-checklist:comsci1100')
@@ -97,7 +104,8 @@ class NativeCurriculumTest extends TestCase {
         $this->get('/?college=agriculture')->assertOk()->assertViewHas('filteredCurricula', []);
     }
 
-    public function test_ajax_catalog_contract_and_canonical_scope_flags_and_page(): void {
+    public function test_ajax_catalog_contract_and_canonical_scope_flags_and_page(): void
+    {
         $response = $this->getJson('/?view=catalog&wholePhrase=true&similarSpellings=true&page=999');
         $response->assertOk()->assertJsonPath('success', true)->assertJsonPath('errors', null)
             ->assertJsonPath('data.state.similarSpellings', false)->assertJsonPath('data.state.scope', 'all')
@@ -109,7 +117,8 @@ class NativeCurriculumTest extends TestCase {
         }
     }
 
-    public function test_ajax_rejects_invalid_filter_types_membership_lengths_and_dependent_choices(): void {
+    public function test_ajax_rejects_invalid_filter_types_membership_lengths_and_dependent_choices(): void
+    {
         $cases = [
             ['keyword' => ['bad']], ['code' => str_repeat('x', 101)], ['scope' => 'invented'],
             ['page' => ['bad']], ['curriculum' => 'missing'], ['history' => 'missing'], ['left' => ['bad']],
@@ -122,14 +131,16 @@ class NativeCurriculumTest extends TestCase {
         }
     }
 
-    public function test_unavailable_catalog_is_explicit_and_retryable(): void {
+    public function test_unavailable_catalog_is_explicit_and_retryable(): void
+    {
         File::partialMock()->shouldReceive('get')->with(database_path('imports/bsit-program-of-study.json'))->once()->andReturn('{bad json');
         Log::shouldReceive('error')->once()->with('Curriculum catalog files could not be loaded.', ['operation' => 'load_catalog', 'exception' => 'JsonException']);
         $this->get('/')->assertOk()->assertSee('The curriculum catalog could not be loaded.')->assertSee('Try again')
             ->assertViewHas('data', fn ($catalog) => $catalog['status'] === 'unavailable' && $catalog['subjects'] === []);
     }
 
-    public function test_manual_http_save_preserves_source_cells_units_electives_and_idempotency(): void {
+    public function test_manual_http_save_preserves_source_cells_units_electives_and_idempotency(): void
+    {
         $form = $this->form(['rows' => [
             $this->row(['lecture_units' => '2.5']), $this->row(['code' => 'ELEC 1', 'entry_type' => 'Elective slot', 'lecture_units' => '3', 'units' => '3', 'semester' => 3]),
             $this->row(['code' => 'IT 211', 'entry_type' => 'Elective option', 'lecture_units' => '3', 'units' => '3', 'elective_group' => 'Options', 'year_level' => null, 'semester' => null]),
@@ -149,7 +160,8 @@ class NativeCurriculumTest extends TestCase {
         $this->assertCount(1, Storage::disk('local')->files('curriculum-imports/records'));
     }
 
-    public function test_manual_multiple_prerequisites_and_specific_text_are_saved_and_displayed(): void {
+    public function test_manual_multiple_prerequisites_and_specific_text_are_saved_and_displayed(): void
+    {
         $first = (string) Str::uuid();
         $second = (string) Str::uuid();
         $current = (string) Str::uuid();
@@ -171,7 +183,8 @@ class NativeCurriculumTest extends TestCase {
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('IT 101, IT 102;   Third-year standing  ');
     }
 
-    public function test_manual_http_save_recalculates_units_instead_of_trusting_the_submitted_total(): void {
+    public function test_manual_http_save_recalculates_units_instead_of_trusting_the_submitted_total(): void
+    {
         $form = $this->form(['rows' => [
             $this->row(['lecture_units' => '3', 'laboratory_units' => '1.5', 'units' => '99']),
             $this->row(['lecture_units' => '0', 'laboratory_units' => '-', 'units' => '99']),
@@ -184,7 +197,8 @@ class NativeCurriculumTest extends TestCase {
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('4.8 checklist units');
     }
 
-    public function test_manual_review_metadata_and_row_errors_use_field_keys_without_saving(): void {
+    public function test_manual_review_metadata_and_row_errors_use_field_keys_without_saving(): void
+    {
         $form = $this->form();
         $this->postJson('/curricula/manual', array_replace($form, ['reviewed' => false]))->assertUnprocessable()->assertJsonValidationErrors('reviewed');
         $this->postJson('/curricula/manual', array_replace($form, [
@@ -198,7 +212,8 @@ class NativeCurriculumTest extends TestCase {
         $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
     }
 
-    public function test_manual_form_token_cannot_be_forged_or_used_by_another_session(): void {
+    public function test_manual_form_token_cannot_be_forged_or_used_by_another_session(): void
+    {
         $form = $this->form();
         $this->postJson('/curricula/manual', array_replace($form, ['draftToken' => 'forged']))->assertUnprocessable()->assertJsonValidationErrors('draftToken');
         $this->app['session']->migrate(true);
@@ -206,7 +221,8 @@ class NativeCurriculumTest extends TestCase {
         $this->postJson('/curricula/manual', $form)->assertUnprocessable()->assertJsonValidationErrors('draftToken');
     }
 
-    public function test_major_choices_and_pair_validation_are_shared_by_manual_and_pdf_workflows(): void {
+    public function test_major_choices_and_pair_validation_are_shared_by_manual_and_pdf_workflows(): void
+    {
         $this->getJson('/curricula/majors?program='.self::BIOLOGY)->assertOk()->assertJsonCount(4, 'data.majorOptions');
         $this->getJson('/curricula/majors?program='.self::BSIT)->assertOk()->assertJsonCount(0, 'data.majorOptions');
         $this->getJson('/curricula/majors?program[]=bad')->assertUnprocessable()->assertJsonValidationErrors('program');
@@ -222,7 +238,8 @@ class NativeCurriculumTest extends TestCase {
         $this->extract(['program' => self::BIOLOGY])->assertUnprocessable()->assertJsonValidationErrors('major');
     }
 
-    public function test_pdf_preview_edit_review_save_and_duplicate_rejection_use_http(): void {
+    public function test_pdf_preview_edit_review_save_and_duplicate_rejection_use_http(): void
+    {
         $this->mockExtraction();
         $preview = $this->extract(['program' => self::BIOLOGY, 'major' => self::BOTANY])->assertOk()->json('data');
         $body = ['draftToken' => $preview['token'], 'rows' => [$this->row(['title' => ' Corrected  Title ', 'source_page' => 2])], 'reviewed' => false];
@@ -240,7 +257,8 @@ class NativeCurriculumTest extends TestCase {
         $this->extract(['program' => self::BIOLOGY, 'major' => self::BOTANY])->assertUnprocessable()->assertJsonValidationErrors('pdf');
     }
 
-    public function test_pdf_prerequisite_selection_retains_original_extraction_and_validates_placement(): void {
+    public function test_pdf_prerequisite_selection_retains_original_extraction_and_validates_placement(): void
+    {
         $this->mockExtraction();
         $preview = $this->extract()->assertOk()->json('data');
         $first = (string) Str::uuid();
@@ -260,7 +278,8 @@ class NativeCurriculumTest extends TestCase {
         $this->assertSame('2.5', $saved['subjects'][0]['units']);
     }
 
-    public function test_pdf_draft_owner_page_and_extra_row_attributes_are_checked(): void {
+    public function test_pdf_draft_owner_page_and_extra_row_attributes_are_checked(): void
+    {
         $this->mockExtraction();
         $preview = $this->extract()->assertOk()->json('data');
         foreach ([['source_page' => 9], ['unknown' => 'bad']] as $override) {
@@ -273,7 +292,8 @@ class NativeCurriculumTest extends TestCase {
             ->assertUnprocessable()->assertJsonValidationErrors('pdf');
     }
 
-    public function test_pdf_invalid_mime_size_and_page_range_are_rejected(): void {
+    public function test_pdf_invalid_mime_size_and_page_range_are_rejected(): void
+    {
         foreach ([
             ['pdf' => UploadedFile::fake()->create('bad.txt', 1, 'text/plain')],
             ['pdf' => UploadedFile::fake()->create('large.pdf', 2049, 'application/pdf')],
@@ -284,7 +304,8 @@ class NativeCurriculumTest extends TestCase {
         $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
     }
 
-    public function test_failed_save_and_extraction_return_safe_retryable_errors(): void {
+    public function test_failed_save_and_extraction_return_safe_retryable_errors(): void
+    {
         $form = $this->form();
         $this->partialMock(CurriculumImportStore::class)->shouldReceive('saveManual')->once()->andThrow(new \RuntimeException('private path'));
         Log::shouldReceive('error')->once()->with('Manual curriculum could not be saved.', ['exception' => 'RuntimeException']);
@@ -294,7 +315,8 @@ class NativeCurriculumTest extends TestCase {
         $this->extract()->assertStatus(500)->assertJsonValidationErrors('pdf')->assertDontSee('private PDF');
     }
 
-    public function test_permission_is_enforced_for_every_import_endpoint(): void {
+    public function test_permission_is_enforced_for_every_import_endpoint(): void
+    {
         Gate::define('import-curricula', fn ($user = null) => false);
         foreach (['/curricula/create', '/curricula/import', '/curricula/majors?program='.self::BSIT] as $path) {
             $this->get($path)->assertForbidden();
@@ -305,9 +327,13 @@ class NativeCurriculumTest extends TestCase {
         $this->get('/')->assertOk()->assertDontSee('Manual Entry');
     }
 
-    public function test_extraction_is_rate_limited_and_post_routes_require_csrf(): void {
-        for ($attempt = 0; $attempt < 5; $attempt++) $this->postJson('/curricula/extract', [])->assertUnprocessable();
-        $this->postJson('/curricula/extract', [])->assertStatus(429)->assertJsonPath('success', false);
+    public function test_extraction_is_rate_limited_and_post_routes_require_csrf(): void
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/curricula/extract', [])->assertUnprocessable();
+        }
+        $this->postJson('/curricula/extract', [])->assertStatus(429)->assertJsonPath('success', false)
+            ->assertHeader('Retry-After');
         // Laravel normally bypasses CSRF in tests; run the middleware with a non-test environment.
         $this->app->instance('env', 'local');
         $this->postJson('/curricula/manual', [])->assertStatus(419)->assertJsonPath('success', false);

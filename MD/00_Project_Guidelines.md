@@ -4,6 +4,7 @@ Standing application of the user's AI guidelines to the CLSU curriculum module.
 
 ## Files Used (Source of Truth)
 
+- Latest supplied standard: `MD/guidelines/CAIS_Technical_Standard.md`; application and verification: `MD/10_CAIS_Standard_Refactor.md`.
 - Instructions: `AGENTS.md`, `MD/guidelines/00-INDEX.md`, and the 15 supplied guides alongside it.
 - Dependency constraints: `composer.json`, `composer.lock`, `package.json`, and `package-lock.json`.
 - Module scope and integration: `docs/curriculum-module.md`.
@@ -14,6 +15,12 @@ Standing application of the user's AI guidelines to the CLSU curriculum module.
 
 ### Applying the supplied guides
 
+- If earlier guides conflict with the October 14 CAIS Technical Standard:
+  - Then use PSR-12 PHP formatting (`pint.json`), replacing the older same-line declaration braces.
+  - Then keep all application JavaScript, including startup, in `public/js/`; Vite builds CSS only. This supersedes the former `resources/js/app.js` exception.
+  - Then use page factory methods, typed DTOs between HTTP and services, and API Resources for JSON responses. Keep business validation and storage in services.
+  - Then retain PascalCase PSR-4 class filenames, one class per file, existing camelCase method names and established public URLs. The standard's phrase "method file names" is ambiguous; do not break Laravel autoloading or rename legacy storage identifiers based on it. Migrations retain snake_case names.
+  - Then treat Bootstrap for RIC/RA and Tailwind for students/faculty as a pending host-session integration requirement. Current screens remain Tailwind until authoritative role fields/values and entry permissions are supplied. Do not infer a role from URL/query/form input.
 - If starting a task:
   - Then read the relevant module documents and applicable guides before editing.
   - Then apply the review, validation, error-handling, and documentation standards to the affected workflow.

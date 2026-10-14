@@ -6,7 +6,8 @@ use Illuminate\Foundation\Http\Middleware\TrimStrings as Middleware;
 
 class TrimStrings extends Middleware
 {
-    protected function transform($key, $value) {
+    protected function transform($key, $value)
+    {
         if (str_starts_with($key, 'rows.')) {
             return $value;
         }

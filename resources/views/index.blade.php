@@ -6,9 +6,10 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="curriculum-js-base" content="{{ asset('js') }}">
     <title>CLSU Curriculum Module</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css'])
+    <script type="module" src="{{ asset('js/app.js') }}"></script>
 </head>
-<body class="bg-stone-50 font-sans text-slate-800 antialiased">
+<body class="bg-stone-50 font-sans text-slate-800 antialiased" data-curriculum-page="{{ isset($mode) ? 'entry' : 'explorer' }}">
     <div id="request-feedback" class="sticky top-0 z-50 bg-white px-5 py-3 text-sm text-brand-brown" role="status" hidden></div>
     @include($screen)
     <noscript><p class="p-5">Enable JavaScript to filter, compare, or enter curricula.</p></noscript>

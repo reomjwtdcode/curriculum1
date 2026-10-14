@@ -6,7 +6,9 @@ use App\Services\Curriculum\ProgramManifest;
 
 class DemoCatalog
 {
-    public function __construct(private ProgramManifest $manifest) {}
+    public function __construct(private ProgramManifest $manifest)
+    {
+    }
 
     public function load(): array
     {

@@ -14,21 +14,21 @@ class CatalogComparisonTest extends TestCase
 
     public function test_case_and_whitespace_changes_remain_visible_while_numeric_types_match(): void
     {
-        $result = (new CatalogComparison)->compare([$this->subject()], [$this->subject(['id' => '2', 'code' => 'it 101', 'title' => 'Introduction to Computing ', 'units' => '3'])]);
+        $result = (new CatalogComparison())->compare([$this->subject()], [$this->subject(['id' => '2', 'code' => 'it 101', 'title' => 'Introduction to Computing ', 'units' => '3'])]);
         $this->assertSame(['code', 'title'], array_keys($result['rows'][0]['differences']));
         $this->assertSame(1, $result['counts']['changed']);
     }
 
     public function test_duplicate_codes_are_ambiguous_and_not_silently_paired(): void
     {
-        $result = (new CatalogComparison)->compare([$this->subject(), $this->subject(['id' => '2', 'title' => 'Other subject'])], [$this->subject(['id' => '3'])]);
+        $result = (new CatalogComparison())->compare([$this->subject(), $this->subject(['id' => '2', 'title' => 'Other subject'])], [$this->subject(['id' => '3'])]);
         $this->assertSame(1, $result['counts']['ambiguous']);
         $this->assertCount(2, $result['rows'][0]['left']);
     }
 
     public function test_changed_codes_require_a_stable_identity_to_be_paired(): void
     {
-        $comparator = new CatalogComparison;
+        $comparator = new CatalogComparison();
         $withoutIdentity = $comparator->compare([$this->subject()], [$this->subject(['id' => '2', 'code' => 'IT 100'])]);
         $this->assertSame(1, $withoutIdentity['counts']['added']);
         $this->assertSame(1, $withoutIdentity['counts']['removed']);

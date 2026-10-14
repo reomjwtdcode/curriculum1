@@ -102,7 +102,8 @@ class CatalogExplorer
         return preg_match('/^([^\d]+?)\s*\d/u', trim($code), $matches) ? trim($matches[1], ' -') : trim($code);
     }
 
-    public function filterOptions(array $catalog, mixed $college, mixed $program): array {
+    public function filterOptions(array $catalog, mixed $college, mixed $program): array
+    {
         $programOptions = array_values(array_filter(
             $catalog['programs'],
             fn ($item) => $college === '' || $item['college_id'] === $college,
@@ -125,7 +126,8 @@ class CatalogExplorer
         return compact('programOptions', 'departmentOptions', 'yearOptions', 'prefixOptions');
     }
 
-    public function groupChecklist(array $subjects, string $curriculumId): array {
+    public function groupChecklist(array $subjects, string $curriculumId): array
+    {
         $selectedSubjects = collect($subjects)->where('curriculum_id', $curriculumId);
         $electiveOptions = $selectedSubjects
             ->filter(fn ($subject) => ($subject['entry_type'] ?? '') === 'Elective option')
