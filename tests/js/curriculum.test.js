@@ -94,7 +94,7 @@ test('dependent college/program filters clear stale choices and pagination', () 
 test('tabs, reset, curriculum/history actions and comparison retain correct scope', () => {
     const state = defaultState();
     assert.equal(actionState(state, 'switchTab', 'catalog').scope, 'all');
-    assert.equal(actionState(state, 'compareCurriculum', 'bsit-checklist-baseline').right, 'bsit-fictional-revision');
+    assert.equal(actionState(state, 'compareCurriculum', 'bsit-checklist-baseline').right, '');
     assert.equal(actionState(state, 'compareCurriculum', 'manual-record').right, '');
     assert.equal(actionState(state, 'openCurriculum', 'manual-record').curriculum, 'manual-record');
     assert.equal(actionState(state, 'showHistory', 'identity:abc').history, 'identity:abc');

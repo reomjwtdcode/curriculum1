@@ -1,10 +1,12 @@
 import {request, feedback, showErrors} from './http.js';
 import {initializeSelects} from './searchable-select.js';
 import {actionState, filterState, catalogUrl} from './catalog-state.js';
+import {initializeSidebar} from './sidebar.js';
 
 export function initializeExplorer() {
     let root = document.querySelector('[data-explorer]');
     if (!root) return;
+    const sidebar = initializeSidebar(() => root);
     let state = JSON.parse(root.dataset.state);
     let controller;
     let sequence = 0;
@@ -33,6 +35,7 @@ export function initializeExplorer() {
             const parsed = new DOMParser().parseFromString(data.html, 'text/html');
             const replacement = parsed.querySelector('[data-explorer]');
             if (!replacement) throw new Error('The catalog response was incomplete. Please try again.');
+            sidebar.close();
             root.replaceWith(replacement);
             root = replacement;
             state = data.state;

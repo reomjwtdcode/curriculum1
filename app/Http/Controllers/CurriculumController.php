@@ -3,17 +3,43 @@
 namespace App\Http\Controllers;
 
 use App\Factories\CurriculumPageFactory;
+use App\Exceptions\CurriculumOperationFailed;
 use App\Http\Requests\CurriculumEntryRequest;
 use App\Http\Requests\CurriculumImportRequest;
 use App\Http\Requests\CurriculumMajorsRequest;
 use App\Http\Resources\CurriculumResponse;
 use App\Services\Curriculum\CurriculumEntryService;
+use App\Services\Curriculum\CurriculumRemovalService;
 use App\Services\Curriculum\ProgramManifest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 
 class CurriculumController extends Controller
 {
+    public function destroy(Request $request, string $curriculum, CurriculumRemovalService $removal): CurriculumResponse|RedirectResponse
+    {
+        abort_unless(config('curriculum.temporary_removal_enabled'), 403);
+        try {
+            $removal->remove($curriculum);
+        } catch (CurriculumOperationFailed $exception) {
+            if ($request->expectsJson()) {
+                throw $exception;
+            }
+            report($exception);
+
+            return redirect()->to(route('curricula.index', [], false), 303)
+                ->with('curriculum-removal-error', $exception->getMessage());
+        }
+        session()->flash('curriculum-imported', 'Curriculum removed from the catalog.');
+
+        if (!$request->expectsJson()) {
+            return redirect()->to(route('curricula.index', [], false), 303);
+        }
+
+        return new CurriculumResponse(['redirect' => url('/')], 'Curriculum removed from the catalog.');
+    }
+
     public function index(Request $request, CurriculumPageFactory $pages): View|CurriculumResponse
     {
         $page = $pages->catalog($request->query(), $request->expectsJson());

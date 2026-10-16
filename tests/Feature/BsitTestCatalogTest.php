@@ -14,6 +14,7 @@ class BsitTestCatalogTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->bind(CatalogRepository::class, \Tests\Fixtures\BsitReferenceCatalog::class);
         Storage::fake('local');
     }
 
@@ -26,7 +27,7 @@ class BsitTestCatalogTest extends TestCase
     {
         DB::shouldReceive('connection')->never();
         $data = $this->catalog();
-        $baseline = collect($data['subjects'])->where('curriculum_id', CatalogRepository::BASELINE);
+        $baseline = collect($data['subjects'])->where('curriculum_id', \Tests\Fixtures\BsitReferenceCatalog::BASELINE);
         $checklist = $baseline->where('entry_type', '!=', 'Elective option');
         $this->assertCount(68, $baseline);
         $this->assertCount(50, $checklist);
@@ -57,8 +58,8 @@ class BsitTestCatalogTest extends TestCase
     public function test_fictional_revision_produces_intended_differences_without_mutating_baseline(): void
     {
         $data = $this->catalog();
-        $baseline = collect($data['subjects'])->where('curriculum_id', CatalogRepository::BASELINE)->values()->all();
-        $revision = collect($data['subjects'])->where('curriculum_id', CatalogRepository::REVISION)->values()->all();
+        $baseline = collect($data['subjects'])->where('curriculum_id', \Tests\Fixtures\BsitReferenceCatalog::BASELINE)->values()->all();
+        $revision = collect($data['subjects'])->where('curriculum_id', \Tests\Fixtures\BsitReferenceCatalog::REVISION)->values()->all();
         $result = app(CatalogComparison::class)->compare($baseline, $revision);
         $this->assertSame(['added' => 1, 'removed' => 1, 'changed' => 10, 'same' => 57, 'ambiguous' => 0], $result['counts']);
         $rows = collect($result['rows']);

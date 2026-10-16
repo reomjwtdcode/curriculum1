@@ -1,99 +1,201 @@
-<div data-explorer data-state="{{ json_encode($state) }}" class="min-h-screen lg:grid lg:grid-cols-[254px_minmax(0,1fr)]">
-    <aside class="hidden min-h-screen bg-cobra-green text-white lg:block">
-        <div class="sticky top-0 flex h-screen flex-col overflow-y-auto px-5 py-8">
+<div
+    data-explorer
+    data-state="{{ json_encode($state) }}"
+    class="min-h-screen lg:grid lg:grid-cols-[254px_minmax(0,1fr)]"
+>
+    <button type="button" data-sidebar-backdrop class="sidebar-backdrop" aria-label="Close college menu" hidden></button>
+    <aside id="college-sidebar" data-sidebar class="curriculum-sidebar bg-cobra-green min-h-screen text-white" aria-label="College menu">
+        <div
+            class="sticky top-0 flex h-screen flex-col overflow-y-auto px-5 py-8"
+        >
+            <button type="button" data-sidebar-close class="mb-4 self-end rounded-lg border border-white/40 px-3 py-2 text-sm lg:hidden">Close menu &times;</button>
             <a href="{{ url('/') }}" class="flex items-center gap-3 text-white">
-                <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-clsu-yellow/50 text-sm font-bold tracking-wide text-clsu-yellow">CLSU</span>
-                <span class="text-sm leading-snug">Comprehensive Academic<br><span class="text-white/70">Information System</span></span>
+                <span
+                    class="border-clsu-yellow/50 text-clsu-yellow flex h-11 w-11 items-center justify-center rounded-xl border text-sm font-bold tracking-wide"
+                    >CLSU</span
+                >
+                <span class="text-sm leading-snug"
+                    >Comprehensive Academic<br /><span class="text-white/70"
+                        >Information System</span
+                    ></span
+                >
             </a>
-            <div class="mt-10 flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 font-medium">
-                <svg class="h-5 w-5 text-clsu-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z"/></svg>
+            <div
+                class="mt-10 flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 font-medium"
+            >
+                <svg class="text-clsu-yellow h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z" /></svg>
                 Curriculum
             </div>
-            <p class="mb-3 mt-9 px-3 text-xs font-semibold uppercase tracking-widest text-white/60">Browse by college</p>
+            <p class="mt-9 mb-3 px-3 text-xs font-semibold tracking-widest text-white/60 uppercase">Browse by college</p>
             <nav aria-label="College filters" class="space-y-1">
-                <button type="button" data-action="selectCollege" data-value="" @class(['college-link', 'college-link-active' => $college === '']) aria-pressed="{{ $college === '' ? 'true' : 'false' }}">All colleges <span class="text-xs opacity-70">{{ count($data['colleges']) }}</span></button>
+                <button
+                    type="button"
+                    data-action="selectCollege"
+                    data-value=""
+                    @class (['college-link', 'college-link-active' => $college === ''])
+                    aria-pressed="{{ $college === '' ? 'true' : 'false' }}"
+                >
+                    All colleges
+                    <span
+                        class="text-xs opacity-70"
+                        >{{ count($data['colleges']) }}</span
+                    >
+                </button>
                 @foreach ($data['colleges'] as $collegeItem)
-                    <button type="button" data-action="selectCollege" data-value="{{ $collegeItem['id'] }}" @class(['college-link', 'college-link-active' => $college === $collegeItem['id']]) aria-pressed="{{ $college === $collegeItem['id'] ? 'true' : 'false' }}">{{ str_replace('College of ', '', $collegeItem['name']) }}</button>
+                    <button
+                        type="button"
+                        data-action="selectCollege"
+                        data-value="{{ $collegeItem['id'] }}"
+                        @class (['college-link', 'college-link-active' => $college === $collegeItem['id']])
+                        aria-pressed="{{ $college === $collegeItem['id'] ? 'true' : 'false' }}"
+                    >
+                        {{ str_replace('College of ', '', $collegeItem['name']) }}
+                    </button>
                 @endforeach
             </nav>
             <div class="mt-auto pt-10 text-xs leading-relaxed text-white/60">
-                <div class="mb-3 h-1 w-10 rounded bg-clsu-yellow"></div>
-                Central Luzon State University<br>Curriculum Module
+                <div class="bg-clsu-yellow mb-3 h-1 w-10 rounded"></div>
+                Central Luzon State University<br />Curriculum Module
             </div>
         </div>
     </aside>
 
-    <div class="min-w-0">
-        <header class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-5 py-4 sm:px-9">
-            <p class="text-sm text-slate-500"><span class="font-semibold text-cobra-green">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
+    <div data-sidebar-content class="min-w-0">
+        <header
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-5 py-4 sm:px-9"
+        >
+            <button id="college-menu-toggle" type="button" data-sidebar-toggle aria-controls="college-sidebar" aria-expanded="false" class="button-secondary gap-2 lg:hidden">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+                Menu
+            </button>
+            <p class="text-sm text-slate-500"><span class="text-cobra-green font-semibold">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
             <div class="flex flex-wrap items-center gap-3">
-                @can('import-curricula')
-                    <a href="{{ route('curricula.create') }}" class="button-secondary">Manual Entry</a>
-                    <a href="{{ route('curricula.import') }}" class="button-primary">Import curriculum</a>
+                @can ('import-curricula')
+                    <a
+                        href="{{ route('curricula.create') }}"
+                        class="button-secondary"
+                        >Manual Entry</a
+                    >
+                    <a
+                        href="{{ route('curricula.import') }}"
+                        class="button-primary"
+                        >Import curriculum</a
+                    >
                 @endcan
-                <span hidden class="text-xs text-slate-500" role="status">Updating…</span>
-                <span class="hidden rounded-full bg-cobra-green/10 px-3 py-1.5 text-xs font-medium text-cobra-green sm:inline-block">Curriculum viewing</span>
+                <span hidden class="text-xs text-slate-500" role="status"
+                    >Updating…</span
+                >
+                <span
+                    class="bg-cobra-green/10 text-cobra-green hidden rounded-full px-3 py-1.5 text-xs font-medium sm:inline-block"
+                    >Curriculum viewing</span
+                >
             </div>
         </header>
 
         <main class="mx-auto max-w-[1500px] px-5 py-7 sm:px-9 sm:py-9">
+            @if (session('curriculum-removal-error'))
+                <p class="mb-5 rounded-lg border border-brand-brown p-4 text-brand-brown" role="alert">{{ session('curriculum-removal-error') }}</p>
+            @endif
             @if (session('curriculum-imported'))
-                <p class="mb-5 rounded-lg bg-cobra-green/10 p-4 text-cobra-green" role="status">{{ session('curriculum-imported') }}</p>
+                <p class="bg-cobra-green/10 text-cobra-green mb-5 rounded-lg p-4" role="status">{{ session('curriculum-imported') }}</p>
             @endif
             <div class="flex flex-wrap items-end justify-between gap-5">
                 <div>
                     <p class="eyebrow">Academic catalog</p>
-                    <h1 class="mt-2 text-3xl font-semibold tracking-tight text-cobra-green sm:text-4xl">Curriculum explorer</h1>
+                    <h1
+                        class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight sm:text-4xl"
+                    >
+                        Curriculum explorer
+                    </h1>
                     <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">Find a curriculum, trace a subject through its history, and review what changed.</p>
                 </div>
                 <div class="flex gap-6 text-right">
-                    <div><p class="text-2xl font-semibold text-cobra-green">{{ count($data['programs']) }}</p><p class="mt-1 text-xs text-slate-500">Program entries</p></div>
-                    <div><p class="text-2xl font-semibold text-cobra-green">{{ count($data['curricula']) }}</p><p class="mt-1 text-xs text-slate-500">Curriculum records</p></div>
+                    <div>
+                        <p class="text-cobra-green text-2xl font-semibold">{{ count($data['programs']) }}</p>
+                        <p class="mt-1 text-xs text-slate-500">Program entries</p>
+                    </div>
+                    <div>
+                        <p class="text-cobra-green text-2xl font-semibold">{{ count($data['curricula']) }}</p>
+                        <p class="mt-1 text-xs text-slate-500">Curriculum records</p>
+                    </div>
                 </div>
             </div>
 
             @if ($data['message'])
-                <div class="mt-6 flex items-start gap-3 rounded-xl border border-clsu-gold/30 bg-clsu-yellow/10 px-4 py-3 text-sm leading-relaxed text-slate-700" role="status">
-                    <span class="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-clsu-gold"></span>
+                <div
+                    class="border-clsu-gold/30 bg-clsu-yellow/10 mt-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed text-slate-700"
+                    role="status"
+                >
+                    <span
+                        class="bg-clsu-gold mt-0.5 h-2 w-2 shrink-0 rounded-full"
+                    ></span>
                     <p><span class="font-semibold">{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'Testing data. ' : 'Catalog status. ' }}</span>{{ $data['message'] }}</p>
                     @if ($data['status'] === 'unavailable')
-                        <button type="button" data-action="refresh" class="button-secondary">Try again</button>
+                        <button
+                            type="button"
+                            data-action="refresh"
+                            class="button-secondary"
+                        >
+                            Try again
+                        </button>
                     @endif
                 </div>
             @endif
 
             @if ($errors->any())
-                <div class="mt-5 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm" role="alert">
-                    <p class="font-semibold text-brand-brown">Check the selected filters or curriculum.</p>
+                <div
+                    class="border-clsu-gold/40 bg-clsu-yellow/10 mt-5 rounded-lg border p-4 text-sm"
+                    role="alert"
+                >
+                    <p class="text-brand-brown font-semibold">Check the selected filters or curriculum.</p>
                     <ul class="mt-2 list-disc space-y-1 pl-5">
                         @foreach ($errors->all() as $message)
                             <li>{{ $message }}</li>
                         @endforeach
                     </ul>
-                    <button type="button" data-action="resetFilters" class="button-secondary mt-3">Reset filters</button>
+                    <button
+                        type="button"
+                        data-action="resetFilters"
+                        class="button-secondary mt-3"
+                    >
+                        Reset filters
+                    </button>
                 </div>
             @endif
 
-            <nav class="mb-6 mt-7 flex gap-1 overflow-x-auto border-b border-stone-200" aria-label="Curriculum views">
+            <nav
+                class="mt-7 mb-6 flex gap-1 overflow-x-auto border-b border-stone-200"
+                aria-label="Curriculum views"
+            >
                 @foreach (['curricula' => 'Curricula', 'catalog' => 'Subject catalog', 'compare' => 'Compare curricula'] as $value => $label)
-                    <button type="button" data-action="switchTab" data-value="{{ $value }}" @class(['view-tab', 'view-tab-active' => $tab === $value]) aria-current="{{ $tab === $value ? 'page' : 'false' }}">{{ $label }}</button>
+                    <button
+                        type="button"
+                        data-action="switchTab"
+                        data-value="{{ $value }}"
+                        @class (['view-tab', 'view-tab-active' => $tab === $value])
+                        aria-current="{{ $tab === $value ? 'page' : 'false' }}"
+                    >
+                        {{ $label }}
+                    </button>
                 @endforeach
             </nav>
 
             @if ($tab !== 'compare' && ! $selectedCurriculum)
-                @include('curriculum.filters')
+                @include ('curriculum.filters')
             @endif
 
             @if ($tab === 'curricula')
-                @include('curriculum.curricula')
+                @include ('curriculum.curricula')
             @elseif ($tab === 'catalog')
-                @include('curriculum.history')
-                @include('curriculum.catalog')
+                @include ('curriculum.history')
+                @include ('curriculum.catalog')
             @else
-                @include('curriculum.comparison')
+                @include ('curriculum.comparison')
             @endif
 
-            <footer class="mt-10 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-slate-500">
+            <footer
+                class="mt-10 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-slate-500"
+            >
                 <p>Central Luzon State University · Curriculum</p>
                 <p>{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'BSIT checklist + fictional revision - Testing only' : 'Academic catalog' }}</p>
             </footer>

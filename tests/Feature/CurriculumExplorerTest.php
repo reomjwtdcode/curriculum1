@@ -65,6 +65,7 @@ class CurriculumExplorerTest extends TestCase
 
     public function test_comparison_can_be_opened_from_a_url(): void
     {
+        $this->app->bind(\App\Services\Curriculum\CatalogRepository::class, \Tests\Fixtures\BsitReferenceCatalog::class);
         $this->get('/?view=compare&left=bsit-checklist-baseline&right=bsit-fictional-revision')
             ->assertOk()
             ->assertSee('Changed fields:')

@@ -1,5 +1,9 @@
 # Curriculum Module: A Beginner's Walkthrough
 
+Temporary removal flow: Remove curriculum expands a confirmation -> Confirm removal submits a native form with DELETE override -> route permission/CSRF checks -> `CurriculumController::destroy()` -> `CurriculumRemovalService` adds a private `removed_at` marker -> browser redirects to the catalog, which omits the record and subjects. No JavaScript is required for removal. Source files remain. See [Temporary Curriculum Removal](11_Temporary_Curriculum_Removal.md).
+
+October 15 update: `CatalogRepository` now reads the program inventory and saved PDF/manual records only. Old BSIT Test V1/V2 records are retained in regression fixtures, not shown in the live app. The explorer imports `public/js/sidebar.js` to handle its small-screen Menu drawer; `explorer.js` closes it before replacing catalog HTML after filtering.
+
 A guide to how this project's files work together, checked against the implementation on October 14, 2026.
 
 ## Start here

@@ -266,6 +266,9 @@ class CurriculumImportStore
                 continue;
             }
             $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
+            if (!empty($record['removed_at'])) {
+                continue;
+            }
             $manual = ($record['source']['kind'] ?? 'pdf') === 'manual';
             $program = collect($catalog['programs'])->firstWhere('id', $record['program_id']);
             // Resolve older records by their unchanged inventory entry; do not rewrite stored files.
@@ -302,7 +305,7 @@ class CurriculumImportStore
         }
 
         if ($catalog['has_imports'] ?? false) {
-            $catalog['message'] = 'Saved curricula are available alongside the labelled BSIT test records. Test V2 contains fictional comparison data. New curricula start at version 1 and are not automatically approved or activated.';
+            $catalog['message'] = 'Saved curricula are available below. New curricula start at version 1 and are not automatically approved or activated.';
         }
 
         return $catalog;

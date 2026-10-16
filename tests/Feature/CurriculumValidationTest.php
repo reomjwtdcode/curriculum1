@@ -9,6 +9,12 @@ use Tests\TestCase;
 
 class CurriculumValidationTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->bind(CatalogRepository::class, \Tests\Fixtures\BsitReferenceCatalog::class);
+    }
+
     public function test_malformed_url_filters_show_errors_instead_of_crashing_and_numeric_search_stays_literal(): void
     {
         $this->get('/?program[]=unexpected&view[]=catalog&keyword[]=bad')

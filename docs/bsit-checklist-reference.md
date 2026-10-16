@@ -1,5 +1,7 @@
 # BSIT Program of Study reference
 
+October 15: the user requested removal of the old BSIT test curricula from the live catalog. Both Test V1 and fictional Test V2 are now regression fixtures only. This document preserves their source interpretation and historical import details; it does not indicate that they remain visible in the application. Saved user PDF/manual records were not removed.
+
 ## Source and scope
 
 User-supplied file: `Curriculum Revision for the BSIT program_ver after CHEDRO review 2024.pdf`.

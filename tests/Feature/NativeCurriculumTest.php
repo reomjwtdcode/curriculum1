@@ -23,6 +23,7 @@ class NativeCurriculumTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->bind(CatalogRepository::class, \Tests\Fixtures\BsitReferenceCatalog::class);
         Storage::fake('local');
         Cache::flush();
         $this->withCredentials();
@@ -94,10 +95,10 @@ class NativeCurriculumTest extends TestCase
         $this->get('/?view=catalog&code=COMSCI%201100&history=identity:bsit-checklist:comsci1100')
             ->assertOk()->assertViewHas('subjects', fn ($items) => $items->total() === 2)
             ->assertViewHas('historyData', fn ($result) => count($result['records']) === 2 && isset($result['differences']['title']));
-        $this->get('/?curriculum='.CatalogRepository::BASELINE)->assertOk()->assertSee('152 checklist units')
+        $this->get('/?curriculum='.\Tests\Fixtures\BsitReferenceCatalog::BASELINE)->assertOk()->assertSee('152 checklist units')
             ->assertSee('Natural Language Processing')->assertSee('(blank)')
             ->assertViewHas('electiveOptions', fn ($groups) => $groups->flatten(1)->count() === 18);
-        $this->get('/?view=compare&left='.CatalogRepository::BASELINE.'&right='.CatalogRepository::REVISION)
+        $this->get('/?view=compare&left='.\Tests\Fixtures\BsitReferenceCatalog::BASELINE.'&right='.\Tests\Fixtures\BsitReferenceCatalog::REVISION)
             ->assertOk()->assertSee('Fictional comparison (Test V2)')->assertSee('Changed fields:')
             ->assertViewHas('comparison', fn ($result) => $result['counts']['changed'] === 10 && $result['counts']['added'] === 1 && $result['counts']['removed'] === 1);
         $this->get('/?scope=all')->assertOk()->assertViewHas('filteredCurricula', fn ($items) => count($items) === 2);

@@ -2,21 +2,24 @@
 const moduleBase = new URL(
     document.querySelector('meta[name="curriculum-js-base"]').content,
     window.location.href,
-).href.replace(/\/$/, '');
+).href.replace(/\/$/, "");
 
 try {
     const screen = document.body.dataset.curriculumPage;
-    if (screen === 'explorer') {
-        const {initializeExplorer} = await import(`${moduleBase}/explorer.js`);
+    if (screen === "explorer") {
+        const { initializeExplorer } = await import(
+            `${moduleBase}/explorer.js`
+        );
         initializeExplorer();
-    } else if (screen === 'entry') {
-        const {initializeEntry} = await import(`${moduleBase}/entry.js`);
+    } else if (screen === "entry") {
+        const { initializeEntry } = await import(`${moduleBase}/entry.js`);
         initializeEntry();
     } else {
-        throw new Error('Unknown curriculum screen.');
+        throw new Error("Unknown curriculum screen.");
     }
 } catch {
-    const feedback = document.getElementById('request-feedback');
-    feedback.textContent = 'The page scripts could not be loaded. Refresh the page to try again.';
+    const feedback = document.getElementById("request-feedback");
+    feedback.textContent =
+        "The page scripts could not be loaded. Refresh the page to try again.";
     feedback.hidden = false;
 }

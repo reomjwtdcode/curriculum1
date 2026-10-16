@@ -1,5 +1,9 @@
 # Native JavaScript Frontend
 
+October 15: `public/js/sidebar.js` adds the explorer's responsive college drawer. Below 64rem, Menu opens it with a backdrop, focus containment and body scroll lock. Escape, Close, backdrop click or college selection closes it and restores focus. Desktop resizing releases the lock; listeners resolve the current explorer root after AJAX replacement. The live catalog no longer loads built-in BSIT test curricula; comparisons no longer auto-select the fictional revision.
+
+Verification for this update: all 12 JavaScript tests passed (including drawer open/close, focus, resize and replacement behavior); CSS production build and targeted PSR-12 checks passed. The PHP suite initially passed 62 tests with one optional PDF skip and exposed two tests that relied on automatic BSIT fixtures. After explicit fixture binding, all eight tests in the affected explorer/validation/live-catalog classes passed (128 assertions). Manual browser visual verification was not performed.
+
 ## Decision and scope
 
 On October 12, 2026, the user confirmed that Laravel 10 stays as the backend, while Blade and native JavaScript replace Livewire. Tailwind and the shared CLSU palette remain. There is no jQuery, Alpine, Axios, React, or Vue runtime. AJAX uses browser `fetch()` with `async`/`await` and promises. This decision supersedes older TALL examples in the supplied guidelines.

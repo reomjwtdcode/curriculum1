@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Curriculum\CatalogRepository;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CurriculumRemovalTest extends TestCase
+{
+    public function test_html_confirmation_form_removes_without_javascript_and_redirects(): void
+    {
+        Storage::fake('local');
+        $id = 'manual-'.str_repeat('c', 64);
+        $path = 'curriculum-imports/records/'.$id.'.json';
+        Storage::disk('local')->put($path, json_encode(['id' => $id, 'subjects' => []]));
+        $markup = view('curriculum.partials.remove-button', ['record' => [
+            'id' => $id, 'imported' => true, 'label' => 'Review <title>',
+        ]])->render();
+        $this->assertStringContainsString('data-removal-confirmation', $markup);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $markup);
+        $this->assertStringContainsString('name="_token"', $markup);
+        $this->assertStringContainsString('action="/curricula/'.$id.'"', $markup);
+        $this->assertStringContainsString('Review &lt;title&gt;', $markup);
+        $this->post('/curricula/'.$id, ['_method' => 'DELETE'])
+            ->assertStatus(303)->assertRedirect('/')->assertSessionHas('curriculum-imported');
+        $this->assertNotEmpty(json_decode(Storage::disk('local')->get($path), true)['removed_at']);
+        $this->get('/')->assertOk()->assertDontSee('Confirm removal');
+    }
+
+    public function test_removal_is_idempotent_and_preserves_private_source_files(): void
+    {
+        Storage::fake('local');
+        $disk = Storage::disk('local');
+        foreach (['manual', 'import'] as $kind) {
+            $id = $kind.'-'.str_repeat('a', 64);
+            $path = 'curriculum-imports/records/'.$id.'.json';
+            $disk->put($path, json_encode(['id' => $id, 'subjects' => [['title' => 'Original title']]]));
+            $disk->put('curriculum-imports/sources/'.$id.'.pdf', 'original bytes');
+            $this->deleteJson('/curricula/'.$id)->assertOk()->assertJsonPath('success', true);
+            $first = $disk->get($path);
+            $record = json_decode($first, true);
+            $this->assertNotEmpty($record['removed_at']);
+            $this->assertSame('Original title', $record['subjects'][0]['title']);
+            $this->deleteJson('/curricula/'.$id)->assertOk();
+            $this->assertSame($first, $disk->get($path));
+            $this->assertSame('original bytes', $disk->get('curriculum-imports/sources/'.$id.'.pdf'));
+        }
+        $this->assertSame([], app(CatalogRepository::class)->load()['curricula']);
+        $this->assertSame([], app(CatalogRepository::class)->load()['subjects']);
+    }
+
+    public function test_unknown_ids_disabled_feature_and_denied_permissions_cannot_remove_records(): void
+    {
+        Storage::fake('local');
+        $url = '/curricula/manual-'.str_repeat('b', 64);
+        $this->deleteJson($url)->assertNotFound();
+        $this->deleteJson('/curricula/bsit-checklist-baseline')->assertNotFound();
+        config(['curriculum.temporary_removal_enabled' => false]);
+        $this->deleteJson($url)->assertForbidden();
+        config(['curriculum.temporary_removal_enabled' => true]);
+        Gate::define('import-curricula', fn ($user = null) => false);
+        $this->deleteJson($url)->assertForbidden();
+    }
+
+    public function test_removal_requires_csrf(): void
+    {
+        $this->app->instance('env', 'local');
+        $this->deleteJson('/curricula/manual-'.str_repeat('a', 64))->assertStatus(419);
+    }
+}
