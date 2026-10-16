@@ -37,7 +37,7 @@ class CurriculumStandardTest extends TestCase
         foreach (['/' => 'explorer', '/curricula/create' => 'entry', '/curricula/import' => 'entry'] as $url => $screen) {
             $this->get($url)->assertOk()
                 ->assertSee('data-curriculum-page="'.$screen.'"', false)
-                ->assertSee('<script type="module" src="'.asset('js/app.js').'">', false)
+                ->assertSee('<script type="module" src="'.asset('js/app.js').'?v='.hash_file('sha256', public_path('js/app.js')).'">', false)
                 ->assertDontSee('resources/js/app.js', false);
         }
     }

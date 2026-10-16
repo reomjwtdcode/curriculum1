@@ -1,5 +1,7 @@
 # Temporary Curriculum Removal
 
+October 16 user confirmation: removal works. The earlier reported live-site failure is closed based on that confirmation; this does not claim broader manual-entry/PDF browser verification.
+
 ## Behavior
 
 Saved PDF/manual curriculum cards and their detail view have **Remove curriculum** for users allowed by the existing `import-curricula` Gate. Clicking it expands a native HTML confirmation naming the selected curriculum. **Confirm removal** submits a standard Laravel form with CSRF protection and DELETE method override. Close the section to cancel. JavaScript is not required. Failures return to the catalog with a safe message; success redirects with HTTP 303 and a removal notice.

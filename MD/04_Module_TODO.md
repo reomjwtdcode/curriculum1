@@ -2,7 +2,7 @@
 
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
-Prioritized work for the Laravel 10 curriculum module with Blade, Tailwind, and native JavaScript integrated into CLSU CAIS. Reviewed October 12, 2026.
+Prioritized work for the Laravel 10 curriculum module with Blade, Tailwind, and native JavaScript for integration into CLSU CAIS. Reviewed October 16, 2026.
 
 This is a development roadmap. Checked items describe existing implementation; they do not imply production readiness or a fresh test run. Unchecked items are remaining work. The current scope is viewing, filtering, history, comparison, reviewed PDF imports, and manual V1 checklist entry.
 
@@ -16,6 +16,7 @@ Native frontend refactor completed October 12 (`MD/08_Native_JavaScript_Refactor
 - [ ] Verify visual and keyboard workflows in a connected host browser before release.
 
 - Scope and database integration
+  - `MD/10_CAIS_Standard_Refactor.md` and `MD/11_Temporary_Curriculum_Removal.md`.
   - `docs/curriculum-module.md`.
   - `MD/03_CAIS_Database_Map.md`.
   - `docs/curriculum-erd.md` and `docs/cais-existing-erd.md`.
@@ -37,6 +38,12 @@ Native frontend refactor completed October 12 (`MD/08_Native_JavaScript_Refactor
 
 ## Existing implementation
 
+- [x] Apply the CAIS standard: page factories, DTOs, services, API Resources and PSR-12. Keep all JavaScript in `public/js/` with page-specific loading; Vite builds CSS only.
+- [x] Remove built-in BSIT Test V1/V2 from the live catalog while retaining explicit regression fixtures.
+- [x] Add the mobile college-sidebar menu with keyboard and AJAX replacement support. Real-browser verification remains open below.
+- [x] Implement temporary removal using native HTML confirmation and a retained `removed_at` marker. Tests passed; the user confirmed removal works on October 16. See `MD/11_Temporary_Curriculum_Removal.md`.
+- [x] Calculate manual subject totals from lecture/laboratory units in the browser and on the server.
+- [x] Support multiple prerequisite subjects from earlier semesters plus specific prerequisite text, validated server-side.
 - [x] Preserve the supplied inventory: 9 colleges, 39 departments, and 43 program entries, including majors/tracks.
 - [x] Separate Program and Major/Track selection in manual/PDF entry, validate membership, and persist local grouping metadata while retaining all original inventory keys. See `MD/07_Program_Major_Selection.md`; authoritative CAIS mappings remain pending.
 - [x] Provide one catalog with curriculum viewing, filters, searchable program/department dropdowns, and year/semester checklist grouping.
@@ -50,7 +57,31 @@ Native frontend refactor completed October 12 (`MD/08_Native_JavaScript_Refactor
 - [x] Review the October 12 replacement ERD and revise the target visual to remove the separate effective-curriculum entity; record discrepancies in `MD/05_ERD_Review.md`.
 - [x] Confirm latest-ID/status semantics, replace `effective_curricula` through the October 12 follow-up migration, and update the prepared reader with regression tests. Highest `tbl_curriculum.id` per program among status-1 mappings is effective; status 0 is inactive. Applied locally; 13 CAIS tests / 92 assertions passed.
 
-**Current persistence:** the catalog reads the imported BSIT reference, its labelled fictional comparison revision, and saved private PDF/manual JSON records. The prepared CAIS reader is not connected to the catalog, and saved curricula do not yet publish to CAIS tables or alter schedules.
+**Current persistence:** the live catalog reads saved private PDF/manual JSON records only, excluding records marked `removed_at`. BSIT reference and fictional revision data are regression fixtures only. The prepared CAIS reader is not connected to the catalog, and saved curricula do not yet publish to CAIS tables or alter schedules.
+
+## Start here: next development tasks
+
+| Order | Task | Done when |
+| --- | --- | --- |
+| 1 | Support the supplied standalone BAFIL and Agriculture checklist formats | Preview recognizes columns, placement and wrapped rows, and applies the missing-Lab rule without losing source values. See `MD/12_Checklist_PDF_Formats.md`. |
+| 2 | Verify current entry/viewing screens on desktop and mobile | Manual save, PDF review, prerequisites, totals, filters, comparison and the hamburger menu complete without UI errors. |
+| 3 | Obtain CAIS program/major IDs and the host user-role contract | Mappings and permission decisions are documented with the integrating developer. |
+| 4 | Finish database design and update the ERD | Independent V1 series, majors, revisions, source values and historical subject IDs can all be represented. |
+| 5 | Implement database publication and migrate saved curricula | Reviewed records appear once in the database-backed catalog without re-entry, data loss or schedule changes. |
+| Parallel | Collect failing PDFs and improve extraction for actual layouts | Representative documents extract correctly or provide a clear manual-entry recovery path. |
+
+## Priority 0 - Stabilize the current local workflow
+
+- [x] Confirm the reported removal issue is resolved: user confirmed removal works on October 16.
+- [ ] Test removal on disposable manual/PDF records: cancel, confirm, refresh, repeat submission, denied access and disabled feature. Verify remaining curricula are unchanged.
+- [ ] Confirm the desired policy for re-importing a removed PDF. Retained records currently block an exact duplicate for the same program. Decide whether restoration or a different policy is needed before changing this rule.
+- [ ] Verify the sidebar on phone/tablet/desktop: open/close, Escape, focus, background scrolling and college selection after AJAX replacement.
+- [ ] Check manual entry end to end: Program/Major, semesters, automatic units, prerequisites, electives, review and save/retry.
+- [ ] Check PDF upload -> extraction -> correction -> save -> view, including invalid PDFs, expired previews and field errors.
+- [ ] Verify filters/history/comparison with at least two saved curricula, empty results and removed records.
+- [ ] Decide when to disable temporary removal using `CURRICULUM_TEMPORARY_REMOVAL_ENABLED=false`.
+
+**Completion evidence:** user confirmation closes the reported removal issue. Remaining browser workflows and edge cases still require their own verification.
 
 ## Priority 1 — Confirm CAIS integration details
 
@@ -66,6 +97,7 @@ These answers are needed from the CAIS developer or authoritative backend code/p
 - [ ] Map all 43 manifest entries to authoritative `tbl_course` and optional `tbl_major` IDs. Review tracks explicitly; do not automatically create 43 base-program rows.
 - [ ] Confirm college IDs, department/program ownership, shared program arrangements, and required CAIS naming/status/type conventions.
 - [ ] Identify the host CAIS route/layout, authenticated user model, and permissions for viewing, importing, and selecting an active curriculum.
+- [ ] Obtain actual user/session fields and role values for RIC/RA and students/faculty. Confirm who may create, import, remove and eventually publish curricula.
 
 **Completion evidence:** documented backend queries and reviewed program/major mappings, with candidate joins confirmed or corrected in both ERD references and generated visuals.
 
@@ -95,6 +127,7 @@ Depends on the relevant mappings and schema decisions above.
 - [ ] Connect the verified CAIS reader to the single catalog and reconcile published imports so one curriculum is not shown twice. Show database failures explicitly; do not silently switch to fixtures.
 - [ ] Integrate the implemented latest-ID/status selection with the verified host offering-selection query and eligibility permissions. Preserve historical schedules. The separate selection table has been removed locally; see `MD/05_ERD_Review.md`.
 - [ ] Keep the fictional BSIT comparison revision visibly labelled in testing and exclude it from official publication and the production catalog.
+- [ ] Exclude `removed_at` records from normal migration/publication and agree their private-source retention policy.
 
 **Completion evidence:** a reviewed import survives an application restart, appears once in the database-backed catalog, supports filtering/comparison, and leaves historical schedules, registrations, and grades unchanged.
 
@@ -123,6 +156,7 @@ This work can proceed before database publication is connected.
 ## Priority 6 — Prepare the module for CAIS deployment
 
 - [ ] Integrate host authentication and permissions on routes and every state-changing HTTP endpoint; replace the local/testing-only import ability with CAIS authorization.
+- [ ] After authoritative role mapping is available, implement the required Bootstrap RIC/RA presentation and Tailwind student/faculty presentation. Preserve shared CLSU colors and avoid global framework style conflicts.
 - [ ] Record who imported, published, or activated a curriculum and when, according to the host audit requirements.
 - [ ] Define backups and restore procedures covering database records and retained private sources/manifests; rehearse recovery on a copy.
 - [ ] Configure persistent private storage, cache locks, upload limits, and expired-draft scheduling for the actual hosting environment.
@@ -150,6 +184,8 @@ This work can proceed before database publication is connected.
 
 ## Sequences (Typical Flow)
 
+Removal is user-confirmed. Next support the supplied checklist formats and complete Priority 0's entry/import/browser checks. Collect host mapping and permission details in parallel. Then follow the integration sequence:
+
 1. Use the confirmed `tbl_subjects` target, review program/major mappings, and inspect host checklist/offering queries for compatibility.
 2. Finalize the additive schema for series, majors, units, electives, and provenance.
 3. Implement publication and migrate existing reviewed imports without re-uploading.
@@ -157,4 +193,4 @@ This work can proceed before database publication is connected.
 5. Validate program PDFs and the integrated viewing/filtering/comparison experience.
 6. Complete staging verification and deploy with the CAIS developer.
 
-**Recommended next task:** design the remaining additive storage around `tbl_subjects` for independent curriculum series, major membership, units, electives, and provenance, while reviewing `curriculum:plan-program-import` results. Inspect the host checklist/offering queries in parallel so publication and scheduling use compatible mappings.
+**Recommended next task:** verify manual entry and PDF review in the browser. Standalone BAFIL/Agriculture extraction is implemented and passed real-file regression tests, including the absent-Lab rule and existing BSIT source preservation; see `MD/12_Checklist_PDF_Formats.md`. Obtain CAIS mappings and role details for database publication.

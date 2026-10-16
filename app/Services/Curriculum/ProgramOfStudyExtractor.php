@@ -80,6 +80,20 @@ class ProgramOfStudyExtractor
             $selected[$index + 1] = $page;
         }
         if ($section === null) {
+            // Standalone checklists omit the section heading but repeat table and term headings.
+            foreach ($pages as $index => $page) {
+                if (! preg_match('/\b(first|second|third|fourth|[1-6])\s+(year|semester)\b/iu', $page->getText())) {
+                    continue;
+                }
+                try {
+                    $this->detectLayout([$page]);
+                    $selected[$index + 1] = $page;
+                } catch (ValidationException) {
+                    // Do not include unrelated tables or prose in the fallback.
+                }
+            }
+        }
+        if ($selected === []) {
             throw ValidationException::withMessages([
                 'pdf' => 'Program of Study was not found. Enter its PDF page range. Scanned PDFs need a selectable text layer.',
             ]);
@@ -92,7 +106,7 @@ class ProgramOfStudyExtractor
     {
         $fragments = collect($pages)->flatMap(fn (Page $page) => $this->fragments($page));
         $codeHeader = $this->firstX($fragments, fn ($text) => preg_match('/^(catalog(?:ue)?|course|subject)$/iu', $text));
-        $titleHeader = $this->firstX($fragments, fn ($text) => preg_match('/^(descriptive|description|title)$/iu', $text));
+        $titleHeader = $this->firstX($fragments, fn ($text) => preg_match('/^(descriptive(?:\s+title)?|description|title)$/iu', $text));
         $lecture = $this->firstX($fragments, fn ($text) => preg_match('/^(lec(?:ture)?\.?)$/iu', $text));
         $laboratory = $this->firstX($fragments, fn ($text) => preg_match('/^(lab(?:oratory)?\.?)$/iu', $text));
         $prerequisite = $this->firstX($fragments, fn ($text) => preg_match('/^pre[- ]?requisite$/iu', $text));
@@ -112,6 +126,16 @@ class ProgramOfStudyExtractor
             ]);
         }
         $codeTitleBoundary = ($codeHeader + $titleHeader) / 2;
+        // Centered headers can sit far to the right of the actual title cell.
+        $courseLines = $fragments->filter(fn ($fragment) => $fragment['x'] < $codeHeader
+            && preg_match('/^[A-Z]+\s*\d+[A-Z]*\b/u', $fragment['text']));
+        $titleStart = $fragments->filter(fn ($fragment) => $fragment['x'] > $codeHeader
+            && $fragment['x'] < $titleHeader
+            && $courseLines->contains(fn ($code) => abs($code['y'] - $fragment['y']) < 1))
+            ->min('x');
+        if ($titleStart !== null && $fragments->contains(fn ($fragment) => preg_match('/^descriptive\s+title$/iu', $fragment['text']))) {
+            $codeTitleBoundary = min($codeTitleBoundary, ($codeHeader + $titleStart) / 2);
+        }
         $titleEnd = ($lecture ?? $units) - 10;
         $prerequisiteStart = $prerequisite === null
             ? $units + 35
@@ -155,6 +179,9 @@ class ProgramOfStudyExtractor
                 // A table can continue onto a page without repeating its headers.
             }
             $lines = $this->lines($page, $layout);
+            if ($layout['laboratory'] === null) {
+                $warnings[] = ['page' => $pageNumber, 'message' => 'No Lab column is printed on this page. Laboratory units are set to zero; original source cells remain unchanged.'];
+            }
             foreach ($lines as $lineIndex => $line) {
                 $sourceRows[] = ['page' => $pageNumber, 'cells' => $line['cells']];
                 if (preg_match('/^\[\d+(?:\.\d+)?\]$/', $line['cells']['units'])) {
@@ -232,7 +259,9 @@ class ProgramOfStudyExtractor
                 }
 
                 $nextCode = $lines[$lineIndex + 1]['cells']['code'] ?? '';
-                if ($this->startsCourse($line, $nextCode)) {
+                $continuesCode = $current !== null && $line['cells']['units'] === ''
+                    && (! preg_match('/[\d_]/u', $current['code']) || str_ends_with(trim($current['code']), '/'));
+                if (! $continuesCode && $this->startsCourse($line, $nextCode)) {
                     $this->finishRow($current, $subjects, $warnings);
                     $current = $this->newRow($electiveMode, $year, $semester, $group, $pageNumber, $layout);
                 }
@@ -282,7 +311,7 @@ class ProgramOfStudyExtractor
             'code' => '',
             'title' => '',
             'lecture_units' => $layout['lecture'] === null ? null : '',
-            'laboratory_units' => $layout['laboratory'] === null ? null : '',
+            'laboratory_units' => $layout['laboratory'] === null ? '0' : '',
             'units' => null,
             'prerequisites' => $layout['prerequisite'] === null ? null : '',
             'year_level' => $electiveMode ? null : $year,
@@ -393,6 +422,9 @@ class ProgramOfStudyExtractor
         if (preg_match('/[A-Za-z]/u', $code) && preg_match('/[\d_]/u', $code)) {
             return true;
         }
+        if (preg_match('/^_+$/u', $code) && $line['cells']['units'] !== '') {
+            return true;
+        }
 
         return preg_match('/^[A-Z][A-Z .-]{1,20}$/u', $code)
             && ($line['cells']['units'] !== '' || preg_match('/^\d+[A-Za-z0-9_.-]*$/u', trim($nextCode)));
@@ -433,7 +465,7 @@ class ProgramOfStudyExtractor
         if ($row['prerequisites'] !== null) {
             $row['prerequisites'] = preg_replace('/\b([A-Za-z]{2,})(?=\d)/u', '$1 ', trim($row['prerequisites']));
         }
-        if (str_contains($row['code'], '_') || preg_match('/^\(?[\w ]*Elective\s+\d+\)?$/iu', $row['title'])) {
+        if ((str_contains($row['code'], '_') && ! preg_match('/^MAJOR\b/iu', $row['title'])) || preg_match('/^\(?[\w ]*Elective\s+\d+\)?$/iu', $row['title'])) {
             $row['entry_type'] = 'Elective slot';
         }
         if ($row['units'] === null || ($row['entry_type'] !== 'Elective option'

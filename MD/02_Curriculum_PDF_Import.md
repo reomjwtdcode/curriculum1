@@ -1,5 +1,11 @@
 # Curriculum PDF Import
 
+October 16 follow-up: the shared page now versions all public JavaScript modules by content hash through `CurriculumScripts` and an import map. This addresses stale prerequisite code continuing to call `crypto.randomUUID()` after the fallback was installed. A fresh page load fetches changed modules, including nested imports.
+
+October 16 browser compatibility fix: PDF review row initialization no longer requires `crypto.randomUUID()`. A `getRandomValues()` UUID v4 fallback supports HTTP LAN hosts; existing prerequisite row IDs remain stable. Refresh the page to load the updated public JavaScript module.
+
+October 16: standalone BAFIL and Agriculture checklists now extract without a Program of Study heading. Supported table headers and year/semester headings identify their pages. Centered title headers and wrapped codes are handled. A missing Lab column produces zero laboratory units with a review note; raw cells remain unchanged and an unprinted lecture cell stays null. Existing blank/dash cells under a Lab header remain unchanged. See `MD/12_Checklist_PDF_Formats.md` for verification and remaining browser checks.
+
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
 Select a program, extract and review its Program of Study, and save each new curriculum upload as version 1.

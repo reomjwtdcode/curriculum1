@@ -1,5 +1,7 @@
 # Curriculum module
 
+October 16: the user confirmed removal works. Standalone BAFIL and Agriculture checklists now extract automatically and with explicit page ranges. Missing Lab columns produce zero laboratory units with provenance notes; existing blank/dash cells remain unchanged. Regression checks cover 51 BAFIL entries (149 units), 59 Agriculture entries (169 units), and the original BSIT reference. See [Checklist PDF Formats](../MD/12_Checklist_PDF_Formats.md). No live curricula were saved during verification; browser review remains pending.
+
 Temporary removal (October 15): saved curriculum cards/details now offer a confirmed **Remove curriculum** action under the import permission. Removal hides the record and subjects using a retained `removed_at` marker; it preserves private files and CAIS data. Disable with `CURRICULUM_TEMPORARY_REMOVAL_ENABLED=false`. See [Temporary Curriculum Removal](../MD/11_Temporary_Curriculum_Removal.md).
 
 October 15 catalog update: the live catalog now contains **saved PDF/manual curricula only**. Built-in BSIT Test V1 and fictional Test V2 are removed from browsing, filters, counts and comparison choices. Their source JSON remains unchanged for regression tests, loaded explicitly through `tests/Fixtures/BsitReferenceCatalog.php`. Earlier descriptions below of live BSIT test records are historical. Existing user imports are preserved; an empty saved store produces an empty catalog with the complete program inventory.
@@ -16,7 +18,7 @@ Manual-entry subject totals are calculated automatically from lecture + laborato
 
 Manual entry and PDF review support searching/selecting multiple prerequisite subjects from earlier semesters in the same checklist, plus optional specific-requirement text. Laravel validates the references and builds the prerequisite text used by viewing, history and comparison. Local row UUIDs are private record metadata, not CAIS subject IDs. See `MD/06_Manual_Curriculum_Entry.md` for placement and source-preservation rules.
 
-The prioritized implementation checklist is maintained in [Module TODO](../MD/04_Module_TODO.md), reviewed October 12, 2026. It separates existing functionality, remaining CAIS integration, verification, and later scope.
+The prioritized implementation checklist is maintained in [Module TODO](../MD/04_Module_TODO.md), reviewed October 16, 2026. Start with live-site removal verification and current workflow stability, then complete CAIS mappings, database design and publication. PDF layout improvements can proceed in parallel. Implemented features are distinguished from browser verification and future scope.
 
 ## Agreed scope
 

@@ -178,4 +178,62 @@ class CurriculumImportTest extends TestCase
         $this->assertTrue(collect($result['source_rows'])->contains(fn ($row) => $row['cells']['units'] === '[3]'));
         $this->assertCount(4, $result['review_notes']);
     }
+
+    public function test_standalone_bafil_checklist_preserves_wrapped_codes_and_laboratory_units(): void
+    {
+        $path = getenv('BAFIL_REFERENCE_PDF') ?: 'C:/Users/NitroV/Desktop/Extracted Contents Noted/College of Arts and Social Sciences/bafil-curriculum-bsba-format.pdf';
+        if (! is_file($path)) {
+            $this->markTestSkipped('Set BAFIL_REFERENCE_PDF to the standalone BAFIL checklist.');
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        $this->assertSame([1, 2, 3, 4], $result['pages']);
+        $this->assertCount(51, $result['subjects']);
+        $this->assertSame(149, array_sum(array_column($result['subjects'], 'units')));
+        $this->assertSame([], $result['review_notes']);
+        $rows = collect($result['subjects'])->keyBy('code');
+        $this->assertSame('0', $rows['BAFIL 2201']['lecture_units']);
+        $this->assertSame('3', $rows['BAFIL 2201']['laboratory_units']);
+        $this->assertSame('Sining ng Pagtatanghal', $rows['BAFIL ELEK1']['title']);
+        $this->assertSame('Tesis 1', $rows['BAFIL 4400 A']['title']);
+        $this->assertSame(3, $rows['BAFIL 4398']['semester']);
+        $this->assertSame([23, 23, 20, 20, 21, 21, 3, 12, 6], array_column($result['semester_totals'], 'units'));
+        foreach ($result['subjects'] as $row) {
+            $this->assertNotEmpty($row['title'], $row['code']);
+            $this->assertNotNull($row['units'], $row['code']);
+        }
+        $this->assertSame($result, app(ProgramOfStudyExtractor::class)->extract($path, 1, 4));
+        app(CurriculumImportStore::class)->validateRows($result['subjects'], $result['pages']);
+    }
+
+    public function test_standalone_agriculture_checklist_defaults_only_absent_lab_columns(): void
+    {
+        $path = getenv('AGRICULTURE_REFERENCE_PDF') ?: 'C:/Users/NitroV/Desktop/Extracted Contents Noted/College of Agriculture/bachelor-of-science-in-agriculture --.pdf';
+        if (! is_file($path)) {
+            $this->markTestSkipped('Set AGRICULTURE_REFERENCE_PDF to the standalone Agriculture checklist.');
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        $this->assertSame([1, 2, 3, 4, 5], $result['pages']);
+        $this->assertCount(59, $result['subjects']);
+        $this->assertSame(169, array_sum(array_column($result['subjects'], 'units')));
+        $this->assertCount(5, $result['review_notes']);
+        foreach ($result['review_notes'] as $note) {
+            $this->assertStringContainsString('No Lab column', $note['message']);
+        }
+        foreach ($result['subjects'] as $row) {
+            $this->assertSame('0', $row['laboratory_units']);
+            $this->assertNull($row['lecture_units']);
+            $this->assertNotEmpty($row['title'], $row['code']);
+            $this->assertNotNull($row['units'], $row['code']);
+            $this->assertSame('Checklist course', $row['entry_type']);
+        }
+        $rows = collect($result['subjects'])->keyBy('code');
+        $this->assertSame('Thesis 3/Major Practice 3 (Manuscript and Defense)', $rows['AGRIC 4400C/ 4401C']['title']);
+        $this->assertSame(2, $rows['PE 2115']['semester']);
+        $this->assertSame(2, $rows['PE 2115']['year_level']);
+        $this->assertSame(3, $rows['AGRIC 1102']['semester']);
+        $this->assertSame([23, 23, 3, 23, 23, 21, 23, 3, 19, 8], array_column($result['semester_totals'], 'units'));
+        $this->assertTrue(collect($result['source_rows'])->every(fn ($row) => $row['cells']['laboratory_units'] === ''));
+        $this->assertSame($result, app(ProgramOfStudyExtractor::class)->extract($path, 1, 5));
+        app(CurriculumImportStore::class)->validateRows($result['subjects'], $result['pages']);
+    }
 }

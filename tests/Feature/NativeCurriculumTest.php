@@ -77,7 +77,7 @@ class NativeCurriculumTest extends TestCase
             $this->get($url)->assertOk()->assertDontSee('wire:', false)->assertDontSee('x-data', false)
                 ->assertDontSee('/livewire/', false)->assertSee('csrf-token', false)
                 ->assertSee('name="curriculum-js-base"', false)
-                ->assertSee('src="'.asset('js/app.js').'"', false);
+                ->assertSee('src="'.asset('js/app.js').'?v='.hash_file('sha256', public_path('js/app.js')).'"', false);
         }
         $this->get('/curricula/create')->assertSee('data-row-template', false)->assertSee('Total units (required)');
         $this->get('/curricula/create')->assertSee('readonly aria-label="Total units, calculated', false);

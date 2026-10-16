@@ -7,7 +7,7 @@
     <meta name="curriculum-js-base" content="{{ asset('js') }}" />
     <title>CLSU Curriculum Module</title>
     @vite (['resources/css/app.css'])
-    <script type="module" src="{{ asset('js/app.js') }}"></script>
+    <x-curriculum-scripts />
 </head>
 <body
     class="bg-stone-50 font-sans text-slate-800 antialiased"
