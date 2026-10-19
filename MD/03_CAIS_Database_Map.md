@@ -1,5 +1,9 @@
 # CAIS Database Map
 
+Local reference update: following explicit authorization for temporary values, admissions now has 9 colleges, 31 base programs and 18 majors, covering all 43 original entries. New programs use local-only `LOCAL_ONLY` / `0` type/status placeholders. These are not authoritative host IDs or status conventions. Reconfirm with the user at the next integration review before host publication. See `MD/14_Local_Reference_Seeding.md`.
+
+Local reference bootstrap: the user authorized populating college/program/major tables from the original manifest and adjusting mappings later. `LocalCaisReferenceSeeder` now prepares that operation, but required course type/status values must be supplied before writes. See `MD/14_Local_Reference_Seeding.md`. No production IDs or status meanings are inferred.
+
 October 19 development update: a new, **unapplied** publication migration and Eloquent models are documented in `MD/13_Eloquent_Publication_Walkthrough.md`. `curriculum_publications` is a module addition, not a pre-existing CAIS table. It retains record identity, major association and source values; it does not establish scheduling joins. The configured CAIS connection was unavailable during this session's read-only import-plan check, so current populated IDs were not verified.
 
 Schema findings for curriculum, programs, majors, subjects, and scheduling, reviewed on October 10, 2026.

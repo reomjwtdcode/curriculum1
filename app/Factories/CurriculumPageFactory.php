@@ -45,6 +45,9 @@ class CurriculumPageFactory
     public function pdf(): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.import', [
+            'collegeOptions' => $this->manifest->reference()['colleges'],
+            'collegePrograms' => collect($this->manifest->reference()['programs'])->unique('base_program_id')
+                ->map(fn ($entry) => ['id' => $entry['base_program_id'], 'name' => $entry['base_program_name'], 'college_id' => $entry['college_id']])->values()->all(),
             ...$this->manifest->entryOptions(), 'program' => '', 'draftToken' => '', 'mode' => 'pdf',
         ]);
     }

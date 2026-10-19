@@ -1,5 +1,13 @@
 # Extracted Checklist PDF Formats
 
+Latest confirmed rule: absent Lab column means **lecture = printed total units; laboratory = 0**. This supersedes earlier statements below keeping lecture null. The assignment is explicit in review notes; original raw cells remain untouched. Agriculture regression checks now assert this assignment for every subject, while BSIT's present Lab-column blanks/dashes remain preserved.
+
+## Standalone BSIT elective appendix correction
+
+The supplied six-page `College of Engineering/bachelor-of-science-in-information-technology.pdf` ends with a page of professional electives without year/semester headings. Automatic selection now includes an adjacent supported elective table page after checklist pages. `MAJOR IN ...` immediately followed by `Professional electives` starts an elective group; those headings are not inferred to be program-selector majors.
+
+Verified using Smalot: 50 checklist rows (152 units), four elective slots, and 18 elective options in two groups of nine. Both occurrences of ITELEC 4100 are retained in their respective groups. Options have no year/semester placement and do not contribute to checklist totals. Two original lecture/lab versus total discrepancies remain review notes. Automatic and explicit pages 1–6 produce the same extraction. The original full BSIT PDF and BAFIL/Agriculture regressions still pass: 9 tests, 1 optional Psychology skip, 1,266 assertions. No visual rendering or browser verification was performed, and no existing saved records were rewritten.
+
 Reference review on October 16, 2026 for the user's standalone checklist PDFs.
 
 ## Files Used (Source of Truth)

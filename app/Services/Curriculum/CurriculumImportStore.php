@@ -44,8 +44,25 @@ class CurriculumImportStore
         }
         $hash = hash_file('sha256', $pdf->getRealPath());
         $id = 'import-'.hash('sha256', $metadata['program'].'|'.$hash);
-        if (Storage::disk('local')->exists('curriculum-imports/records/'.$id.'.json')) {
-            throw ValidationException::withMessages(['pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.']);
+        // Retain each withdrawn generation; a replacement gets a distinct stable ID.
+        // Concurrent previews resolve to the same replacement, keeping save locking effective.
+        while (true) {
+            $publication = config('curriculum_publication.catalog')
+                ? \App\Models\Cais\CurriculumPublication::query()->where('record_id', $id)->first()
+                : null;
+            $recordPath = 'curriculum-imports/records/'.$id.'.json';
+            $disk = Storage::disk('local');
+            $exists = $disk->exists($recordPath);
+            if (! $publication && ! $exists) {
+                break;
+            }
+            $removed = $publication
+                ? $publication->removed_at !== null
+                : ! empty(json_decode($disk->get($recordPath), true, 512, JSON_THROW_ON_ERROR)['removed_at']);
+            if (! $removed) {
+                throw ValidationException::withMessages(['pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.']);
+            }
+            $id = 'import-'.hash('sha256', $id.'|replacement');
         }
         $result = app(ProgramOfStudyExtractor::class)->extract(
             $pdf->getRealPath(),
@@ -261,11 +278,20 @@ class CurriculumImportStore
     public function appendToCatalog(array $catalog): array
     {
         $disk = Storage::disk('local');
-        foreach ($disk->files('curriculum-imports/records') as $path) {
-            if (! str_ends_with($path, '.json')) {
-                continue;
+        $records = [];
+        if (config('curriculum_publication.catalog')) {
+            $records = \App\Models\Cais\CurriculumPublication::query()->whereNull('removed_at')->get()
+                ->map(fn ($publication) => $publication->source_record)->all();
+        } else {
+            foreach ($disk->files('curriculum-imports/records') as $path) {
+                if (! str_ends_with($path, '.json')) {
+                    continue;
+                }
+                $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
+                $records[] = $record;
             }
-            $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
+        }
+        foreach ($records as $record) {
             if (!empty($record['removed_at'])) {
                 continue;
             }

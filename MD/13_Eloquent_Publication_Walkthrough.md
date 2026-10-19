@@ -1,5 +1,9 @@
 # Eloquent Curriculum Publication — Code Walkthrough
 
+**Current update:** local browser saves now require database publication; viewing/removal use MySQL. Three withdrawn curricula were migrated (151 subjects). See [Database Catalog Cutover](15_Database_Catalog_Cutover.md). Earlier disabled/pending statements below describe the initial phase.
+
+Local reference bootstrap follow-up: the user authorized creating local college/program/major records. The repeatable seeder and its pending required type/status policy are documented in [Local Reference Seeding](14_Local_Reference_Seeding.md). Generated mappings are local-only and are not automatically enabled for publication.
+
 Visual reference: [zoomable crow’s-foot ERD](../docs/diagrams/curriculum-module-erd.html) and [SVG](../docs/diagrams/curriculum-module-erd.svg). Panel 04 shows the pending publication table, its unique curriculum link, program FK and application-validated major reference. `subject_ids` is JSON, not a relational FK. Regenerate with `node scripts/docs/render-curriculum-erd.mjs`.
 
 October 19, 2026. Read this guide from top to bottom to understand the database work.

@@ -82,7 +82,10 @@ class ProgramOfStudyExtractor
         if ($section === null) {
             // Standalone checklists omit the section heading but repeat table and term headings.
             foreach ($pages as $index => $page) {
-                if (! preg_match('/\b(first|second|third|fourth|[1-6])\s+(year|semester)\b/iu', $page->getText())) {
+                $text = $page->getText();
+                $electivePage = $selected !== [] && isset($selected[$index])
+                    && preg_match('/\bprofessional\s+electives\b|\blist of\b.*\belectives?\b/iu', $text);
+                if (! $electivePage && ! preg_match('/\b(first|second|third|fourth|[1-6])\s+(year|semester)\b/iu', $text)) {
                     continue;
                 }
                 try {
@@ -180,7 +183,7 @@ class ProgramOfStudyExtractor
             }
             $lines = $this->lines($page, $layout);
             if ($layout['laboratory'] === null) {
-                $warnings[] = ['page' => $pageNumber, 'message' => 'No Lab column is printed on this page. Laboratory units are set to zero; original source cells remain unchanged.'];
+                $warnings[] = ['page' => $pageNumber, 'message' => 'No Lab column is printed on this page. All printed total units are assigned to lecture and laboratory units are zero; original source cells remain unchanged.'];
             }
             foreach ($lines as $lineIndex => $line) {
                 $sourceRows[] = ['page' => $pageNumber, 'cells' => $line['cells']];
@@ -213,6 +216,21 @@ class ProgramOfStudyExtractor
                     if ($newSemester !== null) {
                         $semester = $newSemester;
                     }
+
+                    continue;
+                }
+                if (preg_match('/^MAJOR IN\b/iu', $joined)
+                    && preg_match('/^professional\s+electives\b/iu', $lines[$lineIndex + 1]['text'] ?? '')) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $electiveMode = true;
+                    $group = $joined;
+
+                    continue;
+                }
+                if (preg_match('/^professional\s+electives\b/iu', $joined)) {
+                    $this->finishRow($current, $subjects, $warnings);
+                    $electiveMode = true;
+                    $group ??= $joined;
 
                     continue;
                 }
@@ -308,6 +326,7 @@ class ProgramOfStudyExtractor
         array $layout,
     ): array {
         return [
+            '_no_lab_column' => $layout['laboratory'] === null,
             'code' => '',
             'title' => '',
             'lecture_units' => $layout['lecture'] === null ? null : '',
@@ -460,6 +479,11 @@ class ProgramOfStudyExtractor
         if ($row === null) {
             return;
         }
+        if ($row['_no_lab_column'] && $row['units'] !== null) {
+            $row['lecture_units'] = (string) $row['units'];
+            $row['laboratory_units'] = '0';
+        }
+        unset($row['_no_lab_column']);
         $row['code'] = preg_replace('/^([A-Za-z]+)(?=[\d_])/u', '$1 ', trim($row['code']));
         $row['title'] = trim($row['title']);
         if ($row['prerequisites'] !== null) {

@@ -59,7 +59,7 @@ class CurriculumPublicationTest extends TestCase
             $table->id();
             $table->integer('curriculum_id');
             $table->bigInteger('course_id');
-            $table->string('effective_year', 32);
+            $table->string('effective_year', 32)->nullable();
             $table->integer('version_number');
             $table->integer('status')->default(0);
             $table->timestamps();
@@ -73,6 +73,7 @@ class CurriculumPublicationTest extends TestCase
         DB::table('tbl_subjects')->insert(['id' => 900, 'code' => 'OLD', 'units' => 3, 'sched_id' => 'schedule-old']);
         DB::table('tbl_class_schedule')->insert(['schedid' => 'schedule-old', 'subject_code' => 900]);
         (require database_path('migrations/cais/2026_10_19_000001_add_curriculum_publications.php'))->up();
+        Schema::table('curriculum_publications', fn (Blueprint $table) => $table->timestamp('removed_at')->nullable());
     }
 
     private function record(string $seed = 'one', array $changes = []): string
@@ -80,7 +81,7 @@ class CurriculumPublicationTest extends TestCase
         $id = 'manual-'.hash('sha256', $seed);
         $record = array_replace([
             'id' => $id, 'program_id' => self::PROGRAM, 'label' => 'Reviewed curriculum',
-            'version' => 1, 'effective_year' => '2024', 'source' => ['kind' => 'manual', 'pdf_path' => null],
+            'version' => 1, 'effective_year' => '2024', 'source' => ['kind' => 'manual', 'pdf_path' => null, 'reference' => null],
             'subjects' => [[
                 'code' => 'TEST 101', 'title' => 'Source  title', 'units' => 3,
                 'lecture_units' => '', 'laboratory_units' => '-', 'prerequisites' => 'NONE',
@@ -160,11 +161,77 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_unknown_effectivity_and_removed_records_are_not_published(): void
     {
-        foreach ([['effective_year' => null], ['removed_at' => '2026-10-19']] as $index => $changes) {
+        foreach ([['removed_at' => '2026-10-19']] as $index => $changes) {
             $this->artisan('curriculum:publish', ['record' => $this->record((string) $index, $changes), '--write' => true])->assertFailed();
         }
         $this->assertSame(0, Curriculum::query()->count());
         $this->assertSame('publication_test', (new Program())->getConnectionName());
+    }
+
+    public function test_database_catalog_survives_missing_json_and_withdrawal_retains_subjects(): void
+    {
+        $id = $this->record('catalog', ['effective_year' => null, 'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        app(CurriculumPublisher::class)->publish($id);
+        config(['curriculum_publication.catalog' => true]);
+        Storage::disk('local')->delete('curriculum-imports/records/'.$id.'.json');
+        $catalog = app(\App\Services\Curriculum\CatalogRepository::class)->load();
+        $this->assertCount(1, $catalog['curricula']);
+        $this->assertNull($catalog['curricula'][0]['effective_year']);
+        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($id);
+        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($id);
+        $this->assertCount(0, app(\App\Services\Curriculum\CatalogRepository::class)->load()['curricula']);
+        $this->assertSame(2, Subject::query()->count());
+        $this->assertNotNull(CurriculumPublication::query()->first()->removed_at);
+    }
+
+    public function test_browser_manual_save_publishes_before_reporting_success(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $page = $this->get('/curricula/create')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $fixture = $this->record('http');
+        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row['lecture_units'] = '3';
+        $row['laboratory_units'] = '0';
+        $response = $this->postJson('/curricula/manual', [
+            'draftToken' => $page->viewData('draftToken'), 'program' => self::PROGRAM,
+            'major' => '', 'title' => 'Database save', 'effectiveYear' => '',
+            'sourceReference' => '', 'rows' => [$row], 'reviewed' => true,
+        ])->assertSuccessful();
+        $this->assertSame(1, CurriculumPublication::query()->where('record_id', $response->json('data.id'))->count());
+        $this->assertSame('Database save', Curriculum::query()->first()->code);
+    }
+
+    public function test_withdrawn_pdf_can_be_reimported_without_overwriting_archive(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $store = app(\App\Services\Curriculum\CurriculumImportStore::class);
+        $fixture = $this->record('fixture');
+        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row['source_page'] = 1;
+        $this->mock(\App\Services\Curriculum\ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn([
+            'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
+        ]);
+        $pdf = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('test.pdf', '%PDF-1.4 same-content');
+        $metadata = ['program' => self::PROGRAM, 'title' => 'Repeat PDF', 'effectiveYear' => '2024'];
+        $first = $store->preview($pdf(), $metadata, 'owner');
+        $old = $store->save($first['token'], 'owner', $first['subjects']);
+        app(CurriculumPublisher::class)->publish($old);
+        $archive = Storage::disk('local')->get('curriculum-imports/records/'.$old.'.json');
+        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($old);
+        $next = $store->preview($pdf(), $metadata, 'owner');
+        $parallel = $store->preview($pdf(), $metadata, 'another-owner');
+        $new = $store->save($next['token'], 'owner', $next['subjects']);
+        $this->assertNotSame($old, $new);
+        $this->assertSame($new, $store->draft($parallel['token'], 'another-owner')['id']);
+        $this->assertSame($new, $store->save($next['token'], 'owner', $next['subjects']));
+        app(CurriculumPublisher::class)->publish($new);
+        $this->assertSame($archive, Storage::disk('local')->get('curriculum-imports/records/'.$old.'.json'));
+        $this->assertSame(2, CurriculumPublication::query()->count());
+        $this->assertSame(1, CurriculumPublication::query()->whereNull('removed_at')->count());
+        $this->expectException(ValidationException::class);
+        $store->preview($pdf(), $metadata, 'owner');
     }
 
     public function test_fractional_units_and_unrelated_majors_are_rejected(): void
@@ -190,6 +257,7 @@ class CurriculumPublicationTest extends TestCase
         $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$manualId.'.json'), true);
         $id = 'import-'.hash('sha256', 'pdf');
         $record['id'] = $id;
+        $record['subjects'][0]['source_page'] = 1;
         $pdfPath = 'curriculum-imports/sources/'.$id.'.pdf';
         $record['source'] = ['pdf_path' => $pdfPath, 'sha256' => hash('sha256', 'original-pdf'), 'pages' => [1]];
         Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode($record));

@@ -16,6 +16,8 @@ export function initializeEntry() {
     const rowList = root.querySelector("[data-rows]");
     const template = root.querySelector("[data-row-template]");
     const program = root.querySelector('[name="program"]');
+    const college = root.querySelector('[name="college"]');
+    const collegePrograms = JSON.parse(root.dataset.collegePrograms || "[]");
     const major = root.querySelector('[name="major"]');
     const reviewed = root.querySelector('[name="reviewed"]');
     const majorHelp = root.querySelector("[data-major-help]");
@@ -259,6 +261,18 @@ export function initializeEntry() {
             resetReview();
             totals();
             refreshPrerequisites();
+        }
+        if (college && input === college) {
+            program.replaceChildren(new Option("Choose a program", ""));
+            for (const choice of collegePrograms) {
+                if (!college.value || choice.college_id === college.value) {
+                    program.add(new Option(choice.name, choice.id));
+                }
+            }
+            refreshSelect(program.closest("[data-searchable-select]"));
+            resetReview();
+            invalidatePreview();
+            void loadMajors();
         }
         if (input === program) {
             resetReview();

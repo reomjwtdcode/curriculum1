@@ -16,6 +16,17 @@ class CurriculumRemovalService
         abort_unless(config('curriculum.temporary_removal_enabled'), 403);
         abort_unless(preg_match('/\A(?:manual|import)-[a-f0-9]{64}\z/', $id), 404);
 
+        if (config('curriculum_publication.catalog')) {
+            \Illuminate\Support\Facades\DB::connection(config('curriculum.connection'))->transaction(function () use ($id) {
+                $publication = \App\Models\Cais\CurriculumPublication::query()->where('record_id', $id)->lockForUpdate()->firstOrFail();
+                $publication->removed_at ??= now();
+                $publication->save();
+                \App\Models\Cais\CurriculumVersion::query()->where('curriculum_id', $publication->curriculum_id)->update(['status' => 0]);
+            });
+
+            return;
+        }
+
         try {
             Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id) {
                 $disk = Storage::disk('local');

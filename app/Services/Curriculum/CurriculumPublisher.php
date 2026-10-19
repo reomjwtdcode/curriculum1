@@ -21,7 +21,7 @@ class CurriculumPublisher
     {
     }
 
-    public function plan(string $recordId): PublicationPlan
+    public function plan(string $recordId, bool $retainRemoved = false): PublicationPlan
     {
         Validator::make(['record' => $recordId], ['record' => ['required', 'regex:/^(manual|import)-[a-f0-9]{64}$/']])->validate();
         $disk = Storage::disk('local');
@@ -34,14 +34,20 @@ class CurriculumPublisher
         Validator::make($record, [
             'id' => ['required', 'in:'.$recordId], 'program_id' => ['required', 'string'],
             'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'in:1'],
-            'effective_year' => ['required', 'string', 'max:32'],
+            'effective_year' => ['nullable', 'string', 'max:32'],
             'subjects' => ['required', 'array', 'min:1', 'max:500'], 'source' => ['required', 'array'],
         ])->validate();
-        if (! empty($record['removed_at'])) {
+        if (! $retainRemoved && ! empty($record['removed_at'])) {
             $this->reject('Removed curricula cannot be published.');
         }
         $entry = collect($this->manifest->reference()['programs'])->firstWhere('id', $record['program_id']);
         $mapping = config('curriculum_publication.programs', [])[$record['program_id']] ?? null;
+        if ($mapping === null && config('curriculum_publication.local_mappings') && app()->environment('local')) {
+            $local = json_decode($disk->get('imports/local-reference-mappings.json'), true, 512, JSON_THROW_ON_ERROR);
+            if (($local['scope'] ?? null) === 'local-only' && ($local['database'] ?? null) === DB::connection(config('curriculum.connection'))->getDatabaseName()) {
+                $mapping = $local['programs'][$record['program_id']] ?? null;
+            }
+        }
         if (! $entry || ! is_array($mapping) || ! array_key_exists('major_id', $mapping)) {
             $this->reject('Confirm the program and major mapping in curriculum_publication.php first.');
         }
@@ -52,7 +58,7 @@ class CurriculumPublisher
             $this->reject('The major mapping must match the selected manifest specialization.');
         }
         $this->checkMapping($courseId, $majorId);
-        $rows = $this->store->validateRows($record['subjects'], null);
+        $rows = $this->store->validateRows($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null);
         foreach ($rows as $index => $row) {
             if ((float) $row['units'] !== (float) (int) $row['units']) {
                 $this->reject('Row '.($index + 1).': CAIS currently stores integer subject units; fractional units need a schema decision.');
@@ -72,19 +78,22 @@ class CurriculumPublisher
         return new PublicationPlan($record, hash('sha256', $raw), $courseId, $majorId);
     }
 
-    public function publish(string $recordId): int
+    public function publish(string $recordId, bool $retainRemoved = false): int
     {
         if (! config('curriculum_publication.enabled')) {
             $this->reject('Database publication is disabled. Review the target and mappings before enabling it.');
         }
 
-        return DB::connection(config('curriculum.connection'))->transaction(function () use ($recordId) {
-            $plan = $this->plan($recordId);
+        return DB::connection(config('curriculum.connection'))->transaction(function () use ($recordId, $retainRemoved) {
+            $plan = $this->plan($recordId, $retainRemoved);
             // Serialize publications per program. Unique record_id is the final duplicate guard.
             $program = Program::query()->whereKey($plan->courseId)->lockForUpdate()->firstOrFail();
             $this->checkMapping($plan->courseId, $plan->majorId);
             $existing = CurriculumPublication::query()->where('record_id', $recordId)->first();
             if ($existing) {
+                if (! $retainRemoved && $existing->removed_at !== null) {
+                    $this->reject('This curriculum was withdrawn. Start a new entry to create another curriculum.');
+                }
                 if ($existing->record_hash !== $plan->hash || (int) $existing->course_id !== $plan->courseId
                     || ($existing->major_id === null ? null : (int) $existing->major_id) !== $plan->majorId) {
                     $this->reject('This record was already published with different content or mappings. Create a new curriculum instead.');
@@ -96,7 +105,7 @@ class CurriculumPublisher
             $curriculum = Curriculum::query()->create(['code' => $record['label'], 'approved_date' => null]);
             CurriculumVersion::query()->create([
                 'curriculum_id' => $curriculum->id, 'course_id' => $plan->courseId,
-                'effective_year' => $record['effective_year'], 'version_number' => 1, 'status' => 0,
+                'effective_year' => $record['effective_year'] ?? null, 'version_number' => 1, 'status' => 0,
             ]);
             $subjectIds = [];
             foreach ($record['subjects'] as $row) {
@@ -108,11 +117,15 @@ class CurriculumPublisher
                 ]);
                 $subjectIds[] = $subject->id;
             }
-            CurriculumPublication::query()->create([
+            $publication = CurriculumPublication::query()->create([
                 'record_id' => $recordId, 'record_hash' => $plan->hash, 'curriculum_id' => $curriculum->id,
                 'course_id' => $plan->courseId, 'major_id' => $plan->majorId,
                 'source_record' => $record, 'subject_ids' => $subjectIds,
             ]);
+            if (! empty($record['removed_at'])) {
+                $publication->removed_at = \Carbon\Carbon::parse($record['removed_at']);
+                $publication->save();
+            }
 
             return (int) $curriculum->id;
         }, 3);

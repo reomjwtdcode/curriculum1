@@ -37,7 +37,7 @@ class CurriculumEntryService
     {
         $token = $this->identity->resolve($submission->draftToken, $submission->owner);
         try {
-            return $this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows);
+            return $this->publishSaved($this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows));
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -50,10 +50,19 @@ class CurriculumEntryService
         }
     }
 
+    private function publishSaved(string $id): string
+    {
+        if (config('curriculum_publication.catalog')) {
+            app(CurriculumPublisher::class)->publish($id);
+        }
+
+        return $id;
+    }
+
     public function saveImport(ChecklistSubmission $submission): string
     {
         try {
-            return $this->store->save($submission->draftToken, $submission->owner, $submission->rows);
+            return $this->publishSaved($this->store->save($submission->draftToken, $submission->owner, $submission->rows));
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {

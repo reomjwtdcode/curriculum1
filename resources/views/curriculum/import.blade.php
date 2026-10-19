@@ -1,6 +1,7 @@
 <main
     data-entry
     data-mode="pdf"
+    data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
     data-token="{{ $draftToken }}"
     data-majors-url="{{ route('curricula.majors') }}"
     class="mx-auto max-w-6xl px-5 py-8 sm:px-9"
@@ -35,6 +36,9 @@
             1. Choose the program and document
         </h2>
         <fieldset class="mt-5 grid gap-5 sm:grid-cols-2">
+            <div class="sm:col-span-2">
+                <x-searchable-select id="import-college" label="College" model="college" :options="$collegeOptions" placeholder="All colleges" />
+            </div>
             @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'import'])
             <div>
                 <label for="import-title" class="field-label"

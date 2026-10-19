@@ -1,5 +1,13 @@
 # Curriculum PDF Import
 
+Latest user clarification: when a PDF has no Lab column, assign all printed total units to lecture and set laboratory units to zero. Raw extracted cells remain unchanged for provenance. This supersedes earlier notes leaving the unprinted lecture field null; existing Lab columns still retain blank/dash values. Re-extract for updated previews; saved curricula are not rewritten automatically.
+
+Removed-PDF reimport fix: duplicate detection now checks database withdrawal state when the database catalog is enabled. A withdrawn matching record is retained and a replacement receives a new deterministic record ID; active matches still block duplicates. Concurrent previews resolve to the same replacement ID, retaining save locking/idempotency. Old PDF/JSON/database history is not overwritten. Verification: 19 focused tests passed, one optional PDF skipped (1,316 assertions), including withdraw/reimport, source retention and active duplicate rejection.
+
+Standalone BSIT elective appendix fix: automatic page selection now includes the adjacent professional-elective table page even without year/semester headings. Major headings above `Professional electives` become elective-group labels, preserving options separately from checklist rows and unit totals. Re-extract the PDF to obtain a corrected preview; already saved curricula are not silently changed. See `MD/12_Checklist_PDF_Formats.md`.
+
+The PDF import form now includes a searchable College filter above Program. All colleges initially exposes all 31 base programs; selecting a college narrows that list. Changing college clears Program/Major and invalidates the previous extraction preview. College is a UI filter only: the server continues to derive college ownership from the validated manifest program, not a submitted college value.
+
 October 19: reviewed saved imports can now be validated for explicit Eloquent publication with `curriculum:publish RECORD_ID`. Writing additionally requires `--write`, enabled publication, confirmed mappings and the pending publication migration. PDF checksum validation and complete source snapshots preserve provenance. Browser Save continues to use private records. See `MD/13_Eloquent_Publication_Walkthrough.md`; no live records were published in this session.
 
 October 16 follow-up: the shared page now versions all public JavaScript modules by content hash through `CurriculumScripts` and an import map. This addresses stale prerequisite code continuing to call `crypto.randomUUID()` after the fallback was installed. A fresh page load fetches changed modules, including nested imports.

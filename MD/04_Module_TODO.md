@@ -1,5 +1,7 @@
 # Curriculum Module TODO
 
+Database cutover update: local browser saving/publication, database catalog reads and withdrawal are connected. Three removed source curricula were migrated as inactive/withdrawn (151 subjects). The current next-work priorities are listed in [Database Catalog Cutover](15_Database_Catalog_Cutover.md); older file-only/mapping-blocked items below are superseded for local development, not for host integration. Verification: 83 PHP tests passed, 1 optional PDF test skipped, 2,062 assertions. Browser visual verification and consumer-query agreement remain outstanding.
+
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
 Prioritized work for the Laravel 10 curriculum module with Blade, Tailwind, and native JavaScript for integration into CLSU CAIS. Reviewed October 16, 2026.

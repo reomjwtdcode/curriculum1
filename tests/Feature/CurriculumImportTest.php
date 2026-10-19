@@ -17,6 +17,38 @@ class CurriculumImportTest extends TestCase
     private const BSIT = 'bachelor-of-science-in-information-technology';
     private const AGRICULTURE = 'bachelor-of-science-in-agriculture';
 
+    public function test_standalone_bsit_retains_both_professional_elective_groups(): void
+    {
+        $path = getenv('BSIT_CHECKLIST_PDF') ?: 'C:/Users/NitroV/Desktop/Extracted Contents Noted/College of Engineering/bachelor-of-science-in-information-technology.pdf';
+        if (! is_file($path)) {
+            $this->markTestSkipped('Set BSIT_CHECKLIST_PDF to the six-page extracted BSIT checklist.');
+        }
+        $extractor = app(ProgramOfStudyExtractor::class);
+        $result = $extractor->extract($path, null, null);
+        $this->assertSame([1, 2, 3, 4, 5, 6], $result['pages']);
+        $this->assertCount(68, $result['subjects']);
+        $options = collect($result['subjects'])->where('entry_type', 'Elective option');
+        $this->assertCount(18, $options);
+        $this->assertSame([
+            'MAJOR IN SOFTWARE SYSTEMS AND WEB APPLICATIONS ENGINEERING' => 9,
+            'MAJOR IN NETWORK SYSTEMS AND INFRASTRUCTURE ENGINEERING' => 9,
+        ], $options->countBy('elective_group')->all());
+        $this->assertCount(2, $options->where('code', 'ITELEC 4100'));
+        foreach ($options as $row) {
+            $this->assertNull($row['year_level']);
+            $this->assertNull($row['semester']);
+            $this->assertSame(6, $row['source_page']);
+        }
+        $checklist = collect($result['subjects'])->where('entry_type', '!=', 'Elective option');
+        $this->assertCount(50, $checklist);
+        $this->assertEquals(152, $checklist->sum('units'));
+        $this->assertCount(4, $checklist->where('entry_type', 'Elective slot'));
+        $this->assertCount(8, $result['semester_totals']);
+        $this->assertCount(2, $result['review_notes']);
+        $this->assertSame($result, $extractor->extract($path, 1, 6));
+        app(CurriculumImportStore::class)->validateRows($result['subjects'], $result['pages']);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -221,7 +253,7 @@ class CurriculumImportTest extends TestCase
         }
         foreach ($result['subjects'] as $row) {
             $this->assertSame('0', $row['laboratory_units']);
-            $this->assertNull($row['lecture_units']);
+            $this->assertSame((string) $row['units'], $row['lecture_units']);
             $this->assertNotEmpty($row['title'], $row['code']);
             $this->assertNotNull($row['units'], $row['code']);
             $this->assertSame('Checklist course', $row['entry_type']);

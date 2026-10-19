@@ -1,5 +1,7 @@
 # Curriculum ERD (crow's foot notation)
 
+Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
+
 ## October 19 model and migration update
 
 The regenerated visual includes the Eloquent publication extension in its third panel. `curriculum_publications` is **pending migration**, not a verified live table. Its `curriculum_id` is unique: each curriculum has zero or one publication record. `course_id` and `curriculum_id` have declared FKs in the pending migration; `major_id` is application-validated only. `subject_ids` is JSON traceability data, not a foreign key or a relational join.
