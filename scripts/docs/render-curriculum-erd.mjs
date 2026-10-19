@@ -22,10 +22,10 @@ const entities = source => {
     return result;
 };
 const moduleTables = entities(moduleSource), hostTables = entities(hostSource);
-if (moduleTables.size !== 5) throw new Error('Expected five college/module-mapping entities.');
+if (moduleTables.size !== 6) throw new Error('Expected six college/module/publication entities.');
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const width = 2240, height = 2370, parts = [];
+const width = 2240, height = 2930, parts = [];
 const text = (x, y, value, attrs = '') => parts.push(`<text x="${x}" y="${y}" ${attrs}>${escape(value)}</text>`);
 const box = (x, y, w, h, fill = '#fff', stroke = '#d6dfd9') =>
     parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/>`);
@@ -39,13 +39,14 @@ const card = (source, name, x, y, w, selected = null) => {
             return found;
         });
     }
-    const added = name === 'curriculum_versions';
+    const pending = name === 'curriculum_publications';
+    const added = name === 'curriculum_versions' || pending;
     const h = 88 + fields.length * 32;
     parts.push(`<g data-table="${name}">`);
     box(x, y, w, h);
     box(x, y, w, 76, added ? gold : green, 'none');
     parts.push(`<rect x="${x}" y="${y + 60}" width="${w}" height="16" fill="${added ? gold : green}"/>`);
-    text(x + 18, y + 26, added ? 'MODULE TABLE / ADDED' : 'EXISTING CAIS TABLE',
+    text(x + 18, y + 26, pending ? 'MODULE TABLE / PENDING MIGRATION' : added ? 'MODULE TABLE / ADDED' : 'EXISTING CAIS TABLE',
         `font-size="12" font-weight="700" fill="${added ? green : '#fff'}" letter-spacing="1"`);
     text(x + 18, y + 55, name, `font-size="23" font-weight="700" fill="${added ? green : '#fff'}"`);
     fields.forEach((field, i) => {
@@ -83,7 +84,7 @@ box(0, 0, width, height, '#eef3ee', 'none');
 parts.push(`<rect width="${width}" height="8" fill="${yellow}"/>`);
 text(50, 58, 'CLSU / CAIS + CURRICULUM MODULE', `font-size="15" font-weight="700" fill="${green}" letter-spacing="2"`);
 text(50, 106, 'Curriculum versions, latest ID & subjects', `font-size="38" font-weight="700" fill="${green}"`);
-text(50, 144, 'Applied schema • highest eligible curriculum ID per program • updated 12 October 2026', 'class="muted"');
+text(50, 144, 'Applied mapping + pending Eloquent publication extension • updated 19 October 2026', 'class="muted"');
 box(50, 169, 2140, 58);
 box(70, 184, 24, 24, gold, 'none'); text(105, 202, 'New table', 'font-size="17"');
 box(255, 184, 24, 24, yellow, 'none'); text(290, 202, 'Added column', 'font-size="17"');
@@ -150,13 +151,25 @@ text(55, 1874, 'The latest-ID/status rule must be integrated into offering selec
 box(30, 1940, 2180, 335);
 text(55, 1985, '03  Current import storage & remaining integration', 'class="heading"');
 text(55, 2027, 'PDFs, raw extraction and reviewed manifests currently persist as private files. They are not additional database tables.', 'font-size="20"');
-text(55, 2067, 'Version status and reader selection are implemented; PDF publication and host scheduling integration remain pending.', 'font-size="20"');
-text(55, 2114, '• Each new upload starts an independent V1. The program/year/version uniqueness needs an explicit curriculum series design.', 'font-size="19"');
+text(55, 2067, 'Eloquent publication is implemented but disabled by default; live migration and host integration remain pending.', 'font-size="20"');
+text(55, 2114, '• Each new upload starts an independent V1. Panel 04 shows the pending publication table and constraint change.', 'font-size="19"');
 text(55, 2153, '• Program/major mapping, unknown effective years, lecture/lab units and elective membership still require integration decisions.', 'font-size="19"');
 text(55, 2192, '• Neither subjects nor schedules currently has major_id. No major-to-curriculum relationship is invented here.', 'font-size="19"');
-text(55, 2231, 'This diagram documents the applied schema; it does not implement database publication or change CAIS scheduling.', 'class="muted"');
-parts.push(`<path d="M50 2308 H2190" stroke="${gold}" stroke-width="2"/>`);
-text(50, 2343, 'Source: original CAIS schema + applied October 7/12 migrations. Review findings: MD/05_ERD_Review.md.', 'font-size="17"');
+text(55, 2231, 'Panels 01–02: previously applied schema. Panel 04: pending extension. Scheduling links remain unverified.', 'class="muted"');
+box(30, 2290, 2180, 550, '#f7faf7');
+text(55, 2330, '04  Eloquent publication extension — PENDING migration', 'class="heading"');
+edge([[510, 2440], [750, 2440]], 'curriculum_id (unique)', 535, 2410, 'one', 'optional');
+edge([[510, 2690], [650, 2690], [650, 2560], [750, 2560]], 'course_id', 540, 2660);
+edge([[1900, 2535], [1900, 2730], [1450, 2730]], 'major_id: validated by service, no FK', 1510, 2700, 'candidate', 'candidate', true);
+card(moduleTables, 'tbl_curriculum', 70, 2370, 440, ['id', 'code']);
+card(moduleTables, 'tbl_course', 70, 2620, 440, ['course_id']);
+card(moduleTables, 'curriculum_publications', 750, 2370, 700);
+card(hostTables, 'tbl_major', 1640, 2370, 490, ['major_id', 'course_id']);
+text(1510, 2580, 'subject_ids is JSON, not a foreign key.', 'font-size="18" font-weight="700"');
+text(1510, 2614, 'Source-row order maps to created subject IDs.', 'font-size="17"');
+text(1510, 2770, 'Pending migration removes program/year/version', 'font-size="17"');
+text(1510, 2800, 'uniqueness; independent uploads can each be V1.', 'font-size="17"');
+text(50, 2890, 'Sources: Eloquent models, original CAIS schema and October 7/12/19 migrations. No database writes performed.', 'font-size="17"');
 parts.push('</svg>');
 const svg = parts.join('\n');
 const output = new URL('docs/diagrams/', root);

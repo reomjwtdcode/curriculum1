@@ -1,5 +1,7 @@
 # CAIS Database Map
 
+October 19 development update: a new, **unapplied** publication migration and Eloquent models are documented in `MD/13_Eloquent_Publication_Walkthrough.md`. `curriculum_publications` is a module addition, not a pre-existing CAIS table. It retains record identity, major association and source values; it does not establish scheduling joins. The configured CAIS connection was unavailable during this session's read-only import-plan check, so current populated IDs were not verified.
+
 Schema findings for curriculum, programs, majors, subjects, and scheduling, reviewed on October 10, 2026.
 
 ## Files Used (Source of Truth)
@@ -58,6 +60,16 @@ The [module integration visual](../docs/diagrams/curriculum-module-erd.html) and
 On October 12, 2026, the module ERD was expanded to include the pre-existing `tbl_college` table and the candidate `tbl_course.college_id → tbl_college.college_id` relationship in its core panel. This makes college membership visible through the program reference. The supplied schema declares no FK for that legacy relationship; no direct college-to-curriculum constraint or database migration was added.
 
 ## Evidence boundaries
+
+### October 19 scheduling recheck
+
+Re-read the CREATE/ALTER statements in `admissions (2).sql` after the user's coworker described a schedule reference on subjects. **`tbl_subjects.sched_id` exists** (nullable varchar(255)); `tbl_class_schedule.schedid` is the schedule primary key (varchar(100)). Thus `tbl_subjects.sched_id -> tbl_class_schedule.schedid` is another plausible application relationship that the earlier discussion did not adequately highlight. It is not a declared foreign key, and its cardinality or operational purpose cannot be established from the empty schema. Do not assume either direction is the only scheduling link.
+
+The other candidate remains `tbl_class_schedule.subject_code -> tbl_subjects.id` (numeric). The subject table also has `lec_id`; schedule has `lec_schedid`. Their names alone do not establish lecture/laboratory behavior.
+
+Both tables store overlapping values: subject `code` / schedule `cat_no`, subject `description` / schedule `subject_title`, plus `units`, `course_id`, `semester_id`, `atl`, `no_of_slot`, `class_type`, and `lab_type`. This supports investigating copying/snapshotting during schedule creation, but proves neither automatic inheritance nor synchronization. A foreign key itself does not copy these fields.
+
+The available `C:/xampp/htdocs/CAIS` tree still exposes only the frontend `/subjects-schedule` request for this workflow; no PHP backend implementation was found there. No production requests or data mutations were made. Needed evidence is the backend handler that creates/updates schedules and writes `tbl_subjects.sched_id` or `tbl_class_schedule.subject_code`. Preserve both identifiers until that handler is reviewed; do not add constraints or automatic propagation based on column names.
 
 All 13 inspected local tables have the same column names and order as the supplied dump: colleges, departments, programs, majors, course files, curricula, versions, active selections, subjects, schedules, section-subject headers/lists, and semesters. All 13 contain zero rows locally. The dump inserts only migration history, so neither source provides actual program IDs, status conventions, populated joins, or production scheduling behavior.
 

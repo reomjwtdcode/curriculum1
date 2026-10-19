@@ -1,6 +1,46 @@
 # CAIS Technical Standard Refactor
 
+October 19 follow-up implementation: `app/Models/Cais/` now contains explicit-fillable Eloquent models; `CaisCatalogReader` uses them for program/curriculum/version/subject reads. `CurriculumPublisher`, `PublicationPlan` and `PublishCurriculum` add a transactional, opt-in publication workflow. The earlier same-day audit below describes the pre-implementation state. Browser persistence and host role integration remain pending. See `MD/13_Eloquent_Publication_Walkthrough.md`.
+
 The user supplied `CAIS Technical Standard.md` on October 14, 2026 and requested a codebase refactor. An unchanged copy is retained at `MD/guidelines/CAIS_Technical_Standard.md`.
+
+## October 19, 2026 compliance review
+
+Compared the current code with `C:/Users/NitroV/Downloads/CAIS Technical Standard.md`. The main architecture follows the standard, but full host integration compliance is not yet achieved. This review changed documentation only.
+
+| Requirement | Result and evidence |
+| --- | --- |
+| Laravel 10 | Meets: `composer.json` requires Laravel 10; `composer.lock` resolves v10.50.3. |
+| PSR-12 | Meets automated check: the project Pint configuration uses `psr12`; application, routes, configuration, migrations and tests passed. |
+| Thin controllers / factories | Meets the project's agreed interpretation: `CurriculumController` delegates page assembly to `CurriculumPageFactory` and workflow operations to services. This is a concrete page factory, not an inheritance-based Factory Method pattern. |
+| Services / SOLID | Substantially aligned: controllers coordinate HTTP; services perform extraction, validation, persistence and comparison. Maintainability follow-up: `CurriculumImportStore` combines several responsibilities and `CatalogRepository` resolves the store via `app()` rather than explicit constructor injection. These are refactor opportunities, not failing functional tests. |
+| DTOs between layers | Partial: readonly `ChecklistSubmission`, `PdfExtraction` and `CurriculumPageData` cover key request/service/page boundaries. Metadata, rows, catalog results and store calls still use arrays; the codebase does not use DTOs at every service/repository boundary. |
+| API Resources | Meets for curriculum AJAX endpoints and their errors: `CurriculumResponse` supplies the shared response envelope. HTML page/redirect responses appropriately remain HTML. |
+| Public, lazy native JavaScript | Meets: `public/js/app.js` lazily imports the current screen, `http.js` uses async/await fetch, Vite builds CSS only. `CurriculumScripts` supplies content-hashed URLs and an import map for nested modules. No Livewire, Alpine or jQuery application usage found. The inline import map is asset configuration, not application JavaScript logic. |
+| Bootstrap RIC/RA / Tailwind Students/Faculty | Pending: screens use Tailwind, with no session-driven Bootstrap variant. Authoritative CAIS role/session values remain unknown. |
+| Gates/Policies | Gate structure is present, but host authorization is pending: `AppServiceProvider` permits the ability only in local/testing. Production denies it; it does not evaluate real CAIS permissions. Every entry/import/removal route is grouped behind this Gate. Do not assume all authenticated users may import. |
+| MySQL | Prepared integration only: `CaisCatalogReader` uses Query Builder for CAIS tables, but `CatalogRepository` loads saved private JSON records. Saved curricula are not published to MySQL. Existing records must be preserved during a later publication implementation. |
+| SQL injection protection | Reviewed reader uses Query Builder. Its raw `MAX(curricula.id)` expression is fixed SQL without user interpolation; the subject table is restricted to `tbl_subjects`. |
+| Upload protection | Meets reviewed path: MIME, size and PDF extension checks, generated UUID/hash storage names, private local disk. Original filenames are display metadata. |
+| Rate limits | Meets implemented mutation scope: extraction has 5/minute and saves/removal 30/minute, keyed by IP. Host login/password-reset endpoints are outside this module and were not certified. |
+| Explicit model fillable | Meets: the application's sole Eloquent model, `User`, declares `$fillable`. Query Builder integration does not require inventing Eloquent models. |
+| Testing / “TTD” | Tests exist and pass; if the document means test-driven development, current tests alone cannot establish a consistently test-first development history. |
+| Naming | Follows the standing project interpretation: PascalCase PSR-4 classes, matching filenames, camelCase methods and snake_case migrations. The standard's “method file names” wording remains ambiguous. |
+| Git/GitHub | Git working tree was clean before this review. Remote GitHub configuration, branch policy and CI were not audited. |
+
+### Verified this session
+
+- `php artisan test`: **71 passed, 1 skipped, 1,994 assertions**.
+- `node --test tests/js/*.test.js`: **13 passed**.
+- `php vendor/bin/pint --test app routes config database tests bootstrap/app.php public/index.php`: **passed**.
+- These results do not establish browser visual correctness, host MySQL compatibility or real CAIS role authorization. The optional Psychology PDF fixture remains outside default coverage.
+
+### Next steps
+
+1. Obtain CAIS role/session fields and permitted actions, then connect the Gate and role-specific presentation.
+2. Finish program/major/source mappings and implement tested publication to CAIS MySQL without losing saved records or historical subject IDs.
+3. Decide whether the lead requires DTOs at every internal boundary and a literal Factory Method pattern; extend the current design only where required.
+4. When touching persistence next, separate storage from workflow validation/extraction coordination and make dependencies explicit.
 
 ## What changed
 
@@ -52,7 +92,7 @@ The DTO is a named container for related values. The factory assembles the page'
 - If adding another HTTP endpoint for curriculum entry, put it inside the import Gate group. Form Requests return `true` for authorization because the route already checks the ability. Calling a store/service directly outside HTTP requires an authorized caller; domain validation and draft ownership checks still apply.
 - If CAIS supplies its user/session role contract, connect the existing Gate to those authoritative permissions and implement the Bootstrap RIC/RA presentation separately from the Tailwind student/faculty presentation. The module currently has no verified field/value mapping or confirmed roles allowed to create/import. The user requested clarification on this missing detail; no role mapping has been assumed.
 - If applying the naming paragraph, keep PascalCase PSR-4 class files and one class per file. Existing methods/URLs/storage IDs remain compatible; the meaning of "method file names" needs clarification before enforcing a different method naming convention. The supplied migration subsection contains no additional requirements.
-- If deploying public JavaScript changes, deploy the entire `public/js/` directory and refresh/invalidate browser or CDN caches. Public modules are not Vite-hashed. Run `npm run build` for CSS changes; JavaScript no longer requires a Vite build.
+- If deploying public JavaScript changes, deploy the entire `public/js/` directory together with the current layout and `CurriculumScripts` component. Modules are content-hashed through the import map (not Vite); reload the document to pick up changed mappings. Run `npm run build` for CSS changes; JavaScript no longer requires a Vite build.
 - If using MySQL publication, first complete the documented program/major/series mappings. This architectural refactor does not publish private records or run migrations. Existing imports remain in `storage/app/curriculum-imports/`; CAIS reader integration remains pending.
 
 ## Verification

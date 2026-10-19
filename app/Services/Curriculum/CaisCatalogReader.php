@@ -2,6 +2,10 @@
 
 namespace App\Services\Curriculum;
 
+use App\Models\Cais\Curriculum;
+use App\Models\Cais\CurriculumVersion;
+use App\Models\Cais\Program;
+use App\Models\Cais\Subject;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -25,8 +29,8 @@ class CaisCatalogReader
 
             $colleges = $connection->table('tbl_college')->orderBy('college_id')->get()->map(fn ($r) => ['id' => (string) $r->college_id, 'name' => $r->college_desc ?: $r->college_name])->all();
             $departments = $connection->table('tbl_department')->orderBy('dept_id')->get()->map(fn ($r) => ['id' => (string) $r->dept_id, 'college_id' => (string) $r->college_id, 'name' => $r->dept_desc ?: $r->dept_name])->all();
-            $programs = $connection->table('tbl_course')->orderBy('course_id')->get()->map(fn ($r) => ['id' => (string) $r->course_id, 'college_id' => (string) $r->college_id, 'name' => $r->course_desc ?: $r->course_name])->all();
-            $legacyCurricula = $connection->table('tbl_curriculum')->get()->keyBy('id');
+            $programs = Program::query()->orderBy('course_id')->get()->map(fn ($r) => ['id' => (string) $r->course_id, 'college_id' => (string) $r->college_id, 'name' => $r->course_desc ?: $r->course_name])->all();
+            $legacyCurricula = Curriculum::query()->get()->keyBy('id');
             $programIndex = collect($programs)->keyBy('id');
             $versions = collect();
             $effective = collect();
@@ -34,7 +38,7 @@ class CaisCatalogReader
                 if (! $connection->getSchemaBuilder()->hasColumn(config('curriculum.version_table'), 'status')) {
                     return [...$empty, 'status' => 'unmapped', 'message' => 'Apply the CAIS version-status migration before database curricula can be displayed.'];
                 }
-                $versions = $connection->table(config('curriculum.version_table'))->get()->keyBy(fn ($v) => $v->curriculum_id.':'.$v->course_id);
+                $versions = CurriculumVersion::query()->get()->keyBy(fn ($v) => $v->curriculum_id.':'.$v->course_id);
                 // Curriculum IDs determine effectivity, not mapping IDs, years,
                 // revision numbers, or the subset of curricula with subjects.
                 $effective = $connection->table(config('curriculum.version_table').' as versions')
@@ -45,7 +49,7 @@ class CaisCatalogReader
             }
 
             $curricula = $subjects = [];
-            foreach ($connection->table($table)->orderBy('id')->get() as $row) {
+            foreach (Subject::query()->orderBy('id')->get() as $row) {
                 $key = ($row->curriculum_id ?? 'unassigned').':'.($row->course_id ?? 'unassigned');
                 $mapping = $versions->get($key);
                 $effectiveYear = $mapping?->effective_year;

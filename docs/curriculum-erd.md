@@ -1,5 +1,54 @@
 # Curriculum ERD (crow's foot notation)
 
+## October 19 model and migration update
+
+The regenerated visual includes the Eloquent publication extension in its third panel. `curriculum_publications` is **pending migration**, not a verified live table. Its `curriculum_id` is unique: each curriculum has zero or one publication record. `course_id` and `curriculum_id` have declared FKs in the pending migration; `major_id` is application-validated only. `subject_ids` is JSON traceability data, not a foreign key or a relational join.
+
+```mermaid
+erDiagram
+    tbl_curriculum ||--o| curriculum_publications : "pending curriculum_id FK and unique"
+    tbl_course ||--o{ curriculum_publications : "pending course_id FK"
+    tbl_major o|..o{ curriculum_publications : "application membership only"
+    curriculum_publications {
+        bigint id PK
+        varchar record_id UK
+        varchar record_hash
+        int curriculum_id FK,UK
+        bigint course_id FK
+        bigint major_id "Nullable; no declared FK"
+        json source_record "Complete original checklist"
+        json subject_ids "Ordered IDs; not a foreign key"
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+Source: `app/Models/Cais/` and `2026_10_19_000001_add_curriculum_publications.php`. That migration also removes `(course_id, effective_year, version_number)` uniqueness to allow independent V1 uploads. The previously applied constraints described below are historical until this pending migration is applied. No database was changed to generate this ERD. See `MD/13_Eloquent_Publication_Walkthrough.md`.
+
+## Pending October 19 publication extension (not applied)
+
+`2026_10_19_000001_add_curriculum_publications.php` adds the following connecting record and removes `cv_course_year_version_unique` to allow independent V1 uploads. Existing curriculum/program uniqueness remains. The diagrams below this addition describe the previously applied schema; the HTML/SVG visuals have not been regenerated for this pending extension.
+
+```mermaid
+erDiagram
+    tbl_curriculum ||--o| curriculum_publications : "published from"
+    tbl_course ||--o{ curriculum_publications : "program"
+    curriculum_publications {
+        bigint id PK
+        varchar record_id UK
+        varchar record_hash
+        int curriculum_id FK,UK
+        bigint course_id FK
+        bigint major_id "Nullable; application-validated membership"
+        json source_record "Original reviewed record and provenance"
+        json subject_ids "Created subject IDs in source row order"
+    }
+```
+
+`major_id` has no new database FK; the service validates its membership in `tbl_major`. Source-row metadata is retained in the snapshot, not inferred from scheduling fields. Publication does not implement major-aware activation. See `MD/13_Eloquent_Publication_Walkthrough.md`.
+
+## Previously applied schema
+
 The original CAIS tables are documented separately in `docs/cais-existing-erd.md`. `tbl_college`, `tbl_course`, `tbl_curriculum`, and `tbl_subjects` predate this module. The current module schema retains `curriculum_versions` and `tbl_subjects.curriculum_id`, adds `curriculum_versions.status`, and removes the separate `effective_curricula` entity as confirmed on October 12, 2026.
 
 For the legacy schema review and candidate joins, see `MD/03_CAIS_Database_Map.md`. The review of the user's latest `admissions---Copy (3).svg` is in `MD/05_ERD_Review.md`, including relationship corrections and the mismatch between the requested status location and the SVG.

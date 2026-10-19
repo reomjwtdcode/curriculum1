@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Services\Curriculum;
+
+use App\Data\Curriculum\PublicationPlan;
+use App\Models\Cais\Curriculum;
+use App\Models\Cais\CurriculumPublication;
+use App\Models\Cais\CurriculumVersion;
+use App\Models\Cais\Major;
+use App\Models\Cais\Program;
+use App\Models\Cais\Subject;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+
+/** Explicit publication only: never called by the live catalog as a fallback. */
+class CurriculumPublisher
+{
+    public function __construct(private readonly CurriculumImportStore $store, private readonly ProgramManifest $manifest)
+    {
+    }
+
+    public function plan(string $recordId): PublicationPlan
+    {
+        Validator::make(['record' => $recordId], ['record' => ['required', 'regex:/^(manual|import)-[a-f0-9]{64}$/']])->validate();
+        $disk = Storage::disk('local');
+        $path = 'curriculum-imports/records/'.$recordId.'.json';
+        if (! $disk->exists($path)) {
+            $this->reject('Saved curriculum record was not found.');
+        }
+        $raw = $disk->get($path);
+        $record = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        Validator::make($record, [
+            'id' => ['required', 'in:'.$recordId], 'program_id' => ['required', 'string'],
+            'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'in:1'],
+            'effective_year' => ['required', 'string', 'max:32'],
+            'subjects' => ['required', 'array', 'min:1', 'max:500'], 'source' => ['required', 'array'],
+        ])->validate();
+        if (! empty($record['removed_at'])) {
+            $this->reject('Removed curricula cannot be published.');
+        }
+        $entry = collect($this->manifest->reference()['programs'])->firstWhere('id', $record['program_id']);
+        $mapping = config('curriculum_publication.programs', [])[$record['program_id']] ?? null;
+        if (! $entry || ! is_array($mapping) || ! array_key_exists('major_id', $mapping)) {
+            $this->reject('Confirm the program and major mapping in curriculum_publication.php first.');
+        }
+        Validator::make($mapping, ['course_id' => ['required', 'integer', 'min:1', 'max:2147483647'], 'major_id' => ['nullable', 'integer', 'min:1']])->validate();
+        $courseId = (int) $mapping['course_id'];
+        $majorId = $mapping['major_id'] === null ? null : (int) $mapping['major_id'];
+        if (($entry['major_name'] === null) !== ($majorId === null)) {
+            $this->reject('The major mapping must match the selected manifest specialization.');
+        }
+        $this->checkMapping($courseId, $majorId);
+        $rows = $this->store->validateRows($record['subjects'], null);
+        foreach ($rows as $index => $row) {
+            if ((float) $row['units'] !== (float) (int) $row['units']) {
+                $this->reject('Row '.($index + 1).': CAIS currently stores integer subject units; fractional units need a schema decision.');
+            }
+            if (mb_strlen($row['prerequisites'] ?? '') > 255) {
+                $this->reject('Row '.($index + 1).': prerequisite text exceeds the current CAIS 255-character field.');
+            }
+        }
+        if (str_starts_with($recordId, 'import-')) {
+            $sourcePath = 'curriculum-imports/sources/'.$recordId.'.pdf';
+            if (($record['source']['pdf_path'] ?? null) !== $sourcePath || ! $disk->exists($sourcePath)
+                || hash_file('sha256', $disk->path($sourcePath)) !== ($record['source']['sha256'] ?? null)) {
+                $this->reject('The retained PDF is missing or its checksum differs from the saved source.');
+            }
+        }
+
+        return new PublicationPlan($record, hash('sha256', $raw), $courseId, $majorId);
+    }
+
+    public function publish(string $recordId): int
+    {
+        if (! config('curriculum_publication.enabled')) {
+            $this->reject('Database publication is disabled. Review the target and mappings before enabling it.');
+        }
+
+        return DB::connection(config('curriculum.connection'))->transaction(function () use ($recordId) {
+            $plan = $this->plan($recordId);
+            // Serialize publications per program. Unique record_id is the final duplicate guard.
+            $program = Program::query()->whereKey($plan->courseId)->lockForUpdate()->firstOrFail();
+            $this->checkMapping($plan->courseId, $plan->majorId);
+            $existing = CurriculumPublication::query()->where('record_id', $recordId)->first();
+            if ($existing) {
+                if ($existing->record_hash !== $plan->hash || (int) $existing->course_id !== $plan->courseId
+                    || ($existing->major_id === null ? null : (int) $existing->major_id) !== $plan->majorId) {
+                    $this->reject('This record was already published with different content or mappings. Create a new curriculum instead.');
+                }
+
+                return (int) $existing->curriculum_id;
+            }
+            $record = $plan->record;
+            $curriculum = Curriculum::query()->create(['code' => $record['label'], 'approved_date' => null]);
+            CurriculumVersion::query()->create([
+                'curriculum_id' => $curriculum->id, 'course_id' => $plan->courseId,
+                'effective_year' => $record['effective_year'], 'version_number' => 1, 'status' => 0,
+            ]);
+            $subjectIds = [];
+            foreach ($record['subjects'] as $row) {
+                $subject = Subject::query()->create([
+                    'curriculum_id' => $curriculum->id, 'course_id' => $plan->courseId,
+                    'college_id' => $program->college_id, 'code' => $row['code'], 'description' => $row['title'],
+                    'units' => $row['units'], 'year' => $row['year_level'], 'semester' => $row['semester'],
+                    'pre_req_subject' => $row['prerequisites'],
+                ]);
+                $subjectIds[] = $subject->id;
+            }
+            CurriculumPublication::query()->create([
+                'record_id' => $recordId, 'record_hash' => $plan->hash, 'curriculum_id' => $curriculum->id,
+                'course_id' => $plan->courseId, 'major_id' => $plan->majorId,
+                'source_record' => $record, 'subject_ids' => $subjectIds,
+            ]);
+
+            return (int) $curriculum->id;
+        }, 3);
+    }
+
+    private function checkMapping(int $courseId, ?int $majorId): void
+    {
+        if (! Program::query()->whereKey($courseId)->exists()
+            || ($majorId !== null && Major::query()->whereKey($majorId)->where('course_id', $courseId)->count() !== 1)) {
+            $this->reject('The mapped CAIS program does not exist or the major does not belong to it.');
+        }
+    }
+
+    private function reject(string $message): never
+    {
+        throw ValidationException::withMessages(['publication' => $message]);
+    }
+}

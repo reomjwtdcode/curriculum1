@@ -1,0 +1,202 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cais\Curriculum;
+use App\Models\Cais\CurriculumPublication;
+use App\Models\Cais\CurriculumVersion;
+use App\Models\Cais\Program;
+use App\Models\Cais\Subject;
+use App\Services\Curriculum\CurriculumPublisher;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class CurriculumPublicationTest extends TestCase
+{
+    private const PROGRAM = 'bachelor-of-science-in-agriculture';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        config([
+            'database.connections.publication_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
+            'database.default' => 'publication_test', 'curriculum.connection' => 'publication_test',
+            'curriculum_publication.enabled' => true,
+            'curriculum_publication.programs' => [self::PROGRAM => ['course_id' => 10, 'major_id' => null]],
+        ]);
+        DB::purge('publication_test');
+        Schema::create('tbl_course', function (Blueprint $table) {
+            $table->bigInteger('course_id')->primary();
+            $table->integer('college_id')->nullable();
+        });
+        Schema::create('tbl_major', function (Blueprint $table) {
+            $table->bigInteger('major_id')->primary();
+            $table->bigInteger('course_id');
+        });
+        Schema::create('tbl_curriculum', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('code');
+            $table->date('approved_date')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('tbl_subjects', function (Blueprint $table) {
+            $table->increments('id');
+            foreach (['curriculum_id', 'course_id', 'college_id', 'units', 'year', 'semester'] as $name) {
+                $table->integer($name)->nullable();
+            }
+            $table->string('code');
+            $table->text('description')->nullable();
+            $table->string('pre_req_subject')->nullable();
+            $table->string('sched_id')->nullable();
+            $table->timestamps();
+        });
+        Schema::create('curriculum_versions', function (Blueprint $table) {
+            $table->id();
+            $table->integer('curriculum_id');
+            $table->bigInteger('course_id');
+            $table->string('effective_year', 32);
+            $table->integer('version_number');
+            $table->integer('status')->default(0);
+            $table->timestamps();
+            $table->unique(['course_id', 'effective_year', 'version_number'], 'cv_course_year_version_unique');
+        });
+        Schema::create('tbl_class_schedule', function (Blueprint $table) {
+            $table->string('schedid')->primary();
+            $table->integer('subject_code');
+        });
+        DB::table('tbl_course')->insert(['course_id' => 10, 'college_id' => 1]);
+        DB::table('tbl_subjects')->insert(['id' => 900, 'code' => 'OLD', 'units' => 3, 'sched_id' => 'schedule-old']);
+        DB::table('tbl_class_schedule')->insert(['schedid' => 'schedule-old', 'subject_code' => 900]);
+        (require database_path('migrations/cais/2026_10_19_000001_add_curriculum_publications.php'))->up();
+    }
+
+    private function record(string $seed = 'one', array $changes = []): string
+    {
+        $id = 'manual-'.hash('sha256', $seed);
+        $record = array_replace([
+            'id' => $id, 'program_id' => self::PROGRAM, 'label' => 'Reviewed curriculum',
+            'version' => 1, 'effective_year' => '2024', 'source' => ['kind' => 'manual', 'pdf_path' => null],
+            'subjects' => [[
+                'code' => 'TEST 101', 'title' => 'Source  title', 'units' => 3,
+                'lecture_units' => '', 'laboratory_units' => '-', 'prerequisites' => 'NONE',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => null, 'source_page' => null,
+            ]],
+        ], $changes);
+        Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode($record));
+
+        return $id;
+    }
+
+    public function test_publication_is_inactive_idempotent_preserves_source_and_existing_schedules(): void
+    {
+        $id = $this->record();
+        $publisher = app(CurriculumPublisher::class);
+        $publisher->plan($id);
+        $this->assertSame(0, Curriculum::query()->count());
+        $curriculumId = $publisher->publish($id);
+        $this->assertSame($curriculumId, $publisher->publish($id));
+        $this->assertSame(1, Curriculum::query()->count());
+        $this->assertSame(0, CurriculumVersion::query()->first()->status);
+        $this->assertNull(Curriculum::query()->first()->approved_date);
+        $published = CurriculumPublication::query()->first();
+        $this->assertSame('-', $published->source_record['subjects'][0]['laboratory_units']);
+        $this->assertSame('', $published->source_record['subjects'][0]['lecture_units']);
+        $this->assertSame('Source  title', $published->curriculum->subjects->first()->description);
+        $this->assertSame($published->subject_ids[0], $published->curriculum->subjects->first()->id);
+        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
+        $this->assertSame('schedule-old', Subject::query()->findOrFail(900)->sched_id);
+        Storage::disk('local')->assertExists('curriculum-imports/records/'.$id.'.json');
+        $other = $publisher->publish($this->record('two'));
+        $this->assertNotSame($curriculumId, $other);
+        $this->assertSame([1, 1], CurriculumVersion::query()->pluck('version_number')->all());
+    }
+
+    public function test_missing_mapping_and_disabled_publication_do_not_write(): void
+    {
+        $id = $this->record();
+        config(['curriculum_publication.programs' => []]);
+        $this->artisan('curriculum:publish', ['record' => $id])->assertFailed();
+        config(['curriculum_publication.enabled' => false]);
+        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        $this->assertSame(0, Curriculum::query()->count());
+    }
+
+    public function test_changed_published_record_is_rejected_without_overwriting_subjects(): void
+    {
+        $publisher = app(CurriculumPublisher::class);
+        $id = $this->record();
+        $publisher->publish($id);
+        $this->record('one', ['label' => 'Changed']);
+        try {
+            $publisher->publish($id);
+            $this->fail('Changed content must not silently replace published history.');
+        } catch (ValidationException) {
+            $this->assertSame('Reviewed curriculum', Curriculum::query()->first()->code);
+            $this->assertSame(2, Subject::query()->count());
+        }
+    }
+
+    public function test_failed_subject_insert_rolls_back_all_new_database_records(): void
+    {
+        Subject::creating(fn () => throw new \RuntimeException('Simulated write failure'));
+        try {
+            app(CurriculumPublisher::class)->publish($this->record());
+            $this->fail('Simulated failure should propagate.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Simulated write failure', $exception->getMessage());
+            $this->assertSame(0, Curriculum::query()->count());
+            $this->assertSame(0, CurriculumVersion::query()->count());
+            $this->assertSame(0, CurriculumPublication::query()->count());
+        } finally {
+            Subject::flushEventListeners();
+        }
+    }
+
+    public function test_unknown_effectivity_and_removed_records_are_not_published(): void
+    {
+        foreach ([['effective_year' => null], ['removed_at' => '2026-10-19']] as $index => $changes) {
+            $this->artisan('curriculum:publish', ['record' => $this->record((string) $index, $changes), '--write' => true])->assertFailed();
+        }
+        $this->assertSame(0, Curriculum::query()->count());
+        $this->assertSame('publication_test', (new Program())->getConnectionName());
+    }
+
+    public function test_fractional_units_and_unrelated_majors_are_rejected(): void
+    {
+        $id = $this->record();
+        $path = 'curriculum-imports/records/'.$id.'.json';
+        $record = json_decode(Storage::disk('local')->get($path), true);
+        $record['subjects'][0]['units'] = 2.5;
+        Storage::disk('local')->put($path, json_encode($record));
+        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        $specialization = collect(app(\App\Services\Curriculum\ProgramManifest::class)->reference()['programs'])
+            ->first(fn ($entry) => $entry['major_name'] !== null);
+        config(['curriculum_publication.programs.'.$specialization['id'] => ['course_id' => 10, 'major_id' => 20]]);
+        DB::table('tbl_major')->insert(['major_id' => 20, 'course_id' => 99]);
+        $id = $this->record('specialization', ['program_id' => $specialization['id']]);
+        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        $this->assertSame(0, Curriculum::query()->count());
+    }
+
+    public function test_pdf_publication_checks_source_and_retains_original_file(): void
+    {
+        $manualId = $this->record();
+        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$manualId.'.json'), true);
+        $id = 'import-'.hash('sha256', 'pdf');
+        $record['id'] = $id;
+        $pdfPath = 'curriculum-imports/sources/'.$id.'.pdf';
+        $record['source'] = ['pdf_path' => $pdfPath, 'sha256' => hash('sha256', 'original-pdf'), 'pages' => [1]];
+        Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode($record));
+        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        Storage::disk('local')->put($pdfPath, 'original-pdf');
+        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertSuccessful();
+        $this->assertSame('original-pdf', Storage::disk('local')->get($pdfPath));
+        $this->assertSame($record, CurriculumPublication::query()->first()->source_record);
+    }
+}

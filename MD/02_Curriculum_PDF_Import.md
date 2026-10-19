@@ -1,5 +1,7 @@
 # Curriculum PDF Import
 
+October 19: reviewed saved imports can now be validated for explicit Eloquent publication with `curriculum:publish RECORD_ID`. Writing additionally requires `--write`, enabled publication, confirmed mappings and the pending publication migration. PDF checksum validation and complete source snapshots preserve provenance. Browser Save continues to use private records. See `MD/13_Eloquent_Publication_Walkthrough.md`; no live records were published in this session.
+
 October 16 follow-up: the shared page now versions all public JavaScript modules by content hash through `CurriculumScripts` and an import map. This addresses stale prerequisite code continuing to call `crypto.randomUUID()` after the fallback was installed. A fresh page load fetches changed modules, including nested imports.
 
 October 16 browser compatibility fix: PDF review row initialization no longer requires `crypto.randomUUID()`. A `getRandomValues()` UUID v4 fallback supports HTTP LAN hosts; existing prerequisite row IDs remain stable. Refresh the page to load the updated public JavaScript module.
