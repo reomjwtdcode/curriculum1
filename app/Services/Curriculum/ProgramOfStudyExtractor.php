@@ -262,6 +262,14 @@ class ProgramOfStudyExtractor
                     continue;
                 }
 
+                if ($current !== null
+                    && preg_match('/^\([^)]*\bElec(?:tive)?\s*\d+\)$/iu', trim($line['cells']['code']))
+                    && collect($line['cells'])->except('code')->every(fn ($value) => trim($value ?? '') === '')) {
+                    $this->appendLine($current, $line['cells']);
+
+                    continue;
+                }
+
                 if ($this->startsDelayedCodeRow($line)) {
                     $this->finishRow($current, $subjects, $warnings);
                     $current = $this->newRow($electiveMode, $year, $semester, $group, $pageNumber, $layout);
