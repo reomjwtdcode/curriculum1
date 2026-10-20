@@ -184,7 +184,7 @@ The real-PDF regression check exercises Smalot's layout-aware extraction, contin
 See `docs/curriculum-module.md`, `docs/curriculum-erd.md`, and `docs/bsit-checklist-reference.md` for the pending CAIS mapping and source-preservation requirements.
 # PDF review layout update
 
-The PDF upload field now displays naming guidance and a dynamic example based on the selected program and major. It explains case/separator tolerance and asks users to review document contents. This is user guidance; server-side filename matching is not yet enforced.
+The PDF upload field displays naming guidance and a dynamic example based on the selected program and major. `CurriculumFilename` now enforces the rule in `CurriculumImportStore::preview` before hashing, duplicate checks, extraction or draft storage. Filenames must contain the full base program name and, when selected, `major in` plus the major name. Case and space/underscore/hyphen differences are ignored; prefix/suffix labels are allowed with word boundaries. Mismatches return a `pdf` validation error with the expected name. Existing saved records are not renamed or revalidated. Filename matching does not verify PDF contents; review remains required.
 
 Statistics checklist: parenthesized elective annotations printed beneath a course code (for example `(Stat Elec 1)`) stay with that course when all other cells on the annotation line are empty. They must not create incomplete subjects. The original annotation is retained in the code.
 

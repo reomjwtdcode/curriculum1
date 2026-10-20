@@ -263,7 +263,7 @@ class CurriculumPublicationTest extends TestCase
         $this->mock(\App\Services\Curriculum\ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn([
             'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
         ]);
-        $pdf = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('test.pdf', '%PDF-1.4 same-content');
+        $pdf = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', '%PDF-1.4 same-content');
         $metadata = ['program' => self::PROGRAM, 'title' => 'Repeat PDF', 'effectiveYear' => '2024'];
         $first = $store->preview($pdf(), $metadata, 'owner');
         $old = $store->save($first['token'], 'owner', $first['subjects']);
@@ -316,7 +316,7 @@ class CurriculumPublicationTest extends TestCase
         ]);
         $store = app(\App\Services\Curriculum\CurriculumImportStore::class);
         $preview = $store->preview(
-            \Illuminate\Http\UploadedFile::fake()->createWithContent('test.pdf', $contents),
+            \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', $contents),
             ['program' => self::PROGRAM, 'title' => 'Reimport'],
             'owner'
         );

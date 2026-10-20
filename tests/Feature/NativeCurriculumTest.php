@@ -57,9 +57,12 @@ class NativeCurriculumTest extends TestCase
             $this->get('/curricula/import')->assertOk();
         }
         $this->withCookie(config('session.cookie'), session()->getId());
+        $filename = ($overrides['major'] ?? '') === self::BOTANY
+            ? 'Bachelor_of_Science_in_Biology_major_in_Botany.pdf'
+            : 'Bachelor_of_Science_in_Information_Technology.pdf';
         return $this->post('/curricula/extract', array_replace([
             'program' => self::BSIT, 'title' => 'Uploaded curriculum',
-            'pdf' => UploadedFile::fake()->createWithContent('curriculum.pdf', "%PDF-1.4\nexample"),
+            'pdf' => UploadedFile::fake()->createWithContent($filename, "%PDF-1.4\nexample"),
         ], $overrides), ['Accept' => 'application/json']);
     }
 

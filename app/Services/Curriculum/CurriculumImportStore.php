@@ -42,6 +42,8 @@ class CurriculumImportStore
         if (strtolower($pdf->getClientOriginalExtension()) !== 'pdf') {
             throw ValidationException::withMessages(['pdf' => 'Choose a file with the .pdf extension.']);
         }
+        $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
+        app(CurriculumFilename::class)->validate($pdf->getClientOriginalName(), $program);
         $hash = hash_file('sha256', $pdf->getRealPath());
         if (config('curriculum_publication.catalog')) {
             foreach (\App\Models\Cais\CurriculumPublication::query()->whereNull('removed_at')->cursor() as $active) {

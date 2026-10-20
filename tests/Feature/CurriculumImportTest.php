@@ -69,9 +69,9 @@ class CurriculumImportTest extends TestCase
         ];
     }
 
-    private function pdf(string $content = 'first'): UploadedFile
+    private function pdf(string $content = 'first', string $program = self::BSIT): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('curriculum.pdf', "%PDF-1.4\n".$content);
+        return UploadedFile::fake()->createWithContent($program.'.pdf', "%PDF-1.4\n".$content);
     }
 
     private function metadata(string $program = self::BSIT): array
@@ -85,7 +85,7 @@ class CurriculumImportTest extends TestCase
         $store = app(CurriculumImportStore::class);
         $ids = [];
         foreach ([self::BSIT, self::AGRICULTURE, self::BSIT] as $index => $program) {
-            $preview = $store->preview($this->pdf((string) $index), $this->metadata($program), 'owner');
+            $preview = $store->preview($this->pdf((string) $index, $program), $this->metadata($program), 'owner');
             $ids[] = $store->save($preview['token'], 'owner', $preview['subjects']);
         }
         $data = app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
