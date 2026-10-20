@@ -16,8 +16,18 @@ class CatalogRepository
     public function load(): array
     {
         try {
+            $reference = $this->manifest->reference();
+            $user = auth()->user();
+            if ($user && $user->hasPermissionTo('curricula.view-assigned')
+                && ! $user->hasAnyPermission(['curricula.view-approved', 'curricula.view-all'])) {
+                $assigned = \App\Models\CurriculumProgramAssignment::where('user_id', $user->getKey())->pluck('program_key')->all();
+                $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => in_array($program['id'], $assigned, true)));
+                $colleges = array_column($reference['programs'], 'college_id');
+                $reference['colleges'] = array_values(array_filter($reference['colleges'], fn ($college) => in_array($college['id'], $colleges, true)));
+                $reference['departments'] = array_values(array_filter($reference['departments'], fn ($department) => in_array($department['college_id'], $colleges, true)));
+            }
             return app(CurriculumImportStore::class)->appendToCatalog([
-                ...$this->manifest->reference(),
+                ...$reference,
                 'curricula' => [],
                 'subjects' => [],
                 'status' => 'available',

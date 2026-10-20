@@ -25,6 +25,7 @@ class CurriculumEntryRequest extends FormRequest
             ...($manual ? $store->manualMetadataRules() : $store->metadataRules()),
             ...app(ProgramManifest::class)->selectionRules($this->input('program')),
             ...($manual ? [
+                'workingDraftId' => ['nullable', 'uuid'],
                 'draftToken' => ['required', 'string', 'max:2000'], 'reviewed' => ['accepted'],
                 'rows' => ['required', 'array', 'min:1', 'max:500'],
             ] : [
@@ -37,6 +38,7 @@ class CurriculumEntryRequest extends FormRequest
     {
         $metadata = $this->safe()->only(['program', 'title', 'effectiveYear', 'sourceReference', 'startPage', 'endPage']);
         $metadata['program'] = app(ProgramManifest::class)->resolveSelection($this->input('program'), $this->input('major'))['id'];
+        abort_unless(app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canCreate($this->user(), $metadata['program']), 403);
 
         return $metadata;
     }

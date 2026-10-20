@@ -49,9 +49,14 @@ class CurriculumRevisionService
 
                 return $id;
             }
-            $parent = $this->find($parentId);
+            $parent = CurriculumPublication::where('record_id', $parentId)->whereNull('removed_at')->lockForUpdate()->firstOrFail();
+            if (request()->route()) {
+                \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$parent->source_record]);
+            }
             $original = $parent->source_record;
             $record = $original;
+            unset($record['approval_history'], $record['approval_remarks']);
+            $record['approval_status'] = auth()->user()?->hasPermissionTo('curricula.revise-approved') ? 'submitted' : 'draft';
             $record['id'] = $id;
             $record['series_id'] = $original['series_id'] ?? $parentId;
             $record['revision_of'] = $parentId;

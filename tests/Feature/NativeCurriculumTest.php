@@ -173,7 +173,7 @@ class NativeCurriculumTest extends TestCase
             'row_key' => $key, 'prerequisite_subjects' => [], 'prerequisite_text' => '', ...$overrides,
         ]);
         $form = $this->form(['rows' => [
-            $row($first, ['code' => 'IT 101', 'year_level' => 1, 'semester' => 4]),
+            $row($first, ['code' => 'IT 101', 'year_level' => 1, 'semester' => 3]),
             $row($second, ['code' => 'IT 102', 'year_level' => 2, 'semester' => 1]),
             $row($current, ['code' => 'IT 201', 'year_level' => 2, 'semester' => 2,
                 'prerequisite_subjects' => [$first, $second], 'prerequisite_text' => '  Third-year standing  ',

@@ -20,18 +20,24 @@ class CurriculumController extends Controller
 {
     public function edit(Request $request, string $curriculum, CurriculumPageFactory $pages): View
     {
+        $record = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->find($curriculum)->source_record;
+        \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$record]);
         return view('index', $pages->revision($curriculum, hash('sha256', $request->session()->getId()))->viewData());
     }
 
     public function revise(\App\Http\Requests\Curriculum\CurriculumRevisionRequest $request, string $curriculum, \App\Services\Curriculum\Revision\CurriculumRevisionService $revisions): CurriculumResponse
     {
+        \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$revisions->find($curriculum)->source_record]);
         $id = $revisions->save($curriculum, $request->submission());
 
-        return new CurriculumResponse(['id' => $id, 'redirect' => url('/').'?curriculum='.rawurlencode($id)], 'Curriculum saved as a new version.');
+        $adminRevision = $request->user()->hasPermissionTo('curricula.revise-approved');
+        session()->flash('curriculum-imported', $adminRevision ? 'Revision submitted to OLOI. The approved curriculum remains unchanged.' : 'Draft revision saved.');
+        return new CurriculumResponse(['id' => $id, 'redirect' => $adminRevision ? url('/') : url('/').'?curriculum='.rawurlencode($id)], 'Curriculum revision saved.');
     }
 
     public function destroy(Request $request, string $curriculum, CurriculumRemovalService $removal): CurriculumResponse|RedirectResponse
     {
+        \Illuminate\Support\Facades\Gate::authorize('curricula.remove');
         abort_unless(config('curriculum.temporary_removal_enabled'), 403);
         try {
             $input = $request->validate([
@@ -95,7 +101,11 @@ class CurriculumController extends Controller
 
     public function storeManual(CurriculumEntryRequest $request, CurriculumEntryService $entries): CurriculumResponse
     {
-        return $this->saved($entries->saveManual($request->submission()));
+        $id = $entries->saveManual($request->submission());
+        if ($request->validated('workingDraftId')) {
+            \App\Models\CurriculumWorkingDraft::where('user_id', $request->user()->id)->whereKey($request->validated('workingDraftId'))->delete();
+        }
+        return $this->saved($id);
     }
 
     public function storeImport(CurriculumImportRequest $request, CurriculumEntryService $entries): CurriculumResponse

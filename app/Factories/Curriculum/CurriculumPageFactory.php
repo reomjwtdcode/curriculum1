@@ -14,6 +14,26 @@ use Illuminate\Validation\ValidationException;
 
 class CurriculumPageFactory
 {
+    public function access(): CurriculumPageData
+    {
+        return new CurriculumPageData('curriculum.access', [
+            'mode' => 'manual',
+            'users' => \App\Models\User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
+            'roles' => array_keys(\App\Services\Curriculum\Access\CurriculumRoles::PERMISSIONS),
+            'programs' => $this->manifest->reference()['programs'],
+        ]);
+    }
+
+    public function workingDrafts(\App\Models\User $user): CurriculumPageData
+    {
+        $assigned = $user->curriculumPrograms()->pluck('program_key');
+        return new CurriculumPageData('curriculum.drafts', [
+            'mode' => 'manual',
+            'drafts' => \App\Models\CurriculumWorkingDraft::where('user_id', $user->id)
+                ->whereIn('program_key', $assigned)->latest('updated_at')->get(),
+        ]);
+    }
+
     public function __construct(
         private readonly ProgramManifest $manifest,
         private readonly ManualDraftIdentity $identity,
@@ -60,9 +80,13 @@ class CurriculumPageFactory
 
     private function collegeOptions(): array
     {
+        $basePrograms = array_column($this->manifest->entryOptions()['programOptions'], 'id');
+        $programs = collect($this->manifest->reference()['programs'])
+            ->filter(fn ($entry) => in_array($entry['base_program_id'], $basePrograms, true))->unique('base_program_id');
+        $collegeIds = $programs->pluck('college_id')->all();
         return [
-            'collegeOptions' => $this->manifest->reference()['colleges'],
-            'collegePrograms' => collect($this->manifest->reference()['programs'])->unique('base_program_id')
+            'collegeOptions' => array_values(array_filter($this->manifest->reference()['colleges'], fn ($college) => in_array($college['id'], $collegeIds, true))),
+            'collegePrograms' => $programs
                 ->map(fn ($entry) => ['id' => $entry['base_program_id'], 'name' => $entry['base_program_name'], 'college_id' => $entry['college_id']])->values()->all(),
         ];
     }

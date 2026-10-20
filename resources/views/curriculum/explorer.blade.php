@@ -97,7 +97,9 @@
             </button>
             <p class="text-sm text-slate-500"><span class="text-cobra-green font-semibold">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
             <div class="flex flex-wrap items-center gap-3">
-                @can ('import-curricula')
+                @can ('curricula.create')
+                    @can ('import-curricula')
+                    <a href="{{ route('curricula.drafts') }}" class="button-secondary">My drafts</a>
                     <a
                         href="{{ route('curricula.create') }}"
                         class="button-secondary"
@@ -108,6 +110,7 @@
                         class="button-primary"
                         >Import curriculum</a
                     >
+                    @endcan
                 @endcan
                 <span hidden class="text-xs text-slate-500" role="status"
                     >Updating…</span

@@ -33,6 +33,77 @@ export function initializeEntry() {
     let majorsReady = true;
     let majorRequest;
     let majorSequence = 0;
+    let workingDraftId = root.dataset.workingDraftId || null;
+    root.querySelector("[data-save-working-draft]")?.addEventListener("click", async () => {
+        if (busy || loadingMajors) return;
+        const body = { id: workingDraftId, rows };
+        for (const field of ["program", "major", "title", "effectiveYear", "sourceReference"]) {
+            body[field] = root.querySelector(`[name="${field}"]`).value;
+        }
+        setBusy(true, "Saving unfinished draft...");
+        try {
+            const result = await request(root.dataset.draftUrl, { method: "POST", body });
+            workingDraftId = result.id;
+            setBusy(false);
+            feedback("Unfinished draft saved. You can resume it from My drafts.");
+        } catch (error) {
+            setBusy(false);
+            showErrors(root, error);
+        }
+    });
+    let subjectDialog = null;
+    let subjectEdit = null;
+    if (revision) {
+        rowList.className = "mt-5 grid items-start gap-5 lg:grid-cols-2";
+        root.querySelector("[data-editor-collapse]")?.remove();
+        subjectDialog = document.createElement("dialog");
+        subjectDialog.className = "subject-dialog";
+        subjectDialog.setAttribute("aria-labelledby", "subject-dialog-title");
+        subjectDialog.innerHTML = `
+            <div class="flex items-center justify-between gap-4 border-b border-stone-200 p-5">
+                <h2 id="subject-dialog-title" class="text-lg font-semibold text-slate-900">Edit subject</h2>
+                <button type="button" data-subject-cancel class="button-secondary" aria-label="Close subject editor">Close</button>
+            </div>
+            <div data-subject-body class="p-5"></div>
+            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-stone-200 p-5">
+                <p class="mr-auto text-xs text-slate-500">Apply here, then save the curriculum as a new version.</p>
+                <button type="button" data-subject-cancel class="button-secondary">Cancel</button>
+                <button type="button" data-subject-apply class="button-primary">Apply changes</button>
+            </div>`;
+        root.append(subjectDialog);
+        subjectDialog.addEventListener("cancel", (event) => {
+            event.preventDefault();
+            closeSubject(false);
+        });
+        subjectDialog.addEventListener("click", (event) => {
+            if (event.target.closest("[data-subject-cancel]")) closeSubject(false);
+            if (event.target.closest("[data-subject-apply]")) closeSubject(true);
+        });
+    }
+    function openSubject(index, isNew = false) {
+        if (!subjectDialog || subjectEdit) return;
+        const node = rowList.querySelector(`[data-index="${index}"]`);
+        if (!node) return;
+        subjectEdit = { index, isNew, snapshot: structuredClone(rows) };
+        node.hidden = false;
+        node.open = true;
+        subjectDialog.querySelector("[data-subject-body]").append(node);
+        subjectDialog.showModal();
+        node.querySelector('[data-row-field="code"]')?.focus();
+    }
+    function closeSubject(apply) {
+        if (!subjectEdit) return;
+        const { index, isNew, snapshot } = subjectEdit;
+        if (!apply) {
+            rows = snapshot;
+            if (isNew) rows.splice(index, 1);
+        }
+        subjectEdit = null;
+        subjectDialog.close();
+        subjectDialog.querySelector("[data-subject-body]").replaceChildren();
+        renderRows();
+        rowList.querySelector(`[data-index="${index}"] summary`)?.focus();
+    }
 
     function resetReview() {
         reviewed.checked = false;
@@ -130,7 +201,7 @@ export function initializeEntry() {
             const fragment = template.content.cloneNode(true);
             const details = fragment.querySelector("[data-row]");
             details.dataset.index = index;
-            details.open = openIndex === index || open.has(index) || !row.code;
+            details.open = !revision && (openIndex === index || open.has(index) || !row.code);
             summary(details, row, index);
             fragment.querySelectorAll("[data-row-field]").forEach((input) => {
                 const field = input.dataset.rowField;
@@ -158,7 +229,7 @@ export function initializeEntry() {
                 if (!groups.has(key)) {
                     const section = document.createElement("section");
                     section.dataset.editorGroup = "";
-                    section.className = "space-y-3 mb-6";
+                    section.className = revision ? "space-y-3 rounded-xl border border-stone-200 bg-white p-5 shadow-sm" : "space-y-3 mb-6";
                     const heading = document.createElement("h3");
                     heading.className = "text-cobra-green font-semibold mt-5";
                     heading.textContent = key;
@@ -220,7 +291,7 @@ export function initializeEntry() {
         rowList.querySelectorAll("[data-row]").forEach((node) => { node.open = false; });
     });
     function refreshPrerequisites() {
-        rowList.querySelectorAll("[data-row]").forEach((node) => {
+        root.querySelectorAll("[data-row]").forEach((node) => {
             const index = Number(node.dataset.index);
             renderPrerequisites(node, rows[index], rows, index);
         });
@@ -360,7 +431,7 @@ export function initializeEntry() {
             refreshPrerequisites();
         }
         if (input.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"], [data-row-field="entry_type"]')) {
-            renderRows(Number(input.closest("[data-row]").dataset.index));
+            if (!subjectEdit) renderRows(Number(input.closest("[data-row]").dataset.index));
         }
         if (college && input === college) {
             program.replaceChildren(new Option("Choose a program", ""));
@@ -408,6 +479,12 @@ export function initializeEntry() {
         }
     });
     root.addEventListener("click", (event) => {
+        const subjectSummary = event.target.closest("[data-row-summary]");
+        if (revision && subjectSummary && !subjectDialog.contains(subjectSummary)) {
+            event.preventDefault();
+            openSubject(Number(subjectSummary.closest("[data-row]").dataset.index));
+            return;
+        }
         const prerequisite = event.target.closest("[data-remove-prerequisite]");
         if (prerequisite && !busy) {
             const node = prerequisite.closest("[data-row]");
@@ -441,7 +518,8 @@ export function initializeEntry() {
             if (search) search.value = "";
             resetReview();
             renderRows(rows.length - 1);
-            rowList.querySelector(`[data-row][data-index="${rows.length - 1}"] input`)?.focus();
+            if (revision) openSubject(rows.length - 1, true);
+            else rowList.querySelector(`[data-row][data-index="${rows.length - 1}"] input`)?.focus();
         }
         const remove = event.target.closest("[data-remove-row]");
         if (
@@ -452,6 +530,11 @@ export function initializeEntry() {
             )
         ) {
             rows.splice(Number(remove.closest("[data-row]").dataset.index), 1);
+            if (subjectEdit) {
+                subjectEdit = null;
+                subjectDialog.close();
+                subjectDialog.querySelector("[data-subject-body]").replaceChildren();
+            }
             resetReview();
             clearErrors(root);
             renderRows();
@@ -504,7 +587,7 @@ export function initializeEntry() {
     saveForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (busy || loadingMajors || !majorsReady) return;
-        const body = { draftToken: token, rows, reviewed: reviewed.checked };
+        const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId };
         if (manual) {
             for (const field of [
                 "program",
@@ -529,10 +612,30 @@ export function initializeEntry() {
             const search = root.querySelector("[data-editor-search]");
             if (search) { search.value = ""; filterEditor(); }
             showErrors(root, error);
+            if (revision) {
+                const field = Object.keys(error.errors ?? {}).find((key) => /^rows\.\d+\./.test(key));
+                if (field) {
+                    openSubject(Number(field.split(".")[1]));
+                    showErrors(root, error);
+                }
+            }
         }
     });
     initializeSelects(root);
     updateFileSelection();
     if (!revision) resetMajor();
     renderRows();
+    if (root.dataset.workingDraft) {
+        const saved = JSON.parse(root.dataset.workingDraft);
+        rows = saved.rows.map(preparePrerequisites);
+        for (const field of ["program", "title", "effectiveYear", "sourceReference"]) {
+            root.querySelector(`[name="${field}"]`).value = saved[field] ?? "";
+        }
+        refreshSelect(program.closest("[data-searchable-select]"));
+        void loadMajors().then(() => {
+            major.value = saved.major ?? "";
+            refreshSelect(major.closest("[data-searchable-select]"));
+            renderRows();
+        });
+    }
 }

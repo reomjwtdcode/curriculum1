@@ -1,4 +1,4 @@
-@can ('import-curricula')
+@can ('curricula.remove')
     @if (config('curriculum.temporary_removal_enabled') && ($record['imported'] ?? false))
         <details @class(['text-sm', 'mt-4' => !($compact ?? false)]) data-removal-confirmation>
             <summary

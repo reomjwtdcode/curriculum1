@@ -1,6 +1,11 @@
 <main
     data-entry
     data-mode="manual"
+    @isset($workingDraft)
+        data-working-draft="{{ json_encode($workingDraft->payload) }}"
+        data-working-draft-id="{{ $workingDraft->id }}"
+    @endisset
+    data-draft-url="{{ route('curricula.drafts.store') }}"
     @isset ($revision)
         data-revision="true"
         data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
@@ -139,7 +144,7 @@
                     2. Subjects by year and semester
                 </h2>
                 @isset ($revision)
-                    <p class="mt-3 text-sm text-slate-600">Find a subject in its semester and choose Edit. Changes are saved together as a new version after you review them.</p>
+                    <p class="mt-3 text-sm text-slate-600">Choose a subject from its semester card to open the editor. Apply your changes, then review and save the curriculum as a new version.</p>
                 @else
                     <p class="mt-3 text-sm text-slate-600">Start with Year 1, Semester 1. Add its subjects below, then choose another year and semester when you are ready.</p>
                 @endisset
@@ -232,6 +237,9 @@
                 </label>
                 <x-field-error field="reviewed" />
                 <div class="mt-5 flex flex-wrap items-center gap-4">
+                    @if (!isset($revision))
+                        <button type="button" data-save-working-draft class="button-secondary">Save unfinished draft</button>
+                    @endif
                     <button type="submit" class="button-primary">
                         Save curriculum &middot; Version {{ isset($revision) ? $revision['version'] + 1 : 1 }}
                     </button>

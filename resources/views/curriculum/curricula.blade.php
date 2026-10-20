@@ -20,6 +20,7 @@
                         <p class="text-cobra-green mt-2 text-sm font-medium">{{ $selectedCurriculum['major_name'] }}</p>
                     @endif
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="rounded-full bg-stone-100 px-3 py-1.5 font-semibold text-slate-700">{{ ucfirst($selectedCurriculum['approval_status'] ?? 'draft') }}</span>
                         <span class="rounded-full bg-cobra-green/10 px-3 py-1.5 font-semibold text-cobra-green">{{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }}</span>
                         <span class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600">{{ $selectedCurriculum['subject_count'] }} subjects</span>
                         <span class="px-1 py-1.5 text-slate-500">{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span>
@@ -27,7 +28,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
-                        @can ('import-curricula')
+                        @can ('edit-curriculum', [$selectedCurriculum])
                             <a class="button-primary" href="{{ route('curricula.edit', $selectedCurriculum['id']) }}">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m16 3 5 5L9 20l-6 1 1-6L16 3ZM13 6l5 5" /></svg>
                                 Edit curriculum
@@ -49,6 +50,7 @@
             @endif
         @endcan
     </section>
+    @include('curriculum.partials.approval', ['record' => $selectedCurriculum])
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>
     @endif
@@ -127,6 +129,7 @@
             >
                 <div class="flex items-center justify-between gap-3">
                     <p class="eyebrow">{{ str_replace('College of ', '', $item['college_name']) }}</p>
+                    <span class="badge bg-stone-100 text-slate-600">{{ ucfirst($item['approval_status'] ?? 'draft') }}</span>
                     @if ($item['is_active'] ?? false)
                         <span class="badge bg-clsu-yellow/40 text-cobra-green"
                             >Active</span

@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Services\Curriculum\Access;
+
+use App\Models\CurriculumProgramAssignment;
+use App\Models\User;
+use App\Services\Curriculum\Reference\ProgramManifest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+class CurriculumAccessManager
+{
+    public function assign(User $actor, User $target, string $role, array $programs): void
+    {
+        abort_unless($actor->hasPermissionTo('curricula.manage-access'), 403);
+        // Prevent accidentally removing the current administrator's access.
+        abort_if($actor->is($target) && $role !== CurriculumRoles::ADMIN, 422, 'Ask another administrator to change your role.');
+        Validator::make(compact('role', 'programs'), [
+            'role' => [Rule::in(array_keys(CurriculumRoles::PERMISSIONS))],
+            'programs' => ['array', 'max:100'],
+            'programs.*' => ['string', 'distinct', Rule::in(array_column(app(ProgramManifest::class)->reference()['programs'], 'id'))],
+        ])->validate();
+        DB::connection($target->getConnectionName())->transaction(function () use ($target, $role, $programs) {
+            User::whereKey($target->getKey())->lockForUpdate()->firstOrFail();
+            // Preserve roles owned by other CAIS modules.
+            $otherRoles = $target->roles->pluck('name')->diff(array_keys(CurriculumRoles::PERMISSIONS))->all();
+            $target->syncRoles([...$otherRoles, $role]);
+            CurriculumProgramAssignment::where('user_id', $target->getKey())->delete();
+            if ($role === CurriculumRoles::CHAIR) {
+                foreach ($programs as $program) {
+                    CurriculumProgramAssignment::create(['user_id' => $target->getKey(), 'program_key' => $program]);
+                }
+            }
+        });
+    }
+}

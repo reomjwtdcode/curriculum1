@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Controllers\Curriculum;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
+class LocalRolePreviewController extends Controller
+{
+    public function index()
+    {
+        $this->ensureLocal();
+
+        return view('index', ['screen' => 'curriculum.role-preview', 'mode' => 'manual']);
+    }
+
+    public function store(Request $request)
+    {
+        $this->ensureLocal();
+        $input = $request->validate(['role' => ['required', Rule::in(['admin', 'chair', 'oloi'])]]);
+        $user = User::where('email', $input['role'].'@curriculum.local.invalid')->firstOrFail();
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('curricula.index');
+    }
+
+    private function ensureLocal(): void
+    {
+        abort_unless(app()->environment('local') && config('curriculum_access.local_preview'), 404);
+    }
+}

@@ -13,6 +13,15 @@
     class="bg-stone-50 font-sans text-slate-800 antialiased"
     data-curriculum-page="{{ isset($mode) ? 'entry' : 'explorer' }}"
 >
+    @if (app()->environment('local') && config('curriculum_access.local_preview'))
+        <div class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-slate-500">
+            <span>Local role preview: {{ auth()->user()?->name ?? 'Not signed in' }}</span>
+            @can('curricula.manage-access')
+                <a class="text-cobra-green underline" href="{{ route('curricula.access') }}">Manage access</a>
+            @endcan
+            <a class="text-cobra-green underline" href="{{ route('curricula.preview') }}">Switch test role</a>
+        </div>
+    @endif
     <div
         id="request-feedback"
         class="text-brand-brown sticky top-0 z-50 bg-white px-5 py-3 text-sm"

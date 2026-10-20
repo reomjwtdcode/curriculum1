@@ -51,6 +51,12 @@ return [
     */
 
     'connections' => [
+        'curriculum_access' => [
+            'driver' => 'sqlite',
+            'database' => database_path('curriculum-access.sqlite'),
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
 
         'cais' => $caisConnection,
         // Explicit schema-management connection; web catalog access stays read-only.

@@ -307,6 +307,9 @@ class CurriculumImportStore
             }
         }
         foreach ($records as $record) {
+            if (request()->route() && ! app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canView(auth()->user(), $record)) {
+                continue;
+            }
             if (!empty($record['removed_at'])) {
                 continue;
             }
@@ -319,6 +322,8 @@ class CurriculumImportStore
             $catalog['curricula'][] = [
                 'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
                 'series_id' => $record['series_id'] ?? $record['id'],
+                'approval_status' => $record['approval_status'] ?? 'draft',
+                'approval_remarks' => $record['approval_remarks'] ?? null,
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],

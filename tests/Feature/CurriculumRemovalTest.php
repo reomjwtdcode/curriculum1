@@ -9,6 +9,13 @@ use Tests\TestCase;
 
 class CurriculumRemovalTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Retain regression coverage for the legacy withdrawal implementation.
+        // No application role is seeded with this permission.
+        Gate::define('curricula.remove', fn ($user) => true);
+    }
     public function test_html_confirmation_form_removes_without_javascript_and_redirects(): void
     {
         Storage::fake('local');

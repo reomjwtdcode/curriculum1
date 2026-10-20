@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Access\CurriculumAccessManager;
+use App\Services\Curriculum\Access\CurriculumRoles;
+use Database\Seeders\CurriculumRoleSeeder;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class CurriculumAccessTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \Illuminate\Support\Facades\Auth::logout();
+        config([
+            'database.connections.access_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
+            'database.default' => 'access_test', 'curriculum_access.connection' => 'access_test',
+            'curriculum_access.local_preview' => false,
+        ]);
+        DB::purge('access_test');
+        foreach ([
+            '2014_10_12_000000_create_users_table.php',
+            '2026_10_21_000001_create_permission_tables.php',
+            '2026_10_21_000002_create_curriculum_program_assignments.php',
+            '2026_10_21_000003_create_curriculum_working_drafts.php',
+        ] as $file) {
+            (require database_path('migrations/'.$file))->up();
+        }
+        $this->seed(CurriculumRoleSeeder::class);
+    }
+
+    private function user(string $role): User
+    {
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    public function test_role_matrix_and_program_scoping_are_enforced(): void
+    {
+        $access = app(CurriculumAccess::class);
+        $admin = $this->user(CurriculumRoles::ADMIN);
+        $chair = $this->user(CurriculumRoles::CHAIR);
+        $oloi = $this->user(CurriculumRoles::OLOI);
+        $program = 'bachelor-of-science-in-agriculture';
+        $draft = ['program_id' => $program, 'approval_status' => 'draft'];
+        $approved = [...$draft, 'approval_status' => 'approved'];
+        $this->assertFalse($access->canView($admin, $draft));
+        $this->assertTrue($access->canEdit($admin, $approved));
+        $this->assertFalse($access->canCreate($admin, $program));
+        $this->assertTrue($access->canView($oloi, $draft));
+        $this->assertFalse($access->canEdit($oloi, $draft));
+        $this->assertFalse($access->canCreate($chair, $program));
+        app(CurriculumAccessManager::class)->assign($admin, $chair, CurriculumRoles::CHAIR, [$program]);
+        $this->assertTrue($access->canCreate($chair, $program));
+        $this->assertTrue($access->canEdit($chair, $draft));
+        $this->assertFalse($access->canEdit($chair, [...$draft, 'approval_status' => 'submitted']));
+        $this->assertTrue($access->canEdit($chair, [...$draft, 'approval_status' => 'returned']));
+        $this->assertFalse($access->canEdit($chair, $approved));
+        $this->assertFalse($access->canView($chair, ['program_id' => 'unassigned', 'approval_status' => 'approved']));
+        $this->assertFalse($access->canView(null, $approved));
+    }
+
+    public function test_guests_and_non_creators_cannot_use_entry_endpoints(): void
+    {
+        $this->getJson('/')->assertUnauthorized();
+        $this->actingAs($this->user(CurriculumRoles::OLOI))->get('/curricula/create')->assertForbidden();
+        $this->actingAs($this->user(CurriculumRoles::ADMIN))->postJson('/curricula/manual', [])->assertForbidden();
+        $this->actingAs($this->user(CurriculumRoles::CHAIR))->get('/curricula/access')->assertForbidden();
+    }
+
+    public function test_preview_is_unavailable_outside_local_even_if_flag_is_enabled(): void
+    {
+        config(['curriculum_access.local_preview' => true]);
+        $this->get('/local/roles')->assertNotFound();
+        $this->post('/local/roles', ['role' => 'admin'])->assertNotFound();
+    }
+
+    public function test_unfinished_drafts_allow_missing_subject_values_but_enforce_ownership(): void
+    {
+        $admin = $this->user(CurriculumRoles::ADMIN);
+        $chair = $this->user(CurriculumRoles::CHAIR);
+        $other = $this->user(CurriculumRoles::CHAIR);
+        $program = 'bachelor-of-science-in-agriculture';
+        foreach ([$chair, $other] as $person) {
+            app(CurriculumAccessManager::class)->assign($admin, $person, CurriculumRoles::CHAIR, [$program]);
+        }
+        $payload = ['program' => $program, 'major' => null, 'title' => '', 'rows' => [['code' => '', 'title' => '']]];
+        $response = $this->actingAs($chair)->postJson('/curricula/drafts', $payload)->assertOk();
+        $id = $response->json('data.id');
+        $this->get('/curricula/drafts/'.$id.'/edit')->assertOk()->assertSee('data-working-draft', false);
+        $this->actingAs($other)->postJson('/curricula/drafts', [...$payload, 'id' => $id])->assertNotFound();
+        $this->actingAs($admin)->get('/curricula/drafts/'.$id.'/edit')->assertForbidden();
+    }
+
+    public function test_admin_access_page_renders_and_chair_cannot_assign_roles(): void
+    {
+        $admin = $this->user(CurriculumRoles::ADMIN);
+        $chair = $this->user(CurriculumRoles::CHAIR);
+        $this->actingAs($admin)->get('/curricula/access')->assertOk()->assertSee('Curriculum access');
+        $this->actingAs($chair)->put('/curricula/access/'.$chair->id, ['role' => CurriculumRoles::ADMIN])->assertForbidden();
+    }
+
+    public function test_approval_is_a_locked_state_transition_and_does_not_activate(): void
+    {
+        config(['curriculum.connection' => 'access_test']);
+        \Illuminate\Support\Facades\Schema::create('tbl_curriculum', function ($table) {
+            $table->id();
+            $table->date('approved_date')->nullable();
+            $table->timestamps();
+        });
+        \Illuminate\Support\Facades\Schema::create('curriculum_publications', function ($table) {
+            $table->id();
+            $table->string('record_id')->unique();
+            $table->integer('curriculum_id');
+            $table->json('source_record');
+            $table->timestamp('removed_at')->nullable();
+            $table->timestamps();
+        });
+        $admin = $this->user(CurriculumRoles::ADMIN);
+        $chair = $this->user(CurriculumRoles::CHAIR);
+        $oloi = $this->user(CurriculumRoles::OLOI);
+        $program = 'bachelor-of-science-in-agriculture';
+        app(CurriculumAccessManager::class)->assign($admin, $chair, CurriculumRoles::CHAIR, [$program]);
+        $curriculum = \App\Models\Cais\Curriculum::create([]);
+        $id = 'manual-'.hash('sha256', 'approval');
+        $publication = \App\Models\Cais\CurriculumPublication::create([
+            'record_id' => $id, 'curriculum_id' => $curriculum->id,
+            'source_record' => ['program_id' => $program],
+        ]);
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($oloi)->postJson($url, ['action' => 'approve'])->assertUnprocessable();
+        $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->postJson($url, ['action' => 'approve'])->assertForbidden();
+        $this->actingAs($oloi)->postJson($url, ['action' => 'return'])->assertUnprocessable();
+        $this->post($url, ['action' => 'return', 'remarks' => 'Check the units.'])->assertRedirect();
+        $this->assertSame('returned', $publication->fresh()->source_record['approval_status']);
+        $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->actingAs($oloi)->post($url, ['action' => 'approve'])->assertRedirect();
+        $this->assertSame('approved', $publication->fresh()->source_record['approval_status']);
+        $this->assertCount(4, $publication->fresh()->source_record['approval_history']);
+        $this->assertNotNull($curriculum->fresh()->approved_date);
+        $this->postJson($url, ['action' => 'return', 'remarks' => 'Too late'])->assertUnprocessable();
+    }
+}

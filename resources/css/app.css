@@ -20,6 +20,30 @@
 
 [hidden] { display: none !important; }
 
+.subject-dialog {
+    margin: auto;
+    width: min(56rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 1rem;
+    background: white;
+    color: var(--color-slate-800);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 18%);
+}
+.subject-dialog::backdrop {
+    background: rgb(15 23 42 / 30%);
+    backdrop-filter: blur(4px);
+}
+.subject-dialog [data-row] { border: 0; padding: 0; }
+.subject-dialog [data-row-summary] { display: none; }
+[data-revision="true"] [data-rows] [data-row] {
+    background: var(--color-stone-50);
+}
+[data-revision="true"] [data-rows] [data-row]:hover {
+    border-color: var(--color-clsu-green);
+}
+
 /* Animate the content, keeping navigation and the sidebar steady. */
 #page-content main {
     animation: page-arrive 240ms ease-out;

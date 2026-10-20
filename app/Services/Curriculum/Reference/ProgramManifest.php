@@ -55,6 +55,10 @@ class ProgramManifest
     {
         $programOptions = $majorOptions = [];
         foreach ($this->reference()['programs'] as $entry) {
+            if (request()->route() && auth()->user()?->hasPermissionTo('curricula.create')
+                && ! app(\App\Services\Curriculum\Access\CurriculumAccess::class)->assigned(auth()->user(), $entry['id'])) {
+                continue;
+            }
             $programOptions[$entry['base_program_id']] = [
                 'id' => $entry['base_program_id'], 'name' => $entry['base_program_name'],
             ];
