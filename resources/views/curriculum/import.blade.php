@@ -80,10 +80,15 @@
                     name="pdf"
                     accept=".pdf,application/pdf"
                     class="control pdf-file-control cursor-pointer"
-                    aria-describedby="pdf-help pdf-error"
+                    aria-describedby="pdf-help pdf-naming-help pdf-name-example pdf-error"
                     aria-invalid="{{ $errors->has('pdf') ? 'true' : 'false' }}"
                 />
                 <p id="pdf-help" class="mt-2 text-xs text-slate-500">PDF with selectable text, up to 2 MB and 150 pages. The full document is retained privately.</p>
+                <div class="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+                    <p id="pdf-naming-help"><strong>Before uploading:</strong> Include the full selected program name in the filename. If you select a major, also include “major in” and its name. Capitalization does not matter; spaces, underscores and hyphens are interchangeable. You may add a year or revision label.</p>
+                    <p id="pdf-name-example" data-filename-example class="mt-2 break-words font-semibold text-cobra-green" role="status">Select a program to see its filename example.</p>
+                    <p class="mt-2 text-xs text-slate-500">A matching filename does not verify the document’s contents. Review the extracted checklist before saving.</p>
+                </div>
 
                 <x-field-error field="pdf" />
             </div>

@@ -36,6 +36,22 @@ export function initializeEntry() {
     function resetReview() {
         reviewed.checked = false;
     }
+    function updateFilenameExample() {
+        const target = root.querySelector("[data-filename-example]");
+        if (!target) return;
+        if (!program.value) {
+            target.textContent = "Select a program to see its filename example.";
+            return;
+        }
+        let name = program.selectedOptions[0].textContent;
+        if (major.value) {
+            name += ` major in ${major.selectedOptions[0].textContent}`;
+        } else if (!major.disabled) {
+            target.textContent = "Select a major or track to see the complete filename example.";
+            return;
+        }
+        target.textContent = `Filename example: ${name.trim().replace(/\s+/g, "_")}.pdf`;
+    }
     function updateFileSelection() {
         if (!pdf) return;
         const selected = Boolean(pdf.files?.length);
@@ -199,6 +215,7 @@ export function initializeEntry() {
         );
         major.disabled = true;
         refreshSelect(major.closest("[data-searchable-select]"));
+        updateFilenameExample();
     }
     async function loadMajors() {
         majorRequest?.abort();
@@ -247,6 +264,7 @@ export function initializeEntry() {
                     },
                 );
                 refreshSelect(major.closest("[data-searchable-select]"));
+                updateFilenameExample();
             }
         }
     }
@@ -345,6 +363,7 @@ export function initializeEntry() {
             invalidatePreview();
         }
         if (input === pdf) updateFileSelection();
+        updateFilenameExample();
     }
     root.addEventListener("change", changeField);
     root.addEventListener("selection-change", changeField);
