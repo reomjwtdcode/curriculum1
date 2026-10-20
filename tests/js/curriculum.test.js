@@ -3,8 +3,42 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog-state.js';
 import {blankRow, checklistSummary, updateRow, calculatedUnits} from '../../public/js/checklist.js';
-import {request, RequestError} from '../../public/js/http.js';
+import {request, RequestError, loading} from '../../public/js/http.js';
 import {preparePrerequisites, earlierSubjects} from '../../public/js/prerequisites.js';
+
+test('loading skips fast requests and clears a slow request overlay', (context) => {
+    const originalDocument = globalThis.document;
+    const overlay = {hidden: true};
+    const content = {inert: false, setAttribute() {}};
+    const message = {textContent: ''};
+    context.mock.timers.enable({apis: ['setTimeout']});
+    globalThis.document = {
+        getElementById: (id) => ({
+            'request-loading': overlay, 'page-content': content,
+            'request-loading-message': message,
+        })[id],
+        activeElement: null,
+    };
+    try {
+        loading(true, 'Updating catalog');
+        context.mock.timers.tick(300);
+        assert.equal(overlay.hidden, true);
+        loading(false);
+        context.mock.timers.tick(1000);
+        assert.equal(overlay.hidden, true);
+        loading(true, 'Opening page...');
+        context.mock.timers.tick(750);
+        assert.equal(overlay.hidden, false);
+        assert.equal(content.inert, true);
+        assert.equal(message.textContent, 'Opening page...');
+        loading(false);
+        assert.equal(overlay.hidden, true);
+        assert.equal(content.inert, false);
+    } finally {
+        loading(false);
+        globalThis.document = originalDocument;
+    }
+});
 
 test('public bootstrap lazy loads only the current screen using the Laravel asset base', async () => {
     const originalDocument = globalThis.document;
@@ -116,7 +150,7 @@ test('row edits preserve blank/null/dash cells and fractional totals exclude ele
     const summary = checklistSummary([row, {...blankRow(row), units: '3', semester: 3, entry_type: 'Elective slot'},
         {...row, units: '9', entry_type: 'Elective option'}, {...row, units: ''}]);
     assert.equal(summary.count, 3); assert.equal(summary.units, 5.5); assert.equal(summary.options, 1); assert.equal(summary.missing, 1);
-    assert.equal(summary.semesters.get('Year 1 / Semester 3'), 3);
+    assert.equal(summary.semesters.get('Year 1 / Mid Year/Summer'), 3);
 });
 
 test('manual row totals follow lecture and laboratory edits, including fractions and clearing', () => {

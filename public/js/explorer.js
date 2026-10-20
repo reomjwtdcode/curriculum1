@@ -1,4 +1,4 @@
-import {request, feedback, showErrors} from './http.js';
+import {request, feedback, loading, initializeNavigationLoading, showErrors} from './http.js';
 import {initializeSelects} from './searchable-select.js';
 import {actionState, filterState, catalogUrl} from './catalog-state.js';
 import {initializeSidebar} from './sidebar.js';
@@ -6,6 +6,7 @@ import {initializeSidebar} from './sidebar.js';
 export function initializeExplorer() {
     let root = document.querySelector('[data-explorer]');
     if (!root) return;
+    initializeNavigationLoading();
     const sidebar = initializeSidebar(() => root);
     let state = JSON.parse(root.dataset.state);
     let controller;
@@ -27,10 +28,12 @@ export function initializeExplorer() {
         const focusId = focused?.id;
         const cursor = typeof focused?.selectionStart === 'number' ? focused.selectionStart : null;
         root.setAttribute('aria-busy', 'true');
-        feedback('Updating catalog…');
+        feedback();
+        loading(true, 'Updating catalog...');
         try {
             const data = await request(catalogUrl(state, window.location.href), {signal: controller.signal});
             if (current !== sequence) return;
+            loading(false);
             // This fragment is rendered and escaped by our Blade templates.
             const parsed = new DOMParser().parseFromString(data.html, 'text/html');
             const replacement = parsed.querySelector('[data-explorer]');
@@ -53,10 +56,14 @@ export function initializeExplorer() {
             }
         } catch (error) {
             if (current !== sequence || error.name === 'AbortError') return;
+            loading(false);
             showErrors(root, error);
             if (error.status !== 422) feedback(error.message, () => update({push}));
         } finally {
-            if (current === sequence) root.removeAttribute('aria-busy');
+            if (current === sequence) {
+                loading(false);
+                root.removeAttribute('aria-busy');
+            }
         }
     }
     document.addEventListener('click', event => {

@@ -1,3 +1,54 @@
+let loadingFocus = null;
+let loadingTimer = null;
+
+export function loading(active, message = "Loading...") {
+    clearTimeout(loadingTimer);
+    loadingTimer = null;
+    const overlay = document.getElementById("request-loading");
+    const content = document.getElementById("page-content");
+    if (!overlay || !content) return;
+    if (active) {
+        const show = () => {
+            loadingTimer = null;
+            if (overlay.hidden) loadingFocus = document.activeElement;
+            document.getElementById("request-loading-message").textContent = message || "Loading...";
+            overlay.hidden = false;
+            content.inert = true;
+            content.setAttribute("aria-busy", "true");
+        };
+        // Fast operations finish without briefly flashing a blocking overlay.
+        if (overlay.hidden) loadingTimer = setTimeout(show, 750);
+        else show();
+    }
+    if (!active) {
+        overlay.hidden = true;
+        content.inert = false;
+        content.setAttribute("aria-busy", "false");
+        if (loadingFocus?.isConnected) loadingFocus.focus({ preventScroll: true });
+        loadingFocus = null;
+    }
+}
+
+export function initializeNavigationLoading() {
+    document.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey ||
+            event.shiftKey || event.altKey || link.hasAttribute("download") ||
+            (link.target && link.target !== "_self")) return;
+        const destination = new URL(link.href, window.location.href);
+        const current = new URL(window.location.href);
+        if (destination.origin !== current.origin ||
+            (destination.pathname === current.pathname && destination.search === current.search)) return;
+        // Allow page handlers to cancel links used for AJAX or other interactions.
+        queueMicrotask(() => {
+            if (!event.defaultPrevented) loading(true, "Opening page...");
+        });
+    });
+    // Back/forward navigation can restore this document from the browser cache.
+    window.addEventListener("pageshow", () => loading(false));
+    window.addEventListener("pagehide", () => loading(false));
+}
+
 export class RequestError extends Error {
     constructor(message, errors = {}, status = 0) {
         super(message);

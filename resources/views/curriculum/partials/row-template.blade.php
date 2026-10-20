@@ -23,6 +23,19 @@
                                 rows="2"
                                 maxlength="1000"
                             ></textarea>
+                        @elseif (in_array($field, ['year_level', 'semester'], true))
+                            <select data-row-field="{{ $field }}" class="control">
+                                <option value="">Not assigned</option>
+                                @if ($field === 'year_level')
+                                    @for ($placementYear = 1; $placementYear <= 6; $placementYear++)
+                                        <option value="{{ $placementYear }}">Year {{ $placementYear }}</option>
+                                    @endfor
+                                @else
+                                    <option value="1">1st Semester</option>
+                                    <option value="2">2nd Semester</option>
+                                    <option value="3">Mid Year/Summer</option>
+                                @endif
+                            </select>
                         @else
                             <input
                                 data-row-field="{{ $field }}"

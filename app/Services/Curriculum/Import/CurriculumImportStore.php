@@ -127,8 +127,8 @@ class CurriculumImportStore
             'rows.*.prerequisite_subjects' => ['sometimes', 'array', 'max:500'],
             'rows.*.prerequisite_subjects.*' => ['required', 'string', 'uuid'],
             'rows.*.prerequisite_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            'rows.*.year_level' => ['present', 'nullable', 'integer', 'between:1,10'],
-            'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,4'],
+            'rows.*.year_level' => ['present', 'nullable', 'integer', 'between:1,6'],
+            'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,3'],
             'rows.*.entry_type' => ['required', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
             'rows.*.elective_group' => ['present', 'nullable', 'string', 'max:255'],
             'rows.*.source_page' => $pages === null

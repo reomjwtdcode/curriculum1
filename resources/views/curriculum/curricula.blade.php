@@ -1,44 +1,54 @@
 @if ($selectedCurriculum)
-    @include ('curriculum.partials.remove-button', ['record' => $selectedCurriculum])
     <button
         type="button"
         data-action="clear"
         data-field="curriculum"
-        class="text-cobra-green mb-5 text-sm font-medium hover:underline"
+        class="text-slate-500 mb-4 inline-flex items-center gap-2 rounded-lg py-2 text-sm font-medium transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green"
     >
-        ← Back to curricula
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
+        All curricula
     </button>
-    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
+    <section class="panel mb-6 overflow-hidden" aria-labelledby="curriculum-detail-title">
+        <div class="p-5 sm:p-7">
             <p class="eyebrow">{{ $selectedCurriculum['college_name'] }}</p>
-            <h2 class="mt-2 text-2xl font-semibold text-slate-900">
-                {{ $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] }}
-            </h2>
-            @if ($selectedCurriculum['major_name'] ?? null)
-                <p class="text-cobra-green mt-2 text-sm font-semibold">Major / Track: {{ $selectedCurriculum['major_name'] }}</p>
-            @endif
-            <p class="mt-2 text-sm text-slate-500">Effective year {{ $selectedCurriculum['effective_year'] ?? 'not mapped' }} <span class="mx-2">·</span> {{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }} <span class="mx-2">·</span> {{ $selectedCurriculum['subject_count'] }} subjects</p>
+            <div class="mt-3 flex flex-wrap items-start justify-between gap-6">
+                <div class="min-w-0 flex-1 basis-80">
+                    <h2 id="curriculum-detail-title" class="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                        {{ $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] }}
+                    </h2>
+                    @if ($selectedCurriculum['major_name'] ?? null)
+                        <p class="text-cobra-green mt-2 text-sm font-medium">{{ $selectedCurriculum['major_name'] }}</p>
+                    @endif
+                    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="rounded-full bg-cobra-green/10 px-3 py-1.5 font-semibold text-cobra-green">{{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }}</span>
+                        <span class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600">{{ $selectedCurriculum['subject_count'] }} subjects</span>
+                        <span class="px-1 py-1.5 text-slate-500">{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
+                        @can ('import-curricula')
+                            <a class="button-primary" href="{{ route('curricula.edit', $selectedCurriculum['id']) }}">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m16 3 5 5L9 20l-6 1 1-6L16 3ZM13 6l5 5" /></svg>
+                                Edit curriculum
+                            </a>
+                        @endcan
+                    @endif
+                    <button type="button" data-action="compareCurriculum" data-value="{{ $selectedCurriculum['id'] }}" class="button-secondary gap-2">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg>
+                        Compare
+                    </button>
+                </div>
+            </div>
         </div>
-        <div class="flex flex-wrap gap-3">
-            @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
-                @can ('import-curricula')
-                    <a
-                        class="button-primary"
-                        href="{{ route('curricula.edit', $selectedCurriculum['id']) }}"
-                        >Edit curriculum</a
-                    >
-                @endcan
+        @can ('import-curricula')
+            @if (config('curriculum.temporary_removal_enabled') && ($selectedCurriculum['imported'] ?? false))
+                <div class="border-t border-stone-100 px-5 py-3 sm:px-7">
+                    @include ('curriculum.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
+                </div>
             @endif
-            <button
-                type="button"
-                data-action="compareCurriculum"
-                data-value="{{ $selectedCurriculum['id'] }}"
-                class="button-primary"
-            >
-                Compare this curriculum →
-            </button>
-        </div>
-    </div>
+        @endcan
+    </section>
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>
     @endif

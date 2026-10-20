@@ -1,8 +1,8 @@
 @can ('import-curricula')
     @if (config('curriculum.temporary_removal_enabled') && ($record['imported'] ?? false))
-        <details class="mt-4 text-sm" data-removal-confirmation>
+        <details @class(['text-sm', 'mt-4' => !($compact ?? false)]) data-removal-confirmation>
             <summary
-                class="text-brand-brown cursor-pointer font-semibold underline"
+                class="cursor-pointer text-xs font-medium text-slate-500 transition hover:text-brand-brown focus-visible:outline-2 focus-visible:outline-brand-brown"
             >
                 Remove curriculum
             </summary>
@@ -28,7 +28,7 @@
                             </label>
                         @endforeach
                     </fieldset>
-                    <button type="submit" class="button-primary">
+                    <button type="submit" class="button-secondary text-brand-brown">
                         Remove selected versions
                     </button>
                 </form>
@@ -37,7 +37,7 @@
                     @method('DELETE')
                     <input type="hidden" name="scope" value="all">
                     <p class="mb-2">Remove all versions, including those not selected above.</p>
-                    <button type="submit" class="button-primary">Remove all versions</button>
+                    <button type="submit" class="button-secondary text-brand-brown">Remove all versions</button>
                 </form>
             </div>
         </details>

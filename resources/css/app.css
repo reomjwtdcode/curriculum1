@@ -20,6 +20,56 @@
 
 [hidden] { display: none !important; }
 
+/* Animate the content, keeping navigation and the sidebar steady. */
+#page-content main {
+    animation: page-arrive 240ms ease-out;
+}
+@keyframes page-arrive {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes loading-arrive {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.request-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: rgb(255 255 255 / 65%);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    cursor: wait;
+}
+.loading-card {
+    animation: loading-arrive 180ms ease-out;
+    width: min(100%, 22rem);
+    padding: 2.5rem 2rem;
+    text-align: center;
+    background: white;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 1.25rem;
+    box-shadow: 0 16px 60px rgb(0 0 0 / 8%);
+}
+.loading-spinner {
+    display: inline-block;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 3px solid var(--color-stone-100);
+    border-top-color: var(--color-clsu-green);
+    border-right-color: var(--color-clsu-gold);
+    border-radius: 50%;
+    animation: loading-spin 0.9s linear infinite;
+}
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .loading-spinner, .loading-card, #page-content main { animation: none; }
+}
+
 .curriculum-sidebar { display: none; }
 .curriculum-sidebar[data-open="true"] {
     display: block;
@@ -51,8 +101,8 @@
 @layer components {
     .panel { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }
     .eyebrow { @apply text-[10px] font-bold uppercase tracking-[0.16em] text-cobra-green/70; }
-    .college-link { @apply flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] leading-snug text-white/75 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-clsu-yellow; }
-    .college-link-active { @apply bg-white/10 font-semibold text-clsu-yellow; }
+    .college-link { @apply flex w-full items-center justify-between gap-3 rounded-lg border-l-2 border-transparent px-3 py-2.5 text-left text-[13px] leading-snug text-slate-600 transition hover:bg-stone-50 hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-clsu-green; }
+    .college-link-active { @apply border-clsu-green bg-clsu-green/5 font-semibold text-cobra-green; }
     .view-tab { @apply whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
     .view-tab-active { @apply border-clsu-green text-cobra-green; }
     .field-label { @apply mb-2 block text-xs font-medium text-slate-600; }

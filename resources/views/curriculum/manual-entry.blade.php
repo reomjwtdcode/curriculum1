@@ -136,10 +136,32 @@
                     id="manual-rows-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    2. Program of Study rows
+                    2. Subjects by year and semester
                 </h2>
                 @isset ($revision)
                     <p class="mt-3 text-sm text-slate-600">Find a subject in its semester and choose Edit. Changes are saved together as a new version after you review them.</p>
+                @else
+                    <p class="mt-3 text-sm text-slate-600">Start with Year 1, Semester 1. Add its subjects below, then choose another year and semester when you are ready.</p>
+                @endisset
+                    <div class="mt-5 grid items-end gap-3 rounded-xl border border-stone-200 bg-stone-50 p-4 sm:grid-cols-3">
+                        <div>
+                            <label for="entry-placement-year" class="field-label">Year level</label>
+                            <select id="entry-placement-year" data-entry-year class="control">
+                                @for ($yearLevel = 1; $yearLevel <= 6; $yearLevel++)
+                                    <option value="{{ $yearLevel }}">Year {{ $yearLevel }}</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div>
+                            <label for="entry-placement-semester" class="field-label">Semester</label>
+                            <select id="entry-placement-semester" data-entry-semester class="control">
+                                <option value="1">1st Semester</option>
+                                <option value="2">2nd Semester</option>
+                                <option value="3">Mid Year/Summer</option>
+                            </select>
+                        </div>
+                        <button type="button" data-add-row class="button-primary">+ Add subject</button>
+                    </div>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
                             <label for="editor-search" class="field-label"
@@ -166,25 +188,15 @@
                         <summary class="cursor-pointer underline">
                             Help with units, electives and prerequisites
                         </summary>
-                @endisset
                 <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, prerequisites, and units as written. Keep blank cells and dashes distinct. Total units are calculated automatically from lecture + laboratory units, including fractions. Enter at least one numeric unit value; a blank or dash in the other cell contributes zero.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
-                @isset ($revision)
                     </details>
-                @endisset
                 @if ($errors->any())
                     <p class="text-brand-brown mt-4 text-sm font-semibold" role="alert">Check the highlighted fields. Rows with errors are opened below.</p>
                 @endif
                 <x-field-error field="rows" />
                 <div data-rows class="mt-5 space-y-3"></div>
-                <button
-                    type="button"
-                    data-add-row
-                    class="button-secondary mt-5"
-                >
-                    Add subject or elective row
-                </button>
             </section>
 
             <section

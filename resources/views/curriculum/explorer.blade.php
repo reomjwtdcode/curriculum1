@@ -13,7 +13,7 @@
     <aside
         id="college-sidebar"
         data-sidebar
-        class="curriculum-sidebar bg-cobra-green min-h-screen text-white"
+        class="curriculum-sidebar min-h-screen border-r border-stone-200 bg-white text-slate-700"
         aria-label="College menu"
     >
         <div
@@ -22,28 +22,31 @@
             <button
                 type="button"
                 data-sidebar-close
-                class="mb-4 self-end rounded-lg border border-white/40 px-3 py-2 text-sm lg:hidden"
+                class="mb-4 self-end rounded-lg border border-stone-200 px-3 py-2 text-sm lg:hidden"
             >
                 Close menu &times;
             </button>
-            <a href="{{ url('/') }}" class="flex items-center gap-3 text-white">
-                <span
-                    class="border-clsu-yellow/50 text-clsu-yellow flex h-11 w-11 items-center justify-center rounded-xl border text-sm font-bold tracking-wide"
-                    >CLSU</span
-                >
+            <a href="{{ url('/') }}" class="flex items-center gap-3 text-slate-800">
+                <img
+                    src="{{ asset('images/clsu-logo-green.png') }}"
+                    alt="Central Luzon State University"
+                    width="56"
+                    height="56"
+                    class="h-14 w-14 shrink-0 object-contain"
+                />
                 <span class="text-sm leading-snug"
-                    >Comprehensive Academic<br /><span class="text-white/70"
+                    >Comprehensive Academic<br /><span class="text-slate-500"
                         >Information System</span
                     ></span
                 >
             </a>
             <div
-                class="mt-10 flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 font-medium"
+                class="mt-10 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 font-medium text-cobra-green"
             >
-                <svg class="text-clsu-yellow h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z" /></svg>
+                <svg class="text-clsu-green h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z" /></svg>
                 Curriculum
             </div>
-            <p class="mt-9 mb-3 px-3 text-xs font-semibold tracking-widest text-white/60 uppercase">Browse by college</p>
+            <p class="mt-9 mb-3 px-3 text-xs font-semibold tracking-widest text-slate-400 uppercase">Browse by college</p>
             <nav aria-label="College filters" class="space-y-1">
                 <button
                     type="button"
@@ -70,7 +73,7 @@
                     </button>
                 @endforeach
             </nav>
-            <div class="mt-auto pt-10 text-xs leading-relaxed text-white/60">
+            <div class="mt-auto pt-10 text-xs leading-relaxed text-slate-500">
                 <div class="bg-clsu-yellow mb-3 h-1 w-10 rounded"></div>
                 Central Luzon State University<br />Curriculum Module
             </div>

@@ -19,7 +19,16 @@
         role="status"
         hidden
     ></div>
-    @include ($screen)
+    <div id="page-content">
+        @include ($screen)
+    </div>
+    <div id="request-loading" class="request-loading" role="status" aria-live="polite" hidden>
+        <div class="loading-card">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <p id="request-loading-message" class="mt-5 text-sm font-semibold text-slate-800">Loading...</p>
+            <p class="mt-2 text-xs text-slate-500">Please wait a moment.</p>
+        </div>
+    </div>
     <noscript
         ><p class="p-5">Enable JavaScript to filter, compare, or enter curricula.</p></noscript
     >
