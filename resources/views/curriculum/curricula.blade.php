@@ -1,5 +1,5 @@
 @if ($selectedCurriculum)
-    @include('curriculum.partials.remove-button', ['record' => $selectedCurriculum])
+    @include ('curriculum.partials.remove-button', ['record' => $selectedCurriculum])
     <button
         type="button"
         data-action="clear"
@@ -20,19 +20,23 @@
             <p class="mt-2 text-sm text-slate-500">Effective year {{ $selectedCurriculum['effective_year'] ?? 'not mapped' }} <span class="mx-2">·</span> {{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }} <span class="mx-2">·</span> {{ $selectedCurriculum['subject_count'] }} subjects</p>
         </div>
         <div class="flex flex-wrap gap-3">
-        @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
-            @can('import-curricula')
-                <a class="button-primary" href="{{ route('curricula.edit', $selectedCurriculum['id']) }}">Edit curriculum</a>
-            @endcan
-        @endif
-        <button
-            type="button"
-            data-action="compareCurriculum"
-            data-value="{{ $selectedCurriculum['id'] }}"
-            class="button-primary"
-        >
-            Compare this curriculum →
-        </button>
+            @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
+                @can ('import-curricula')
+                    <a
+                        class="button-primary"
+                        href="{{ route('curricula.edit', $selectedCurriculum['id']) }}"
+                        >Edit curriculum</a
+                    >
+                @endcan
+            @endif
+            <button
+                type="button"
+                data-action="compareCurriculum"
+                data-value="{{ $selectedCurriculum['id'] }}"
+                class="button-primary"
+            >
+                Compare this curriculum →
+            </button>
         </div>
     </div>
     @if ($selectedCurriculum['is_active'] ?? false)
@@ -180,7 +184,7 @@
                         Compare
                     </button>
                 </div>
-                @include('curriculum.partials.remove-button', ['record' => $item])
+                @include ('curriculum.partials.remove-button', ['record' => $item])
             </article>
         @empty
             <div class="panel col-span-full px-6 py-14 text-center">

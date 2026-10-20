@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Reference;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;

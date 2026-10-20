@@ -1,5 +1,7 @@
 # CAIS Technical Standard Refactor
 
+October 20 directory refactor: curriculum controllers, requests, resources and factories now have dedicated `Curriculum/` folders. Services are grouped into Catalog, Import, Publication, Reference, Revision and Validation. Namespaces and callers were updated; public URLs and database/storage paths are unchanged. See `MD/19_Codebase_Directory_Guide.md` for the current navigation map. Earlier compliance review findings below are historical.
+
 October 19 follow-up implementation: `app/Models/Cais/` now contains explicit-fillable Eloquent models; `CaisCatalogReader` uses them for program/curriculum/version/subject reads. `CurriculumPublisher`, `PublicationPlan` and `PublishCurriculum` add a transactional, opt-in publication workflow. The earlier same-day audit below describes the pre-implementation state. Browser persistence and host role integration remain pending. See `MD/13_Eloquent_Publication_Walkthrough.md`.
 
 The user supplied `CAIS Technical Standard.md` on October 14, 2026 and requested a codebase refactor. An unchanged copy is retained at `MD/guidelines/CAIS_Technical_Standard.md`.
@@ -60,12 +62,12 @@ Compared the current code with `C:/Users/NitroV/Downloads/CAIS Technical Standar
 
 ## Files Used (Source of Truth)
 
-- `app/Http/Controllers/CurriculumController.php`: HTTP coordination.
-- `app/Factories/CurriculumPageFactory.php`: page construction.
+- `app/Http/Controllers/Curriculum/CurriculumController.php`: HTTP coordination.
+- `app/Factories/Curriculum/CurriculumPageFactory.php`: page construction.
 - `app/Data/Curriculum/`: the three DTOs.
-- `app/Http/Requests/CurriculumEntryRequest.php`, `CurriculumImportRequest.php`, `CurriculumMajorsRequest.php`: request validation and DTO creation.
-- `app/Services/Curriculum/CurriculumEntryService.php`, `ManualDraftIdentity.php`, `CurriculumImportStore.php`: workflow, identity and persistence.
-- `app/Http/Resources/CurriculumResponse.php`, `app/Exceptions/Handler.php`, `CurriculumOperationFailed.php`: JSON responses and safe failures.
+- `app/Http/Requests/Curriculum/CurriculumEntryRequest.php`, `CurriculumImportRequest.php`, `CurriculumMajorsRequest.php`: request validation and DTO creation.
+- `app/Services/Curriculum/Import/CurriculumEntryService.php`, `ManualDraftIdentity.php`, `CurriculumImportStore.php`: workflow, identity and persistence.
+- `app/Http/Resources/Curriculum/CurriculumResponse.php`, `app/Exceptions/Handler.php`, `CurriculumOperationFailed.php`: JSON responses and safe failures.
 - `routes/web.php`, `app/Providers/AppServiceProvider.php`: authorization and rate limits.
 - `public/js/app.js`, `resources/views/index.blade.php`, `vite.config.js`: startup and asset loading.
 - `pint.json`: PHP formatting configuration.

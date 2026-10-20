@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;

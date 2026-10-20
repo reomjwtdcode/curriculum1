@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\CurriculumFilename;
-use App\Services\Curriculum\CurriculumImportStore;
-use App\Services\Curriculum\ProgramOfStudyExtractor;
+use App\Services\Curriculum\Validation\CurriculumFilename;
+use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ProgramOfStudyExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;

@@ -14,9 +14,9 @@ Original source PDFs, extracted data and subject rows remain private. CAIS table
 
 - `config/curriculum.php`: `temporary_removal_enabled`, controlled by `CURRICULUM_TEMPORARY_REMOVAL_ENABLED` (default true).
 - `routes/web.php`: DELETE `/curricula/{curriculum}`, inside the existing Gate group and save rate limiter.
-- `app/Http/Controllers/CurriculumController.php`: `destroy()` returns the shared API Resource and a catalog redirect.
-- `app/Services/Curriculum/CurriculumRemovalService.php`: validates the identifier, acquires the same lock as saving, and atomically writes the removal timestamp.
-- `app/Services/Curriculum/CurriculumImportStore.php`: excludes removed records during catalog loading.
+- `app/Http/Controllers/Curriculum/CurriculumController.php`: `destroy()` returns the shared API Resource and a catalog redirect.
+- `app/Services/Curriculum/Revision/CurriculumRemovalService.php`: validates the identifier, acquires the same lock as saving, and atomically writes the removal timestamp.
+- `app/Services/Curriculum/Import/CurriculumImportStore.php`: excludes removed records during catalog loading.
 - `resources/views/curriculum/partials/remove-button.blade.php`: native confirmation and POST form with DELETE override.
 - `public/js/removal.js`: compatibility export only for an older cached explorer import. Current explorer code does not import it.
 

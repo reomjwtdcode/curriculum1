@@ -15,7 +15,7 @@ Reference review on October 16, 2026 for the user's standalone checklist PDFs.
 - User samples (local references, not copied into the repository):
   - `C:/Users/NitroV/Desktop/Extracted Contents Noted/College of Arts and Social Sciences/bafil-curriculum-bsba-format.pdf` (4 pages).
   - `C:/Users/NitroV/Desktop/Extracted Contents Noted/College of Agriculture/bachelor-of-science-in-agriculture --.pdf` (5 pages).
-- `app/Services/Curriculum/ProgramOfStudyExtractor.php`: current Smalot extraction and column detection.
+- `app/Services/Curriculum/Import/ProgramOfStudyExtractor.php`: current Smalot extraction and column detection.
 - `MD/02_Curriculum_PDF_Import.md`: import/review workflow.
 - `resources/views/curriculum/partials/row-template.blade.php`: reviewed row fields.
 

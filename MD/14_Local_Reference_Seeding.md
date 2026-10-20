@@ -6,7 +6,7 @@ Bootstrap the user's supplied inventory without treating local IDs as host CAIS 
 
 - `database/imports/clsu-programs.json`: unchanged original inventory and explicit specialization grouping.
 - `config/curriculum_reference.php`: writable connection, required course status and per-base-program type values.
-- `app/Services/Curriculum/LocalReferenceSeeder.php`: validation, exact scoped matching, inserts and mapping export.
+- `app/Services/Curriculum/Reference/LocalReferenceSeeder.php`: validation, exact scoped matching, inserts and mapping export.
 - `database/seeders/LocalCaisReferenceSeeder.php`: explicitly invoked Laravel seeder.
 - `tests/Feature/LocalReferenceSeederTest.php`: isolated SQLite regression checks.
 

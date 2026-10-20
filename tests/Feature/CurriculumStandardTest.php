@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Http\Resources\CurriculumResponse;
-use App\Services\Curriculum\ManualDraftIdentity;
+use App\Http\Resources\Curriculum\CurriculumResponse;
+use App\Services\Curriculum\Import\ManualDraftIdentity;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;

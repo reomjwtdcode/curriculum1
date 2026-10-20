@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Catalog;
 
 class CatalogExplorer
 {

@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Import;
 
+use App\Services\Curriculum\Publication\CurriculumPublisher;
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Data\Curriculum\PdfExtraction;
 use App\Exceptions\CurriculumOperationFailed;

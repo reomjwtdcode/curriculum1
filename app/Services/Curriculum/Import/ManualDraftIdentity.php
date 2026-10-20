@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Import;
 
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;

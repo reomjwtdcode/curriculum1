@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Data\Curriculum\PdfExtraction;
-use App\Services\Curriculum\CurriculumImportStore;
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CurriculumEntryRequest extends FormRequest

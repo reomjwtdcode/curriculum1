@@ -10,7 +10,7 @@ Review of the user's `admissions---Copy (3).svg` and requested latest-ID selecti
 - Supplied SQL: `C:/Users/NitroV/Downloads/admissions (2).sql`.
 - Existing applied migration: `database/migrations/cais/2026_10_07_000001_add_curriculum_version_mapping.php`.
 - Applied replacement: `database/migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php`.
-- Prepared reader: `app/Services/Curriculum/CaisCatalogReader.php` and `config/curriculum.php`.
+- Prepared reader: `app/Services/Curriculum/Catalog/CaisCatalogReader.php` and `config/curriculum.php`.
 - Diagram reference/generator: `docs/curriculum-erd.md` and `scripts/docs/render-curriculum-erd.mjs`.
 - Integration findings: `MD/03_CAIS_Database_Map.md`.
 - Read-only local verification: `cais` schema column listings and aggregate counts on October 12.

@@ -12,18 +12,18 @@ The explorer uses the regular curriculum cards and **Compare curricula** tab for
 
 `CatalogRepository` loads the imported checklist and fictional revision directly. The former forwarding layer and separate `BsitTestCatalog` service were consolidated. `CatalogExplorer` prepares filtering options, groupings, and checklist summaries; `CatalogComparison` compares original values. Blade renders these results. `CatalogPage` caches its decorated catalog per HTTP request; `CurriculumController` returns Blade HTML or a JSON envelope with the escaped catalog fragment and canonical state. Native JavaScript owns browser interaction; see `MD/08_Native_JavaScript_Refactor.md`.
 
-Since October 8, saved PDF imports are appended by `app/Services/Curriculum/CurriculumImportStore.php`. Each upload has its own curriculum series and starts at version 1. Separate uploads remain visible under the latest filter even when they have the same program/effective year; no relationship between their revision histories is inferred. Uploaded rows use catalog-code matching unless an explicit stable identity is available. Repeated elective codes remain ambiguous when compared, rather than being paired speculatively.
+Since October 8, saved PDF imports are appended by `app/Services/Curriculum/Import/CurriculumImportStore.php`. Each upload has its own curriculum series and starts at version 1. Separate uploads remain visible under the latest filter even when they have the same program/effective year; no relationship between their revision histories is inferred. Uploaded rows use catalog-code matching unless an explicit stable identity is available. Repeated elective codes remain ambiguous when compared, rather than being paired speculatively.
 
 ## Files Used (Source of Truth)
 
 - Entry and state
   - `routes/web.php`: module entry at `/`.
-  - `app/Services/Curriculum/CatalogPage.php`: URL state, validation, pagination, and view data; `public/js/explorer.js` handles interaction.
+  - `app/Services/Curriculum/Catalog/CatalogPage.php`: URL state, validation, pagination, and view data; `public/js/explorer.js` handles interaction.
 - Services
-  - `app/Services/Curriculum/CatalogRepository.php`: file loading, source validation, and fictional revision construction.
-  - `app/Services/Curriculum/ProgramManifest.php`: validates and exposes the reference inventory.
-  - `app/Services/Curriculum/CatalogExplorer.php`: filtering, grouping, display values, and checklist totals.
-  - `app/Services/Curriculum/CatalogComparison.php`: field comparisons and subject history.
+  - `app/Services/Curriculum/Catalog/CatalogRepository.php`: file loading, source validation, and fictional revision construction.
+  - `app/Services/Curriculum/Reference/ProgramManifest.php`: validates and exposes the reference inventory.
+  - `app/Services/Curriculum/Catalog/CatalogExplorer.php`: filtering, grouping, display values, and checklist totals.
+  - `app/Services/Curriculum/Catalog/CatalogComparison.php`: field comparisons and subject history.
 - Views and reusable components
   - `resources/views/curriculum/explorer.blade.php`.
   - `resources/views/curriculum/filters.blade.php`.

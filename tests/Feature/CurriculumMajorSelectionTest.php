@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\CatalogRepository;
-use App\Services\Curriculum\CurriculumImportStore;
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Catalog\CatalogRepository;
+use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

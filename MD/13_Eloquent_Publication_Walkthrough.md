@@ -28,11 +28,11 @@ No live migration or publication was performed in this session. The configured C
 | `app/Models/Cais/CurriculumVersion.php` | Represents version/effectivity/status records. |
 | `app/Models/Cais/CurriculumPublication.php` | Records which saved file produced which database curriculum and subjects. |
 | `app/Data/Curriculum/PublicationPlan.php` | Carries the checked source record, content hash, program ID and major ID. |
-| `app/Services/Curriculum/CurriculumPublisher.php` | Validates and publishes a saved curriculum inside a transaction. |
+| `app/Services/Curriculum/Publication/CurriculumPublisher.php` | Validates and publishes a saved curriculum inside a transaction. |
 | `app/Console/Commands/PublishCurriculum.php` | Provides the Artisan command; reports validation failures. |
 | `config/curriculum_publication.php` | Controls publication and explicit manifest-to-CAIS mappings. |
 | `database/migrations/cais/2026_10_19_000001_add_curriculum_publications.php` | Creates publication storage and permits independent V1 uploads for the same year/program. |
-| `app/Services/Curriculum/CaisCatalogReader.php` | Now uses Eloquent for programs, curricula, versions and subjects; remains a prepared reader, not the live catalog. |
+| `app/Services/Curriculum/Catalog/CaisCatalogReader.php` | Now uses Eloquent for programs, curricula, versions and subjects; remains a prepared reader, not the live catalog. |
 | `tests/Feature/CurriculumPublicationTest.php` | Exercises publication, preservation, retries, rejected mappings and transaction rollback. |
 
 ## 1. What does a model do?

@@ -37,7 +37,13 @@
         </h2>
         <fieldset class="mt-5 grid gap-5 sm:grid-cols-2">
             <div class="sm:col-span-2">
-                <x-searchable-select id="import-college" label="College" model="college" :options="$collegeOptions" placeholder="All colleges" />
+                <x-searchable-select
+                    id="import-college"
+                    label="College"
+                    model="college"
+                    :options="$collegeOptions"
+                    placeholder="All colleges"
+                />
             </div>
             @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'import'])
             <div>
@@ -84,9 +90,11 @@
                     aria-invalid="{{ $errors->has('pdf') ? 'true' : 'false' }}"
                 />
                 <p id="pdf-help" class="mt-2 text-xs text-slate-500">PDF with selectable text, up to 2 MB and 150 pages. The full document is retained privately.</p>
-                <div class="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+                <div
+                    class="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm"
+                >
                     <p id="pdf-naming-help"><strong>Before uploading:</strong> Include the full selected program name in the filename. If you select a major, also include “major in” and its name. Capitalization does not matter; spaces, underscores and hyphens are interchangeable. You may add a year or revision label.</p>
-                    <p id="pdf-name-example" data-filename-example class="mt-2 break-words font-semibold text-cobra-green" role="status">Select a program to see its filename example.</p>
+                    <p id="pdf-name-example" data-filename-example class="text-cobra-green mt-2 font-semibold break-words" role="status">Select a program to see its filename example.</p>
                     <p class="mt-2 text-xs text-slate-500">A matching filename does not verify the document’s contents. Review the extracted checklist before saving.</p>
                 </div>
 
@@ -176,16 +184,32 @@
                     <p class="mt-3 text-sm leading-relaxed text-slate-500">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
-                            <label for="editor-search" class="field-label">Find a subject</label>
-                            <input id="editor-search" data-editor-search type="search" class="control" placeholder="Search by code or title">
+                            <label for="editor-search" class="field-label"
+                                >Find a subject</label
+                            >
+                            <input
+                                id="editor-search"
+                                data-editor-search
+                                type="search"
+                                class="control"
+                                placeholder="Search by code or title"
+                            />
                         </div>
-                        <button type="button" data-editor-collapse class="button-secondary">Close all editors</button>
+                        <button
+                            type="button"
+                            data-editor-collapse
+                            class="button-secondary"
+                        >
+                            Close all editors
+                        </button>
                     </div>
                     <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
                     <details class="mt-3 text-sm text-slate-500">
-                        <summary class="cursor-pointer underline">Help with source values and prerequisites</summary>
+                        <summary class="cursor-pointer underline">
+                            Help with source values and prerequisites
+                        </summary>
                         <p class="mt-2">Retain spelling and values as printed. Blank cells and dashes are different. Summer / midyear uses semester 3.</p>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-500">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
                     </details>
                     <ul
                         data-review-notes

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Catalog;
 
 use App\Models\Cais\Curriculum;
 use App\Models\Cais\CurriculumVersion;

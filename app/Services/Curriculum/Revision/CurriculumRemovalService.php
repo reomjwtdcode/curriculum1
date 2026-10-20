@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Revision;
 
 use App\Exceptions\CurriculumOperationFailed;
 use Illuminate\Support\Facades\Cache;

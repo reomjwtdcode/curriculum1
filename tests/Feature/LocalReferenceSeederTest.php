@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\LocalReferenceSeeder;
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Reference\LocalReferenceSeeder;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;

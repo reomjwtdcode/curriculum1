@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\Services\Curriculum\CatalogComparison;
+use App\Services\Curriculum\Catalog\CatalogComparison;
 use PHPUnit\Framework\TestCase;
 
 class CatalogComparisonTest extends TestCase

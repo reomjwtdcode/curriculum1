@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Import;
 
 use Illuminate\Validation\ValidationException;
 use Smalot\PdfParser\Config;

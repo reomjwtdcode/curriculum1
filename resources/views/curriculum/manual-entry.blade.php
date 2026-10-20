@@ -1,7 +1,7 @@
 <main
     data-entry
     data-mode="manual"
-    @isset($revision)
+    @isset ($revision)
         data-revision="true"
         data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
     @endisset
@@ -48,18 +48,32 @@
                     1. Curriculum details
                 </h2>
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
-                    @isset($revision)
-                    <div class="sm:col-span-2">
-                        <p class="field-label">Program / Major</p>
-                        <p>{{ $revision['base_program_name'] ?? $revision['program_id'] }} {{ $revision['major_name'] ?? '' }}</p>
-                        <input type="hidden" name="program" value="{{ $revision['base_program_id'] ?? $revision['program_id'] }}">
-                        <input type="hidden" name="major" value="{{ $revision['major_key'] ?? '' }}">
-                    </div>
+                    @isset ($revision)
+                        <div class="sm:col-span-2">
+                            <p class="field-label">Program / Major</p>
+                            <p>{{ $revision['base_program_name'] ?? $revision['program_id'] }} {{ $revision['major_name'] ?? '' }}</p>
+                            <input
+                                type="hidden"
+                                name="program"
+                                value="{{ $revision['base_program_id'] ?? $revision['program_id'] }}"
+                            />
+                            <input
+                                type="hidden"
+                                name="major"
+                                value="{{ $revision['major_key'] ?? '' }}"
+                            />
+                        </div>
                     @else
-                    <div class="sm:col-span-2">
-                        <x-searchable-select id="manual-college" label="College" model="college" :options="$collegeOptions" placeholder="All colleges" />
-                    </div>
-                    @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'manual'])
+                        <div class="sm:col-span-2">
+                            <x-searchable-select
+                                id="manual-college"
+                                label="College"
+                                model="college"
+                                :options="$collegeOptions"
+                                placeholder="All colleges"
+                            />
+                        </div>
+                        @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'manual'])
                     @endisset
                     <div>
                         <label for="manual-title" class="field-label"
@@ -102,7 +116,7 @@
                             id="manual-reference"
                             name="sourceReference"
                             value="{{ $revision['source']['reference'] ?? '' }}"
-                            @readonly(isset($revision))
+                            @readonly (isset($revision))
                             class="control"
                             maxlength="255"
                             placeholder="e.g. Contents Noted after CHEDRO review"
@@ -124,23 +138,39 @@
                 >
                     2. Program of Study rows
                 </h2>
-                @isset($revision)
+                @isset ($revision)
                     <p class="mt-3 text-sm text-slate-600">Find a subject in its semester and choose Edit. Changes are saved together as a new version after you review them.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
-                            <label for="editor-search" class="field-label">Find a subject</label>
-                            <input id="editor-search" data-editor-search type="search" class="control" placeholder="Search by code or title">
+                            <label for="editor-search" class="field-label"
+                                >Find a subject</label
+                            >
+                            <input
+                                id="editor-search"
+                                data-editor-search
+                                type="search"
+                                class="control"
+                                placeholder="Search by code or title"
+                            />
                         </div>
-                        <button type="button" data-editor-collapse class="button-secondary">Close all editors</button>
+                        <button
+                            type="button"
+                            data-editor-collapse
+                            class="button-secondary"
+                        >
+                            Close all editors
+                        </button>
                     </div>
                     <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
                     <details class="mt-3 text-sm text-slate-500">
-                        <summary class="cursor-pointer underline">Help with units, electives and prerequisites</summary>
+                        <summary class="cursor-pointer underline">
+                            Help with units, electives and prerequisites
+                        </summary>
                 @endisset
                 <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, prerequisites, and units as written. Keep blank cells and dashes distinct. Total units are calculated automatically from lecture + laboratory units, including fractions. Enter at least one numeric unit value; a blank or dash in the other cell contributes zero.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
-                @isset($revision)
+                @isset ($revision)
                     </details>
                 @endisset
                 @if ($errors->any())

@@ -17,7 +17,9 @@
                     name="{{ $side }}"
                     data-filter
                     aria-invalid="{{ $errors->has($side) ? 'true' : 'false' }}"
-                    @error ($side) aria-describedby="{{ $side }}-error" @enderror
+                    @error($side)
+                    aria-describedby="{{ $side }}-error"
+                    @enderror
                 >
                     <option value="">Choose a curriculum</option>
                     @foreach ($comparisonOptions as $programName => $options)
@@ -105,18 +107,22 @@
                                     {{ $subject['title'] ?: 'No title' }}
                                 </h4>
                                 <dl class="grid grid-cols-2 gap-x-5 gap-y-3">
-                                    @foreach ($fields as $field => $fieldLabel) @if ($field !== 'title')
-                                        <div>
-                                            <dt class="text-xs text-slate-400">
-                                                {{ $fieldLabel }}
-                                            </dt>
-                                            <dd
-                                                @class (['mt-1 whitespace-pre-wrap break-words text-sm', 'diff-value' => isset($row['differences'][$field])])
-                                            >
-                                                {{ $subject['display_fields'][$field] }}
-                                            </dd>
-                                        </div>
-                                    @endif @endforeach
+                                    @foreach ($fields as $field => $fieldLabel)
+                                        @if ($field !== 'title')
+                                            <div>
+                                                <dt
+                                                    class="text-xs text-slate-400"
+                                                >
+                                                    {{ $fieldLabel }}
+                                                </dt>
+                                                <dd
+                                                    @class (['mt-1 whitespace-pre-wrap break-words text-sm', 'diff-value' => isset($row['differences'][$field])])
+                                                >
+                                                    {{ $subject['display_fields'][$field] }}
+                                                </dd>
+                                            </div>
+                                        @endif
+                                    @endforeach
                                 </dl>
                             </div>
                         @empty

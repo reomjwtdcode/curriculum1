@@ -18,18 +18,18 @@ The module still has one catalog, the reviewed BSIT reference, labelled fictiona
 
 | Responsibility | Files |
 | --- | --- |
-| Routes, authorization and responses | `routes/web.php`, `app/Http/Controllers/CurriculumController.php`, `app/Providers/AppServiceProvider.php` |
-| Metadata validation | `app/Http/Requests/CurriculumEntryRequest.php`, existing `ProgramManifest` and `CurriculumImportStore` rules |
-| Catalog validation, URL state and view data | `app/Services/Curriculum/CatalogPage.php` |
-| Page factories, DTOs and entry workflows | `app/Factories/CurriculumPageFactory.php`, `app/Data/Curriculum/`, `app/Services/Curriculum/CurriculumEntryService.php` |
+| Routes, authorization and responses | `routes/web.php`, `app/Http/Controllers/Curriculum/CurriculumController.php`, `app/Providers/AppServiceProvider.php` |
+| Metadata validation | `app/Http/Requests/Curriculum/CurriculumEntryRequest.php`, existing `ProgramManifest` and `CurriculumImportStore` rules |
+| Catalog validation, URL state and view data | `app/Services/Curriculum/Catalog/CatalogPage.php` |
+| Page factories, DTOs and entry workflows | `app/Factories/Curriculum/CurriculumPageFactory.php`, `app/Data/Curriculum/`, `app/Services/Curriculum/Import/CurriculumEntryService.php` |
 | Source cell preservation at the HTTP boundary | `app/Http/Middleware/TrimStrings.php`, `ConvertEmptyStringsToNull.php` |
-| JSON responses and errors | `app/Http/Resources/CurriculumResponse.php`, `app/Exceptions/Handler.php`, `app/Exceptions/CurriculumOperationFailed.php` |
+| JSON responses and errors | `app/Http/Resources/Curriculum/CurriculumResponse.php`, `app/Exceptions/Handler.php`, `app/Exceptions/CurriculumOperationFailed.php` |
 | Entry pages and escaped catalog markup | `resources/views/index.blade.php`, `resources/views/curriculum/` |
 | Requests and error display | `public/js/http.js` |
 | Page-specific lazy loading | `public/js/app.js` |
 | Explorer interaction and state | `public/js/explorer.js`, `catalog-state.js` |
 | Local row editing and totals | `public/js/entry.js`, `checklist.js`, `resources/views/curriculum/partials/row-template.blade.php` |
-| Prerequisite selection and validation | `public/js/prerequisites.js`, `resources/views/curriculum/partials/prerequisite-fields.blade.php`, `app/Services/Curriculum/ChecklistPrerequisites.php` |
+| Prerequisite selection and validation | `public/js/prerequisites.js`, `resources/views/curriculum/partials/prerequisite-fields.blade.php`, `app/Services/Curriculum/Validation/ChecklistPrerequisites.php` |
 | Searchable dropdowns | `public/js/searchable-select.js`, `resources/views/components/searchable-select.blade.php` |
 | Verification | `tests/Feature/NativeCurriculumTest.php`, existing domain/service tests, `tests/js/curriculum.test.js` |
 

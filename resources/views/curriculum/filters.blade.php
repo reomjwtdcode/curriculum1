@@ -22,7 +22,9 @@
                 name="college"
                 data-filter
                 aria-invalid="{{ $errors->has('college') ? 'true' : 'false' }}"
-                @error ('college') aria-describedby="college-error" @enderror
+                @error('college')
+                aria-describedby="college-error"
+                @enderror
             >
                 <option value="">All colleges</option>
                 @foreach ($data['colleges'] as $item)
@@ -57,7 +59,9 @@
                 name="effectiveYear"
                 data-filter
                 aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
-                @error ('effectiveYear') aria-describedby="effectiveYear-error" @enderror
+                @error('effectiveYear')
+                aria-describedby="effectiveYear-error"
+                @enderror
             >
                 <option value="">All effective years</option>
                 @foreach ($yearOptions as $year)
@@ -74,7 +78,9 @@
                 name="scope"
                 data-filter
                 aria-invalid="{{ $errors->has('scope') ? 'true' : 'false' }}"
-                @error ('scope') aria-describedby="scope-error" @enderror
+                @error('scope')
+                aria-describedby="scope-error"
+                @enderror
             >
                 @if ($supportsActiveScope)
                     <option value="active">Active curriculum</option>
@@ -100,7 +106,9 @@
                         name="prefix"
                         data-filter
                         aria-invalid="{{ $errors->has('prefix') ? 'true' : 'false' }}"
-                        @error ('prefix') aria-describedby="prefix-error" @enderror
+                        @error('prefix')
+                        aria-describedby="prefix-error"
+                        @enderror
                     >
                         <option value="">All prefixes</option>
                         @foreach ($prefixOptions as $value)
@@ -119,7 +127,9 @@
                         placeholder="e.g. IT 101 or 101"
                         maxlength="100"
                         aria-invalid="{{ $errors->has('code') ? 'true' : 'false' }}"
-                        @error ('code') aria-describedby="code-error" @enderror
+                        @error('code')
+                        aria-describedby="code-error"
+                        @enderror
                     />
                     <x-field-error field="code" />
                 </div>
@@ -136,7 +146,9 @@
                         placeholder="e.g. Introduction to Computing"
                         maxlength="150"
                         aria-invalid="{{ $errors->has('keyword') ? 'true' : 'false' }}"
-                        @error ('keyword') aria-describedby="keyword-error" @enderror
+                        @error('keyword')
+                        aria-describedby="keyword-error"
+                        @enderror
                     />
                     <x-field-error field="keyword" />
                 </div>
@@ -155,7 +167,9 @@
                             data-filter
                             class="accent-cobra-green h-4 w-4"
                             aria-invalid="{{ $errors->has('wholePhrase') ? 'true' : 'false' }}"
-                            @error ('wholePhrase') aria-describedby="wholePhrase-error" @enderror
+                            @error('wholePhrase')
+                            aria-describedby="wholePhrase-error"
+                            @enderror
                         />
                         Match whole word or phrase
                     </label>
@@ -170,7 +184,9 @@
                             @disabled ($wholePhrase)
                             class="accent-cobra-green h-4 w-4 disabled:opacity-40"
                             aria-invalid="{{ $errors->has('similarSpellings') ? 'true' : 'false' }}"
-                            @error ('similarSpellings') aria-describedby="similarSpellings-error" @enderror
+                            @error('similarSpellings')
+                            aria-describedby="similarSpellings-error"
+                            @enderror
                         />
                         Include close spellings
                     </label>

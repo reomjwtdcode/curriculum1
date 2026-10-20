@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Validation;
 
 use Illuminate\Validation\ValidationException;
 

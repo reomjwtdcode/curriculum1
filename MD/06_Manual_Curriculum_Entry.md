@@ -21,7 +21,7 @@ Manual entries use the existing private catalog record store. This is persistent
   - `app/Providers/AppServiceProvider.php`: existing local/testing permission; production requires host CAIS authorization.
   - `resources/views/index.blade.php`: includes the manual-entry Blade page and supplies the public JavaScript asset base.
 - UI and state
-  - `app/Http/Controllers/CurriculumController.php`.
+  - `app/Http/Controllers/Curriculum/CurriculumController.php`.
   - `resources/views/curriculum/manual-entry.blade.php`.
   - `resources/views/curriculum/partials/row-template.blade.php`: shared editable row fields.
   - `resources/views/curriculum/partials/program-major-fields.blade.php`: linked program/major selectors.
@@ -31,10 +31,10 @@ Manual entries use the existing private catalog record store. This is persistent
   - `resources/views/curriculum/explorer.blade.php` and `resources/views/curriculum/import.blade.php`: entry links.
   - `resources/css/app.css`: shared CLSU color tokens.
 - Storage and catalog
-  - `app/Services/Curriculum/CurriculumImportStore.php`: authoritative validation, manual save, and catalog append.
-  - `app/Services/Curriculum/ChecklistPrerequisites.php`: prerequisite membership, placement and display-text validation shared with PDF review.
-  - `app/Services/Curriculum/ProgramManifest.php` and `database/imports/clsu-programs.json`.
-  - `app/Services/Curriculum/CatalogRepository.php`, `CatalogExplorer.php`, and `CatalogComparison.php`.
+  - `app/Services/Curriculum/Import/CurriculumImportStore.php`: authoritative validation, manual save, and catalog append.
+  - `app/Services/Curriculum/Validation/ChecklistPrerequisites.php`: prerequisite membership, placement and display-text validation shared with PDF review.
+  - `app/Services/Curriculum/Reference/ProgramManifest.php` and `database/imports/clsu-programs.json`.
+  - `app/Services/Curriculum/Catalog/CatalogRepository.php`, `CatalogExplorer.php`, and `CatalogComparison.php`.
   - `resources/views/curriculum/checklist-table.blade.php`: manual source labels.
 - Verification
   - `tests/Feature/CurriculumManualEntryTest.php`.

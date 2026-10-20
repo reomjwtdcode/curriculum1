@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
 use Illuminate\Foundation\Http\FormRequest;

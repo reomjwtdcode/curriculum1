@@ -2,7 +2,7 @@
 
 namespace Tests\Fixtures;
 
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Reference\ProgramManifest;
 
 class DemoCatalog
 {

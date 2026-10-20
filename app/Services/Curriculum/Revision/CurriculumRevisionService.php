@@ -1,7 +1,10 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Revision;
 
+use App\Services\Curriculum\Import\ManualDraftIdentity;
+use App\Services\Curriculum\Publication\CurriculumPublisher;
+use App\Services\Curriculum\Import\CurriculumImportStore;
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\CurriculumController;
+use App\Http\Controllers\Curriculum\CurriculumController;
 use Illuminate\Support\Facades\Route;
 
 /*

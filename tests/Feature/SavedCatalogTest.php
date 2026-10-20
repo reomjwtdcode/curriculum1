@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\CatalogRepository;
+use App\Services\Curriculum\Catalog\CatalogRepository;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 

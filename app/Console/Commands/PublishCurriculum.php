@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Curriculum\CurriculumPublisher;
+use App\Services\Curriculum\Publication\CurriculumPublisher;
 use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
 use Throwable;

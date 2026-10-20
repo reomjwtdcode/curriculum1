@@ -55,7 +55,7 @@ A **method** is a function belonging to a class. Here, `create()` is a method of
 
 ### All current curriculum routes
 
-Every method below belongs to `app/Http/Controllers/CurriculumController.php`.
+Every method below belongs to `app/Http/Controllers/Curriculum/CurriculumController.php`.
 
 | Request | Method | What happens |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ It limits repeated requests. The named limits are also defined in `AppServicePro
 Open these files in this order:
 
 1. `routes/web.php`
-2. `app/Http/Controllers/CurriculumController.php`, method `create()`
+2. `app/Http/Controllers/Curriculum/CurriculumController.php`, method `create()`
 3. `resources/views/index.blade.php`
 4. `resources/views/curriculum/manual-entry.blade.php`
 
@@ -304,13 +304,13 @@ Click Save curriculum
 
 ### Why is there a Form Request?
 
-`app/Http/Requests/CurriculumEntryRequest.php` checks submitted input before the controller method runs. For example, it checks program/major membership and requires review confirmation. The route Gate checks permission separately.
+`app/Http/Requests/Curriculum/CurriculumEntryRequest.php` checks submitted input before the controller method runs. For example, it checks program/major membership and requires review confirmation. The route Gate checks permission separately.
 
 **Validation** checks whether data meets the rules. **Authorization** checks whether the action is allowed. A request can contain valid data and still lack permission.
 
 ### Why is there a storage service?
 
-`app/Services/Curriculum/CurriculumImportStore.php` performs the reusable saving work. It validates rows, recalculates manual totals and writes the record. `ChecklistPrerequisites.php` verifies subject references and builds the prerequisite display text.
+`app/Services/Curriculum/Import/CurriculumImportStore.php` performs the reusable saving work. It validates rows, recalculates manual totals and writes the record. `ChecklistPrerequisites.php` verifies subject references and builds the prerequisite display text.
 
 The controller coordinates the request; the services contain the detailed work. The service validation remains useful outside a controller, but such callers must arrange authorization themselves; the route Gate protects HTTP requests only.
 
@@ -463,7 +463,7 @@ This is called **dependency injection**: the method receives the objects it need
 
 `app(CurriculumImportStore::class)` is another way used in the project to ask Laravel for a service object.
 
-PHP's `use App\Services\Curriculum\ProgramManifest;` lets the file refer to that class using its short name. It does not execute an import of a curriculum document.
+PHP's `use App\Services\Curriculum\Reference\ProgramManifest;` lets the file refer to that class using its short name. It does not execute an import of a curriculum document.
 
 ## 14. Where the database and models fit
 
@@ -477,7 +477,7 @@ The intended CAIS integration uses `tbl_subjects`, `tbl_curriculum`, program/maj
 
 ### Factory: assembles a page
 
-`app/Factories/CurriculumPageFactory.php` builds the data for a catalog, manual-entry or PDF-import page. For example, `manual()` gathers program choices and creates a session-bound form token. The controller then returns the shared `index` view with that data.
+`app/Factories/Curriculum/CurriculumPageFactory.php` builds the data for a catalog, manual-entry or PDF-import page. For example, `manual()` gathers program choices and creates a session-bound form token. The controller then returns the shared `index` view with that data.
 
 ### DTO: carries related values together
 
@@ -494,7 +494,7 @@ CurriculumEntryRequest validates the input
 
 ### API Resource: formats the JSON response
 
-`app/Http/Resources/CurriculumResponse.php` produces the same response shape shown in section 11. The browser still receives `success`, `message`, `data` and `errors`. It does not need to know which PHP classes produced that result.
+`app/Http/Resources/Curriculum/CurriculumResponse.php` produces the same response shape shown in section 11. The browser still receives `success`, `message`, `data` and `errors`. It does not need to know which PHP classes produced that result.
 
 `CurriculumOperationFailed` carries safe error messages for failed extraction/saving. Laravel's exception handler turns them into Resource responses, so the controller does not repeat try/catch and JSON formatting for each action.
 
@@ -507,24 +507,24 @@ Use this map when locating the code you want to study.
 | Responsibility | Files |
 | --- | --- |
 | URL-to-method connections | `routes/web.php` |
-| Request coordination and responses | `app/Http/Controllers/CurriculumController.php` |
-| Page construction | `app/Factories/CurriculumPageFactory.php` |
+| Request coordination and responses | `app/Http/Controllers/Curriculum/CurriculumController.php` |
+| Page construction | `app/Factories/Curriculum/CurriculumPageFactory.php` |
 | Structured data between layers | `app/Data/Curriculum/ChecklistSubmission.php`, `PdfExtraction.php`, `CurriculumPageData.php` |
-| Entry workflow and form identity | `app/Services/Curriculum/CurriculumEntryService.php`, `ManualDraftIdentity.php` |
-| JSON response shape | `app/Http/Resources/CurriculumResponse.php`, `app/Exceptions/Handler.php` |
+| Entry workflow and form identity | `app/Services/Curriculum/Import/CurriculumEntryService.php`, `ManualDraftIdentity.php` |
+| JSON response shape | `app/Http/Resources/Curriculum/CurriculumResponse.php`, `app/Exceptions/Handler.php` |
 | Permission definition and request limits | `app/Providers/AppServiceProvider.php` |
-| Entry/upload input checks | `app/Http/Requests/CurriculumEntryRequest.php`, `CurriculumImportRequest.php`, `CurriculumMajorsRequest.php` |
+| Entry/upload input checks | `app/Http/Requests/Curriculum/CurriculumEntryRequest.php`, `CurriculumImportRequest.php`, `CurriculumMajorsRequest.php` |
 | Shared outer page and JS startup | `resources/views/index.blade.php`, `public/js/app.js` |
 | Page content | `resources/views/curriculum/explorer.blade.php`, `manual-entry.blade.php`, `import.blade.php` |
 | Row and prerequisite markup | `resources/views/curriculum/partials/row-template.blade.php`, `prerequisite-fields.blade.php` |
 | Browser interactions and calculations | The modules listed in section 5 under `public/js/` |
-| Program inventory | `app/Services/Curriculum/ProgramManifest.php`, `database/imports/clsu-programs.json` |
-| Entry storage and prerequisite checks | `app/Services/Curriculum/CurriculumImportStore.php`, `ChecklistPrerequisites.php` |
-| PDF reading | `app/Services/Curriculum/ProgramOfStudyExtractor.php` |
-| Catalog preparation and comparison | `app/Services/Curriculum/CatalogRepository.php`, `CatalogPage.php`, `CatalogExplorer.php`, `CatalogComparison.php` |
+| Program inventory | `app/Services/Curriculum/Reference/ProgramManifest.php`, `database/imports/clsu-programs.json` |
+| Entry storage and prerequisite checks | `app/Services/Curriculum/Import/CurriculumImportStore.php`, `ChecklistPrerequisites.php` |
+| PDF reading | `app/Services/Curriculum/Import/ProgramOfStudyExtractor.php` |
+| Catalog preparation and comparison | `app/Services/Curriculum/Catalog/CatalogRepository.php`, `CatalogPage.php`, `CatalogExplorer.php`, `CatalogComparison.php` |
 | Shared dropdown | `app/View/Components/SearchableSelect.php`, `resources/views/components/searchable-select.blade.php`, `public/js/searchable-select.js` |
 | Styling | `resources/css/app.css` |
-| Prepared CAIS reader | `app/Services/Curriculum/CaisCatalogReader.php` |
+| Prepared CAIS reader | `app/Services/Curriculum/Catalog/CaisCatalogReader.php` |
 | Behavior checks | `tests/Feature/NativeCurriculumTest.php`, `CurriculumManualEntryTest.php`, `CurriculumImportTest.php`, `tests/js/curriculum.test.js` |
 
 ## Conditions (If / Then): where to look first

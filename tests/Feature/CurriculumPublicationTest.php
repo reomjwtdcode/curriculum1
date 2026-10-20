@@ -7,7 +7,7 @@ use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
 use App\Models\Cais\Subject;
-use App\Services\Curriculum\CurriculumPublisher;
+use App\Services\Curriculum\Publication\CurriculumPublisher;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -132,13 +132,13 @@ class CurriculumPublicationTest extends TestCase
         $body['rows'][0]['title'] = 'Third version';
         $this->postJson('/curricula/'.$saved.'/revisions', $body)->assertOk();
         $this->assertSame(3, CurriculumPublication::query()->count());
-        $catalog = app(\App\Services\Curriculum\CatalogRepository::class)->load();
+        $catalog = app(\App\Services\Curriculum\Catalog\CatalogRepository::class)->load();
         $this->assertSame([1, 2, 3], array_column($catalog['curricula'], 'version'));
         $this->assertSame([$id], array_values(array_unique(array_column($catalog['curricula'], 'series_id'))));
-        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($saved);
+        app(\App\Services\Curriculum\Revision\CurriculumRemovalService::class)->remove($saved);
         $this->assertSame(2, CurriculumPublication::query()->whereNull('removed_at')->count());
         $this->assertNull($original->fresh()->removed_at);
-        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($id, 'all');
+        app(\App\Services\Curriculum\Revision\CurriculumRemovalService::class)->remove($id, 'all');
         $this->assertSame(0, CurriculumPublication::query()->whereNull('removed_at')->count());
         $this->assertSame(3, CurriculumPublication::query()->count());
         $this->assertSame('Source  title', Subject::query()->where('curriculum_id', $firstId)->first()->description);
@@ -224,12 +224,12 @@ class CurriculumPublicationTest extends TestCase
         app(CurriculumPublisher::class)->publish($id);
         config(['curriculum_publication.catalog' => true]);
         Storage::disk('local')->delete('curriculum-imports/records/'.$id.'.json');
-        $catalog = app(\App\Services\Curriculum\CatalogRepository::class)->load();
+        $catalog = app(\App\Services\Curriculum\Catalog\CatalogRepository::class)->load();
         $this->assertCount(1, $catalog['curricula']);
         $this->assertNull($catalog['curricula'][0]['effective_year']);
-        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($id);
-        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($id);
-        $this->assertCount(0, app(\App\Services\Curriculum\CatalogRepository::class)->load()['curricula']);
+        app(\App\Services\Curriculum\Revision\CurriculumRemovalService::class)->remove($id);
+        app(\App\Services\Curriculum\Revision\CurriculumRemovalService::class)->remove($id);
+        $this->assertCount(0, app(\App\Services\Curriculum\Catalog\CatalogRepository::class)->load()['curricula']);
         $this->assertSame(2, Subject::query()->count());
         $this->assertNotNull(CurriculumPublication::query()->first()->removed_at);
     }
@@ -256,11 +256,11 @@ class CurriculumPublicationTest extends TestCase
     public function test_withdrawn_pdf_can_be_reimported_without_overwriting_archive(): void
     {
         config(['curriculum_publication.catalog' => true]);
-        $store = app(\App\Services\Curriculum\CurriculumImportStore::class);
+        $store = app(\App\Services\Curriculum\Import\CurriculumImportStore::class);
         $fixture = $this->record('fixture');
         $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
         $row['source_page'] = 1;
-        $this->mock(\App\Services\Curriculum\ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn([
+        $this->mock(\App\Services\Curriculum\Import\ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn([
             'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
         ]);
         $pdf = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', '%PDF-1.4 same-content');
@@ -269,7 +269,7 @@ class CurriculumPublicationTest extends TestCase
         $old = $store->save($first['token'], 'owner', $first['subjects']);
         app(CurriculumPublisher::class)->publish($old);
         $archive = Storage::disk('local')->get('curriculum-imports/records/'.$old.'.json');
-        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($old);
+        app(\App\Services\Curriculum\Revision\CurriculumRemovalService::class)->remove($old);
         $next = $store->preview($pdf(), $metadata, 'owner');
         $parallel = $store->preview($pdf(), $metadata, 'another-owner');
         $new = $store->save($next['token'], 'owner', $next['subjects']);
@@ -292,7 +292,7 @@ class CurriculumPublicationTest extends TestCase
         $record['subjects'][0]['units'] = 2.5;
         Storage::disk('local')->put($path, json_encode($record));
         $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
-        $specialization = collect(app(\App\Services\Curriculum\ProgramManifest::class)->reference()['programs'])
+        $specialization = collect(app(\App\Services\Curriculum\Reference\ProgramManifest::class)->reference()['programs'])
             ->first(fn ($entry) => $entry['major_name'] !== null);
         config(['curriculum_publication.programs.'.$specialization['id'] => ['course_id' => 10, 'major_id' => 20]]);
         DB::table('tbl_major')->insert(['major_id' => 20, 'course_id' => 99]);
@@ -311,10 +311,10 @@ class CurriculumPublicationTest extends TestCase
         $id = 'import-'.hash('sha256', self::PROGRAM.'|'.hash('sha256', $contents));
         $path = 'curriculum-imports/records/'.$id.'.json';
         Storage::disk('local')->put($path, '{"removed_at":null}');
-        $this->mock(\App\Services\Curriculum\ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn([
+        $this->mock(\App\Services\Curriculum\Import\ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn([
             'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
         ]);
-        $store = app(\App\Services\Curriculum\CurriculumImportStore::class);
+        $store = app(\App\Services\Curriculum\Import\CurriculumImportStore::class);
         $preview = $store->preview(
             \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', $contents),
             ['program' => self::PROGRAM, 'title' => 'Reimport'],
@@ -342,13 +342,13 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame($record, CurriculumPublication::query()->first()->source_record);
         config(['curriculum_publication.catalog' => true]);
         $owner = 'pdf-revision-owner';
-        $token = app(\App\Services\Curriculum\ManualDraftIdentity::class)->create($owner);
+        $token = app(\App\Services\Curriculum\Import\ManualDraftIdentity::class)->create($owner);
         $rows = $record['subjects'];
         $rows[0]['title'] = 'Edited PDF subject';
         $rows[0]['lecture_units'] = '3';
         $rows[0]['laboratory_units'] = '<>';
         $rows[] = [...$rows[0], 'code' => 'NEW 102', 'source_page' => null];
-        $newId = app(\App\Services\Curriculum\CurriculumRevisionService::class)->save(
+        $newId = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->save(
             $id,
             new \App\Data\Curriculum\ChecklistSubmission($token, $owner, $rows, ['title' => $record['label'], 'effectiveYear' => '2024'])
         );

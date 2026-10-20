@@ -1,16 +1,17 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Curriculum;
 
-use App\Factories\CurriculumPageFactory;
+use App\Http\Controllers\Controller;
+use App\Factories\Curriculum\CurriculumPageFactory;
 use App\Exceptions\CurriculumOperationFailed;
-use App\Http\Requests\CurriculumEntryRequest;
-use App\Http\Requests\CurriculumImportRequest;
-use App\Http\Requests\CurriculumMajorsRequest;
-use App\Http\Resources\CurriculumResponse;
-use App\Services\Curriculum\CurriculumEntryService;
-use App\Services\Curriculum\CurriculumRemovalService;
-use App\Services\Curriculum\ProgramManifest;
+use App\Http\Requests\Curriculum\CurriculumEntryRequest;
+use App\Http\Requests\Curriculum\CurriculumImportRequest;
+use App\Http\Requests\Curriculum\CurriculumMajorsRequest;
+use App\Http\Resources\Curriculum\CurriculumResponse;
+use App\Services\Curriculum\Import\CurriculumEntryService;
+use App\Services\Curriculum\Revision\CurriculumRemovalService;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ class CurriculumController extends Controller
         return view('index', $pages->revision($curriculum, hash('sha256', $request->session()->getId()))->viewData());
     }
 
-    public function revise(\App\Http\Requests\CurriculumRevisionRequest $request, string $curriculum, \App\Services\Curriculum\CurriculumRevisionService $revisions): CurriculumResponse
+    public function revise(\App\Http\Requests\Curriculum\CurriculumRevisionRequest $request, string $curriculum, \App\Services\Curriculum\Revision\CurriculumRevisionService $revisions): CurriculumResponse
     {
         $id = $revisions->save($curriculum, $request->submission());
 

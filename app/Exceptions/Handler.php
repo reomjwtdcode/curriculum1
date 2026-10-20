@@ -2,7 +2,7 @@
 
 namespace App\Exceptions;
 
-use App\Http\Resources\CurriculumResponse;
+use App\Http\Resources\Curriculum\CurriculumResponse;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
 

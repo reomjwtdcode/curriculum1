@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Curriculum;
 
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Catalog;
 
+use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Import\CurriculumImportStore;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 

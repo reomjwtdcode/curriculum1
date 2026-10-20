@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Factories;
+namespace App\Factories\Curriculum;
 
 use App\Data\Curriculum\CurriculumPageData;
-use App\Services\Curriculum\CatalogComparison;
-use App\Services\Curriculum\CatalogExplorer;
-use App\Services\Curriculum\CatalogPage;
-use App\Services\Curriculum\ManualDraftIdentity;
-use App\Services\Curriculum\ProgramManifest;
+use App\Services\Curriculum\Catalog\CatalogComparison;
+use App\Services\Curriculum\Catalog\CatalogExplorer;
+use App\Services\Curriculum\Catalog\CatalogPage;
+use App\Services\Curriculum\Import\ManualDraftIdentity;
+use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\ValidationException;
@@ -53,7 +53,7 @@ class CurriculumPageFactory
 
     public function revision(string $id, string $owner): CurriculumPageData
     {
-        $record = app(\App\Services\Curriculum\CurriculumRevisionService::class)->find($id)->source_record;
+        $record = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->find($id)->source_record;
 
         return new CurriculumPageData('curriculum.manual-entry', [...$this->manual($owner)->values, 'revision' => $record]);
     }

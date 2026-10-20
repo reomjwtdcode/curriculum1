@@ -1,7 +1,10 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Import;
 
+use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Validation\ChecklistPrerequisites;
+use App\Services\Curriculum\Validation\CurriculumFilename;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;

@@ -4,7 +4,7 @@ Project-specific findings from the October 7, 2026 guideline refactor.
 
 ## Files Used (Source of Truth)
 
-- `app/Services/Curriculum/CatalogPage.php`.
+- `app/Services/Curriculum/Catalog/CatalogPage.php`.
 - `tests/Feature/CurriculumValidationTest.php`.
 - `composer.lock`, `vendor/composer/platform_check.php`.
 - `package.json`, `vite.config.js`.

@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Services\Curriculum\LocalReferenceSeeder;
+use App\Services\Curriculum\Reference\LocalReferenceSeeder;
 use Illuminate\Database\Seeder;
 
 class LocalCaisReferenceSeeder extends Seeder

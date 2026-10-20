@@ -35,7 +35,7 @@
                                 <button
                                     type="button"
                                     data-action="showHistory"
-                                    data-value="{{ \App\Services\Curriculum\CatalogComparison::identity($subject) }}"
+                                    data-value="{{ \App\Services\Curriculum\Catalog\CatalogComparison::identity($subject) }}"
                                     class="text-cobra-green text-left font-semibold hover:underline"
                                 >
                                     {{ $subject['code'] ?: 'No code' }}
@@ -75,7 +75,7 @@
                                 <button
                                     type="button"
                                     data-action="showHistory"
-                                    data-value="{{ \App\Services\Curriculum\CatalogComparison::identity($subject) }}"
+                                    data-value="{{ \App\Services\Curriculum\Catalog\CatalogComparison::identity($subject) }}"
                                     class="text-cobra-green text-xs font-semibold whitespace-nowrap hover:underline"
                                 >
                                     View history →

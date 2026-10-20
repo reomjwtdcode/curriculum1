@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Publication;
 
+use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Import\CurriculumImportStore;
 use App\Data\Curriculum\PublicationPlan;
 use App\Models\Cais\Curriculum;
 use App\Models\Cais\CurriculumPublication;

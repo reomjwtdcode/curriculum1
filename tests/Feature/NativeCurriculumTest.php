@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\CatalogRepository;
-use App\Services\Curriculum\CurriculumImportStore;
-use App\Services\Curriculum\ProgramOfStudyExtractor;
+use App\Services\Curriculum\Catalog\CatalogRepository;
+use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ProgramOfStudyExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;

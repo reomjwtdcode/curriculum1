@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\CatalogRepository;
+use App\Services\Curriculum\Catalog\CatalogRepository;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -16,7 +16,7 @@ class CurriculumRemovalTest extends TestCase
         $path = 'curriculum-imports/records/'.$id.'.json';
         Storage::disk('local')->put($path, json_encode(['id' => $id, 'subjects' => []]));
         $markup = view('curriculum.partials.remove-button', ['record' => [
-            'id' => $id, 'imported' => true, 'label' => 'Review <title>',
+            'id' => $id, 'imported' => true, 'version' => 1, 'label' => 'Review <title>',
         ]])->render();
         $this->assertStringContainsString('data-removal-confirmation', $markup);
         $this->assertStringContainsString('name="_method" value="DELETE"', $markup);

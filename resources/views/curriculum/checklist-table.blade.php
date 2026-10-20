@@ -22,7 +22,10 @@
                         {{ $item['code'] ?: 'No code' }}
                     </td>
                     <td class="min-w-[220px]">
-                        <span class="whitespace-pre-wrap">{{ $item['title'] ?: 'No title' }}</span>
+                        <span
+                            class="whitespace-pre-wrap"
+                            >{{ $item['title'] ?: 'No title' }}</span
+                        >
                         @if (($item['entry_type'] ?? '') === 'Elective slot')
                             <span class="mt-1 block text-xs text-slate-500"
                                 >Elective slot</span
@@ -33,7 +36,10 @@
                         <td>{{ $item['display_fields'][$unitField] }}</td>
                     @endforeach
                     <td class="min-w-[160px]">
-                        <span class="whitespace-pre-wrap">{{ $item['prerequisites'] ?? '—' }}</span>
+                        <span
+                            class="whitespace-pre-wrap"
+                            >{{ $item['prerequisites'] ?? '—' }}</span
+                        >
                     </td>
                     @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
                         <td class="text-xs text-slate-500">

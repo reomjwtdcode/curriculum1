@@ -23,17 +23,17 @@ Native frontend refactor completed October 12 (`MD/08_Native_JavaScript_Refactor
   - `MD/03_CAIS_Database_Map.md`.
   - `docs/curriculum-erd.md` and `docs/cais-existing-erd.md`.
   - `database/migrations/cais/2026_10_07_000001_add_curriculum_version_mapping.php`.
-  - `app/Services/Curriculum/CaisCatalogReader.php`.
+  - `app/Services/Curriculum/Catalog/CaisCatalogReader.php`.
 - Programs and imports
   - `database/imports/clsu-programs.json`.
   - `app/Console/Commands/PlanProgramImport.php`.
   - `MD/02_Curriculum_PDF_Import.md`.
   - `MD/06_Manual_Curriculum_Entry.md`.
-  - `app/Services/Curriculum/ProgramOfStudyExtractor.php` and `CurriculumImportStore.php`.
+  - `app/Services/Curriculum/Import/ProgramOfStudyExtractor.php` and `CurriculumImportStore.php`.
 - Browsing, access, and verification
   - `MD/01_Curriculum_Explorer.md`.
-  - `app/Services/Curriculum/CatalogPage.php` and `app/Http/Controllers/CurriculumController.php`.
-  - `app/Services/Curriculum/CatalogRepository.php` and `CatalogComparison.php`.
+  - `app/Services/Curriculum/Catalog/CatalogPage.php` and `app/Http/Controllers/Curriculum/CurriculumController.php`.
+  - `app/Services/Curriculum/Catalog/CatalogRepository.php` and `CatalogComparison.php`.
   - `app/Providers/AppServiceProvider.php` and `routes/web.php`.
   - `tests/Feature/CaisCatalogTest.php`, `CurriculumImportTest.php`, and `CurriculumExplorerTest.php`.
   - `tests/Unit/CatalogComparisonTest.php`.

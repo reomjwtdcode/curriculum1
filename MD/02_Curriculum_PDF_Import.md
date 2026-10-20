@@ -39,22 +39,22 @@ On October 11, 2026, the user relayed the project lead's permission to use `tbl_
 - Entry, access, and UI
   - `routes/web.php`: `/curricula/import`, named `curricula.import`, guarded by `can:import-curricula`.
   - `app/Providers/AppServiceProvider.php`: local/testing import ability; host CAIS must define production permission.
-  - `app/Http/Controllers/CurriculumController.php`: upload, review state, rate limiting, and save actions.
+  - `app/Http/Controllers/Curriculum/CurriculumController.php`: upload, review state, rate limiting, and save actions.
   - `resources/views/index.blade.php`: shared layout and public JavaScript asset base.
   - `resources/views/curriculum/import.blade.php`.
   - `resources/views/curriculum/partials/row-template.blade.php`.
   - `resources/views/curriculum/partials/prerequisite-fields.blade.php` and `public/js/prerequisites.js`.
   - `resources/views/components/searchable-select.blade.php` and `field-error.blade.php`.
 - Extraction and storage
-  - `app/Services/Curriculum/ProgramOfStudyExtractor.php`.
+  - `app/Services/Curriculum/Import/ProgramOfStudyExtractor.php`.
   - `smalot/pdfparser`, declared in `composer.json` and pinned in `composer.lock`.
   - `config/curriculum_imports.php` and `.env.example`.
-  - `app/Services/Curriculum/CurriculumImportStore.php`.
-  - `app/Services/Curriculum/ChecklistPrerequisites.php`.
-  - `app/Services/Curriculum/ProgramManifest.php`.
+  - `app/Services/Curriculum/Import/CurriculumImportStore.php`.
+  - `app/Services/Curriculum/Validation/ChecklistPrerequisites.php`.
+  - `app/Services/Curriculum/Reference/ProgramManifest.php`.
   - `database/imports/clsu-programs.json`: all 43 user-supplied program entries.
 - Catalog integration
-  - `app/Services/Curriculum/CatalogRepository.php` and `CatalogExplorer.php`.
+  - `app/Services/Curriculum/Catalog/CatalogRepository.php` and `CatalogExplorer.php`.
   - `resources/views/curriculum/explorer.blade.php`.
   - `resources/views/curriculum/curricula.blade.php` and `checklist-table.blade.php`.
 - Cleanup and verification

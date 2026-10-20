@@ -3,12 +3,29 @@
     data-state="{{ json_encode($state) }}"
     class="min-h-screen lg:grid lg:grid-cols-[254px_minmax(0,1fr)]"
 >
-    <button type="button" data-sidebar-backdrop class="sidebar-backdrop" aria-label="Close college menu" hidden></button>
-    <aside id="college-sidebar" data-sidebar class="curriculum-sidebar bg-cobra-green min-h-screen text-white" aria-label="College menu">
+    <button
+        type="button"
+        data-sidebar-backdrop
+        class="sidebar-backdrop"
+        aria-label="Close college menu"
+        hidden
+    ></button>
+    <aside
+        id="college-sidebar"
+        data-sidebar
+        class="curriculum-sidebar bg-cobra-green min-h-screen text-white"
+        aria-label="College menu"
+    >
         <div
             class="sticky top-0 flex h-screen flex-col overflow-y-auto px-5 py-8"
         >
-            <button type="button" data-sidebar-close class="mb-4 self-end rounded-lg border border-white/40 px-3 py-2 text-sm lg:hidden">Close menu &times;</button>
+            <button
+                type="button"
+                data-sidebar-close
+                class="mb-4 self-end rounded-lg border border-white/40 px-3 py-2 text-sm lg:hidden"
+            >
+                Close menu &times;
+            </button>
             <a href="{{ url('/') }}" class="flex items-center gap-3 text-white">
                 <span
                     class="border-clsu-yellow/50 text-clsu-yellow flex h-11 w-11 items-center justify-center rounded-xl border text-sm font-bold tracking-wide"
@@ -64,7 +81,14 @@
         <header
             class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white px-5 py-4 sm:px-9"
         >
-            <button id="college-menu-toggle" type="button" data-sidebar-toggle aria-controls="college-sidebar" aria-expanded="false" class="button-secondary gap-2 lg:hidden">
+            <button
+                id="college-menu-toggle"
+                type="button"
+                data-sidebar-toggle
+                aria-controls="college-sidebar"
+                aria-expanded="false"
+                class="button-secondary gap-2 lg:hidden"
+            >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
                 Menu
             </button>
@@ -94,7 +118,7 @@
 
         <main class="mx-auto max-w-[1500px] px-5 py-7 sm:px-9 sm:py-9">
             @if (session('curriculum-removal-error'))
-                <p class="mb-5 rounded-lg border border-brand-brown p-4 text-brand-brown" role="alert">{{ session('curriculum-removal-error') }}</p>
+                <p class="border-brand-brown text-brand-brown mb-5 rounded-lg border p-4" role="alert">{{ session('curriculum-removal-error') }}</p>
             @endif
             @if (session('curriculum-imported'))
                 <p class="bg-cobra-green/10 text-cobra-green mb-5 rounded-lg p-4" role="status">{{ session('curriculum-imported') }}</p>

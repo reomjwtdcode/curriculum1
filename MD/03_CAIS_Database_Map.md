@@ -17,10 +17,10 @@ Schema findings for curriculum, programs, majors, subjects, and scheduling, revi
 - Proposed diagram: `C:/Users/NitroV/Downloads/admissions---Copy.svg`.
 - Read-only local verification: configured `cais` connection to `admissions`, using `information_schema` and aggregate row counts.
 - Applied integration: `database/migrations/cais/2026_10_07_000001_add_curriculum_version_mapping.php`.
-- Existing adapters: `app/Services/Curriculum/CaisCatalogReader.php`, `app/Console/Commands/PlanProgramImport.php`, and `config/database.php`.
+- Existing adapters: `app/Services/Curriculum/Catalog/CaisCatalogReader.php`, `app/Console/Commands/PlanProgramImport.php`, and `config/database.php`.
 - Reference inventory: `database/imports/clsu-programs.json`.
 - Available CAIS client: `C:/xampp/htdocs/CAIS/CAIS/app/subjects-schedule.js`.
-- Current persistence: `app/Services/Curriculum/CurriculumImportStore.php` and `MD/02_Curriculum_PDF_Import.md`.
+- Current persistence: `app/Services/Curriculum/Import/CurriculumImportStore.php` and `MD/02_Curriculum_PDF_Import.md`.
 
 The user identifies this as the actual CAIS schema and confirms the use of subjects, majors, and class schedules. The integration developer permits additional attributes and connecting tables. This review documents the schema; it does not implement database publication or activation.
 

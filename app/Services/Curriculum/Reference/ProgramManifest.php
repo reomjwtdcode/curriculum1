@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum;
+namespace App\Services\Curriculum\Reference;
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
