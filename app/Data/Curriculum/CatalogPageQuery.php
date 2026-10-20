@@ -1,12 +1,16 @@
 <?php
 
-namespace App\Services\Curriculum\Catalog;
+namespace App\Data\Curriculum;
+
+use App\Services\Curriculum\Catalog\CatalogExplorer;
+use App\Services\Curriculum\Catalog\CatalogComparison;
+use App\Services\Curriculum\Catalog\CatalogRepository;
 
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-class CatalogPage
+class CatalogPageQuery
 {
     public int $page = 1;
 

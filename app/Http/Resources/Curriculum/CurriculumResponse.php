@@ -5,7 +5,7 @@ namespace App\Http\Resources\Curriculum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/** Shared success/error envelope consumed by public/js/http.js. */
+/** Shared success/error envelope consumed by public/js/shared/http.js. */
 class CurriculumResponse extends JsonResource
 {
     public static $wrap = null;

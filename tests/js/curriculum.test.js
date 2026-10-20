@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog-state.js';
-import {blankRow, checklistSummary, updateRow, calculatedUnits} from '../../public/js/checklist.js';
-import {request, RequestError, loading} from '../../public/js/http.js';
-import {preparePrerequisites, earlierSubjects} from '../../public/js/prerequisites.js';
+import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog/catalog-state.js';
+import {blankRow, checklistSummary, updateRow, calculatedUnits} from '../../public/js/entry/checklist.js';
+import {request, RequestError, loading} from '../../public/js/shared/http.js';
+import {preparePrerequisites, earlierSubjects} from '../../public/js/entry/prerequisites.js';
 
 test('loading skips fast requests and clears a slow request overlay', (context) => {
     const originalDocument = globalThis.document;
@@ -48,9 +48,9 @@ test('public bootstrap lazy loads only the current screen using the Laravel asse
     const panel = {hidden: true};
     const hooks = registerHooks({
         resolve(specifier, context, nextResolve) {
-            if (/\/(explorer|entry)\.js$/.test(specifier)) {
+            if (/\/(catalog\/catalog-page|entry\/entry-page)\.js$/.test(specifier)) {
                 requested.push(specifier);
-                return nextResolve(new URL(`../../public/js/${specifier.split('/').at(-1)}`, import.meta.url).href, context);
+                return nextResolve(new URL(`../../public/js/${specifier.split('/').slice(-2).join('/')}`, import.meta.url).href, context);
             }
             return nextResolve(specifier, context);
         },
@@ -74,7 +74,7 @@ test('public bootstrap lazy loads only the current screen using the Laravel asse
                 getElementById: () => panel,
             };
             await import(`../../public/js/app.js?bootstrap=${encodeURIComponent(base)}`);
-            assert.deepEqual(requested, [`${expected}/${screen}.js`]);
+            assert.deepEqual(requested, [`${expected}/${screen === 'explorer' ? 'catalog/catalog-page' : 'entry/entry-page'}.js`]);
             assert.deepEqual(initialized, [`[data-${screen}]`]);
             assert.equal(panel.hidden, true);
         }
@@ -91,7 +91,7 @@ test('bootstrap reports a module loading failure without exposing internal error
     const panel = {hidden: true, textContent: ''};
     const hooks = registerHooks({
         resolve(specifier, context, nextResolve) {
-            if (specifier === 'https://broken.example.test/js/explorer.js') {
+            if (specifier === 'https://broken.example.test/js/catalog/catalog-page.js') {
                 throw new Error('private deployment details');
             }
             return nextResolve(specifier, context);

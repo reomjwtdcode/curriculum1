@@ -227,7 +227,7 @@ This line inserts the actual screen:
 ```text
 curriculum.import
     means
-resources/views/curriculum/import.blade.php
+resources/views/curriculum/entry/import.blade.php
 ```
 
 Returning `index` does **not** mean every route displays the same page. It means the routes reuse the same outer document.
@@ -862,7 +862,7 @@ Read these in order:
 2. [CurriculumController.php](../app/Http/Controllers/Curriculum/CurriculumController.php), only `import()`
 3. [CurriculumPageFactory.php](../app/Factories/Curriculum/CurriculumPageFactory.php), only `pdf()`
 4. [index.blade.php](../resources/views/index.blade.php)
-5. [import.blade.php](../resources/views/curriculum/import.blade.php)
+5. [import.blade.php](../resources/views/curriculum/entry/import.blade.php)
 6. [app.js](../public/js/app.js)
 
 At this point, try explaining aloud: “This URL prepares this screen, puts it inside the shell, and loads this JavaScript.”
@@ -871,7 +871,7 @@ At this point, try explaining aloud: “This URL prepares this screen, puts it i
 
 Read:
 
-1. The submission handling in `public/js/entry.js`.
+1. The submission handling in `public/js/entry/entry-page.js`.
 2. `CurriculumController::storeManual()`.
 3. `CurriculumEntryRequest`.
 4. `ChecklistSubmission`.
@@ -913,3 +913,17 @@ Do not start by memorizing the PDF parser. It is one of the more complicated par
 | Dependency injection | Supplying an object's required collaborators |
 
 You are making progress when you can trace a feature and explain why its parts exist. You do not have to remember every method name. Developers repeatedly look up their own code; understanding the path through it is the skill to build.
+# Current folder map
+
+Views in `resources/views/curriculum/` are grouped by screen responsibility:
+
+- `catalog/`: curriculum browsing, subjects, comparison, history, and filters. `index.blade.php` is the explorer page.
+- `entry/`: manual entry and PDF import, with their shared form partials.
+- `drafts/`: unfinished saved work.
+- `approval/`: OLOI review, Chair status tracking, and approval actions.
+- `access/`: role assignment and local role preview.
+
+Browser modules stay in `public/js/`: `catalog/` handles browsing, `entry/` handles form editing, `access/` handles assignments, and `shared/` contains HTTP and reusable controls. `app.js` remains the lazy-loading entry point. `CurriculumScripts` versions modules recursively so nested imports receive updated assets.
+
+Backend layers retain Laravel's structure: controllers receive requests, factories prepare screens, DTOs carry data, services implement operations, and models access storage. Approval logic is in `Services/Curriculum/Approval/CurriculumApprovalService.php`; unfinished draft storage is in `Services/Curriculum/Draft/`. `Data/Curriculum/CatalogPageQuery.php` represents catalog query parameters and replaces the former `CatalogPage` name.
+

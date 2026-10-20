@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Services\Curriculum\Access;
+namespace App\Services\Curriculum\Approval;
 
 use App\Models\Cais\CurriculumPublication;
 use App\Models\User;
+use App\Services\Curriculum\Access\CurriculumAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class CurriculumApproval
+class CurriculumApprovalService
 {
     public function transition(User $actor, string $id, string $action, ?string $remarks): void
     {

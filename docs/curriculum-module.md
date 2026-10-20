@@ -20,7 +20,7 @@ Temporary removal (October 15): saved curriculum cards/details now offer a confi
 
 October 15 catalog update: the live catalog now contains **saved PDF/manual curricula only**. Built-in BSIT Test V1 and fictional Test V2 are removed from browsing, filters, counts and comparison choices. Their source JSON remains unchanged for regression tests, loaded explicitly through `tests/Fixtures/BsitReferenceCatalog.php`. Earlier descriptions below of live BSIT test records are historical. Existing user imports are preserved; an empty saved store produces an empty catalog with the complete program inventory.
 
-The college sidebar is permanent at desktop widths (64rem and above). Below that, **Menu** opens a drawer with a backdrop, close button, Escape handling, keyboard focus containment, and scroll locking. Choosing a college closes it; it continues working after AJAX catalog replacement. Implementation: `public/js/sidebar.js`, `public/js/explorer.js`, `resources/views/curriculum/explorer.blade.php`, and `resources/css/app.css`.
+The college sidebar is permanent at desktop widths (64rem and above). Below that, **Menu** opens a drawer with a backdrop, close button, Escape handling, keyboard focus containment, and scroll locking. Choosing a college closes it; it continues working after AJAX catalog replacement. Implementation: `public/js/shared/sidebar.js`, `public/js/catalog/catalog-page.js`, `resources/views/curriculum/catalog/index.blade.php`, and `resources/css/app.css`.
 
 For a beginner's explanation of how routes, controllers, Blade, JavaScript, services and saving fit together, see [Codebase Walkthrough](../MD/09_Codebase_Walkthrough.md).
 

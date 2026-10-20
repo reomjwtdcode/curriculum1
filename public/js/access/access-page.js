@@ -1,4 +1,4 @@
-import { initializeNavigationLoading } from "./http.js";
+import { initializeNavigationLoading } from "../shared/http.js";
 
 export function initializeAccess() {
     initializeNavigationLoading();

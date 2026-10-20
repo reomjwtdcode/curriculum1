@@ -1,5 +1,5 @@
-import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "./http.js";
-import { initializeSelects, refreshSelect } from "./searchable-select.js";
+import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
+import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel } from "./checklist.js";
 import {
     preparePrerequisites,

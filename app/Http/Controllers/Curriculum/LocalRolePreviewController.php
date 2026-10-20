@@ -14,7 +14,7 @@ class LocalRolePreviewController extends Controller
     {
         $this->ensureLocal();
 
-        return view('index', ['screen' => 'curriculum.role-preview', 'mode' => 'manual']);
+        return view('index', ['screen' => 'curriculum.access.role-preview', 'mode' => 'manual']);
     }
 
     public function store(Request $request)

@@ -78,7 +78,7 @@
                                 placeholder="All colleges"
                             />
                         </div>
-                        @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'manual'])
+                        @include ('curriculum.entry.partials.program-major-fields', ['selectorPrefix' => 'manual'])
                     @endisset
                     <div>
                         <label for="manual-title" class="field-label"
@@ -250,5 +250,5 @@
             </section>
         </fieldset>
     </form>
-    @include ('curriculum.partials.row-template')
+    @include ('curriculum.entry.partials.subject-row')
 </main>

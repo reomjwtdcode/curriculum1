@@ -217,16 +217,16 @@
             </nav>
 
             @if ($tab !== 'compare' && ! $selectedCurriculum)
-                @include ('curriculum.filters')
+                @include ('curriculum.catalog.filters')
             @endif
 
             @if ($tab === 'curricula')
-                @include ('curriculum.curricula')
+                @include ('curriculum.catalog.curricula')
             @elseif ($tab === 'catalog')
-                @include ('curriculum.history')
-                @include ('curriculum.catalog')
+                @include ('curriculum.catalog.history')
+                @include ('curriculum.catalog.subjects')
             @else
-                @include ('curriculum.comparison')
+                @include ('curriculum.catalog.comparison')
             @endif
 
             <footer

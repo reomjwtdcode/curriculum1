@@ -8,14 +8,14 @@ try {
     const screen = document.body.dataset.curriculumPage;
     if (screen === "explorer") {
         const { initializeExplorer } = await import(
-            `${moduleBase}/explorer.js`
+            `${moduleBase}/catalog/catalog-page.js`
         );
         initializeExplorer();
     } else if (screen === "entry") {
-        const { initializeEntry } = await import(`${moduleBase}/entry.js`);
+        const { initializeEntry } = await import(`${moduleBase}/entry/entry-page.js`);
         initializeEntry();
     } else if (screen === "access") {
-        const { initializeAccess } = await import(`${moduleBase}/access.js`);
+        const { initializeAccess } = await import(`${moduleBase}/access/access-page.js`);
         initializeAccess();
     } else {
         throw new Error("Unknown curriculum screen.");

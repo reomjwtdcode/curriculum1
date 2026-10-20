@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Curriculum;
 
 use App\Http\Controllers\Controller;
-use App\Services\Curriculum\Access\CurriculumApproval;
+use App\Services\Curriculum\Approval\CurriculumApprovalService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +19,7 @@ class CurriculumApprovalController extends Controller
         return view('index', $pages->approvals()->viewData());
     }
 
-    public function store(Request $request, string $curriculum, CurriculumApproval $approval)
+    public function store(Request $request, string $curriculum, CurriculumApprovalService $approval)
     {
         $input = $request->validate([
             'action' => ['required', Rule::in(['submit', 'approve', 'return'])],

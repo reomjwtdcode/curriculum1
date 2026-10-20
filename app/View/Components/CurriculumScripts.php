@@ -13,8 +13,12 @@ class CurriculumScripts extends Component
 
     public function __construct()
     {
-        foreach (glob(public_path('js/*.js')) as $path) {
-            $url = asset('js/'.basename($path));
+        foreach (\Illuminate\Support\Facades\File::allFiles(public_path('js')) as $file) {
+            if ($file->getExtension() !== 'js') {
+                continue;
+            }
+            $path = $file->getPathname();
+            $url = asset('js/'.str_replace('\\', '/', $file->getRelativePathname()));
             $this->imports[$url] = $url.'?v='.hash_file('sha256', $path);
         }
         $this->entryUrl = $this->imports[asset('js/app.js')];

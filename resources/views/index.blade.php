@@ -11,7 +11,7 @@
 </head>
 <body
     class="bg-stone-50 font-sans text-slate-800 antialiased"
-    data-curriculum-page="{{ $screen === 'curriculum.access' ? 'access' : (isset($mode) ? 'entry' : 'explorer') }}"
+    data-curriculum-page="{{ $screen === 'curriculum.access.index' ? 'access' : (isset($mode) ? 'entry' : 'explorer') }}"
 >
     @if (app()->environment('local') && config('curriculum_access.local_preview'))
         <div class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-slate-500">

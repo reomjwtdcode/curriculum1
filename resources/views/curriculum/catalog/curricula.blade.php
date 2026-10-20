@@ -45,12 +45,12 @@
         @can ('import-curricula')
             @if (config('curriculum.temporary_removal_enabled') && ($selectedCurriculum['imported'] ?? false))
                 <div class="border-t border-stone-100 px-5 py-3 sm:px-7">
-                    @include ('curriculum.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
+                    @include ('curriculum.catalog.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
                 </div>
             @endif
         @endcan
     </section>
-    @include('curriculum.partials.approval', ['record' => $selectedCurriculum])
+    @include('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>
     @endif
@@ -93,7 +93,7 @@
                     units{{ $semesterSummaries[$placement]['has_missing_units'] ? ' (some units missing)' : '' }}</span
                 >
             </div>
-            @include ('curriculum.checklist-table')
+            @include ('curriculum.catalog.checklist-table')
         </section>
     @endforeach
     @if ($electiveOptions->isNotEmpty())
@@ -108,7 +108,7 @@
                 >
                     {{ $group }}
                 </h4>
-                @include ('curriculum.checklist-table')
+                @include ('curriculum.catalog.checklist-table')
             </section>
         @endforeach
     @endif
@@ -200,7 +200,7 @@
                         Compare
                     </button>
                 </div>
-                @include ('curriculum.partials.remove-button', ['record' => $item])
+                @include ('curriculum.catalog.partials.remove-button', ['record' => $item])
                 </div>
             </article>
         @empty

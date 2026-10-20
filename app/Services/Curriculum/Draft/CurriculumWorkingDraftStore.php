@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Curriculum\Import;
+namespace App\Services\Curriculum\Draft;
 
 use App\Data\Curriculum\WorkingDraftSubmission;
 use App\Models\CurriculumWorkingDraft;

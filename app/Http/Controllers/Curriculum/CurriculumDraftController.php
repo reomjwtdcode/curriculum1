@@ -16,7 +16,7 @@ class CurriculumDraftController extends Controller
         return view('index', $pages->workingDrafts($request->user())->viewData());
     }
 
-    public function store(\App\Http\Requests\Curriculum\CurriculumDraftRequest $request, \App\Services\Curriculum\Import\CurriculumWorkingDraftStore $store): CurriculumResponse
+    public function store(\App\Http\Requests\Curriculum\CurriculumDraftRequest $request, \App\Services\Curriculum\Draft\CurriculumWorkingDraftStore $store): CurriculumResponse
     {
         $id = $store->save($request->user(), $request->submission());
 

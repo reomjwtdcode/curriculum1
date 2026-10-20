@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initializeSidebar} from '../../public/js/sidebar.js';
+import {initializeSidebar} from '../../public/js/shared/sidebar.js';
 
 test('mobile menu manages focus, Escape, backdrop, replacement and desktop resizing', () => {
     const originalDocument = globalThis.document;

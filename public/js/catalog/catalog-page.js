@@ -1,7 +1,7 @@
-import {request, feedback, loading, initializeNavigationLoading, showErrors} from './http.js';
-import {initializeSelects} from './searchable-select.js';
+import {request, feedback, loading, initializeNavigationLoading, showErrors} from '../shared/http.js';
+import {initializeSelects} from '../shared/searchable-select.js';
 import {actionState, filterState, catalogUrl} from './catalog-state.js';
-import {initializeSidebar} from './sidebar.js';
+import {initializeSidebar} from '../shared/sidebar.js';
 
 export function initializeExplorer() {
     let root = document.querySelector('[data-explorer]');

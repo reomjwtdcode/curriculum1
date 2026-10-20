@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
-import {preparePrerequisites} from '../../public/js/prerequisites.js';
+import {preparePrerequisites} from '../../public/js/entry/prerequisites.js';
 
 test('row preparation supports browsers without randomUUID and retains existing links', () => {
     const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');

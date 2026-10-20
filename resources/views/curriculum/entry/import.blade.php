@@ -45,7 +45,7 @@
                     placeholder="All colleges"
                 />
             </div>
-            @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'import'])
+            @include ('curriculum.entry.partials.program-major-fields', ['selectorPrefix' => 'import'])
             <div>
                 <label for="import-title" class="field-label"
                     >Curriculum name (required)</label
@@ -270,5 +270,5 @@
             </fieldset>
         </form>
     </div>
-    @include ('curriculum.partials.row-template')
+    @include ('curriculum.entry.partials.subject-row')
 </main>

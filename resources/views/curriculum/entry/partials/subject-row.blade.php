@@ -9,7 +9,7 @@
                 @continue ($mode === 'manual' && $field === 'source_page')
                 <div>
                     @if ($field === 'prerequisites')
-                        @include ('curriculum.partials.prerequisite-fields')
+                        @include ('curriculum.entry.partials.prerequisite-fields')
                     @else
                         <label
                             data-row-label="{{ $field }}"
