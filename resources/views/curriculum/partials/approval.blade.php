@@ -1,5 +1,8 @@
 @php($approvalStatus = $record['approval_status'] ?? 'draft')
 <section class="mb-5 text-sm">
+    @can('curricula.approve')
+        <a href="{{ route('curricula.approvals') }}" class="mb-4 inline-block text-cobra-green underline">Back to curriculum approvals</a>
+    @endcan
     @if ($record['approval_remarks'] ?? null)
         <p class="panel mb-4 p-4"><strong>OLOI remarks:</strong> {{ $record['approval_remarks'] }}</p>
     @endif

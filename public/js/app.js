@@ -14,6 +14,9 @@ try {
     } else if (screen === "entry") {
         const { initializeEntry } = await import(`${moduleBase}/entry.js`);
         initializeEntry();
+    } else if (screen === "access") {
+        const { initializeAccess } = await import(`${moduleBase}/access.js`);
+        initializeAccess();
     } else {
         throw new Error("Unknown curriculum screen.");
     }

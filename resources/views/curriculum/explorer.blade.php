@@ -46,6 +46,12 @@
                 <svg class="text-clsu-green h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z" /></svg>
                 Curriculum
             </div>
+            @can('curricula.approve')
+                <a href="{{ route('curricula.approvals') }}" class="mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-cobra-green hover:bg-stone-50">Curriculum approvals &rarr;</a>
+            @endcan
+            @can('curricula.view-assigned')
+                <a href="{{ route('curricula.approval-status') }}" class="mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-cobra-green hover:bg-stone-50">Approval status &rarr;</a>
+            @endcan
             <p class="mt-9 mb-3 px-3 text-xs font-semibold tracking-widest text-slate-400 uppercase">Browse by college</p>
             <nav aria-label="College filters" class="space-y-1">
                 <button
@@ -99,7 +105,7 @@
             <div class="flex flex-wrap items-center gap-3">
                 @can ('curricula.create')
                     @can ('import-curricula')
-                    <a href="{{ route('curricula.drafts') }}" class="button-secondary">My drafts</a>
+                    <a href="{{ route('curricula.drafts') }}" class="button-secondary">Drafts</a>
                     <a
                         href="{{ route('curricula.create') }}"
                         class="button-secondary"

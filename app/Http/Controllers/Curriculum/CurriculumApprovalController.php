@@ -9,6 +9,16 @@ use Illuminate\Validation\Rule;
 
 class CurriculumApprovalController extends Controller
 {
+    public function status(Request $request, \App\Factories\Curriculum\CurriculumPageFactory $pages)
+    {
+        return view('index', $pages->approvalStatus($request->user())->viewData());
+    }
+
+    public function index(\App\Factories\Curriculum\CurriculumPageFactory $pages)
+    {
+        return view('index', $pages->approvals()->viewData());
+    }
+
     public function store(Request $request, string $curriculum, CurriculumApproval $approval)
     {
         $input = $request->validate([

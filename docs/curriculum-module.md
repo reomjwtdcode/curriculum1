@@ -1,5 +1,9 @@
 # Curriculum module
 
+Department Chairs can open **Approval status** (`GET /curricula/approval-status`, protected by `curricula.view-assigned`) to see submitted, approved, and returned versions within their assigned programs. This page includes all matching versions regardless of the explorer's latest-version filter. Current remarks and retained approval-history remarks are visible; removed publications and other colleges' programs are excluded.
+
+October 21 approval queue: OLOI users can open **Curriculum approvals** from the explorer sidebar (`GET /curricula/approvals`, protected by `curricula.approve`). The paginated queue includes every submitted, non-removed publication version, without the explorer's latest-version filter. Review opens the existing checklist and approval controls. Drafts are excluded until submitted; approved and returned records leave the queue. Approval remains separate from activation.
+
 Database cutover: local browser saves require Eloquent publication; viewing reads MySQL snapshots and removal withdraws database records. Three already-removed curricula were migrated as withdrawn/inactive (151 subjects), preserving source files. Effective year may be null. See `MD/15_Database_Catalog_Cutover.md` for consumer requirements and remaining tasks. Earlier file-only notes below are historical.
 
 Local reference seeding completed after user authorization: 9 colleges, 31 base programs, 18 majors, 43 entry mappings. Program type/status are temporary `LOCAL_ONLY` / `0` values requiring later confirmation. No curricula or subjects were published. Earlier pending-seeding notes below are historical; see `MD/14_Local_Reference_Seeding.md` for current state and the follow-up reminder.

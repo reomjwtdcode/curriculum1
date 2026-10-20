@@ -45,7 +45,7 @@ export function initializeEntry() {
             const result = await request(root.dataset.draftUrl, { method: "POST", body });
             workingDraftId = result.id;
             setBusy(false);
-            feedback("Unfinished draft saved. You can resume it from My drafts.");
+            feedback("Unfinished draft saved. You can resume it from Drafts.");
         } catch (error) {
             setBusy(false);
             showErrors(root, error);

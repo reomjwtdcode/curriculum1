@@ -72,6 +72,9 @@ class CurriculumAccessTest extends TestCase
         $this->actingAs($this->user(CurriculumRoles::OLOI))->get('/curricula/create')->assertForbidden();
         $this->actingAs($this->user(CurriculumRoles::ADMIN))->postJson('/curricula/manual', [])->assertForbidden();
         $this->actingAs($this->user(CurriculumRoles::CHAIR))->get('/curricula/access')->assertForbidden();
+        $this->get('/curricula/approvals')->assertForbidden();
+        $this->actingAs($this->user(CurriculumRoles::ADMIN))->get('/curricula/approvals')->assertForbidden();
+        $this->get('/curricula/approval-status')->assertForbidden();
     }
 
     public function test_preview_is_unavailable_outside_local_even_if_flag_is_enabled(): void
@@ -106,6 +109,27 @@ class CurriculumAccessTest extends TestCase
         $this->actingAs($chair)->put('/curricula/access/'.$chair->id, ['role' => CurriculumRoles::ADMIN])->assertForbidden();
     }
 
+    public function test_college_assignment_expands_programs_and_replaces_previous_access(): void
+    {
+        $admin = $this->user(CurriculumRoles::ADMIN);
+        $chair = $this->user(CurriculumRoles::CHAIR);
+        $url = '/curricula/access/'.$chair->id;
+        $this->actingAs($admin)->putJson($url, ['role' => CurriculumRoles::CHAIR])->assertUnprocessable();
+        $this->putJson($url, ['role' => CurriculumRoles::CHAIR, 'college' => 'unknown'])->assertUnprocessable();
+        $this->put($url, ['role' => CurriculumRoles::CHAIR, 'college' => 'agriculture'])->assertRedirect();
+        $reference = app(\App\Services\Curriculum\Reference\ProgramManifest::class)->reference();
+        $access = app(CurriculumAccess::class);
+        foreach ($reference['programs'] as $program) {
+            $this->assertSame($program['college_id'] === 'agriculture', $access->canCreate($chair, $program['id']));
+        }
+        $this->put($url, ['role' => CurriculumRoles::CHAIR, 'college' => 'home-science-industry'])->assertRedirect();
+        foreach ($reference['programs'] as $program) {
+            $this->assertSame($program['college_id'] === 'home-science-industry', $access->canCreate($chair, $program['id']));
+        }
+        $this->put($url, ['role' => CurriculumRoles::ADMIN])->assertRedirect();
+        $this->assertSame(0, $chair->curriculumPrograms()->count());
+    }
+
     public function test_approval_is_a_locked_state_transition_and_does_not_activate(): void
     {
         config(['curriculum.connection' => 'access_test']);
@@ -135,16 +159,27 @@ class CurriculumAccessTest extends TestCase
         ]);
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->postJson($url, ['action' => 'approve'])->assertUnprocessable();
+        $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->get('/curricula/approval-status')->assertOk()->assertSee('Awaiting OLOI approval')->assertSee($id);
         $this->postJson($url, ['action' => 'approve'])->assertForbidden();
         $this->actingAs($oloi)->postJson($url, ['action' => 'return'])->assertUnprocessable();
+        $this->get('/curricula/approvals')->assertOk()->assertSee('Review curriculum')->assertSee($id);
         $this->post($url, ['action' => 'return', 'remarks' => 'Check the units.'])->assertRedirect();
         $this->assertSame('returned', $publication->fresh()->source_record['approval_status']);
+        $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi)->post($url, ['action' => 'approve'])->assertRedirect();
         $this->assertSame('approved', $publication->fresh()->source_record['approval_status']);
         $this->assertCount(4, $publication->fresh()->source_record['approval_history']);
         $this->assertNotNull($curriculum->fresh()->approved_date);
+        $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->postJson($url, ['action' => 'return', 'remarks' => 'Too late'])->assertUnprocessable();
+        $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()
+            ->assertSee('Approved')->assertSee('Check the units.')->assertSee($id);
+        $other = $this->user(CurriculumRoles::CHAIR);
+        $this->actingAs($other)->get('/curricula/approval-status')->assertOk()->assertDontSee($id);
+        DB::table('curriculum_publications')->where('record_id', $id)->update(['removed_at' => now()]);
+        $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()->assertDontSee($id);
     }
 }

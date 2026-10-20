@@ -63,19 +63,57 @@
     @if ($leftCurriculum['version'] === null || $rightCurriculum['version'] === null)
         <p class="bg-clsu-yellow/15 text-brand-brown mb-5 rounded-lg p-3 text-sm">These are existing curriculum records; version numbers or effective years have not been mapped.</p>
     @endif
-    @forelse ($comparisonRows as $row)
-        <section class="panel mb-4 overflow-hidden">
-            <div
-                class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-3"
-            >
-                <h3 class="text-cobra-green font-semibold">
-                    {{ ($row['left'][0]['code'] ?? $row['right'][0]['code'] ?? '') ?: 'Uncoded subject' }}
-                </h3>
-                <span
-                    @class (['badge', 'bg-clsu-yellow/40 text-brand-brown' => $row['state'] === 'changed', 'bg-cobra-green/10 text-cobra-green' => in_array($row['state'], ['added', 'same']), 'bg-brand-orange/10 text-brand-brown' => in_array($row['state'], ['removed', 'ambiguous'])])
-                    >{{ ['same' => 'Matching', 'ambiguous' => 'Needs matching'][$row['state']] ?? ucfirst($row['state']) }}</span
-                >
-            </div>
+    @php
+        $termLabel = static function ($subject) {
+            $year = $subject['year_level'] ?? null;
+            $semester = $subject['semester'] ?? null;
+            $term = match ((string) $semester) {
+                '1' => 'Semester 1', '2' => 'Semester 2', '3' => 'Mid Year/Summer',
+                default => 'Semester not recorded',
+            };
+            return ($year ? 'Year '.$year : 'Year level not recorded').' / '.$term;
+        };
+        $comparisonGroups = collect($comparisonRows)->groupBy(function ($row) {
+            if ($row['state'] === 'ambiguous') {
+                return '99-99';
+            }
+            $subject = $row['left'][0] ?? $row['right'][0];
+            return sprintf('%02d-%02d', ($subject['year_level'] ?? null) ?: 98, ($subject['semester'] ?? null) ?: 98);
+        })->sortKeys();
+    @endphp
+    @if ($comparisonGroups->isNotEmpty())
+        <nav aria-label="Jump to comparison semester" class="panel mb-5 flex flex-wrap gap-2 p-3">
+            @foreach ($comparisonGroups as $groupKey => $groupRows)
+                <a class="button-secondary text-xs" href="#comparison-term-{{ $groupKey }}">{{ $groupKey === '99-99' ? 'Needs matching' : $termLabel($groupRows->first()['left'][0] ?? $groupRows->first()['right'][0]) }} <span class="text-slate-400">({{ $groupRows->count() }})</span></a>
+            @endforeach
+        </nav>
+        <p class="mb-4 text-xs text-slate-500">Grouped by the reference subject's year and semester; added subjects use the comparison placement. Open a subject for all field values.</p>
+    @endif
+    @forelse ($comparisonGroups as $groupKey => $groupRows)
+        <section id="comparison-term-{{ $groupKey }}" class="mb-6 scroll-mt-6" aria-labelledby="comparison-heading-{{ $groupKey }}">
+            <h3 id="comparison-heading-{{ $groupKey }}" class="mb-3 font-semibold text-cobra-green">{{ $groupKey === '99-99' ? 'Needs matching: multiple subject records' : $termLabel($groupRows->first()['left'][0] ?? $groupRows->first()['right'][0]) }}</h3>
+        @foreach ($groupRows as $row)
+        <details class="panel mb-2 overflow-hidden">
+            <summary class="cursor-pointer px-5 py-3 focus-visible:outline-2 focus-visible:outline-clsu-green">
+                <span class="font-semibold text-cobra-green">{{ ($row['left'][0]['code'] ?? $row['right'][0]['code'] ?? '') ?: 'Uncoded subject' }}</span>
+                <span class="badge ml-2">{{ ['same' => 'Matching', 'ambiguous' => 'Needs matching'][$row['state']] ?? ucfirst($row['state']) }}</span>
+                <span class="mt-2 grid gap-3 md:grid-cols-2">
+                    @foreach (['left' => 'Reference', 'right' => 'Comparison'] as $side => $label)
+                        <span class="min-w-0 text-sm">
+                            <span class="block text-xs text-slate-400">{{ $label }}</span>
+                            @forelse ($row[$side] as $subject)
+                                <span class="block font-medium text-slate-800">{{ $subject['title'] ?: 'No title' }}</span>
+                                <span @class(['block text-xs mt-1', 'text-brand-brown font-semibold' => isset($row['differences']['year_level']) || isset($row['differences']['semester']), 'text-slate-500' => !isset($row['differences']['year_level']) && !isset($row['differences']['semester'])])>{{ $termLabel($subject) }} &middot; {{ $subject['display_fields']['units'] }} units</span>
+                            @empty
+                                <span class="block text-slate-400">Subject absent from this curriculum.</span>
+                            @endforelse
+                        </span>
+                    @endforeach
+                </span>
+                @if ($row['differences'])
+                    <span class="mt-2 block text-xs text-brand-brown">Changed: {{ implode(', ', $row['differences']) }}</span>
+                @endif
+            </summary>
             @if ($row['state'] === 'ambiguous')
                 <div
                     class="bg-clsu-yellow/10 text-brand-brown border-b border-stone-100 px-5 py-3 text-xs"
@@ -102,9 +140,9 @@
                         @forelse ($row[$side] as $subject)
                             <div class="mb-3">
                                 <h4
-                                    @class (['mb-3 whitespace-pre-wrap text-base font-semibold', 'diff-value' => isset($row['differences']['title'])])
+                                    @class (['mb-3 text-base font-semibold', 'diff-value' => isset($row['differences']['title'])])
                                 >
-                                    {{ $subject['title'] ?: 'No title' }}
+                                    <span class="whitespace-pre-wrap">{{ $subject['title'] ?: 'No title' }}</span>
                                 </h4>
                                 <dl class="grid grid-cols-2 gap-x-5 gap-y-3">
                                     @foreach ($fields as $field => $fieldLabel)
@@ -116,9 +154,9 @@
                                                     {{ $fieldLabel }}
                                                 </dt>
                                                 <dd
-                                                    @class (['mt-1 whitespace-pre-wrap break-words text-sm', 'diff-value' => isset($row['differences'][$field])])
+                                                    @class (['mt-1 break-words text-sm', 'diff-value' => isset($row['differences'][$field])])
                                                 >
-                                                    {{ $subject['display_fields'][$field] }}
+                                                    <span class="whitespace-pre-wrap">{{ $field === 'semester' && (string) $subject['semester'] === '3' ? 'Mid Year/Summer' : $subject['display_fields'][$field] }}</span>
                                                 </dd>
                                             </div>
                                         @endif
@@ -131,6 +169,9 @@
                     </div>
                 @endforeach
             </div>
+        </details>
+        @endforeach
+        <a href="#compare-title" class="text-xs text-cobra-green hover:underline">Back to comparison choices &uarr;</a>
         </section>
     @empty
         <div class="panel p-12 text-center">

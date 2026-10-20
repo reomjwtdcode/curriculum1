@@ -21,6 +21,8 @@ Route::middleware([\App\Http\Middleware\CurriculumAuthenticated::class, 'can:acc
     Route::get('/curricula/access', [\App\Http\Controllers\Curriculum\CurriculumAccessController::class, 'index'])->middleware('can:curricula.manage-access')->name('curricula.access');
     Route::put('/curricula/access/{user}', [\App\Http\Controllers\Curriculum\CurriculumAccessController::class, 'update'])->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])->name('curricula.access.update');
     Route::get('/', [CurriculumController::class, 'index'])->name('curricula.index');
+    Route::get('/curricula/approvals', [\App\Http\Controllers\Curriculum\CurriculumApprovalController::class, 'index'])->middleware('can:curricula.approve')->name('curricula.approvals');
+    Route::get('/curricula/approval-status', [\App\Http\Controllers\Curriculum\CurriculumApprovalController::class, 'status'])->middleware('can:curricula.view-assigned')->name('curricula.approval-status');
     Route::post('/curricula/{curriculum}/approval', [\App\Http\Controllers\Curriculum\CurriculumApprovalController::class, 'store'])
         ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
         ->middleware('throttle:curriculum-save')->name('curricula.approval');

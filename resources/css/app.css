@@ -19,6 +19,9 @@
 }
 
 [hidden] { display: none !important; }
+.access-user > summary::-webkit-details-marker { display: none; }
+.access-user[open] > summary { background: var(--color-stone-50); }
+.access-user[open] > summary .access-chevron { transform: rotate(90deg); }
 
 .subject-dialog {
     margin: auto;

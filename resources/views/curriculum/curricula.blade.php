@@ -20,7 +20,7 @@
                         <p class="text-cobra-green mt-2 text-sm font-medium">{{ $selectedCurriculum['major_name'] }}</p>
                     @endif
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                        <span class="rounded-full bg-stone-100 px-3 py-1.5 font-semibold text-slate-700">{{ ucfirst($selectedCurriculum['approval_status'] ?? 'draft') }}</span>
+                        <x-curriculum-status :status="$selectedCurriculum['approval_status'] ?? 'draft'" />
                         <span class="rounded-full bg-cobra-green/10 px-3 py-1.5 font-semibold text-cobra-green">{{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }}</span>
                         <span class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600">{{ $selectedCurriculum['subject_count'] }} subjects</span>
                         <span class="px-1 py-1.5 text-slate-500">{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span>
@@ -125,27 +125,30 @@
     <div class="grid gap-5 xl:grid-cols-2">
         @forelse ($filteredCurricula as $item)
             <article
-                class="panel border-t-clsu-green flex flex-col border-t-4 p-6"
+                class="panel flex flex-col overflow-hidden"
             >
-                <div class="flex items-center justify-between gap-3">
-                    <p class="eyebrow">{{ str_replace('College of ', '', $item['college_name']) }}</p>
-                    <span class="badge bg-stone-100 text-slate-600">{{ ucfirst($item['approval_status'] ?? 'draft') }}</span>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50 px-5 py-3">
+                    <x-curriculum-status :status="$item['approval_status'] ?? 'draft'" />
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
                     @if ($item['is_active'] ?? false)
                         <span class="badge bg-clsu-yellow/40 text-cobra-green"
                             >Active</span
                         >
                     @endif
                     @if ($item['is_latest'])
-                        <span class="badge badge-latest">Latest</span>
+                        <span>Latest version</span>
                     @else
                         <span
                             class="badge bg-stone-100 text-slate-600"
                             >{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span
                         >
                     @endif
+                    </div>
                 </div>
+                <div class="flex flex-1 flex-col p-5">
+                <p class="text-xs font-medium text-slate-500">{{ $item['college_name'] }}</p>
                 <h3
-                    class="mt-4 mb-4 text-lg leading-snug font-semibold text-slate-900"
+                    class="mt-2 mb-3 text-xl leading-snug font-semibold text-slate-900"
                 >
                     {{ $item['base_program_name'] ?? $item['program_name'] }}
                 </h3>
@@ -159,22 +162,22 @@
                     <p class="text-cobra-green mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
                 @endif
                 <dl
-                    class="mb-5 grid grid-cols-3 gap-3 border-t border-stone-100 pt-4"
+                    class="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-stone-50 p-3"
                 >
                     <div>
-                        <dt class="text-xs text-slate-400">Effective year</dt>
+                        <dt class="text-xs text-slate-500">Effective year</dt>
                         <dd class="mt-1 text-sm font-semibold">
                             {{ $item['effective_year'] ?? 'Not mapped' }}
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-400">Version</dt>
+                        <dt class="text-xs text-slate-500">Version</dt>
                         <dd class="mt-1 text-sm font-semibold">
                             {{ $item['version'] ?? 'Not mapped' }}
                         </dd>
                     </div>
                     <div>
-                        <dt class="text-xs text-slate-400">Subjects</dt>
+                        <dt class="text-xs text-slate-500">Subjects</dt>
                         <dd class="mt-1 text-sm font-semibold">
                             {{ $item['subject_count'] }}
                         </dd>
@@ -198,6 +201,7 @@
                     </button>
                 </div>
                 @include ('curriculum.partials.remove-button', ['record' => $item])
+                </div>
             </article>
         @empty
             <div class="panel col-span-full px-6 py-14 text-center">

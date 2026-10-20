@@ -14,12 +14,39 @@ use Illuminate\Validation\ValidationException;
 
 class CurriculumPageFactory
 {
+    public function approvalStatus(\App\Models\User $user): CurriculumPageData
+    {
+        $assigned = $user->curriculumPrograms()->pluck('program_key')->all();
+
+        return new CurriculumPageData('curriculum.approvals', [
+            'tracking' => true,
+            'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
+            'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
+            'publications' => \App\Models\Cais\CurriculumPublication::whereNull('removed_at')
+                ->whereIn('source_record->program_id', $assigned)
+                ->whereIn('source_record->approval_status', ['submitted', 'approved', 'returned'])
+                ->orderByDesc('updated_at')->orderByDesc('id')->paginate(20),
+        ]);
+    }
+
+    public function approvals(): CurriculumPageData
+    {
+        return new CurriculumPageData('curriculum.approvals', [
+            'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
+            'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
+            'publications' => \App\Models\Cais\CurriculumPublication::whereNull('removed_at')
+                ->where('source_record->approval_status', 'submitted')
+                ->orderBy('updated_at')->orderBy('id')->paginate(20),
+        ]);
+    }
+
     public function access(): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.access', [
             'mode' => 'manual',
             'users' => \App\Models\User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
             'roles' => array_keys(\App\Services\Curriculum\Access\CurriculumRoles::PERMISSIONS),
+            'colleges' => $this->manifest->reference()['colleges'],
             'programs' => $this->manifest->reference()['programs'],
         ]);
     }
@@ -29,6 +56,7 @@ class CurriculumPageFactory
         $assigned = $user->curriculumPrograms()->pluck('program_key');
         return new CurriculumPageData('curriculum.drafts', [
             'mode' => 'manual',
+            'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'drafts' => \App\Models\CurriculumWorkingDraft::where('user_id', $user->id)
                 ->whereIn('program_key', $assigned)->latest('updated_at')->get(),
         ]);

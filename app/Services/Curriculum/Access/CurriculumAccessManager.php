@@ -11,6 +11,20 @@ use Illuminate\Validation\Rule;
 
 class CurriculumAccessManager
 {
+    public function assignCollege(User $actor, User $target, string $role, ?string $college): void
+    {
+        abort_unless($actor->hasPermissionTo('curricula.manage-access'), 403);
+        $reference = app(ProgramManifest::class)->reference();
+        Validator::make(['college' => $college], [
+            'college' => [$role === CurriculumRoles::CHAIR ? 'required' : 'nullable', Rule::in(array_column($reference['colleges'], 'id'))],
+        ])->validate();
+        $programs = $role === CurriculumRoles::CHAIR
+            ? array_column(array_filter($reference['programs'], fn ($program) => $program['college_id'] === $college), 'id')
+            : [];
+
+        $this->assign($actor, $target, $role, $programs);
+    }
+
     public function assign(User $actor, User $target, string $role, array $programs): void
     {
         abort_unless($actor->hasPermissionTo('curricula.manage-access'), 403);
