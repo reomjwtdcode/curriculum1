@@ -32,3 +32,7 @@ The highlight swatches are unnamed in the image. These descriptive token names i
 - Choose foreground and background combinations with readable contrast, especially on yellow and gold surfaces.
 
 Typography, logos, page structure, and other design requirements will be defined when the user provides application details.
+# Checklist spacing correction
+
+Checklist title and prerequisite cells preserve source whitespace only inside inline value spans. Do not apply `whitespace-pre-wrap` to the enclosing cells: it renders Blade indentation and template newlines as visible padding and extra row height. Source text remains unchanged.
+

@@ -541,6 +541,15 @@ class ProgramOfStudyExtractor
 
     private function isTotalLine(array $line): bool
     {
+        // A printed subtotal label can be extracted without its number, or with
+        // the number in another column. It is still not a checklist subject.
+        $label = '/^(?:(?:sub|grand|semester)\s*)?total(?:\s+(?:units|credits))?\s*:?\s*$/iu';
+        if (preg_match($label, trim($line['cells']['code'] ?? ''))
+            || (trim($line['cells']['code'] ?? '') === ''
+                && preg_match($label, trim($line['cells']['title'] ?? '')))) {
+            return true;
+        }
+
         return preg_match('/\btotal\b/iu', $line['text'])
             && $this->number($line['cells']['units']) !== null;
     }

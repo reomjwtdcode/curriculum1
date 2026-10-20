@@ -17,11 +17,28 @@ use Illuminate\Http\RedirectResponse;
 
 class CurriculumController extends Controller
 {
+    public function edit(Request $request, string $curriculum, CurriculumPageFactory $pages): View
+    {
+        return view('index', $pages->revision($curriculum, hash('sha256', $request->session()->getId()))->viewData());
+    }
+
+    public function revise(\App\Http\Requests\CurriculumRevisionRequest $request, string $curriculum, \App\Services\Curriculum\CurriculumRevisionService $revisions): CurriculumResponse
+    {
+        $id = $revisions->save($curriculum, $request->submission());
+
+        return new CurriculumResponse(['id' => $id, 'redirect' => url('/').'?curriculum='.rawurlencode($id)], 'Curriculum saved as a new version.');
+    }
+
     public function destroy(Request $request, string $curriculum, CurriculumRemovalService $removal): CurriculumResponse|RedirectResponse
     {
         abort_unless(config('curriculum.temporary_removal_enabled'), 403);
         try {
-            $removal->remove($curriculum);
+            $input = $request->validate([
+                'scope' => ['sometimes', 'required', 'in:selected,all'],
+                'versions' => ['required_if:scope,selected', 'array', 'min:1', 'max:500'],
+                'versions.*' => ['required', 'string', 'distinct', 'regex:/\A(?:manual|import)-[a-f0-9]{64}\z/'],
+            ]);
+            $removal->remove($curriculum, $input['scope'] ?? 'selected', $input['versions'] ?? null);
         } catch (CurriculumOperationFailed $exception) {
             if ($request->expectsJson()) {
                 throw $exception;

@@ -40,6 +40,13 @@
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        },
+        {
+          "key": "bachelor-of-science-in-agribusiness",
+          "name": "Bachelor of Science in Agribusiness",
+          "department_keys": [],
+          "legacy_course_id": null,
+          "legacy_major_id": null
         }
       ]
     },
@@ -422,6 +429,24 @@
         {
           "key": "bachelor-of-science-in-tourism-management",
           "name": "Bachelor of Science in Tourism Management",
+          "department_keys": [],
+          "legacy_course_id": null,
+          "legacy_major_id": null
+        },
+        {
+          "key": "bachelor-of-science-in-textile-and-fashion-technology-major-in-fashion-designing",
+          "name": "Bachelor of Science in Textile and Fashion Technology - Fashion Designing",
+          "base_program_name": "Bachelor of Science in Textile and Fashion Technology",
+          "specialization_name": "Fashion Designing",
+          "department_keys": [],
+          "legacy_course_id": null,
+          "legacy_major_id": null
+        },
+        {
+          "key": "bachelor-of-science-in-textile-and-fashion-technology-major-in-fashion-merchandising",
+          "name": "Bachelor of Science in Textile and Fashion Technology - Fashion Merchandising",
+          "base_program_name": "Bachelor of Science in Textile and Fashion Technology",
+          "specialization_name": "Fashion Merchandising",
           "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null

@@ -1,6 +1,6 @@
 import { request, feedback, clearErrors, showErrors } from "./http.js";
 import { initializeSelects, refreshSelect } from "./searchable-select.js";
-import { blankRow, checklistSummary, updateRow } from "./checklist.js";
+import { blankRow, checklistSummary, updateRow, semesterLabel } from "./checklist.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -11,6 +11,8 @@ export function initializeEntry() {
     const root = document.querySelector("[data-entry]");
     if (!root) return;
     const manual = root.dataset.mode === "manual";
+    const revision = root.dataset.revision === "true";
+    const groupedEditor = revision || !manual;
     const saveForm = root.querySelector("[data-save-form]");
     const extractForm = root.querySelector("[data-extract-form]");
     const rowList = root.querySelector("[data-rows]");
@@ -22,7 +24,7 @@ export function initializeEntry() {
     const reviewed = root.querySelector('[name="reviewed"]');
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
-    let rows = manual ? [preparePrerequisites(blankRow())] : [];
+    let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : (manual ? [preparePrerequisites(blankRow())] : []);
     let token = root.dataset.token;
     let pages = [];
     let busy = false;
@@ -78,16 +80,34 @@ export function initializeEntry() {
         }
     }
     function summary(node, row, index) {
+        if (groupedEditor) {
+            const target = node.querySelector("[data-row-summary]");
+            target.className = "flex flex-wrap items-center gap-3 cursor-pointer text-sm text-cobra-green";
+            target.replaceChildren();
+            for (const [value, className] of [
+                [row.code || "New subject", "font-semibold"],
+                [row.title || "Enter a descriptive title", "flex-1"],
+                [`${row.units ?? ""} units`, "text-slate-500"],
+                ["Edit", "font-semibold underline"],
+            ]) {
+                const span = document.createElement("span");
+                span.className = className;
+                span.textContent = value;
+                target.append(span);
+            }
+            return;
+        }
         node.querySelector("[data-row-summary]").textContent =
             `Row ${index + 1} · ${row.code ?? ""} · ${row.title ?? ""} · ${row.units ?? ""} units`;
     }
     function renderRows(openIndex = null) {
         const open = new Set(
             [...rowList.querySelectorAll("[data-row]")].flatMap(
-                (node, index) => (node.open ? [index] : []),
+                (node) => (node.open ? [Number(node.dataset.index)] : []),
             ),
         );
         rowList.replaceChildren();
+        const groups = new Map();
         rows.forEach((row, index) => {
             const fragment = template.content.cloneNode(true);
             const details = fragment.querySelector("[data-row]");
@@ -113,7 +133,25 @@ export function initializeEntry() {
                 error.hidden = true;
                 input.after(error);
             });
-            rowList.append(fragment);
+            if (groupedEditor) {
+                const key = row.entry_type === "Elective option"
+                    ? `Elective options — ${row.elective_group || "Unassigned group"}`
+                    : `Year ${row.year_level || "?"} · ${semesterLabel(row.semester)}`;
+                if (!groups.has(key)) {
+                    const section = document.createElement("section");
+                    section.dataset.editorGroup = "";
+                    section.className = "space-y-3 mb-6";
+                    const heading = document.createElement("h3");
+                    heading.className = "text-cobra-green font-semibold mt-5";
+                    heading.textContent = key;
+                    section.append(heading);
+                    groups.set(key, section);
+                    rowList.append(section);
+                }
+                groups.get(key).append(fragment);
+            } else {
+                rowList.append(fragment);
+            }
             renderPrerequisites(details, row, rows, index);
         });
         if (!rows.length) {
@@ -123,7 +161,27 @@ export function initializeEntry() {
             rowList.append(empty);
         }
         totals();
+        filterEditor();
     }
+    function filterEditor() {
+        const search = root.querySelector("[data-editor-search]");
+        if (!search) return;
+        const term = search.value.trim().toLocaleLowerCase();
+        let visible = 0;
+        rowList.querySelectorAll("[data-row]").forEach((node) => {
+            const row = rows[Number(node.dataset.index)];
+            node.hidden = !`${row.code} ${row.title}`.toLocaleLowerCase().includes(term);
+            if (!node.hidden) visible++;
+        });
+        rowList.querySelectorAll("[data-editor-group]").forEach((group) => {
+            group.hidden = ![...group.querySelectorAll("[data-row]")].some((node) => !node.hidden);
+        });
+        root.querySelector("[data-editor-results]").textContent = `${visible} of ${rows.length} subjects shown`;
+    }
+    root.querySelector("[data-editor-search]")?.addEventListener("input", filterEditor);
+    root.querySelector("[data-editor-collapse]")?.addEventListener("click", () => {
+        rowList.querySelectorAll("[data-row]").forEach((node) => { node.open = false; });
+    });
     function refreshPrerequisites() {
         rowList.querySelectorAll("[data-row]").forEach((node) => {
             const index = Number(node.dataset.index);
@@ -233,6 +291,9 @@ export function initializeEntry() {
         }
     });
     function changeField(event) {
+        if (groupedEditor && event.target.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"]')) {
+            renderRows(Number(event.target.closest("[data-row]").dataset.index));
+        }
         // Select changes do not consistently emit input in all browsers.
         const input = event.target;
         if (input.matches("[data-prerequisite-choice]")) {
@@ -331,9 +392,11 @@ export function initializeEntry() {
                     blankRow(rows.at(-1), manual ? null : pages[0]),
                 ),
             );
+            const search = root.querySelector("[data-editor-search]");
+            if (search) search.value = "";
             resetReview();
             renderRows(rows.length - 1);
-            rowList.lastElementChild.querySelector("input")?.focus();
+            rowList.querySelector(`[data-row][data-index="${rows.length - 1}"] input`)?.focus();
         }
         const remove = event.target.closest("[data-remove-row]");
         if (
@@ -388,6 +451,8 @@ export function initializeEntry() {
             setBusy(false);
         } catch (error) {
             setBusy(false);
+            const search = root.querySelector("[data-editor-search]");
+            if (search) { search.value = ""; filterEditor(); }
             showErrors(root, error);
         }
     });
@@ -416,11 +481,13 @@ export function initializeEntry() {
             window.location.assign(data.redirect);
         } catch (error) {
             setBusy(false);
+            const search = root.querySelector("[data-editor-search]");
+            if (search) { search.value = ""; filterEditor(); }
             showErrors(root, error);
         }
     });
     initializeSelects(root);
     updateFileSelection();
-    resetMajor();
+    if (!revision) resetMajor();
     renderRows();
 }

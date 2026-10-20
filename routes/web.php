@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [CurriculumController::class, 'index'])->name('curricula.index');
 
 Route::prefix('curricula')->middleware('can:import-curricula')->group(function () {
+    Route::get('/{curriculum}/edit', [CurriculumController::class, 'edit'])->where('curriculum', '(manual|import)-[a-f0-9]{64}')->name('curricula.edit');
+    Route::post('/{curriculum}/revisions', [CurriculumController::class, 'revise'])->where('curriculum', '(manual|import)-[a-f0-9]{64}')->middleware('throttle:curriculum-save')->name('curricula.revisions.store');
     Route::delete('/{curriculum}', [CurriculumController::class, 'destroy'])
         ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
         ->middleware('throttle:curriculum-save')->name('curricula.destroy');

@@ -63,3 +63,7 @@ The original inventory keys, full names, department lists, and null legacy IDs r
 October 12: the complete PHP suite passed **65 tests / 1,447 assertions**, with one optional Psychology PDF test skipped. The asset build passed. Dedicated tests cover all 43 selection round trips, 31 base-program options, manual/PDF persistence, invalid membership, resetting selections, and compatibility with older records.
 
 See `MD/06_Manual_Curriculum_Entry.md`, `MD/02_Curriculum_PDF_Import.md`, and `MD/03_CAIS_Database_Map.md` for persistence, access, and the remaining authoritative database mapping.
+# Inventory addition (October 20)
+
+Added the user-supplied CHSI Bachelor of Science in Textile and Fashion Technology with separate Fashion Designing and Fashion Merchandising majors. The user also confirmed Bachelor of Science in Agribusiness under Agriculture, with no major. The original inventory keys remain unchanged; the two supplied textile keys are preserved. Inventory now contains 46 entries grouped into 33 base programs. Local reference mappings were refreshed using the existing idempotent seeder. Department ownership and authoritative host CAIS IDs are not inferred. Five selection/seeder tests passed (129 assertions).
+

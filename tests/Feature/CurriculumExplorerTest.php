@@ -27,8 +27,8 @@ class CurriculumExplorerTest extends TestCase
         $reference = app(ProgramManifest::class)->reference();
         $this->assertCount(9, $reference['colleges']);
         $this->assertCount(39, $reference['departments']);
-        $this->assertCount(43, $reference['programs']);
-        $this->assertCount(43, array_unique(array_column($reference['programs'], 'id')));
+        $this->assertCount(46, $reference['programs']);
+        $this->assertCount(46, array_unique(array_column($reference['programs'], 'id')));
         foreach (app(ProgramManifest::class)->data()['colleges'] as $college) {
             foreach ($college['programs'] as $program) {
                 $this->assertSame([], $program['department_keys']);

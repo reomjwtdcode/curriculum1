@@ -1,3 +1,7 @@
+export function semesterLabel(value) {
+    return Number(value) === 3 ? "Mid Year/Summer" : `Semester ${value || "?"}`;
+}
+
 export function blankRow(previous = {}, page = null) {
     return {
         code: "",
@@ -31,7 +35,7 @@ export function checklistSummary(rows) {
         const amount = valid ? Number(row.units) : 0;
         if (!valid) missing++;
         units += amount;
-        const placement = `Year ${row.year_level || "?"} / Semester ${row.semester || "?"}`;
+        const placement = `Year ${row.year_level || "?"} / ${semesterLabel(row.semester)}`;
         semesters.set(placement, (semesters.get(placement) ?? 0) + amount);
     }
     return {
@@ -47,7 +51,7 @@ export function calculatedUnits(row) {
     const cells = [row.lecture_units, row.laboratory_units].map((value) =>
         String(value ?? "").trim(),
     );
-    const numbers = cells.filter((value) => value !== "" && value !== "-");
+    const numbers = cells.filter((value) => !["", "-", "<>"].includes(value));
     if (
         !numbers.length ||
         numbers.some((value) => !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))

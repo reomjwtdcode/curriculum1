@@ -10,7 +10,7 @@
                 class="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-4"
             >
                 <p class="font-semibold">Remove {{ $record['label'] }}?</p>
-                <p class="mt-2">This hides the curriculum and its subjects from the catalog. The private record and source PDF are retained. There is no restore button yet. Close this section to cancel.</p>
+                <p class="mt-2">Choose specific versions below, or remove every version of this curriculum. Archived records and source PDFs are retained. Close this section to cancel.</p>
                 <form
                     method="POST"
                     action="{{ route('curricula.destroy', ['curriculum' => $record['id']], false) }}"
@@ -18,9 +18,26 @@
                 >
                     @csrf
                     @method ('DELETE')
+                    <input type="hidden" name="scope" value="selected">
+                    <fieldset class="mb-4 space-y-2">
+                        <legend class="mb-2 font-semibold">Versions to remove</legend>
+                        @foreach (collect($data['curricula'] ?? [$record])->filter(fn ($version) => ($version['series_id'] ?? $version['id']) === ($record['series_id'] ?? $record['id']))->sortBy('version') as $version)
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" name="versions[]" value="{{ $version['id'] }}" @checked($version['id'] === $record['id'])>
+                                <span>Version {{ $version['version'] }} — {{ $version['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </fieldset>
                     <button type="submit" class="button-primary">
-                        Confirm removal
+                        Remove selected versions
                     </button>
+                </form>
+                <form method="POST" action="{{ route('curricula.destroy', ['curriculum' => $record['id']], false) }}" class="mt-4">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="scope" value="all">
+                    <p class="mb-2">Remove all versions, including those not selected above.</p>
+                    <button type="submit" class="button-primary">Remove all versions</button>
                 </form>
             </div>
         </details>

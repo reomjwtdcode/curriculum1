@@ -39,3 +39,9 @@ Targeted removal, manual-entry and PDF-import tests: 16 passed, 1 optional Psych
 The original JavaScript dialog was replaced after the user reported removal did not work. The exact browser failure could not be reproduced because no browser session was available. The local server served the original files with HTTP 200, which does not prove browser execution. The new native-form regression and removal tests passed: 4 tests, 33 assertions, including escaped labels, CSRF field, relative action URL, DELETE override, HTTP 303 redirect and catalog exclusion. The previous dialog test was retired with that implementation.
 
 The revised CSS production build passed. Live HTTP reads continued to show the older dialog even after `view:clear`; Herd's site link and the host view file both pointed to the updated workspace. A final uncached fetch did not complete, so live browser behavior remains unverified. No actual saved user curriculum was removed during diagnosis.
+# Version-series removal update
+
+Follow-up correction: removal now offers **Remove selected versions** with version checkboxes, or an explicit **Remove all versions** button. The default service behavior removes only the selected version. The all-versions-only behavior described below is superseded. Membership is checked on the server before any changes, and the program lock still serializes removal with revision saves. Previously archived Literature versions were not restored by this change.
+
+October 20: in database catalog mode, **Remove curriculum** withdraws all publications in the selected curriculum's series and makes their versions inactive. The confirmation now states this explicitly. This fixes removing V2 while V1 continued blocking PDF reimport. Independent curricula remain untouched; archived records, PDFs and subjects are retained. Removal serializes with revision saves using the program lock.
+

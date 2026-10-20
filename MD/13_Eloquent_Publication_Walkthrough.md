@@ -171,3 +171,7 @@ Verification on October 19: `php artisan test` passed **78 tests / 2,028 asserti
 5. `CurriculumPublisher::publish()` — follow the transaction and inserts.
 6. `PublishCurriculum::handle()` — see how the command calls the service.
 7. `CurriculumPublicationTest.php` — see the expected behavior through examples.
+# Revision update (October 20)
+
+Saved curricula now offer **Edit as a new version**. Each changed, reviewed save creates a new curriculum/version/publication and new subjects; earlier rows remain intact. `curriculum_versions.version_number` stores V2, V3, etc. Publication snapshots retain `series_id` and `revision_of`. See `MD/16_Curriculum_Revisions.md` for the workflow and retry rules. Earlier V1-only descriptions below are historical.
+

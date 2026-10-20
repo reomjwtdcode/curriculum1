@@ -1,5 +1,7 @@
 # Database Catalog Cutover
 
+October 20: explicit editing now creates V2+ publications with fresh subject IDs and retained history. See `MD/16_Curriculum_Revisions.md`. Activation remains future work; the older TODO for revision editing below is superseded.
+
 Reimport behavior: the same PDF/program may be imported again after withdrawal as a distinct V1. Duplicate detection consults the publication's `removed_at`, not just the retained JSON file's existence. Active copies remain protected from duplicates; withdrawn source files and subject history remain intact.
 
 ## Files Used (Source of Truth)
@@ -13,6 +15,14 @@ Reimport behavior: the same PDF/program may be imported again after withdrawal a
 - `tests/Feature/CurriculumPublicationTest.php`: HTTP save, file-independent catalog, withdrawal, rollback and source preservation.
 
 ## Current local state
+
+### Herd transfer check (October 20)
+
+The configured `admissions` connection at `127.0.0.1:3306` currently rejects authentication (MySQL 1045, root with no password). `CatalogRepository` reports an unavailable catalog with empty lists when loading fails; this does not establish that database records were deleted. Eight private JSON records remain on disk. Destination database counts cannot be verified until authentication succeeds.
+
+Set the `CAIS_DB_HOST`, `CAIS_DB_PORT`, `CAIS_DB_DATABASE`, `CAIS_DB_USERNAME`, and `CAIS_DB_PASSWORD` environment values to the transferred database's actual connection settings. Keep passwords private. Clear Laravel's configuration cache after changes. The local mapping file is scoped to database name `admissions`; if renamed, verify mapped IDs against destination records before changing that scope. Do not reseed or republish merely because the connection failed.
+
+The terminal's default PHP is now 8.3.35, but installed Composer dependencies require PHP >= 8.4. Use the installed Herd PHP 8.4 executable for Artisan and configure the site's PHP version accordingly; do not disable Composer's platform check.
 
 Publication and withdrawal migrations are applied to admissions. Browser saving now retains source artifacts, then publishes through Eloquent before reporting success. Viewing/filtering/comparison load `curriculum_publications.source_record` snapshots from MySQL. The normalized curriculum/version/subject rows are also available to other modules. Local configuration enables database catalog and local mappings using the writable `cais_migrations` connection; `cais` itself remains read-only.
 

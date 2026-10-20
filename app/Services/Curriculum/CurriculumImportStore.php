@@ -43,6 +43,14 @@ class CurriculumImportStore
             throw ValidationException::withMessages(['pdf' => 'Choose a file with the .pdf extension.']);
         }
         $hash = hash_file('sha256', $pdf->getRealPath());
+        if (config('curriculum_publication.catalog')) {
+            foreach (\App\Models\Cais\CurriculumPublication::query()->whereNull('removed_at')->cursor() as $active) {
+                $record = $active->source_record;
+                if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
+                    throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
+                }
+            }
+        }
         $id = 'import-'.hash('sha256', $metadata['program'].'|'.$hash);
         // Retain each withdrawn generation; a replacement gets a distinct stable ID.
         // Concurrent previews resolve to the same replacement, keeping save locking effective.
@@ -56,8 +64,10 @@ class CurriculumImportStore
             if (! $publication && ! $exists) {
                 break;
             }
-            $removed = $publication
-                ? $publication->removed_at !== null
+            // In database mode, retained files without publications are not
+            // catalog entries. Reserve their IDs but allow a new generation.
+            $removed = config('curriculum_publication.catalog')
+                ? (! $publication || $publication->removed_at !== null)
                 : ! empty(json_decode($disk->get($recordPath), true, 512, JSON_THROW_ON_ERROR)['removed_at']);
             if (! $removed) {
                 throw ValidationException::withMessages(['pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.']);
@@ -97,7 +107,7 @@ class CurriculumImportStore
         return $draft;
     }
 
-    public function validateRows(mixed $rows, ?array $pages = null): array
+    public function validateRows(mixed $rows, ?array $pages = null, bool $revision = false): array
     {
         $rules = [
             'rows' => ['required', 'array', 'min:1', 'max:500'],
@@ -118,7 +128,7 @@ class CurriculumImportStore
             'rows.*.elective_group' => ['present', 'nullable', 'string', 'max:255'],
             'rows.*.source_page' => $pages === null
                 ? ['present', 'nullable', 'integer', 'prohibited']
-                : ['required', 'integer', Rule::in($pages)],
+                : [$revision ? 'nullable' : 'required', 'integer', Rule::in($pages)],
         ];
         $validated = Validator::make(['rows' => $rows], $rules)->validate()['rows'];
         $errors = [];
@@ -303,16 +313,16 @@ class CurriculumImportStore
             $catalog['has_imports'] = true;
             $catalog['curricula'][] = [
                 'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
-                'series_id' => $record['id'],
+                'series_id' => $record['series_id'] ?? $record['id'],
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
-                'effective_year' => $record['effective_year'], 'version' => 1,
-                'label' => $record['label'].' (V1)', 'imported' => true,
+                'effective_year' => $record['effective_year'], 'version' => $record['version'],
+                'label' => $record['label'].' (V'.$record['version'].')', 'imported' => true,
                 'source_kind' => $manual ? 'manual' : 'pdf',
                 'source_name' => $manual ? ($record['source']['reference'] ?: 'Manual entry') : $record['source']['filename'],
                 'source_note' => $manual ? 'Manually entered Program of Study checklist. No source PDF is attached.'
                     : 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
-                'metadata_note' => 'Version 1 for this curriculum. Saving does not approve or activate a curriculum.',
+                'metadata_note' => 'Version '.$record['version'].' for this curriculum. '.(isset($record['revision_of']) ? 'Edited checklist; the retained source document describes the original import. ' : '').'Saving does not approve or activate a curriculum.',
                 'review_notes' => $record['review_notes'],
                 'printed_semester_totals' => $record['semester_totals'],
             ];
@@ -323,7 +333,7 @@ class CurriculumImportStore
                     'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
                     'major_name' => $majorName,
                     'department_id' => 'unassigned', 'effective_year' => $record['effective_year'],
-                    'version' => 1, 'curriculum_label' => $record['label'].' (V1)',
+                    'version' => $record['version'], 'curriculum_label' => $record['label'].' (V'.$record['version'].')',
                     'position' => $index + 1, 'provenance' => $manual ? 'Manual entry' : 'Uploaded PDF checklist',
                     'prerequisite_units' => null, 'class_type' => null, 'lab_type' => null,
                 ];

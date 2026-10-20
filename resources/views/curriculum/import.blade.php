@@ -168,8 +168,20 @@
                         data-semester-totals
                         class="mt-3 grid gap-3 sm:grid-cols-2"
                     ></div>
-                    <p class="mt-3 text-sm leading-relaxed text-slate-500">Compare every row and semester total with your PDF. Open a row to correct extraction errors; retain spelling and values as printed. Blank cells and dashes are different. Summer / midyear uses semester 3.</p>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-500">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <div class="flex-1">
+                            <label for="editor-search" class="field-label">Find a subject</label>
+                            <input id="editor-search" data-editor-search type="search" class="control" placeholder="Search by code or title">
+                        </div>
+                        <button type="button" data-editor-collapse class="button-secondary">Close all editors</button>
+                    </div>
+                    <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
+                    <details class="mt-3 text-sm text-slate-500">
+                        <summary class="cursor-pointer underline">Help with source values and prerequisites</summary>
+                        <p class="mt-2">Retain spelling and values as printed. Blank cells and dashes are different. Summer / midyear uses semester 3.</p>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
+                    </details>
                     <ul
                         data-review-notes
                         class="text-brand-brown mt-4 list-disc space-y-2 pl-5 text-sm"

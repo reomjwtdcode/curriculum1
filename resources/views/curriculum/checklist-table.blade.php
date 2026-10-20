@@ -21,8 +21,8 @@
                     >
                         {{ $item['code'] ?: 'No code' }}
                     </td>
-                    <td class="min-w-[220px] whitespace-pre-wrap">
-                        {{ $item['title'] ?: 'No title' }}
+                    <td class="min-w-[220px]">
+                        <span class="whitespace-pre-wrap">{{ $item['title'] ?: 'No title' }}</span>
                         @if (($item['entry_type'] ?? '') === 'Elective slot')
                             <span class="mt-1 block text-xs text-slate-500"
                                 >Elective slot</span
@@ -32,12 +32,12 @@
                     @foreach (['lecture_units', 'laboratory_units', 'units'] as $unitField)
                         <td>{{ $item['display_fields'][$unitField] }}</td>
                     @endforeach
-                    <td class="min-w-[160px] whitespace-pre-wrap">
-                        {{ $item['prerequisites'] ?? '—' }}
+                    <td class="min-w-[160px]">
+                        <span class="whitespace-pre-wrap">{{ $item['prerequisites'] ?? '—' }}</span>
                     </td>
                     @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
                         <td class="text-xs text-slate-500">
-                            {{ ($selectedCurriculum['fictional'] ?? false) ? 'Fictional test data' : (($selectedCurriculum['source_kind'] ?? '') === 'manual' ? 'Manual entry' : 'PDF p. '.$item['source_page']) }}
+                            {{ ($selectedCurriculum['fictional'] ?? false) ? 'Fictional test data' : (($selectedCurriculum['source_kind'] ?? '') === 'manual' ? 'Manual entry' : ($item['source_page'] ? 'PDF p. '.$item['source_page'] : 'Added in revision')) }}
                         </td>
                     @endif
                 </tr>

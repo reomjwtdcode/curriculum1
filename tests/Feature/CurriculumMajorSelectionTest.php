@@ -39,9 +39,9 @@ class CurriculumMajorSelectionTest extends TestCase
     {
         $manifest = app(ProgramManifest::class);
         $entries = $manifest->reference()['programs'];
-        $this->assertCount(43, $entries);
+        $this->assertCount(46, $entries);
         $options = $manifest->entryOptions(self::BIOLOGY);
-        $this->assertCount(31, $options['programOptions']);
+        $this->assertCount(33, $options['programOptions']);
         $this->assertSame(['Biotechnology', 'Zoology', 'Botany', 'Microbiology'], array_column($options['majorOptions'], 'name'));
         $this->assertSame([], $manifest->entryOptions(self::BSIT)['majorOptions']);
         foreach ($entries as $entry) {

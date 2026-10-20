@@ -1,6 +1,11 @@
 <main
     data-entry
     data-mode="manual"
+    @isset($revision)
+        data-revision="true"
+        data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
+    @endisset
+    data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
     data-token="{{ $draftToken }}"
     data-majors-url="{{ route('curricula.majors') }}"
     class="mx-auto max-w-6xl px-5 py-8 sm:px-9"
@@ -13,9 +18,9 @@
     <header class="mt-6 mb-7">
         <p class="eyebrow">CLSU &middot; Curriculum</p>
         <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-            Enter a curriculum manually
+            {{ isset($revision) ? 'Edit curriculum · Version '.($revision['version'] + 1) : 'Enter a curriculum manually' }}
         </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">Copy the Program of Study checklist from your Contents Noted document. Choose its program, enter the subject rows, and review the totals before saving a new curriculum at version 1. A PDF is not required.</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">{{ isset($revision) ? 'Review your changes and save a new version. The previous version and original source document are preserved.' : 'Copy the Program of Study checklist from your Contents Noted document. Choose its program, enter the subject rows, and review the totals before saving a new curriculum at version 1. A PDF is not required.' }}</p>
         <p class="mt-2 text-xs text-slate-500">Keep this page open until you save. Unsaved entries are not retained after leaving or refreshing the page.</p>
         <a
             href="{{ route('curricula.import') }}"
@@ -26,7 +31,7 @@
 
     <form
         data-save-form
-        action="{{ route('curricula.manual.store') }}"
+        action="{{ isset($revision) ? route('curricula.revisions.store', $revision['id']) : route('curricula.manual.store') }}"
         method="post"
     >
         @csrf
@@ -43,7 +48,19 @@
                     1. Curriculum details
                 </h2>
                 <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                    @isset($revision)
+                    <div class="sm:col-span-2">
+                        <p class="field-label">Program / Major</p>
+                        <p>{{ $revision['base_program_name'] ?? $revision['program_id'] }} {{ $revision['major_name'] ?? '' }}</p>
+                        <input type="hidden" name="program" value="{{ $revision['base_program_id'] ?? $revision['program_id'] }}">
+                        <input type="hidden" name="major" value="{{ $revision['major_key'] ?? '' }}">
+                    </div>
+                    @else
+                    <div class="sm:col-span-2">
+                        <x-searchable-select id="manual-college" label="College" model="college" :options="$collegeOptions" placeholder="All colleges" />
+                    </div>
                     @include ('curriculum.partials.program-major-fields', ['selectorPrefix' => 'manual'])
+                    @endisset
                     <div>
                         <label for="manual-title" class="field-label"
                             >Curriculum name (required)</label
@@ -51,6 +68,7 @@
                         <input
                             id="manual-title"
                             name="title"
+                            value="{{ $revision['label'] ?? '' }}"
                             class="control"
                             maxlength="180"
                             placeholder="Name from the Contents Noted document"
@@ -66,6 +84,7 @@
                         <input
                             id="manual-year"
                             name="effectiveYear"
+                            value="{{ $revision['effective_year'] ?? '' }}"
                             class="control"
                             maxlength="40"
                             placeholder="Enter only if confirmed"
@@ -82,6 +101,8 @@
                         <input
                             id="manual-reference"
                             name="sourceReference"
+                            value="{{ $revision['source']['reference'] ?? '' }}"
+                            @readonly(isset($revision))
                             class="control"
                             maxlength="255"
                             placeholder="e.g. Contents Noted after CHEDRO review"
@@ -103,9 +124,25 @@
                 >
                     2. Program of Study rows
                 </h2>
+                @isset($revision)
+                    <p class="mt-3 text-sm text-slate-600">Find a subject in its semester and choose Edit. Changes are saved together as a new version after you review them.</p>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                        <div class="flex-1">
+                            <label for="editor-search" class="field-label">Find a subject</label>
+                            <input id="editor-search" data-editor-search type="search" class="control" placeholder="Search by code or title">
+                        </div>
+                        <button type="button" data-editor-collapse class="button-secondary">Close all editors</button>
+                    </div>
+                    <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
+                    <details class="mt-3 text-sm text-slate-500">
+                        <summary class="cursor-pointer underline">Help with units, electives and prerequisites</summary>
+                @endisset
                 <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, prerequisites, and units as written. Keep blank cells and dashes distinct. Total units are calculated automatically from lecture + laboratory units, including fractions. Enter at least one numeric unit value; a blank or dash in the other cell contributes zero.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
+                @isset($revision)
+                    </details>
+                @endisset
                 @if ($errors->any())
                     <p class="text-brand-brown mt-4 text-sm font-semibold" role="alert">Check the highlighted fields. Rows with errors are opened below.</p>
                 @endif
@@ -128,14 +165,14 @@
                     id="manual-save-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    3. Review and save as version 1
+                    3. Review and save as version {{ isset($revision) ? $revision['version'] + 1 : 1 }}
                 </h2>
                 <p data-totals class="text-cobra-green mt-3 font-semibold" role="status"></p>
                 <dl
                     data-semester-totals
                     class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 ></dl>
-                <p class="mt-4 text-sm text-slate-500">Totals are calculated from the rows you entered; missing or invalid unit entries are excluded until corrected. Compare the completed totals with the document. Saving creates a new curriculum. It does not replace, approve, or activate an existing curriculum.</p>
+                <p class="mt-4 text-sm text-slate-500">Totals are calculated from the rows you entered; missing or invalid unit entries are excluded until corrected. Compare the completed totals with the document. {{ isset($revision) ? 'Saving creates the next version and preserves previous versions.' : 'Saving creates a new curriculum.' }} Saving does not approve or activate a curriculum.</p>
                 <label
                     class="mt-5 flex items-start gap-3 text-sm text-slate-700"
                 >
@@ -154,7 +191,7 @@
                 <x-field-error field="reviewed" />
                 <div class="mt-5 flex flex-wrap items-center gap-4">
                     <button type="submit" class="button-primary">
-                        Save curriculum &middot; Version 1
+                        Save curriculum &middot; Version {{ isset($revision) ? $revision['version'] + 1 : 1 }}
                     </button>
                     <span hidden class="text-sm text-slate-500" role="status"
                         >Saving curriculum&hellip;</span

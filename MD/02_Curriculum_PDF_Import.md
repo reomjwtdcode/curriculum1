@@ -182,3 +182,13 @@ The subject-unit correction was verified with both actual PDFs: 13 import tests 
 The real-PDF regression check exercises Smalot's layout-aware extraction, continued rows, elective groups, blank and dash cells, source pages, and printed-unit warnings. The BSIT example extracts 50 checklist entries / 152 units plus 18 elective options, matching the reviewed source fixture across all imported fields. Table-based PDFs from other programs are supported by header matching and review; arbitrary layouts and scanned documents are not guaranteed. No browser or screen-reader verification was available in this session.
 
 See `docs/curriculum-module.md`, `docs/curriculum-erd.md`, and `docs/bsit-checklist-reference.md` for the pending CAIS mapping and source-preservation requirements.
+# PDF review layout update
+
+Total-row correction: standalone Total/Subtotal labels are excluded from subject rows even when their numeric units are missing or misaligned. Readable totals still feed the existing subtotal checks. Existing saved records and open previews are not rewritten; extract again to apply the parser correction.
+
+Semester code `3` is displayed as **Mid Year/Summer** in preview/revision groups, semester totals, prerequisite choices and saved checklist headings. Stored numeric values remain unchanged for ordering and validation.
+
+Reimport correction: in database catalog mode, only non-withdrawn publications for the same program/PDF block duplicates, including surviving revisions. Retained JSON files without database publications reserve their old IDs but do not block a new import generation. Files remain in `storage/app/curriculum-imports/records/` and PDFs in `storage/app/curriculum-imports/sources/`; they are not automatically restored to the catalog.
+
+Before confirmation, the PDF preview now uses the same compact semester groups and Edit summaries as revision editing. Elective options are grouped separately. Search matches subject code/title without removing rows from the save payload; Close all editors collapses the fields. Instructions are under Help, while extraction warnings remain visible. Review confirmation and explicit Save as version 1 remain required; extraction does not publish a curriculum.
+

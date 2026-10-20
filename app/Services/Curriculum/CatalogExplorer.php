@@ -140,7 +140,7 @@ class CatalogExplorer
                 $subject['position'] ?? $subject['code'],
             ])
             ->groupBy(fn ($subject) => 'Year '.($subject['year_level'] ?? 'unassigned')
-                .' - Semester '.($subject['semester'] ?? 'unassigned'));
+                .' - '.((int) ($subject['semester'] ?? 0) === 3 ? 'Mid Year/Summer' : 'Semester '.($subject['semester'] ?? 'unassigned')));
         $semesterSummaries = $curriculumSubjects->map(fn ($items) => [
             'count' => $items->count(),
             'units' => $items->sum('units'),

@@ -33,7 +33,7 @@ class CurriculumPublisher
         $record = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         Validator::make($record, [
             'id' => ['required', 'in:'.$recordId], 'program_id' => ['required', 'string'],
-            'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'in:1'],
+            'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'min:1'],
             'effective_year' => ['nullable', 'string', 'max:32'],
             'subjects' => ['required', 'array', 'min:1', 'max:500'], 'source' => ['required', 'array'],
         ])->validate();
@@ -58,7 +58,7 @@ class CurriculumPublisher
             $this->reject('The major mapping must match the selected manifest specialization.');
         }
         $this->checkMapping($courseId, $majorId);
-        $rows = $this->store->validateRows($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null);
+        $rows = $this->store->validateRows($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null, isset($record['revision_of']));
         foreach ($rows as $index => $row) {
             if ((float) $row['units'] !== (float) (int) $row['units']) {
                 $this->reject('Row '.($index + 1).': CAIS currently stores integer subject units; fractional units need a schema decision.');
@@ -68,7 +68,7 @@ class CurriculumPublisher
             }
         }
         if (str_starts_with($recordId, 'import-')) {
-            $sourcePath = 'curriculum-imports/sources/'.$recordId.'.pdf';
+            $sourcePath = 'curriculum-imports/sources/'.($record['series_id'] ?? $recordId).'.pdf';
             if (($record['source']['pdf_path'] ?? null) !== $sourcePath || ! $disk->exists($sourcePath)
                 || hash_file('sha256', $disk->path($sourcePath)) !== ($record['source']['sha256'] ?? null)) {
                 $this->reject('The retained PDF is missing or its checksum differs from the saved source.');
@@ -102,10 +102,11 @@ class CurriculumPublisher
                 return (int) $existing->curriculum_id;
             }
             $record = $plan->record;
+            $this->checkRevision($record, $plan->courseId);
             $curriculum = Curriculum::query()->create(['code' => $record['label'], 'approved_date' => null]);
             CurriculumVersion::query()->create([
                 'curriculum_id' => $curriculum->id, 'course_id' => $plan->courseId,
-                'effective_year' => $record['effective_year'] ?? null, 'version_number' => 1, 'status' => 0,
+                'effective_year' => $record['effective_year'] ?? null, 'version_number' => $record['version'], 'status' => 0,
             ]);
             $subjectIds = [];
             foreach ($record['subjects'] as $row) {
@@ -129,6 +130,33 @@ class CurriculumPublisher
 
             return (int) $curriculum->id;
         }, 3);
+    }
+
+    public function checkRevision(array $record, int $courseId): void
+    {
+        if ((int) $record['version'] === 1) {
+            if (isset($record['revision_of']) || isset($record['series_id'])) {
+                $this->reject('A new curriculum cannot claim an existing version series.');
+            }
+
+            return;
+        }
+        $parent = CurriculumPublication::query()->where('record_id', $record['revision_of'] ?? '')
+            ->where('course_id', $courseId)->whereNull('removed_at')->lockForUpdate()->first();
+        $source = $parent?->source_record;
+        if (! $source || ($record['series_id'] ?? null) !== ($source['series_id'] ?? $source['id'])
+            || $record['program_id'] !== $source['program_id']
+            || (int) $record['version'] !== (int) $source['version'] + 1
+            || $record['source'] !== $source['source']) {
+            $this->reject('The revision must retain its program, source and parent version.');
+        }
+        foreach (CurriculumPublication::query()->where('course_id', $courseId)->get() as $publication) {
+            $other = $publication->source_record;
+            if (($other['series_id'] ?? $other['id']) === $record['series_id']
+                && (int) $other['version'] >= (int) $record['version']) {
+                $this->reject('A newer version already exists. Open it and apply your changes there.');
+            }
+        }
     }
 
     private function checkMapping(int $courseId, ?int $majorId): void

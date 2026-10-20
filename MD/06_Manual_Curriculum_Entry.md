@@ -1,5 +1,9 @@
 # Manual Curriculum Entry
 
+October 20 update: manual entry now includes the searchable College filter used by PDF import. Choosing a college filters base programs, clears the program/major selection, and requires review again while preserving entered subject rows. All colleges restores the full program list. College ownership remains derived server-side from the validated program. Both pages share college options in `CurriculumPageFactory` and the existing `public/js/entry.js` handler.
+
+Storage update: when database publication is enabled, manual saves retain private source JSON and publish to MySQL before reporting success. See `MD/15_Database_Catalog_Cutover.md`; the file-only storage description below is historical.
+
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
 Enter a Contents Noted document's Program of Study checklist without relying on PDF table extraction.

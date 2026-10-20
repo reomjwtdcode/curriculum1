@@ -177,3 +177,7 @@ The user's standing coding guidelines are stored under `MD/guidelines/` and link
 `php artisan test --filter=BsitTestCatalogTest` verifies source preservation, all eight semester subtotals, elective separation, blank/dash handling, deterministic fictional changes, filtering, history, deep links, Blade views, and loading without a CAIS connection.
 
 CAIS integration tests apply both migrations to SQLite fixtures, verify subject/schedule preservation, select the highest eligible curriculum ID independently of mapping IDs/years/revision numbers, isolate programs, skip inactive/unknown statuses, handle no eligible records and missing migrations, and exercise upgrade/rollback behavior. The migrations were applied successfully to local MySQL/MariaDB. On October 12 the focused CAIS suite passed 13 tests / 92 assertions.
+# Revision editing update
+
+Saved database curricula can be edited through **Edit as a new version**. Explicit reviewed saves create V2+ with fresh subject IDs, retaining earlier versions for comparison. Program/major and original PDF provenance remain fixed. Revisions remain inactive until a separate activation workflow exists. See `MD/16_Curriculum_Revisions.md` for lineage, unchanged-save and stale-edit rules; older statements that revision editing is future scope are superseded.
+

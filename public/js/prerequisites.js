@@ -1,3 +1,5 @@
+import { semesterLabel } from "./checklist.js";
+
 function createRowKey() {
     if (typeof globalThis.crypto.randomUUID === "function") {
         return globalThis.crypto.randomUUID();
@@ -88,7 +90,7 @@ export function renderPrerequisites(node, row, rows, index) {
         input.value = subject.row_key;
         input.checked = row.prerequisite_subjects.includes(subject.row_key);
         fragment.querySelector("span").textContent =
-            `${subject.code} — ${subject.title} (Year ${subject.year_level}, Semester ${subject.semester})`;
+            `${subject.code} — ${subject.title} (Year ${subject.year_level}, ${semesterLabel(subject.semester)})`;
         list.append(fragment);
     }
     for (const key of row.prerequisite_subjects) {

@@ -19,6 +19,12 @@
             @endif
             <p class="mt-2 text-sm text-slate-500">Effective year {{ $selectedCurriculum['effective_year'] ?? 'not mapped' }} <span class="mx-2">·</span> {{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }} <span class="mx-2">·</span> {{ $selectedCurriculum['subject_count'] }} subjects</p>
         </div>
+        <div class="flex flex-wrap gap-3">
+        @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
+            @can('import-curricula')
+                <a class="button-primary" href="{{ route('curricula.edit', $selectedCurriculum['id']) }}">Edit curriculum</a>
+            @endcan
+        @endif
         <button
             type="button"
             data-action="compareCurriculum"
@@ -27,6 +33,7 @@
         >
             Compare this curriculum →
         </button>
+        </div>
     </div>
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>

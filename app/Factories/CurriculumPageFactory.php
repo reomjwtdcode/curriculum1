@@ -37,6 +37,7 @@ class CurriculumPageFactory
     public function manual(string $owner): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.manual-entry', [
+            ...$this->collegeOptions(),
             ...$this->manifest->entryOptions(), 'program' => '',
             'draftToken' => $this->identity->create($owner), 'mode' => 'manual',
         ]);
@@ -45,10 +46,24 @@ class CurriculumPageFactory
     public function pdf(): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.import', [
+            ...$this->collegeOptions(),
+            ...$this->manifest->entryOptions(), 'program' => '', 'draftToken' => '', 'mode' => 'pdf',
+        ]);
+    }
+
+    public function revision(string $id, string $owner): CurriculumPageData
+    {
+        $record = app(\App\Services\Curriculum\CurriculumRevisionService::class)->find($id)->source_record;
+
+        return new CurriculumPageData('curriculum.manual-entry', [...$this->manual($owner)->values, 'revision' => $record]);
+    }
+
+    private function collegeOptions(): array
+    {
+        return [
             'collegeOptions' => $this->manifest->reference()['colleges'],
             'collegePrograms' => collect($this->manifest->reference()['programs'])->unique('base_program_id')
                 ->map(fn ($entry) => ['id' => $entry['base_program_id'], 'name' => $entry['base_program_name'], 'college_id' => $entry['college_id']])->values()->all(),
-            ...$this->manifest->entryOptions(), 'program' => '', 'draftToken' => '', 'mode' => 'pdf',
-        ]);
+        ];
     }
 }

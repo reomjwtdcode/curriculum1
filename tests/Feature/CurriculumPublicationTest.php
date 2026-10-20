@@ -94,6 +94,56 @@ class CurriculumPublicationTest extends TestCase
         return $id;
     }
 
+    public function test_revision_http_preserves_history_and_rejects_stale_or_unchanged_saves(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $id = $this->record('revision', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        $publisher = app(CurriculumPublisher::class);
+        $firstId = $publisher->publish($id);
+        $original = CurriculumPublication::query()->where('record_id', $id)->firstOrFail();
+        $page = $this->get('/curricula/'.$id.'/edit')->assertOk()->assertSee('Edit curriculum');
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $body = [
+            'draftToken' => $page->viewData('draftToken'), 'reviewed' => true,
+            'title' => $original->source_record['label'], 'effectiveYear' => '2024',
+            'rows' => $original->source_record['subjects'],
+        ];
+        $this->postJson('/curricula/'.$id.'/revisions', $body)->assertUnprocessable();
+        $body['rows'][0]['title'] = 'Corrected subject title';
+        $response = $this->postJson('/curricula/'.$id.'/revisions', $body);
+        $this->assertSame(200, $response->status(), $response->getContent());
+        $saved = $response->json('data.id');
+        $this->assertNotSame($id, $saved);
+        $this->postJson('/curricula/'.$id.'/revisions', $body)->assertOk()->assertJsonPath('data.id', $saved);
+        $new = CurriculumPublication::query()->where('record_id', $saved)->firstOrFail();
+        $this->assertSame(2, $new->source_record['version']);
+        $this->assertSame($id, $new->source_record['series_id']);
+        $this->assertSame($original->source_record, $original->fresh()->source_record);
+        $this->assertNotSame($original->subject_ids, $new->subject_ids);
+        $this->assertSame('Source  title', Subject::query()->where('curriculum_id', $firstId)->first()->description);
+        $this->assertSame(0, CurriculumVersion::query()->where('curriculum_id', $new->curriculum_id)->first()->status);
+        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
+        $stale = $this->get('/curricula/'.$id.'/edit')->assertOk();
+        $body['draftToken'] = $stale->viewData('draftToken');
+        $this->postJson('/curricula/'.$id.'/revisions', $body)->assertUnprocessable();
+        $next = $this->get('/curricula/'.$saved.'/edit')->assertOk();
+        $body['draftToken'] = $next->viewData('draftToken');
+        $body['rows'][0]['title'] = 'Third version';
+        $this->postJson('/curricula/'.$saved.'/revisions', $body)->assertOk();
+        $this->assertSame(3, CurriculumPublication::query()->count());
+        $catalog = app(\App\Services\Curriculum\CatalogRepository::class)->load();
+        $this->assertSame([1, 2, 3], array_column($catalog['curricula'], 'version'));
+        $this->assertSame([$id], array_values(array_unique(array_column($catalog['curricula'], 'series_id'))));
+        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($saved);
+        $this->assertSame(2, CurriculumPublication::query()->whereNull('removed_at')->count());
+        $this->assertNull($original->fresh()->removed_at);
+        app(\App\Services\Curriculum\CurriculumRemovalService::class)->remove($id, 'all');
+        $this->assertSame(0, CurriculumPublication::query()->whereNull('removed_at')->count());
+        $this->assertSame(3, CurriculumPublication::query()->count());
+        $this->assertSame('Source  title', Subject::query()->where('curriculum_id', $firstId)->first()->description);
+    }
+
     public function test_publication_is_inactive_idempotent_preserves_source_and_existing_schedules(): void
     {
         $id = $this->record();
@@ -251,6 +301,30 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(0, Curriculum::query()->count());
     }
 
+    public function test_retained_file_without_publication_does_not_block_reimport(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $fixture = $this->record('orphan-row');
+        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row['source_page'] = 1;
+        $contents = '%PDF-1.4 orphan';
+        $id = 'import-'.hash('sha256', self::PROGRAM.'|'.hash('sha256', $contents));
+        $path = 'curriculum-imports/records/'.$id.'.json';
+        Storage::disk('local')->put($path, '{"removed_at":null}');
+        $this->mock(\App\Services\Curriculum\ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn([
+            'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
+        ]);
+        $store = app(\App\Services\Curriculum\CurriculumImportStore::class);
+        $preview = $store->preview(
+            \Illuminate\Http\UploadedFile::fake()->createWithContent('test.pdf', $contents),
+            ['program' => self::PROGRAM, 'title' => 'Reimport'],
+            'owner'
+        );
+        $new = $store->save($preview['token'], 'owner', $preview['subjects']);
+        $this->assertNotSame($id, $new);
+        $this->assertSame('{"removed_at":null}', Storage::disk('local')->get($path));
+    }
+
     public function test_pdf_publication_checks_source_and_retains_original_file(): void
     {
         $manualId = $this->record();
@@ -266,5 +340,24 @@ class CurriculumPublicationTest extends TestCase
         $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertSuccessful();
         $this->assertSame('original-pdf', Storage::disk('local')->get($pdfPath));
         $this->assertSame($record, CurriculumPublication::query()->first()->source_record);
+        config(['curriculum_publication.catalog' => true]);
+        $owner = 'pdf-revision-owner';
+        $token = app(\App\Services\Curriculum\ManualDraftIdentity::class)->create($owner);
+        $rows = $record['subjects'];
+        $rows[0]['title'] = 'Edited PDF subject';
+        $rows[0]['lecture_units'] = '3';
+        $rows[0]['laboratory_units'] = '<>';
+        $rows[] = [...$rows[0], 'code' => 'NEW 102', 'source_page' => null];
+        $newId = app(\App\Services\Curriculum\CurriculumRevisionService::class)->save(
+            $id,
+            new \App\Data\Curriculum\ChecklistSubmission($token, $owner, $rows, ['title' => $record['label'], 'effectiveYear' => '2024'])
+        );
+        $revision = CurriculumPublication::query()->where('record_id', $newId)->firstOrFail()->source_record;
+        $this->assertSame($record['source'], $revision['source']);
+        $this->assertSame(2, $revision['version']);
+        $this->assertSame('3', $revision['subjects'][0]['units']);
+        $this->assertNull($revision['subjects'][1]['source_page']);
+        $this->assertSame('original-pdf', Storage::disk('local')->get($pdfPath));
+        $this->assertSame($record, CurriculumPublication::query()->where('record_id', $id)->first()->source_record);
     }
 }
