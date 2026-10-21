@@ -52,33 +52,35 @@
             @can('curricula.view-assigned')
                 <a href="{{ route('curricula.approval-status') }}" class="mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-cobra-green hover:bg-stone-50">Approval status &rarr;</a>
             @endcan
-            <p class="mt-9 mb-3 px-3 text-xs font-semibold tracking-widest text-slate-400 uppercase">Browse by college</p>
-            <nav aria-label="College filters" class="space-y-1">
-                <button
-                    type="button"
-                    data-action="selectCollege"
-                    data-value=""
-                    @class (['college-link', 'college-link-active' => $college === ''])
-                    aria-pressed="{{ $college === '' ? 'true' : 'false' }}"
-                >
-                    All colleges
-                    <span
-                        class="text-xs opacity-70"
-                        >{{ count($data['colleges']) }}</span
-                    >
-                </button>
-                @foreach ($data['colleges'] as $collegeItem)
+            <details data-college-disclosure class="mt-9 rounded-xl border border-stone-200 bg-white">
+                <summary class="disclosure-summary text-sm font-semibold text-cobra-green">Browse by college</summary>
+                <nav aria-label="College filters" class="space-y-1 px-2 pb-2">
                     <button
                         type="button"
                         data-action="selectCollege"
-                        data-value="{{ $collegeItem['id'] }}"
-                        @class (['college-link', 'college-link-active' => $college === $collegeItem['id']])
-                        aria-pressed="{{ $college === $collegeItem['id'] ? 'true' : 'false' }}"
+                        data-value=""
+                        @class (['college-link', 'college-link-active' => $college === ''])
+                        aria-pressed="{{ $college === '' ? 'true' : 'false' }}"
                     >
-                        {{ str_replace('College of ', '', $collegeItem['name']) }}
+                        All colleges
+                        <span
+                            class="text-xs opacity-70"
+                            >{{ count($data['colleges']) }}</span
+                        >
                     </button>
-                @endforeach
-            </nav>
+                    @foreach ($data['colleges'] as $collegeItem)
+                        <button
+                            type="button"
+                            data-action="selectCollege"
+                            data-value="{{ $collegeItem['id'] }}"
+                            @class (['college-link', 'college-link-active' => $college === $collegeItem['id']])
+                            aria-pressed="{{ $college === $collegeItem['id'] ? 'true' : 'false' }}"
+                        >
+                            {{ str_replace('College of ', '', $collegeItem['name']) }}
+                        </button>
+                    @endforeach
+                </nav>
+            </details>
             <div class="mt-auto pt-10 text-xs leading-relaxed text-slate-500">
                 <div class="bg-clsu-yellow mb-3 h-1 w-10 rounded"></div>
                 Central Luzon State University<br />Curriculum Module

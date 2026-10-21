@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, remainingSemesters} from '../../public/js/entry/editor-sections.js';
+import {revealDisclosure} from '../../public/js/shared/disclosures.js';
+
+const subject = (changes = {}) => ({row_key: 'one', code: 'COMM 1100', title: 'Communication',
+    lecture_units: '3', laboratory_units: '0', units: '3', year_level: 1, semester: 1,
+    entry_type: 'Checklist course', ...changes});
+
+test('years and empty semesters can be added without dummy subjects, with no duplicates or out-of-range sections', () => {
+    const rows = [];
+    const editor = new EditorSections(null, () => rows, subjectComplete, false, true);
+    assert.deepEqual(remainingSemesters(editor.layout, 1), [2, 3]);
+    assert.equal(editor.addSemester(1, 2), true);
+    assert.equal(editor.addSemester(1, 2), false);
+    assert.equal(editor.addSemester(1, 3), true);
+    assert.equal(editor.addSemester(1, 4), false);
+    assert.equal(editor.addSemester(7, 1), false);
+    assert.deepEqual(remainingSemesters(editor.layout, 1), []);
+    const groups = groupSubjects(rows, subjectComplete, editor.layout);
+    assert.equal(groups.length, 3);
+    assert.ok(groups.every(group => group.entries.length === 0));
+    assert.equal(rows.length, 0);
+    const open = sectionState(groups, new Map([[groups[0].key, true]]), groups[1].key);
+    assert.equal(open.get(groups[0].key), false);
+    assert.equal(open.get(groups[1].key), true);
+    for (const year of [2, 3, 4, 5, 6]) assert.equal(editor.addYear(), year);
+    assert.equal(editor.addYear(), null);
+    assert.equal(nextYear(editor.layout), null);
+    assert.equal(editor.addSemester(2, 1), true);
+    assert.deepEqual(remainingSemesters(editor.layout, 2), [2, 3]);
+});
+
+test('moving a subject regroups its stable identity and retains its values, including summer and electives', () => {
+    const row = subject({row_key: 'moving', year_level: 2, semester: 3});
+    const other = subject({row_key: 'other'});
+    const option = subject({row_key: 'option', entry_type: 'Elective option', year_level: null, semester: null, elective_group: 'Science'});
+    const before = JSON.stringify([row, other, option]);
+    const groups = groupSubjects([row, other, option], subjectComplete);
+    assert.deepEqual(groups.map(group => group.label), ['Semester 1', 'Mid Year/Summer', 'Science']);
+    assert.equal(groups[1].entries[0].row, row);
+    assert.equal(JSON.stringify([row, other, option]), before);
+    row.year_level = 3;
+    row.semester = 2;
+    const moved = groupSubjects([row, other, option], subjectComplete);
+    assert.equal(moved[1].key, 'year:3|2');
+    assert.equal(moved[1].entries[0].row.row_key, 'moving');
+    assert.equal(moved[1].entries[0].row.units, '3');
+});
+
+test('activating a semester closes completed sections and retains incomplete open work', () => {
+    const groups = groupSubjects([
+        subject(), subject({row_key: 'two', semester: 2, title: ''}),
+        subject({row_key: 'three', year_level: 2}),
+    ], subjectComplete);
+    const state = sectionState(groups, new Map(groups.map(group => [group.key, true])), groups[2].key);
+    assert.equal(state.get(groups[0].key), false);
+    assert.equal(state.get(groups[1].key), true);
+    assert.equal(state.get(groups[2].key), true);
+    assert.equal(subjectComplete(subject({units: '', lecture_units: ''})), false);
+    assert.equal(subjectComplete(subject({code: 'COMM 11'})), false);
+    assert.equal(subjectComplete(subject({code: 'MATH 1100'}), 'COMM 1100'), false);
+    assert.equal(subjectComplete(subject()), true);
+});
+
+test('validation reveals a hidden row and every collapsed containing semester and year', () => {
+    const year = {tagName: 'DETAILS', open: false, hidden: true, parentElement: null};
+    const semester = {tagName: 'DETAILS', open: false, hidden: true, parentElement: year};
+    const row = {tagName: 'DETAILS', open: false, hidden: true, parentElement: semester};
+    revealDisclosure({tagName: 'INPUT', parentElement: row});
+    for (const node of [year, semester, row]) {
+        assert.equal(node.open, true);
+        assert.equal(node.hidden, false);
+    }
+});

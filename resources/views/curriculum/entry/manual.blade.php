@@ -148,27 +148,10 @@
                 @isset ($revision)
                     <p class="mt-3 text-sm text-slate-600">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>
                 @else
-                    <p class="mt-3 text-sm text-slate-600">Start with Year 1, Semester 1. Add its subjects below, then choose another year and semester when you are ready.</p>
+                    <p class="mt-3 text-sm text-slate-600">Start with Year 1 below. Add subjects inside its semester, then use Add semester or Add year to continue.</p>
                 @endisset
-                    <div class="mt-5 grid items-end gap-3 rounded-xl border border-stone-200 bg-stone-50 p-4 sm:grid-cols-3">
-                        <div>
-                            <label for="entry-placement-year" class="field-label">Year level</label>
-                            <select id="entry-placement-year" data-entry-year class="control">
-                                @for ($yearLevel = 1; $yearLevel <= 6; $yearLevel++)
-                                    <option value="{{ $yearLevel }}">Year {{ $yearLevel }}</option>
-                                @endfor
-                            </select>
-                        </div>
-                        <div>
-                            <label for="entry-placement-semester" class="field-label">Semester</label>
-                            <select id="entry-placement-semester" data-entry-semester class="control">
-                                <option value="1">1st Semester</option>
-                                <option value="2">2nd Semester</option>
-                                <option value="3">Mid Year/Summer</option>
-                            </select>
-                        </div>
-                        <button type="button" data-add-row class="button-primary">+ Add subject</button>
-                    </div>
+                <p class="mt-2 text-sm text-slate-500">Open a year and semester to review its subjects. Completed sections collapse when you move elsewhere. To move a subject, change Year level and Semester in its editor.</p>
+                @include('curriculum.entry.partials.subject-toolbar')
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
                             <label for="editor-search" class="field-label"
@@ -187,7 +170,7 @@
                             data-editor-collapse
                             class="button-secondary"
                         >
-                            Close all editors
+                            Collapse all sections
                         </button>
                     </div>
                     <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>

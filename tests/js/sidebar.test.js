@@ -14,7 +14,7 @@ test('mobile menu manages focus, Escape, backdrop, replacement and desktop resiz
         focus() { document.activeElement = this; },
     });
     const makeRoot = () => {
-        const controls = Object.fromEntries(['sidebar', 'sidebar-toggle', 'sidebar-close', 'sidebar-backdrop', 'sidebar-content'].map(key => [key, element()]));
+        const controls = Object.fromEntries(['sidebar', 'sidebar-toggle', 'sidebar-close', 'sidebar-backdrop', 'sidebar-content', 'college-disclosure'].map(key => [key, element()]));
         const last = element();
         controls.sidebar.querySelector = () => controls['sidebar-close'];
         controls.sidebar.querySelectorAll = () => [controls['sidebar-close'], last];
@@ -27,6 +27,17 @@ test('mobile menu manages focus, Escape, backdrop, replacement and desktop resiz
         globalThis.document = {body: {style: {overflow: 'auto'}}, addEventListener: (type, callback) => { events[type] = callback; }};
         globalThis.window = {matchMedia: () => media};
         const sidebar = initializeSidebar(() => root);
+        assert.equal(root.controls['college-disclosure'].open, false);
+        root.controls['college-disclosure'].open = true;
+        events.toggle({target: root.controls['college-disclosure']});
+        root = makeRoot();
+        sidebar.restore();
+        assert.equal(root.controls['college-disclosure'].open, true);
+        root.controls['college-disclosure'].open = false;
+        events.toggle({target: root.controls['college-disclosure']});
+        root = makeRoot();
+        sidebar.restore();
+        assert.equal(root.controls['college-disclosure'].open, false);
         click('[data-sidebar-toggle]');
         assert.equal(root.controls.sidebar.dataset.open, 'true');
         assert.equal(root.controls['sidebar-toggle'].attributes['aria-expanded'], 'true');

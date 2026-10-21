@@ -2,6 +2,16 @@ export function initializeSidebar(getRoot) {
     const desktop = window.matchMedia('(min-width: 64rem)');
     let open = false;
     let previousOverflow = '';
+    let collegesOpen = false;
+
+    function restore() {
+        const disclosure = getRoot().querySelector('[data-college-disclosure]');
+        if (disclosure) disclosure.open = collegesOpen;
+    }
+
+    document.addEventListener('toggle', event => {
+        if (event.target === getRoot().querySelector('[data-college-disclosure]')) collegesOpen = event.target.open;
+    }, true);
 
     function close() {
         if (!open) return;
@@ -42,7 +52,8 @@ export function initializeSidebar(getRoot) {
             event.preventDefault();
             close();
         } else if (event.key === 'Tab') {
-            const controls = [...getRoot().querySelector('[data-sidebar]').querySelectorAll('button:not(:disabled), a[href]')];
+            const controls = [...getRoot().querySelector('[data-sidebar]').querySelectorAll('button:not(:disabled), a[href], summary')]
+                .filter(node => !node.getClientRects || node.getClientRects().length > 0);
             const first = controls[0];
             const last = controls.at(-1);
             if (event.shiftKey && document.activeElement === first) {
@@ -55,5 +66,6 @@ export function initializeSidebar(getRoot) {
         }
     });
     desktop.addEventListener('change', close);
-    return {close};
+    restore();
+    return {close, restore};
 }

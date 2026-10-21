@@ -182,6 +182,8 @@
                         class="mt-3 grid gap-3 sm:grid-cols-2"
                     ></div>
                     <p class="mt-3 text-sm leading-relaxed text-slate-500">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
+                    @include('curriculum.entry.partials.subject-toolbar')
+                    <p class="mt-3 text-sm text-slate-500">Open a year and semester to review its subjects. Change Year level and Semester in a subject editor to move it.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
                             <label for="editor-search" class="field-label"
@@ -200,7 +202,7 @@
                             data-editor-collapse
                             class="button-secondary"
                         >
-                            Close all editors
+                            Collapse all sections
                         </button>
                     </div>
                     <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
@@ -220,13 +222,6 @@
                     @endif
                     <x-field-error field="rows" />
                     <div data-rows class="mt-5 space-y-3"></div>
-                    <button
-                        type="button"
-                        data-add-row
-                        class="button-secondary mt-5"
-                    >
-                        Add a missing row
-                    </button>
                 </section>
                 <section
                     class="panel mt-5 p-5 sm:p-7"

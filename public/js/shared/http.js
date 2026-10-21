@@ -1,3 +1,5 @@
+import {revealDisclosure} from './disclosures.js';
+
 let loadingFocus = null;
 let loadingTimer = null;
 
@@ -160,8 +162,7 @@ export function showErrors(root, error) {
         }
         if (input) {
             input.setAttribute("aria-invalid", "true");
-            const details = input.closest("details");
-            if (details) details.open = true;
+            revealDisclosure(input);
             const panel = input.closest("[data-select-panel]");
             if (panel) {
                 panel.hidden = false;

@@ -1,0 +1,245 @@
+import {semesterLabel, unitLimitError} from './checklist.js';
+import {courseCodeError} from './course-code.js';
+import {revealDisclosure} from '../shared/disclosures.js';
+
+export function subjectComplete(row, original = null) {
+    return Boolean(row.title?.trim()) && !courseCodeError(row.code, original) && !unitLimitError(row)
+        && (row.entry_type === 'Elective option' || (Number(row.year_level) >= 1 && Number(row.year_level) <= 6
+            && [1, 2, 3].includes(Number(row.semester))));
+}
+
+export function groupSubjects(rows, isComplete, layout = new Map()) {
+    const groups = new Map();
+    rows.forEach((row, index) => {
+        const option = row.entry_type === 'Elective option';
+        const yearKey = option ? 'options' : `year:${row.year_level || '?'}`;
+        const key = `${yearKey}|${option ? (row.elective_group || 'Unassigned group') : (row.semester || '?')}`;
+        if (!groups.has(key)) groups.set(key, {
+            key, yearKey, year: option ? null : row.year_level, semester: option ? null : row.semester,
+            label: option ? (row.elective_group || 'Unassigned group') : semesterLabel(row.semester),
+            entries: [], complete: true, incomplete: 0,
+        });
+        const group = groups.get(key);
+        group.entries.push({row, index});
+        const complete = isComplete(row);
+        group.complete &&= complete;
+        if (!complete) group.incomplete++;
+    });
+    for (const [year, semesters] of layout) {
+        for (const semester of semesters.size ? semesters : [null]) {
+            const yearKey = `year:${year}`;
+            const key = `${yearKey}|${semester ?? 'empty'}`;
+            if (!groups.has(key)) groups.set(key, {
+                key, yearKey, year, semester, label: semesterLabel(semester),
+                entries: [], complete: true, incomplete: 0, emptyYear: semester === null,
+            });
+        }
+    }
+    return [...groups.values()].sort((a, b) => (Number(a.year || 99) - Number(b.year || 99))
+        || (Number(a.semester || 99) - Number(b.semester || 99)) || a.label.localeCompare(b.label));
+}
+
+export function sectionState(groups, previous, activeKey = null) {
+    return new Map(groups.map(group => [group.key, group.key === activeKey
+        || (previous.get(group.key) === true && !(activeKey && group.complete))]));
+}
+
+function summary(label, info) {
+    const heading = document.createElement('summary');
+    heading.className = 'disclosure-summary';
+    const title = document.createElement('span');
+    title.className = 'font-semibold text-cobra-green';
+    title.textContent = label;
+    const meta = document.createElement('span');
+    meta.className = 'ml-auto text-xs font-normal text-slate-500';
+    meta.textContent = info;
+    heading.append(title, meta);
+    return {heading, meta};
+}
+
+function groupInfo(group) {
+    if (!group.entries.length) return 'No subjects yet';
+    const units = group.entries.reduce((total, {row}) => total + (unitLimitError(row) ? 0 : Number(row.units)), 0);
+    const count = group.entries.length;
+    return `${count} ${count === 1 ? 'subject' : 'subjects'} · ${units} units`
+        + (group.incomplete ? ` · ${group.incomplete} unfinished` : '');
+}
+
+export function nextYear(layout) {
+    return [1, 2, 3, 4, 5, 6].find(year => !layout.has(year)) ?? null;
+}
+
+export function remainingSemesters(layout, year) {
+    return [1, 2, 3].filter(semester => !layout.get(Number(year))?.has(semester));
+}
+
+export class EditorSections {
+    constructor(list, getRows, isComplete, revision, startEmpty = false) {
+        this.list = list;
+        this.getRows = getRows;
+        this.isComplete = isComplete;
+        this.revision = revision;
+        this.initialized = false;
+        this.labels = new Map();
+        this.searchState = null;
+        this.layout = new Map(startEmpty ? [[1, new Set([1])]] : []);
+    }
+
+    addYear() {
+        const year = nextYear(this.layout);
+        if (year !== null) this.layout.set(year, new Set());
+        return year;
+    }
+
+    addSemester(year, semester) {
+        year = Number(year);
+        semester = Number(semester);
+        if (!this.layout.has(year) || !remainingSemesters(this.layout, year).includes(semester)) return false;
+        this.layout.get(year).add(semester);
+        return true;
+    }
+
+    render(fragments, activeIndex = null, placement = null) {
+        if (activeIndex !== null || placement) this.searchState = null;
+        const rows = this.getRows();
+        for (const row of rows) {
+            if (row.entry_type === 'Elective option') continue;
+            const year = Number(row.year_level);
+            const semester = Number(row.semester);
+            if (year >= 1 && year <= 6) {
+                if (!this.layout.has(year)) this.layout.set(year, new Set());
+                if ([1, 2, 3].includes(semester)) this.layout.get(year).add(semester);
+            }
+        }
+        const groups = groupSubjects(rows, this.isComplete, this.layout);
+        const previous = new Map([...this.list.querySelectorAll('[data-editor-group]')]
+            .map(node => [node.dataset.editorGroup, node.open]));
+        const previousYears = new Map([...this.list.querySelectorAll('[data-editor-year]')]
+            .map(node => [node.dataset.editorYear, node.open]));
+        let active = groups.find(group => group.entries.some(entry => entry.index === activeIndex));
+        if (placement) active = groups.find(group => Number(group.year) === Number(placement.year)
+            && Number(group.semester) === Number(placement.semester));
+        if (!this.initialized && !active) active = groups.find(group => !group.complete) ?? groups[0];
+        const open = sectionState(groups, previous, active?.key);
+        const years = new Map();
+        this.list.replaceChildren();
+        this.labels.clear();
+        for (const group of groups) {
+            if (!years.has(group.yearKey)) {
+                const yearGroups = groups.filter(item => item.yearKey === group.yearKey);
+                const year = document.createElement('details');
+                year.dataset.editorYear = group.yearKey;
+                year.className = 'editor-year';
+                year.open = active?.yearKey === group.yearKey || (previousYears.get(group.yearKey) === true
+                    && !(active && yearGroups.every(item => item.complete)));
+                const count = yearGroups.reduce((total, item) => total + item.entries.length, 0);
+                year.append(summary(group.yearKey === 'options' ? 'Elective options' : `Year ${group.year || '?'}`, `${count} subjects`).heading);
+                const body = document.createElement('div');
+                body.className = this.revision ? 'grid items-start gap-4 p-4 lg:grid-cols-2' : 'space-y-4 p-4';
+                if (group.yearKey !== 'options' && Number(group.year) >= 1 && Number(group.year) <= 6) {
+                    body.append(this.semesterPicker(Number(group.year)));
+                }
+                year.append(body);
+                this.list.append(year);
+                years.set(group.yearKey, body);
+            }
+            if (group.emptyYear) continue;
+            const section = document.createElement('details');
+            section.dataset.editorGroup = group.key;
+            section.dataset.year = group.year ?? '';
+            section.dataset.semester = group.semester ?? '';
+            section.className = 'editor-semester';
+            section.open = open.get(group.key);
+            const {heading, meta} = summary(group.label, groupInfo(group));
+            section.append(heading);
+            this.labels.set(group.key, meta);
+            const body = document.createElement('div');
+            body.className = 'space-y-3 p-4';
+            for (const {row} of group.entries) body.append(fragments.get(row.row_key));
+            if (!group.entries.length) {
+                const empty = document.createElement('p');
+                empty.className = 'py-3 text-sm text-slate-500';
+                empty.textContent = 'Add the first subject for this semester.';
+                body.append(empty);
+            }
+            if (group.year && group.semester) {
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.className = 'button-primary semester-add';
+                add.dataset.addRow = '';
+                add.dataset.year = group.year;
+                add.dataset.semester = group.semester;
+                add.textContent = '+ Add subject';
+                add.setAttribute('aria-label', `Add subject to Year ${group.year}, ${group.label}`);
+                body.append(add);
+            }
+            section.append(body);
+            const yearBody = years.get(group.yearKey);
+            yearBody.insertBefore(section, yearBody.querySelector('[data-semester-picker]'));
+        }
+        this.initialized ||= rows.length > 0;
+    }
+
+    semesterPicker(year) {
+        const wrapper = document.createElement('div');
+        wrapper.dataset.semesterPicker = '';
+        wrapper.className = 'semester-picker lg:col-span-2';
+        const available = remainingSemesters(this.layout, year);
+        if (!available.length) {
+            const note = document.createElement('p');
+            note.className = 'text-xs text-slate-500';
+            note.textContent = 'All three semesters have been added.';
+            wrapper.append(note);
+            return wrapper;
+        }
+        const picker = document.createElement('details');
+        const trigger = document.createElement('summary');
+        trigger.className = 'button-secondary';
+        trigger.dataset.semesterTrigger = String(year);
+        trigger.textContent = '+ Add semester';
+        const choices = document.createElement('div');
+        choices.className = 'mt-3 flex flex-wrap gap-2';
+        for (const semester of available) {
+            const choice = document.createElement('button');
+            choice.type = 'button';
+            choice.className = 'button-secondary';
+            choice.dataset.addSemester = String(semester);
+            choice.dataset.year = String(year);
+            choice.textContent = semester === 3 ? 'Mid Year/Summer' : `${semester === 1 ? '1st' : '2nd'} Semester`;
+            choices.append(choice);
+        }
+        picker.append(trigger, choices);
+        wrapper.append(picker);
+        return wrapper;
+    }
+
+    refresh() {
+        for (const group of groupSubjects(this.getRows(), this.isComplete, this.layout)) {
+            const meta = this.labels.get(group.key);
+            if (meta) meta.textContent = groupInfo(group);
+        }
+    }
+
+    reveal(index) {
+        const node = this.list.querySelector(`[data-row][data-index="${index}"]`);
+        if (node) {
+            node.hidden = false;
+            revealDisclosure(node.parentElement);
+        }
+    }
+
+    filter(term) {
+        const sections = [...this.list.querySelectorAll('[data-editor-group], [data-editor-year]')];
+        if (term && !this.searchState) this.searchState = new Map(sections.map(node => [node.dataset.editorGroup ?? node.dataset.editorYear, node.open]));
+        for (const section of sections) {
+            section.hidden = Boolean(term) && ![...section.querySelectorAll('[data-row]')].some(node => !node.hidden);
+            if (term && !section.hidden) section.open = true;
+            if (!term && this.searchState) section.open = this.searchState.get(section.dataset.editorGroup ?? section.dataset.editorYear) ?? section.open;
+        }
+        if (!term) this.searchState = null;
+    }
+
+    collapse() {
+        this.list.querySelectorAll('details').forEach(node => { node.open = false; });
+    }
+}

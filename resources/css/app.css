@@ -2,7 +2,7 @@
 
 @source "../**/*.blade.php";
 @source "../**/*.js";
-@source "../../public/js/*.js";
+@source "../../public/js/**/*.js";
 
 /* CLSU palette from the user's reference; see docs/design-reference.md. */
 @theme {
@@ -22,6 +22,60 @@
 .access-user > summary::-webkit-details-marker { display: none; }
 .access-user[open] > summary { background: var(--color-stone-50); }
 .access-user[open] > summary .access-chevron { transform: rotate(90deg); }
+
+.disclosure-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 1rem;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 0.75rem;
+}
+.disclosure-summary::-webkit-details-marker { display: none; }
+.disclosure-summary::before {
+    content: '';
+    flex-shrink: 0;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid var(--color-cobra-green);
+    border-bottom: 2px solid var(--color-cobra-green);
+    transform: rotate(-45deg);
+}
+details[open] > .disclosure-summary::before { transform: rotate(45deg); }
+.disclosure-summary:hover { background: var(--color-stone-50); }
+.disclosure-summary:focus-visible { outline: 2px solid var(--color-clsu-green); outline-offset: -2px; }
+.editor-year, .editor-semester {
+    min-width: 0;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 0.75rem;
+    background: white;
+    scroll-margin-top: 9rem;
+}
+.editor-year > .disclosure-summary { background: var(--color-stone-50); }
+.subject-toolbar {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding: 0.75rem;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 0.75rem;
+    background: white;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 6%);
+}
+.subject-toolbar > button { grid-column: 1 / -1; }
+@media (min-width: 40rem) {
+    .subject-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
+    .subject-toolbar > button { grid-column: auto; }
+}
+.semester-picker { border-top: 1px solid var(--color-stone-100); padding-top: 1rem; }
+.semester-add { position: sticky; bottom: 0.75rem; z-index: 10; box-shadow: 0 3px 10px rgb(0 0 0 / 10%); }
 
 .subject-dialog {
     margin: auto;

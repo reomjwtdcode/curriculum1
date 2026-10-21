@@ -15,6 +15,7 @@ export function initializeExplorer() {
     let sequence = 0;
     let debounce;
     function sync() {
+        sidebar.restore();
         root.querySelectorAll('[data-filter]').forEach(input => {
             if (input.type === 'checkbox') input.checked = Boolean(state[input.name]);
             else input.value = state[input.name] ?? '';

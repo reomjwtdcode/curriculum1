@@ -2,6 +2,8 @@ import { request, feedback, loading, initializeNavigationLoading, clearErrors, s
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
 import { splitCourseCode, combineCourseCode, courseCodeError } from "./course-code.js";
+import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js";
+import { revealDisclosure } from "../shared/disclosures.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -26,9 +28,12 @@ export function initializeEntry() {
     const reviewed = root.querySelector('[name="reviewed"]');
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
-    let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : (manual ? [preparePrerequisites(blankRow())] : []);
+    let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : [];
     const unassignedIdentities = JSON.parse(root.dataset.unassignedIdentities ?? "[]");
     const lockedCodes = new Map(revision ? rows.filter((row) => !unassignedIdentities.includes(row.row_key)).map((row) => [row.row_key, row.code]) : []);
+    const sections = new EditorSections(rowList, () => rows,
+        row => subjectComplete(row, lockedCodes.get(row.row_key) ?? null), revision,
+        manual && !revision && !root.dataset.workingDraft);
     let token = root.dataset.token;
     let pages = [];
     let busy = false;
@@ -82,8 +87,7 @@ export function initializeEntry() {
     let subjectDialog = null;
     let subjectEdit = null;
     if (revision) {
-        rowList.className = "mt-5 grid items-start gap-5 lg:grid-cols-2";
-        root.querySelector("[data-editor-collapse]")?.remove();
+        rowList.className = "mt-5 space-y-4";
         subjectDialog = document.createElement("dialog");
         subjectDialog.className = "subject-dialog";
         subjectDialog.setAttribute("aria-labelledby", "subject-dialog-title");
@@ -112,6 +116,7 @@ export function initializeEntry() {
         if (!subjectDialog || subjectEdit) return;
         const node = rowList.querySelector(`[data-index="${index}"]`);
         if (!node) return;
+        sections.reveal(index);
         subjectEdit = { index, isNew, snapshot: structuredClone(rows) };
         node.hidden = false;
         node.open = true;
@@ -135,8 +140,12 @@ export function initializeEntry() {
         subjectEdit = null;
         subjectDialog.close();
         subjectDialog.querySelector("[data-subject-body]").replaceChildren();
-        renderRows();
-        rowList.querySelector(`[data-index="${index}"] summary`)?.focus();
+        renderRows(apply ? index : null);
+        sections.reveal(index);
+        const summary = rowList.querySelector(`[data-index="${index}"] summary`);
+        if (summary) summary.focus();
+        else (rowList.querySelector('[data-editor-group][open] [data-add-row]')
+            ?? root.querySelector('[data-add-year]'))?.focus();
     }
 
     function validateUnitLimit(node, row) {
@@ -167,11 +176,13 @@ export function initializeEntry() {
     function validateAllUnitFields() {
         const index = rows.findIndex((row) => unitLimitError(row));
         if (index === -1) return true;
+        sections.reveal(index);
         if (revision && !subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         if (node) {
             node.hidden = false;
             node.open = true;
+            revealDisclosure(node);
             validateUnitLimit(node, rows[index]);
             node.querySelector('[data-row-field="lecture_units"]')?.focus();
         }
@@ -180,6 +191,11 @@ export function initializeEntry() {
 
     // Open the subject editor when native form validation encounters a hidden row.
     root.addEventListener("invalid", (event) => {
+        if (event.target.matches('[data-code-part]')) {
+            event.preventDefault();
+            queueMicrotask(validateAllCourseCodes);
+            return;
+        }
         if (event.target.matches('[data-row-field="lecture_units"], [data-row-field="laboratory_units"], [data-row-field="units"]')) {
             event.preventDefault();
             queueMicrotask(validateAllUnitFields);
@@ -210,10 +226,12 @@ export function initializeEntry() {
     function validateAllCourseCodes() {
         const index = rows.findIndex((row) => courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null));
         if (index < 0) return true;
+        sections.reveal(index);
         if (revision && !subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         node.hidden = false;
         node.open = true;
+        revealDisclosure(node);
         validateCourseCode(node, rows[index]);
         node.querySelector('[data-code-part="number"]')?.focus();
         return false;
@@ -247,6 +265,9 @@ export function initializeEntry() {
         token = "";
         pages = [];
         rows = [];
+        sections.layout.clear();
+        sections.initialized = false;
+        sections.searchState = null;
         root.querySelector("[data-review-panel]").hidden = true;
         rowList.replaceChildren();
     }
@@ -277,6 +298,7 @@ export function initializeEntry() {
             item.textContent = `${placement}: ${format(units)} units`;
             target.append(item);
         }
+        sections.refresh();
     }
     function summary(node, row, index) {
         if (groupedEditor) {
@@ -299,19 +321,17 @@ export function initializeEntry() {
         node.querySelector("[data-row-summary]").textContent =
             `Row ${index + 1} · ${row.code ?? ""} · ${row.title ?? ""} · ${row.units ?? ""} units`;
     }
-    function renderRows(openIndex = null) {
-        const open = new Set(
-            [...rowList.querySelectorAll("[data-row]")].flatMap(
-                (node) => (node.open ? [Number(node.dataset.index)] : []),
-            ),
-        );
-        rowList.replaceChildren();
-        const groups = new Map();
+    function renderRows(openIndex = null, placement = null) {
+        const open = new Set([...rowList.querySelectorAll("[data-row]")]
+            .filter(node => node.open).map(node => node.dataset.rowKey));
+        const fragments = new Map();
         rows.forEach((row, index) => {
             const fragment = template.content.cloneNode(true);
             const details = fragment.querySelector("[data-row]");
             details.dataset.index = index;
-            details.open = !revision && (openIndex === index || open.has(index) || !row.code);
+            details.dataset.rowKey = row.row_key;
+            details.open = !revision && (openIndex !== null ? openIndex === index
+                : (open.has(row.row_key) || (!sections.initialized && index === 0 && !row.code)));
             summary(details, row, index);
             fragment.querySelectorAll("[data-row-field]").forEach((input) => {
                 const field = input.dataset.rowField;
@@ -349,50 +369,17 @@ export function initializeEntry() {
                 : "Enter the prefix and number separately. They appear together in the checklist.";
             validateCourseCode(details, row);
             validateUnitLimit(details, row);
-            if (groupedEditor) {
-                const key = row.entry_type === "Elective option"
-                    ? `Elective options — ${row.elective_group || "Unassigned group"}`
-                    : `Year ${row.year_level || "?"} · ${semesterLabel(row.semester)}`;
-                if (!groups.has(key)) {
-                    const section = document.createElement("section");
-                    section.dataset.editorGroup = "";
-                    section.className = revision ? "space-y-3 rounded-xl border border-stone-200 bg-white p-5 shadow-sm" : "space-y-3 mb-6";
-                    const heading = document.createElement("h3");
-                    heading.className = "text-cobra-green font-semibold mt-5";
-                    heading.textContent = key;
-                    section.append(heading);
-                    if (manual && row.entry_type !== "Elective option") {
-                        section.dataset.year = row.year_level;
-                        section.dataset.semester = row.semester;
-                        const add = document.createElement("button");
-                        add.type = "button";
-                        add.className = "button-secondary mt-3";
-                        add.dataset.addRow = "";
-                        add.dataset.year = row.year_level;
-                        add.dataset.semester = row.semester;
-                        add.textContent = `+ Add subject to ${semesterLabel(row.semester)}`;
-                        section.append(add);
-                    }
-                    groups.set(key, section);
-                    rowList.append(section);
-                }
-                const section = groups.get(key);
-                section.insertBefore(fragment, section.querySelector("[data-add-row]"));
-            } else {
-                rowList.append(fragment);
-            }
+            fragments.set(row.row_key, fragment);
             renderPrerequisites(details, row, rows, index);
         });
-        if (manual) {
-            [...groups.values()]
-                .sort((a, b) => (Number(a.dataset.year || 99) - Number(b.dataset.year || 99))
-                    || (Number(a.dataset.semester || 99) - Number(b.dataset.semester || 99)))
-                .forEach((section) => rowList.append(section));
-        }
-        if (!rows.length) {
+        sections.render(fragments, openIndex, placement);
+        const addYear = root.querySelector('[data-add-year]');
+        addYear.disabled = nextYear(sections.layout) === null;
+        addYear.textContent = addYear.disabled ? '6-year limit reached' : '+ Add year';
+        if (!rows.length && !sections.layout.size) {
             const empty = document.createElement("p");
             empty.textContent =
-                "No rows yet. Add a checklist course or elective slot to begin.";
+                "Start by adding a year, then add a semester and its subjects.";
             rowList.append(empty);
         }
         totals();
@@ -408,14 +395,12 @@ export function initializeEntry() {
             node.hidden = !`${row.code} ${row.title}`.toLocaleLowerCase().includes(term);
             if (!node.hidden) visible++;
         });
-        rowList.querySelectorAll("[data-editor-group]").forEach((group) => {
-            group.hidden = ![...group.querySelectorAll("[data-row]")].some((node) => !node.hidden);
-        });
+        sections.filter(term);
         root.querySelector("[data-editor-results]").textContent = `${visible} of ${rows.length} subjects shown`;
     }
     root.querySelector("[data-editor-search]")?.addEventListener("input", filterEditor);
     root.querySelector("[data-editor-collapse]")?.addEventListener("click", () => {
-        rowList.querySelectorAll("[data-row]").forEach((node) => { node.open = false; });
+        sections.collapse();
     });
     function refreshPrerequisites() {
         root.querySelectorAll("[data-row]").forEach((node) => {
@@ -591,7 +576,12 @@ export function initializeEntry() {
             refreshPrerequisites();
         }
         if (input.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"], [data-row-field="entry_type"]')) {
-            if (!subjectEdit) renderRows(Number(input.closest("[data-row]").dataset.index));
+            if (!subjectEdit) {
+                const index = Number(input.closest("[data-row]").dataset.index);
+                const field = input.dataset.rowField;
+                renderRows(index);
+                rowList.querySelector(`[data-row][data-index="${index}"] [data-row-field="${field}"]`)?.focus();
+            }
         }
         if (college && input === college) {
             program.replaceChildren(new Option("Choose a program", ""));
@@ -639,7 +629,35 @@ export function initializeEntry() {
         }
     });
     root.addEventListener("click", (event) => {
+        const addYear = event.target.closest('[data-add-year]');
+        if (addYear) {
+            if (busy) return;
+            const year = sections.addYear();
+            if (year === null) return;
+            root.querySelector('[data-editor-search]').value = '';
+            renderRows(null, {year, semester: null});
+            const trigger = rowList.querySelector(`[data-semester-trigger="${year}"]`);
+            trigger?.focus();
+            trigger?.scrollIntoView({block: 'center', behavior: 'auto'});
+            return;
+        }
+        const addSemester = event.target.closest('[data-add-semester]');
+        if (addSemester) {
+            if (busy) return;
+            const year = Number(addSemester.dataset.year);
+            const semester = Number(addSemester.dataset.addSemester);
+            if (!sections.addSemester(year, semester)) return;
+            root.querySelector('[data-editor-search]').value = '';
+            renderRows(null, {year, semester});
+            const add = rowList.querySelector(`[data-add-row][data-year="${year}"][data-semester="${semester}"]`);
+            add?.focus();
+            add?.scrollIntoView({block: 'center', behavior: 'auto'});
+            return;
+        }
         const subjectSummary = event.target.closest("[data-row-summary]");
+        if (!revision && subjectSummary && !subjectSummary.closest("[data-row]").open) {
+            rowList.querySelectorAll("[data-row]").forEach(node => { node.open = false; });
+        }
         if (revision && subjectSummary && !subjectDialog.contains(subjectSummary)) {
             event.preventDefault();
             openSubject(Number(subjectSummary.closest("[data-row]").dataset.index));
@@ -665,10 +683,10 @@ export function initializeEntry() {
                 feedback("A checklist can contain at most 500 rows.");
                 return;
             }
-            const placement = manual ? {
-                year_level: Number(addRow.dataset.year || root.querySelector("[data-entry-year]").value),
-                semester: Number(addRow.dataset.semester || root.querySelector("[data-entry-semester]").value),
-            } : (rows.at(-1) ?? {});
+            const placement = {
+                year_level: Number(addRow.dataset.year),
+                semester: Number(addRow.dataset.semester),
+            };
             rows.push(
                 {...preparePrerequisites(blankRow(placement, manual ? null : pages[0])),
                     ...((revision || !manual) ? {origin_token: null} : {}),
@@ -679,7 +697,11 @@ export function initializeEntry() {
             resetReview();
             renderRows(rows.length - 1);
             if (revision) openSubject(rows.length - 1, true);
-            else rowList.querySelector(`[data-row][data-index="${rows.length - 1}"] input`)?.focus();
+            else {
+                const input = rowList.querySelector(`[data-row][data-index="${rows.length - 1}"] [data-code-part="prefix"]`);
+                input?.focus();
+                input?.scrollIntoView({block: "center", behavior: "auto"});
+            }
         }
         const remove = event.target.closest("[data-remove-row]");
         if (
