@@ -51,22 +51,22 @@
                         <p class="mt-2 text-xs text-slate-500">Awaiting OLOI approval</p>
                     @endif
                     <x-curriculum-remarks :remarks="$publication->review_remarks ?? []" />
-                        <details class="mt-3 text-sm text-slate-500">
-                            <summary class="cursor-pointer text-cobra-green">Approval history and remarks</summary>
-                            <ol class="mt-3 space-y-3">
-                                @forelse (array_reverse($record['approval_history'] ?? []) as $event)
-                                    <li>
-                                        <strong>{{ ucfirst($event['to']) }}</strong>
-                                        <span> &middot; {{ \Illuminate\Support\Carbon::parse($event['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}</span>
-                                        @if (!empty($event['remarks']))
-                                            <p class="mt-1 whitespace-pre-wrap">{{ $event['remarks'] }}</p>
-                                        @endif
-                                    </li>
-                                @empty
-                                    <li>No approval history recorded.</li>
-                                @endforelse
-                            </ol>
-                        </details>
+                    <details class="mt-3 text-sm text-slate-500">
+                        <summary class="cursor-pointer text-cobra-green">Approval history and remarks</summary>
+                        <ol class="mt-3 space-y-3">
+                            @forelse (array_reverse($record['approval_history'] ?? []) as $event)
+                                <li>
+                                    <strong>{{ ucfirst($event['to']) }}</strong>
+                                    <span> &middot; {{ \Illuminate\Support\Carbon::parse($event['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}</span>
+                                    @if (!empty($event['remarks']))
+                                        <p class="mt-1 whitespace-pre-wrap">{{ $event['remarks'] }}</p>
+                                    @endif
+                                </li>
+                            @empty
+                                <li>No approval history recorded.</li>
+                            @endforelse
+                        </ol>
+                    </details>
                 </div>
                 <a class="button-primary" href="{{ route('curricula.index', ['curriculum' => $publication->record_id, 'scope' => 'all']) }}">{{ $tracking ? 'View curriculum' : 'Review curriculum' }} &rarr;</a>
             </article>

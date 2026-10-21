@@ -37,20 +37,20 @@ class CurriculumApprovalListService
         $rows = $publications->filter(fn ($publication) => $criteria['status'] === ''
             || ($publication->source_record['approval_status'] ?? 'draft') === $criteria['status'])
             ->map(function ($publication) use ($programs, $permittedRecords) {
-            $record = $publication->source_record;
-            $publication->setAttribute('review_remarks', app(CurriculumRemarks::class)->collect(
-                $permittedRecords[$publication->record_id], $permittedRecords,
-            ));
+                $record = $publication->source_record;
+                $publication->setAttribute('review_remarks', app(CurriculumRemarks::class)->collect(
+                    $permittedRecords[$publication->record_id], $permittedRecords,
+                ));
 
-            return [
-                'id' => $publication->record_id,
-                'program_name' => $programs->get($record['program_id'] ?? '')['name'] ?? '',
-                'label' => $record['label'] ?? '', 'version' => $record['version'] ?? 1,
-                'created_at' => $record['created_at'] ?? $publication->created_at?->toIso8601String(),
-                'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? $publication->created_at?->toIso8601String(),
-                'publication' => $publication,
-            ];
-        })->all();
+                return [
+                    'id' => $publication->record_id,
+                    'program_name' => $programs->get($record['program_id'] ?? '')['name'] ?? '',
+                    'label' => $record['label'] ?? '', 'version' => $record['version'] ?? 1,
+                    'created_at' => $record['created_at'] ?? $publication->created_at?->toIso8601String(),
+                    'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? $publication->created_at?->toIso8601String(),
+                    'publication' => $publication,
+                ];
+            })->all();
         $rows = app(CurriculumListService::class)->sort($rows, $criteria['sort']);
         $page = min((int) $criteria['page'], max(1, (int) ceil(count($rows) / 20)));
         $publications = new LengthAwarePaginator(

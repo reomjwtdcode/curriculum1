@@ -98,7 +98,10 @@ class CurriculumPublicationTest extends TestCase
     {
         $this->withCredentials();
         config(['curriculum_publication.catalog' => true]);
-        $id = $this->record('revision', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        $id = $this->record('revision', [
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'approval_history' => [['remarks' => 'Check these subject units.', 'at' => '2026-10-21T00:00:00Z']],
+        ]);
         $publisher = app(CurriculumPublisher::class);
         $firstId = $publisher->publish($id);
         $original = CurriculumPublication::query()->where('record_id', $id)->firstOrFail();
@@ -117,6 +120,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(200, $response->status(), $response->getContent());
         $saved = $response->json('data.id');
         $this->assertNotSame($id, $saved);
+        $this->get('/?curriculum='.$saved.'&scope=all')->assertOk()->assertSee('Check these subject units.')->assertSee('OLOI remarks');
         $this->postJson('/curricula/'.$id.'/revisions', $body)->assertOk()->assertJsonPath('data.id', $saved);
         $new = CurriculumPublication::query()->where('record_id', $saved)->firstOrFail();
         $this->assertSame(2, $new->source_record['version']);
