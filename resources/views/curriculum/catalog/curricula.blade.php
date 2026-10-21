@@ -97,12 +97,18 @@
                 class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-4"
             >
                 <h3 class="text-cobra-green font-semibold">{{ $placement }}</h3>
-                <span class="text-xs text-slate-500"
-                    >{{ $semesterSummaries[$placement]['count'] }} subjects · {{ $semesterSummaries[$placement]['units'] }} recorded
-                    units{{ $semesterSummaries[$placement]['has_missing_units'] ? ' (some units missing)' : '' }}</span
-                >
+                <div class="semester-metrics">
+                    <span class="text-xs text-slate-500">{{ $semesterSummaries[$placement]['count'] }} subjects{{ $semesterSummaries[$placement]['has_missing_units'] ? ' ? Some units missing' : '' }}</span>
+
+                </div>
             </div>
             @include ('curriculum.catalog.checklist-table')
+            <div class="semester-total-footer">
+                    <span class="semester-total">
+                        <strong class="semester-total-value">{{ $semesterSummaries[$placement]['units'] }}</strong>
+                        <span class="semester-total-label">Total units</span>
+                    </span>
+            </div>
         </section>
     @endforeach
     @if ($electiveOptions->isNotEmpty())

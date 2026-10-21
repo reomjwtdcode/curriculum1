@@ -230,6 +230,12 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
 }
 
 @layer components {
+    .semester-metrics { @apply ml-auto flex flex-wrap items-center justify-end gap-3; }
+    .semester-total-footer { @apply flex justify-end border-t border-stone-100 px-4 py-3; }
+    .semester-total { @apply inline-flex flex-row-reverse items-center gap-2 rounded-md bg-cobra-green/10 px-3 py-1.5 text-cobra-green; }
+    .semester-total-value { @apply text-base font-semibold leading-tight tabular-nums; }
+    .semester-total-label { @apply text-xs font-semibold; }
+
     .panel { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }
     .eyebrow { @apply text-[10px] font-bold uppercase tracking-[0.16em] text-cobra-green/70; }
     .college-link { @apply flex w-full items-center justify-between gap-3 rounded-lg border-l-2 border-transparent px-3 py-2.5 text-left text-[13px] leading-snug text-slate-600 transition hover:bg-stone-50 hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-clsu-green; }

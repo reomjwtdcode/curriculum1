@@ -57,12 +57,25 @@ function summary(label, info) {
     return {heading, meta};
 }
 
-function groupInfo(group) {
-    if (!group.entries.length) return 'No subjects yet';
+function updateGroupInfo(meta, group, footer) {
+    const option = group.yearKey === 'options';
     const units = group.entries.reduce((total, {row}) => total + (unitLimitError(row) ? 0 : Number(row.units)), 0);
-    const count = group.entries.length;
-    return `${count} ${count === 1 ? 'subject' : 'subjects'} · ${units} units`
-        + (group.incomplete ? ` · ${group.incomplete} unfinished` : '');
+    meta.className = 'ml-auto text-xs font-normal text-slate-500';
+    const count = document.createElement('span');
+    count.className = 'text-xs text-slate-500';
+    count.textContent = `${group.entries.length} ${option ? 'elective options' : 'subjects'}`
+        + (group.incomplete ? ` ? ${group.incomplete} unfinished` : '');
+    const total = document.createElement('span');
+    total.className = 'semester-total';
+    const value = document.createElement('strong');
+    value.className = 'semester-total-value';
+    value.textContent = option ? 'Not counted' : String(units);
+    const label = document.createElement('span');
+    label.className = 'semester-total-label';
+    label.textContent = option ? 'Elective options' : 'Total units';
+    total.append(value, label);
+    meta.replaceChildren(count);
+    footer.replaceChildren(total);
 }
 
 export function nextYear(layout) {
@@ -150,9 +163,12 @@ export class EditorSections {
             section.dataset.semester = group.semester ?? '';
             section.className = 'editor-semester';
             section.open = open.get(group.key);
-            const {heading, meta} = summary(group.label, groupInfo(group));
+            const {heading, meta} = summary(group.label, '');
+            const footer = document.createElement('div');
+            footer.className = 'semester-total-footer';
+            updateGroupInfo(meta, group, footer);
             section.append(heading);
-            this.labels.set(group.key, meta);
+            this.labels.set(group.key, {meta, footer});
             const body = document.createElement('div');
             body.className = 'space-y-3 p-4';
             for (const {row} of group.entries) body.append(fragments.get(row.row_key));
@@ -173,7 +189,7 @@ export class EditorSections {
                 add.setAttribute('aria-label', `Add subject to Year ${group.year}, ${group.label}`);
                 body.append(add);
             }
-            section.append(body);
+            section.append(body, footer);
             const yearBody = years.get(group.yearKey);
             yearBody.insertBefore(section, yearBody.querySelector('[data-semester-picker]'));
         }
@@ -216,7 +232,7 @@ export class EditorSections {
     refresh() {
         for (const group of groupSubjects(this.getRows(), this.isComplete, this.layout)) {
             const meta = this.labels.get(group.key);
-            if (meta) meta.textContent = groupInfo(group);
+            if (meta) updateGroupInfo(meta.meta, group, meta.footer);
         }
     }
 
