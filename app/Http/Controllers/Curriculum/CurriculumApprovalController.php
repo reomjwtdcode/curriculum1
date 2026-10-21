@@ -23,8 +23,10 @@ class CurriculumApprovalController extends Controller
     {
         $input = $request->validate([
             'action' => ['required', Rule::in(['submit', 'approve', 'return'])],
+            'confirmed' => ['accepted'],
             'remarks' => ['nullable', 'string', 'max:2000', 'required_if:action,return'],
         ], [
+            'confirmed.accepted' => 'Confirm this action before changing the curriculum status.',
             'remarks.required_if' => 'Enter remarks explaining the corrections needed before returning this curriculum.',
         ]);
         $approval->transition($request->user(), $curriculum, $input['action'], $input['remarks'] ?? null);

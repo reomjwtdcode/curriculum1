@@ -145,7 +145,7 @@ class CurriculumPublicationTest extends TestCase
         $body['unfinished'] = true;
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertOk()->assertJsonPath('data.id', $proposalId);
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertUnprocessable();
-        $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'submit'])->assertUnprocessable();
+        $this->postJson('/curricula/'.$proposalId.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
         $body = $edit();
         $body['rows'][0]['title'] = 'Corrected';
         $body['rows'][1]['code'] = 'NEW 1101';
@@ -158,20 +158,20 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(1, Curriculum::count());
         $this->assertSame(2, Subject::count());
         $url = '/curricula/'.$proposalId.'/approval';
-        $this->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/'.$proposalId.'/edit')->assertForbidden();
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertForbidden();
         $this->actingAs($chair)->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertForbidden();
-        $this->actingAs($oloi)->post($url, ['action' => 'return', 'remarks' => 'Please correct it.'])->assertRedirect();
-        $this->postJson($url, ['action' => 'return', 'remarks' => 'Duplicate'])->assertUnprocessable();
-        $this->actingAs($admin)->postJson($url, ['action' => 'submit'])->assertUnprocessable();
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Please correct it.'])->assertRedirect();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Duplicate'])->assertUnprocessable();
+        $this->actingAs($admin)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
         $body = $edit();
         $body['rows'][0]['title'] = 'Final correction';
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertOk();
-        $this->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi)->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()
             ->assertSee('Approve curriculum')->assertSee('Please correct it.');
-        $this->post($url, ['action' => 'approve'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
         $official = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertSame(2, $official->source_record['version']);
         $this->assertSame([1, 2], CurriculumVersion::orderBy('id')->pluck('version_number')->all());
@@ -179,7 +179,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame($original, CurriculumPublication::where('record_id', $id)->first()->toArray());
         $this->assertNotSame($original['subject_ids'], $official->subject_ids);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
-        $this->postJson($url, ['action' => 'approve'])->assertUnprocessable();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
         $this->assertSame(2, Curriculum::count());
         $this->assertSame(0, \App\Models\Cais\CurriculumProposal::open()->count());
     }
@@ -210,7 +210,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(0, Curriculum::count());
         $this->assertFalse(\App\Models\Cais\CurriculumProposal::first()->source_record['reviewed']);
         $url = '/curricula/'.$id.'/approval';
-        $this->postJson($url, ['action' => 'submit'])->assertUnprocessable();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
         $page = $this->get('/curricula/'.$id.'/edit')->assertOk();
         $record = $page->viewData('revision');
         $record['subjects'][0]['title'] = 'Completed PDF subject';
@@ -218,7 +218,7 @@ class CurriculumPublicationTest extends TestCase
             'draftToken' => $page->viewData('draftToken'), 'rows' => $record['subjects'], 'reviewed' => true,
             'title' => $record['label'], 'expectedRevision' => $record['edit_count'],
         ])->assertOk()->assertJsonPath('data.id', $id);
-        $this->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi);
         Subject::creating(fn () => throw new \RuntimeException('Simulated approval failure'));
         try {
@@ -233,7 +233,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(0, Curriculum::count());
         $this->assertSame(0, CurriculumVersion::count());
         $this->assertSame('submitted', \App\Models\Cais\CurriculumProposal::first()->source_record['approval_status']);
-        $this->post($url, ['action' => 'approve'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('%PDF-1.4 original-source', Storage::disk('local')->get('curriculum-imports/sources/'.$id.'.pdf'));
         $official = CurriculumPublication::first()->source_record;
@@ -354,16 +354,16 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(0, Curriculum::count());
         $this->assertSame(0, CurriculumVersion::count());
         $this->assertSame(1, Subject::count());
-        $this->post('/curricula/'.$id.'/approval', ['action' => 'submit'])->assertRedirect();
+        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/'.$id.'/edit')->assertForbidden();
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
-        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['action' => 'approve'])->assertRedirect();
+        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('Database save', Curriculum::first()->code);
         $this->assertSame(0, CurriculumVersion::first()->status);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
-        $this->postJson('/curricula/'.$id.'/approval', ['action' => 'approve'])->assertUnprocessable();
+        $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
         $this->assertSame(1, Curriculum::count());
     }
 

@@ -92,6 +92,56 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     background: rgb(15 23 42 / 30%);
     backdrop-filter: blur(4px);
 }
+.confirmation-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    width: min(30rem, calc(100vw - 2rem));
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    border: 1px solid var(--color-stone-200);
+    border-radius: 1.25rem;
+    background: white;
+    color: var(--color-slate-800);
+    box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+}
+.confirmation-dialog[open] { animation: loading-arrive 180ms ease-out; }
+.confirmation-dialog::backdrop {
+    background: rgb(15 23 42 / 40%);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+.confirmation-accent { height: 5px; background: var(--color-clsu-green); }
+.confirmation-icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--color-clsu-green) 10%, white);
+    color: var(--color-cobra-green);
+}
+.confirmation-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    color: var(--color-slate-500);
+    cursor: pointer;
+}
+.confirmation-close:hover { background: var(--color-stone-100); }
+.confirmation-close:focus-visible { outline: 2px solid var(--color-clsu-green); }
+.confirmation-dialog[data-action="return"] .confirmation-accent { background: var(--color-clsu-gold); }
+.confirmation-dialog[data-action="return"] .confirmation-icon {
+    background: color-mix(in srgb, var(--color-clsu-yellow) 15%, white);
+    color: var(--color-brand-brown);
+}
 .subject-dialog [data-row] { border: 0; padding: 0; }
 .subject-dialog [data-row-summary] { display: none; }
 [data-revision="true"] [data-rows] [data-row] {
@@ -148,7 +198,7 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
 }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-    .loading-spinner, .loading-card, #page-content main { animation: none; }
+    .loading-spinner, .loading-card, .confirmation-dialog[open], #page-content main { animation: none; }
 }
 
 .curriculum-sidebar { display: none; }

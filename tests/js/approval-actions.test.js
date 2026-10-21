@@ -2,62 +2,175 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeApprovalActions} from '../../public/js/approval/approval-actions.js';
 
-test('approval decisions require return remarks, preserve the action, and block duplicate submissions', () => {
-    const originalDocument = globalThis.document;
-    const originalWindow = globalThis.window;
+function fixture(action) {
     const handlers = {};
     const windowHandlers = {};
     const attributes = {};
     const error = {hidden: true};
-    const remarks = {value: '', focus() { this.focused = true; }, setAttribute(name, value) { this[name] = value; }};
-    const buttons = ['approve', 'return'].map(value => ({name: 'action', value, disabled: false, dataset: {}, textContent: value}));
-    let chosenAction = null;
+    const remarks = {value: 'Correct the subject units.', focus() { this.focused = true; }, setAttribute(name, value) { this[name] = value; }};
+    const buttons = (action === 'submit' ? ['submit'] : ['approve', 'return'])
+        .map(value => ({name: action === 'submit' ? '' : 'action', value: action === 'submit' ? '' : value,
+            disabled: false, dataset: {}, textContent: value, isConnected: true,
+            focus() { this.focused = true; }}));
+    const added = [];
+    const fields = {};
+    const listeners = {};
+    const node = () => ({textContent: '', disabled: false, focus() { this.focused = true; }});
+    for (const selector of ['#confirmation-title', '#confirmation-message', '[data-confirm-curriculum]', '[data-confirm-accept]', '[data-confirm-initial]']) fields[selector] = node();
+    const dialog = {
+        open: false, dataset: {}, openCount: 0,
+        closest: () => null,
+        querySelector: selector => fields[selector],
+        addEventListener(type, handler) { (listeners[type] ??= new Set()).add(handler); },
+        removeEventListener(type, handler) { listeners[type]?.delete(handler); },
+        showModal() { this.open = true; this.openCount++; },
+        close() { this.open = false; this.dispatch('close'); },
+        dispatch(type, target = {}) {
+            for (const handler of [...listeners[type] ?? []]) handler({target, preventDefault() {}});
+        },
+    };
     const form = {
-        dataset: {},
+        dataset: {curriculumLabel: 'BSFT_2024', isProposal: 'true'},
+        isConnected: true, nativePosts: 0,
+        reportValidity: () => true,
         matches: () => true,
         setAttribute(name, value) { attributes[name] = value; },
         removeAttribute(name) { delete attributes[name]; },
-        append(input) { chosenAction = input; input.remove = () => { chosenAction = null; }; },
+        append(input) { added.push(input); input.remove = () => added.splice(added.indexOf(input), 1); },
         querySelector(selector) {
             if (selector === '[name="remarks"]') return remarks;
             if (selector === '[data-approval-remarks-error]') return error;
-            return chosenAction;
+            if (selector === 'input[name="action"]') return action === 'submit' ? {value: 'submit'} : null;
+            if (selector === '[data-approval-pending-action]') return added.find(input => 'approvalPendingAction' in input.dataset);
+            if (selector === '[data-approval-confirmed]') return added.find(input => 'approvalConfirmed' in input.dataset);
         },
         querySelectorAll: () => buttons,
     };
+    const state = {handlers, windowHandlers, attributes, error, remarks, buttons, added, dialog, fields, form};
+    globalThis.HTMLFormElement = {prototype: {submit() { this.nativePosts++; }}};
     globalThis.document = {
+        body: {style: {overflow: 'auto'}},
+        activeElement: buttons[0],
         addEventListener(type, handler) { handlers[type] = handler; },
         createElement: () => ({dataset: {}}),
-        getElementById: () => null,
-        querySelectorAll: () => [form],
+        getElementById: id => id === 'curriculum-confirmation' ? dialog : null,
+        querySelectorAll: () => form.dataset.submitting === 'true' ? [form] : [],
     };
-    globalThis.window = {addEventListener(type, handler) { windowHandlers[type] = handler; }};
-    const submit = (button) => {
+    globalThis.window = {
+        addEventListener(type, handler) { windowHandlers[type] = handler; },
+    };
+    state.submit = (button = buttons.find(button => button.value === action) ?? buttons[0]) => {
         let prevented = false;
-        handlers.submit({target: form, submitter: button, preventDefault() { prevented = true; }});
-        return prevented;
+        return Promise.resolve(handlers.submit({target: form, submitter: button, preventDefault() { prevented = true; }}))
+            .then(() => prevented);
     };
+    state.click = selector => dialog.dispatch('click', {closest: query => query === selector ? fields[selector] ?? {} : null});
+    initializeApprovalActions();
+    return state;
+}
+
+test('centered confirmation cancels safely and submits the selected action once after accepting', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const originalFormElement = globalThis.HTMLFormElement;
     try {
-        initializeApprovalActions();
-        assert.equal(submit(buttons[1]), true);
-        assert.equal(error.hidden, false);
-        assert.equal(remarks.focused, true);
-        assert.equal(buttons[1].disabled, false);
-        remarks.value = 'Correct the subject units.';
-        assert.equal(submit(buttons[1]), false);
-        assert.equal(chosenAction.value, 'return');
-        assert.equal(form.dataset.submitting, 'true');
-        assert.ok(buttons.every(button => button.disabled));
-        assert.equal(submit(buttons[1]), true);
-        assert.equal(submit(buttons[0]), true);
-        windowHandlers.pageshow();
-        assert.equal(chosenAction, null);
-        assert.ok(buttons.every(button => !button.disabled));
-        remarks.value = '';
-        assert.equal(submit(buttons[0]), false);
-        assert.equal(chosenAction.value, 'approve');
+        for (const action of ['submit', 'approve', 'return']) {
+            const state = fixture(action);
+            const before = JSON.stringify(state.form.dataset);
+            const cancelled = state.submit();
+            assert.equal(state.dialog.open, true);
+            assert.equal(state.fields['[data-confirm-initial]'].focused, true);
+            assert.equal(document.body.style.overflow, 'hidden');
+            assert.match(state.fields['[data-confirm-curriculum]'].textContent, /BSFT_2024/);
+            assert.ok(state.fields['#confirmation-title'].textContent.toLowerCase().includes(action));
+            state.click('[data-confirm-cancel]');
+            assert.equal(await cancelled, true);
+            assert.equal(state.dialog.open, false);
+            assert.equal(state.buttons[0].focused, true);
+            assert.equal(document.body.style.overflow, 'auto');
+            assert.equal(state.added.length, 0);
+            assert.equal(JSON.stringify(state.form.dataset), before);
+            assert.equal(state.attributes['aria-busy'], undefined);
+            assert.ok(state.buttons.every(button => !button.disabled));
+            assert.equal(state.remarks.value, 'Correct the subject units.');
+            assert.equal(state.form.nativePosts, 0);
+            const accepted = state.submit();
+            assert.equal(await state.submit(), true); // A second click while the dialog is open.
+            assert.equal(state.dialog.openCount, 2);
+            state.click('[data-confirm-accept]');
+            state.click('[data-confirm-accept]');
+            assert.equal(await accepted, true);
+            assert.equal(state.form.nativePosts, 1);
+            assert.equal(state.added.find(input => input.name === 'confirmed').value, '1');
+            assert.equal(state.added.find(input => input.name === 'action')?.value ?? 'submit', action);
+            assert.equal(state.form.dataset.submitting, 'true');
+            assert.ok(state.buttons.every(button => button.disabled));
+            for (const button of state.buttons) assert.equal(await state.submit(button), true);
+            assert.equal(state.dialog.openCount, 2);
+            assert.equal(state.form.nativePosts, 1);
+
+            state.windowHandlers.pageshow();
+            assert.equal(state.added.length, 0);
+            assert.ok(state.buttons.every(button => !button.disabled));
+            assert.equal(state.form.dataset.submitting, undefined);
+            assert.equal(state.attributes['aria-busy'], undefined);
+            const escaped = state.submit();
+            state.dialog.dispatch('cancel');
+            assert.equal(await escaped, true);
+            assert.equal(state.form.nativePosts, 1);
+            assert.equal(state.dialog.openCount, 3);
+        }
     } finally {
         globalThis.document = originalDocument;
         globalThis.window = originalWindow;
+        globalThis.HTMLFormElement = originalFormElement;
+    }
+});
+
+test('return requires remarks before opening the confirmation dialog', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const originalFormElement = globalThis.HTMLFormElement;
+    try {
+        const state = fixture('return');
+        state.remarks.value = '';
+        assert.equal(await state.submit(), true);
+        assert.equal(state.dialog.openCount, 0);
+        assert.equal(state.added.length, 0);
+        assert.equal(state.error.hidden, false);
+        assert.equal(state.remarks.focused, true);
+        assert.ok(state.buttons.every(button => !button.disabled));
+    } finally {
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+        globalThis.HTMLFormElement = originalFormElement;
+    }
+});
+
+test('backdrop, restored pages, and a detached form cannot send a decision', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const originalFormElement = globalThis.HTMLFormElement;
+    try {
+        for (const dismissal of ['backdrop', 'history', 'detached']) {
+            const state = fixture('approve');
+            const pending = state.submit();
+            if (dismissal === 'backdrop') state.dialog.dispatch('click', state.dialog);
+            if (dismissal === 'history') state.windowHandlers.pageshow();
+            if (dismissal === 'detached') {
+                state.form.isConnected = false;
+                state.click('[data-confirm-accept]');
+            }
+            await pending;
+            assert.equal(state.form.nativePosts, 0);
+            assert.equal(state.added.length, 0);
+            assert.equal(state.form.dataset.confirming, undefined);
+            assert.equal(state.dialog.open, false);
+            assert.ok(state.buttons.every(button => !button.disabled));
+        }
+    } finally {
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+        globalThis.HTMLFormElement = originalFormElement;
     }
 });

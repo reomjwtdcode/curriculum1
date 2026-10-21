@@ -1,15 +1,41 @@
-import { loading } from "../shared/http.js";
+import { loading, feedback } from "../shared/http.js";
+import { confirmAction, cancelConfirmation } from '../shared/confirmation-dialog.js';
+
+function confirmationMessage(form, action) {
+    const options = {
+        submit: {title: 'Submit to OLOI?', label: 'Submit to OLOI',
+            message: 'Send this curriculum for review. Editing will be locked while it is For Approval.'},
+        approve: {title: 'Approve curriculum?', label: 'Approve curriculum',
+            message: form.dataset.isProposal === 'true' ? 'Approving this proposal will create its official curriculum version.'
+                : 'This curriculum will be marked as Approved.'},
+        return: {title: 'Return for corrections?', label: 'Return for corrections',
+            message: 'Your remarks will be shared with the author. They must save corrections before submitting again.'},
+    }[action];
+    return options ? {...options, action, curriculum: form.dataset.curriculumLabel || 'Selected curriculum'} : null;
+}
+
+function resetPendingForm(form) {
+    delete form.dataset.submitting;
+    form.removeAttribute('aria-busy');
+    form.querySelector('[data-approval-pending-action]')?.remove();
+    form.querySelector('[data-approval-confirmed]')?.remove();
+    form.querySelectorAll('button[type="submit"]').forEach(button => {
+        button.disabled = button.dataset.approvalDisabled === 'true';
+        button.textContent = button.dataset.approvalLabel;
+        delete button.dataset.approvalLabel;
+        delete button.dataset.approvalDisabled;
+    });
+}
 
 export function initializeApprovalActions() {
     // Delegation keeps the guard active after catalog fragments are replaced.
-    document.addEventListener("submit", (event) => {
+    document.addEventListener("submit", async (event) => {
         const form = event.target;
         if (!form.matches("[data-approval-action-form]")) return;
-        if (form.dataset.submitting === "true") {
-            event.preventDefault();
-            return;
-        }
-        const action = event.submitter?.value ?? form.querySelector('input[name="action"]')?.value;
+        event.preventDefault();
+        if (form.dataset.submitting === "true" || form.dataset.confirming === 'true') return;
+        const action = event.submitter?.name === 'action'
+            ? event.submitter.value : form.querySelector('input[name="action"]')?.value;
         const remarks = form.querySelector('[name="remarks"]');
         const error = form.querySelector("[data-approval-remarks-error]");
         if (action === "return" && !remarks.value.trim()) {
@@ -20,27 +46,47 @@ export function initializeApprovalActions() {
             remarks.focus();
             return;
         }
-        // Disabled submit buttons are not included in native form submissions.
-        // Preserve their chosen action in a hidden field before disabling them.
-        if (event.submitter?.name === "action") {
-            const chosenAction = document.createElement("input");
-            chosenAction.type = "hidden";
-            chosenAction.name = "action";
-            chosenAction.value = action;
-            chosenAction.dataset.approvalPendingAction = "";
-            form.append(chosenAction);
+        const options = confirmationMessage(form, action);
+        if (!options) return;
+        form.dataset.confirming = 'true';
+        try {
+            if (!await confirmAction(options) || !form.isConnected || !form.reportValidity()) return;
+            // Add acknowledgement only after confirmation. Cancel never changes the form or record.
+            const confirmed = document.createElement('input');
+            confirmed.type = 'hidden';
+            confirmed.name = 'confirmed';
+            confirmed.value = '1';
+            confirmed.dataset.approvalConfirmed = '';
+            form.append(confirmed);
+            // Disabled submit buttons are not included in native form submissions.
+            // Preserve their chosen action in a hidden field before disabling them.
+            if (event.submitter?.name === "action") {
+                const chosenAction = document.createElement("input");
+                chosenAction.type = "hidden";
+                chosenAction.name = "action";
+                chosenAction.value = action;
+                chosenAction.dataset.approvalPendingAction = "";
+                form.append(chosenAction);
+            }
+            form.dataset.submitting = "true";
+            form.setAttribute("aria-busy", "true");
+            form.querySelectorAll('button[type="submit"]').forEach((button) => {
+                button.dataset.approvalLabel = button.textContent;
+                button.dataset.approvalDisabled = String(button.disabled);
+                button.disabled = true;
+            });
+            if (event.submitter) {
+                event.submitter.textContent = {approve: "Approving...", return: "Returning...", submit: "Submitting..."}[action] ?? "Saving...";
+            }
+            loading(true, "Saving curriculum decision...");
+            HTMLFormElement.prototype.submit.call(form);
+        } catch {
+            if (form.dataset.submitting === 'true') resetPendingForm(form);
+            loading(false);
+            feedback('The confirmation could not be completed. Refresh the page and try again.');
+        } finally {
+            delete form.dataset.confirming;
         }
-        form.dataset.submitting = "true";
-        form.setAttribute("aria-busy", "true");
-        form.querySelectorAll('button[type="submit"]').forEach((button) => {
-            button.dataset.approvalLabel = button.textContent;
-            button.dataset.approvalDisabled = String(button.disabled);
-            button.disabled = true;
-        });
-        if (event.submitter) {
-            event.submitter.textContent = {approve: "Approving...", return: "Returning...", submit: "Submitting..."}[action] ?? "Saving...";
-        }
-        loading(true, "Saving curriculum decision...");
     });
     document.addEventListener("input", (event) => {
         const form = event.target.closest("[data-approval-action-form]");
@@ -49,16 +95,9 @@ export function initializeApprovalActions() {
         form.querySelector("[data-approval-remarks-error]").hidden = true;
     });
     window.addEventListener("pageshow", () => {
+        cancelConfirmation();
         document.querySelectorAll('[data-approval-action-form][data-submitting="true"]').forEach((form) => {
-            delete form.dataset.submitting;
-            form.removeAttribute("aria-busy");
-            form.querySelector("[data-approval-pending-action]")?.remove();
-            form.querySelectorAll('button[type="submit"]').forEach((button) => {
-                button.disabled = button.dataset.approvalDisabled === "true";
-                button.textContent = button.dataset.approvalLabel;
-                delete button.dataset.approvalLabel;
-                delete button.dataset.approvalDisabled;
-            });
+            resetPendingForm(form);
         });
     });
 }

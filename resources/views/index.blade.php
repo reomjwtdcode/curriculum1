@@ -31,6 +31,7 @@
     <div id="page-content">
         @include ($screen)
     </div>
+    <x-confirmation-dialog />
     <div id="request-loading" class="request-loading" role="status" aria-live="polite" hidden>
         <div class="loading-card">
             <span class="loading-spinner" aria-hidden="true"></span>

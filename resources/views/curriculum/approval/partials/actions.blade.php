@@ -36,21 +36,35 @@
         <p class="panel mb-4 p-5 text-base text-brand-brown">This proposal has unfinished changes. Open the editor, finish the checklist, and save a reviewed proposal before submitting.</p>
     @elseif ($approvalStatus === 'draft' || ($approvalStatus === 'returned' && ($record['is_proposal'] ?? false) && ($record['edit_count'] ?? 0) > ($record['returned_edit_count'] ?? 0)))
         @can('submit-curriculum', [$record])
-            <form data-approval-action-form method="POST" action="{{ route('curricula.approval', $record['id']) }}">
+            <form data-approval-action-form data-curriculum-label="{{ $record['label'] }}" data-is-proposal="{{ ($record['is_proposal'] ?? false) ? 'true' : 'false' }}" method="POST" action="{{ route('curricula.approval', $record['id']) }}">
                 @csrf
                 <input type="hidden" name="action" value="submit">
+                <noscript>
+                    <label class="mb-4 flex items-start gap-3">
+                        <input type="checkbox" name="confirmed" value="1" required>
+                        <span>I confirm submission to OLOI. Editing will be locked while this curriculum is For Approval.</span>
+                    </label>
+                </noscript>
+                <x-field-error field="confirmed" />
                 <button class="button-primary" type="submit">Submit to OLOI for approval</button>
             </form>
         @endcan
     @elseif ($approvalStatus === 'submitted')
         @can('curricula.approve')
             <div class="panel space-y-4 p-5">
-                <form data-approval-action-form method="POST" action="{{ route('curricula.approval', $record['id']) }}" class="space-y-3">
+                <form data-approval-action-form data-curriculum-label="{{ $record['label'] }}" data-is-proposal="{{ ($record['is_proposal'] ?? false) ? 'true' : 'false' }}" method="POST" action="{{ route('curricula.approval', $record['id']) }}" class="space-y-3">
                     @csrf
                     <label for="approval-remarks" class="text-base font-semibold text-brand-brown">OLOI review remarks</label>
                     <textarea id="approval-remarks" name="remarks" maxlength="2000" class="control mt-2 text-base leading-relaxed" rows="5" aria-describedby="approval-remarks-error" aria-invalid="{{ $errors->has('remarks') ? 'true' : 'false' }}">{{ old('remarks') }}</textarea>
                     <p id="approval-remarks-error" data-approval-remarks-error class="text-base font-semibold text-brand-brown" role="alert" @if(!$errors->has('remarks')) hidden @endif>{{ $errors->first('remarks') }}</p>
                     <p class="text-sm text-slate-500">Required when requesting corrections. Optional when approving. Saved remarks are visible to the Department Chair.</p>
+                    <noscript>
+                        <label class="mb-4 flex items-start gap-3">
+                            <input type="checkbox" name="confirmed" value="1" required>
+                            <span>I confirm applying the approval or return action selected below to this curriculum.</span>
+                        </label>
+                    </noscript>
+                    <x-field-error field="confirmed" />
                     <div class="flex flex-wrap gap-3">
                         <button class="button-primary" type="submit" name="action" value="approve">Approve curriculum</button>
                         <button class="button-secondary" type="submit" name="action" value="return">Return for corrections</button>
