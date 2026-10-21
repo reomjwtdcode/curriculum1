@@ -1,9 +1,9 @@
 @props(['status' => 'draft'])
 @php
     $label = match ($status) {
-        'submitted' => 'For approval',
+        'submitted' => 'For Approval',
         'approved' => 'Approved',
-        'returned' => 'Returned for corrections',
+        'returned' => 'For Revision',
         default => 'Draft',
     };
 @endphp

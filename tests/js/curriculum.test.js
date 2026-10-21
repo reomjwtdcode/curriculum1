@@ -125,6 +125,21 @@ test('dependent college/program filters clear stale choices and pagination', () 
     assert.equal(state.page, 12);
 });
 
+test('status and sort selections combine with filters, survive navigation, and reset together', () => {
+    let state = filterState(defaultState(), 'status', 'submitted');
+    state = filterState({...state, page: 5}, 'sort', 'created_desc');
+    state = filterState(state, 'college', 'agriculture');
+    assert.equal(state.status, 'submitted');
+    assert.equal(state.sort, 'created_desc');
+    assert.equal(state.page, 1);
+    const url = catalogUrl(state, 'https://example.test/');
+    assert.equal(url.searchParams.get('status'), 'submitted');
+    assert.equal(url.searchParams.get('sort'), 'created_desc');
+    state = actionState(state, 'resetFilters');
+    assert.equal(state.status, '');
+    assert.equal(state.sort, 'name_asc');
+});
+
 test('tabs, reset, curriculum/history actions and comparison retain correct scope', () => {
     const state = defaultState();
     assert.equal(actionState(state, 'switchTab', 'catalog').scope, 'all');

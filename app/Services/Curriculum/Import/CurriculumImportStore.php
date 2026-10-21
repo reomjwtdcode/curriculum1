@@ -305,6 +305,8 @@ class CurriculumImportStore
                 'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
                 'series_id' => $record['series_id'] ?? $record['id'],
                 'approval_status' => $record['approval_status'] ?? 'draft',
+                'created_at' => $record['created_at'] ?? null,
+                'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
                 'approval_remarks' => $record['approval_remarks'] ?? null,
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,

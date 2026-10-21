@@ -72,4 +72,43 @@ class CurriculumExplorerTest extends TestCase
             ->assertSee('Introducton to Computing')
             ->assertSee('Web Applications Development 1');
     }
+
+    public function test_status_college_year_and_sort_filters_work_together(): void
+    {
+        $data = app(DemoCatalog::class)->load();
+        foreach ($data['curricula'] as $index => &$record) {
+            $record['approval_status'] = ['approved', 'approved', 'approved', 'draft', 'returned', 'submitted'][$index];
+            $record['created_at'] = '2026-01-0'.($index + 1).'T00:00:00+00:00';
+            $record['edited_at'] = '2026-02-0'.(6 - $index).'T00:00:00+00:00';
+        }
+        unset($record);
+        $this->mock(\App\Services\Curriculum\Catalog\CatalogRepository::class)->shouldReceive('load')->andReturn($data);
+        foreach (['name_asc' => [0, 1], 'name_desc' => [1, 0], 'created_asc' => [0, 1], 'created_desc' => [1, 0], 'edited_asc' => [1, 0], 'edited_desc' => [0, 1]] as $sort => $order) {
+            $expected = array_map(fn ($index) => $data['curricula'][$index]['id'], $order);
+            $this->get('/?status=approved&college=engineering&effectiveYear=2020&scope=all&sort='.$sort)
+                ->assertOk()->assertViewHas('filteredCurricula', fn ($rows) => array_column($rows, 'id') === $expected);
+        }
+        foreach (['approved' => 3, 'draft' => 1, 'returned' => 1, 'submitted' => 1] as $status => $count) {
+            $this->get('/?scope=all&status='.$status)->assertOk()
+                ->assertViewHas('filteredCurricula', fn ($rows) => count($rows) === $count && collect($rows)->every(fn ($row) => $row['approval_status'] === $status));
+        }
+        $this->get('/?status=approved&scope=latest')->assertOk()->assertViewHas('filteredCurricula', function ($rows) {
+            return array_column($rows, 'id') === ['demo-it-2020-v2', 'demo-it-2024-v1'];
+        });
+        $this->getJson('/?status=unknown')->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson('/?sort=unknown')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
+    public function test_date_sorts_keep_records_with_missing_dates_last(): void
+    {
+        $rows = [
+            ['id' => 'unknown', 'program_name' => 'A', 'created_at' => null, 'edited_at' => null],
+            ['id' => 'older', 'program_name' => 'B', 'created_at' => '2026-01-01', 'edited_at' => '2026-03-01'],
+            ['id' => 'newer', 'program_name' => 'C', 'created_at' => '2026-02-01', 'edited_at' => '2026-02-01'],
+        ];
+        $service = app(\App\Services\Curriculum\Catalog\CurriculumListService::class);
+        foreach (['created_asc' => ['older', 'newer', 'unknown'], 'created_desc' => ['newer', 'older', 'unknown'], 'edited_asc' => ['newer', 'older', 'unknown'], 'edited_desc' => ['older', 'newer', 'unknown']] as $sort => $expected) {
+            $this->assertSame($expected, array_column($service->sort($rows, $sort), 'id'));
+        }
+    }
 }

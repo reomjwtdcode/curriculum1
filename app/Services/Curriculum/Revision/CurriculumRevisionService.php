@@ -62,6 +62,7 @@ class CurriculumRevisionService
             $record['revision_of'] = $parentId;
             $record['version'] = (int) $original['version'] + 1;
             $record['created_at'] = now()->toIso8601String();
+            $record['edited_at'] = $record['created_at'];
             $record['label'] = $submission->metadata['title'];
             $record['effective_year'] = $submission->metadata['effectiveYear'] ?: null;
             $record['subjects'] = app(CurriculumImportStore::class)->validateRows(

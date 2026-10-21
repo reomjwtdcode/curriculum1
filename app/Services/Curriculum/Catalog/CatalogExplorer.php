@@ -27,6 +27,7 @@ class CatalogExplorer
         unset($curriculum);
         $curricula = collect($data['curricula'])->keyBy('id');
         foreach ($data['subjects'] as &$subject) {
+            $subject['approval_status'] = $curricula->get($subject['curriculum_id'])['approval_status'] ?? 'draft';
             $subject['program_name'] = $programs->get($subject['program_id'])['name'] ?? 'Unassigned program';
             $subject['department_name'] = $departments->get($subject['department_id'])['name'] ?? 'Unassigned department';
             $subject['is_latest'] = $curricula->get($subject['curriculum_id'])['is_latest'] ?? false;
@@ -49,6 +50,9 @@ class CatalogExplorer
     {
         $results = [];
         foreach ($subjects as $subject) {
+            if (($filters['status'] ?? '') !== '' && ($subject['approval_status'] ?? 'draft') !== $filters['status']) {
+                continue;
+            }
             foreach (['college' => 'college_id', 'department' => 'department_id', 'program' => 'program_id', 'effectiveYear' => 'effective_year'] as $filter => $field) {
                 if (($filters[$filter] ?? '') !== '' && (string) $subject[$field] !== (string) $filters[$filter]) {
                     continue 2;
@@ -92,9 +96,7 @@ class CatalogExplorer
         $subjects ??= $this->filterSubjects($data['subjects'], $filters);
         $ids = array_unique(array_column($subjects, 'curriculum_id'));
         $curricula = array_values(array_filter($data['curricula'], fn ($c) => in_array($c['id'], $ids, true)));
-        usort($curricula, fn ($a, $b) => [$a['program_name'], -((int) $a['effective_year']), -($a['version'] ?? 0)] <=> [$b['program_name'], -((int) $b['effective_year']), -($b['version'] ?? 0)]);
-
-        return $curricula;
+        return app(CurriculumListService::class)->sort($curricula, $filters['sort'] ?? 'name_asc');
     }
 
     public static function prefix(string $code): string

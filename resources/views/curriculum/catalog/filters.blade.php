@@ -91,6 +91,31 @@
             <x-field-error field="scope" />
         </div>
     </div>
+    <div class="grid gap-4 border-t border-stone-100 p-5 sm:grid-cols-2">
+        <div>
+            <label class="field-label" for="curriculum-status">Status</label>
+            <select id="curriculum-status" name="status" data-filter class="control">
+                <option value="">All permitted statuses</option>
+                @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES as $value => $label)
+                    @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned']) || $value === 'approved')
+                        <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                    @endif
+                @endforeach
+            </select>
+            <x-field-error field="status" />
+        </div>
+        @if ($tab === 'curricula')
+            <div>
+                <label class="field-label" for="curriculum-sort">Sort curricula</label>
+                <select id="curriculum-sort" name="sort" data-filter class="control">
+                    @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::SORTS as $value => $label)
+                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <x-field-error field="sort" />
+            </div>
+        @endif
+    </div>
     @if ($tab === 'catalog')
         <form data-search-form class="border-t border-stone-100 p-5">
             <div

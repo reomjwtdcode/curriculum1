@@ -6,6 +6,8 @@ export function defaultState(view = "curricula") {
         program: "",
         effectiveYear: "",
         scope: view === "catalog" ? "all" : "latest",
+        status: "",
+        sort: "name_asc",
         prefix: "",
         code: "",
         keyword: "",

@@ -179,8 +179,15 @@ class CurriculumAccessTest extends TestCase
         $this->postJson($url, ['action' => 'return', 'remarks' => 'Too late'])->assertUnprocessable();
         $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()
             ->assertSee('Approved')->assertSee('Check the units.')->assertSee($id);
+        $this->get('/curricula/approval-status?status=returned&sort=created_desc')->assertOk()->assertDontSee($id);
+        $this->get('/curricula/approval-status?status=approved&sort=edited_asc')->assertOk()->assertSee($id);
+        $this->getJson('/curricula/approval-status?sort=unknown')->assertUnprocessable();
+        $this->actingAs($oloi)->get('/curricula/approvals?status=approved&sort=name_asc')->assertOk()->assertSee($id);
+        $this->get('/curricula/approvals?status=&sort=created_asc')->assertOk()->assertSee($id);
+        $this->get('/curricula/approvals?status=draft')->assertOk()->assertDontSee($id);
         $other = $this->user(CurriculumRoles::CHAIR);
         $this->actingAs($other)->get('/curricula/approval-status')->assertOk()->assertDontSee($id);
+        $this->get('/curricula/approval-status?status=approved&sort=edited_desc')->assertOk()->assertDontSee($id);
         DB::table('curriculum_publications')->where('record_id', $id)->update(['removed_at' => now()]);
         $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()->assertDontSee($id);
     }

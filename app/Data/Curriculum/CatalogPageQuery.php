@@ -26,6 +26,10 @@ class CatalogPageQuery
 
     public mixed $scope = 'latest';
 
+    public mixed $status = '';
+
+    public mixed $sort = 'name_asc';
+
     public mixed $prefix = '';
 
     public mixed $code = '';
@@ -64,6 +68,8 @@ class CatalogPageQuery
         return [
             'tab' => ['required', 'string', Rule::in(['curricula', 'catalog', 'compare'])],
             'scope' => ['required', 'string', Rule::in(['latest', 'all', 'active'])],
+            'status' => ['string', Rule::in(['', ...array_keys(\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES)])],
+            'sort' => ['required', 'string', Rule::in(array_keys(\App\Services\Curriculum\Catalog\CurriculumListService::SORTS))],
             'college' => ['string', Rule::in(['', ...array_column($catalog['colleges'], 'id')])],
             'program' => ['string', Rule::in(['', ...array_column($options['programOptions'], 'id')])],
             'department' => ['string', Rule::in(['', ...array_column($options['departmentOptions'], 'id')])],
@@ -159,14 +165,23 @@ class CatalogPageQuery
             'program' => $this->program,
             'effectiveYear' => $this->effectiveYear,
             'scope' => $this->scope,
+            'status' => $this->status,
+            'sort' => $this->sort,
             'prefix' => $this->prefix,
             'code' => $this->code,
             'keyword' => $this->keyword,
             'wholePhrase' => $this->wholePhrase,
             'similarSpellings' => $this->similarSpellings,
         ];
-        $filteredSubjects = $explorer->filterSubjects($data['subjects'], $criteria);
-        $filteredCurricula = $explorer->filterCurricula($data, $criteria, $filteredSubjects);
+        $listingData = $data;
+        if ($this->status !== '') {
+            $listingData['curricula'] = array_values(array_filter($data['curricula'], fn ($record) => ($record['approval_status'] ?? 'draft') === $this->status));
+            $ids = array_column($listingData['curricula'], 'id');
+            $listingData['subjects'] = array_values(array_filter($data['subjects'], fn ($subject) => in_array($subject['curriculum_id'], $ids, true)));
+            $listingData = $explorer->decorate($listingData);
+        }
+        $filteredSubjects = $explorer->filterSubjects($listingData['subjects'], $criteria);
+        $filteredCurricula = $explorer->filterCurricula($listingData, $criteria, $filteredSubjects);
         $lastPage = max(1, (int) ceil(count($filteredSubjects) / 12));
         $page = min($lastPage, max(1, (int) $this->page));
         $this->page = $page;

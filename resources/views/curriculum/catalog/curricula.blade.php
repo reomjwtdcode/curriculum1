@@ -183,6 +183,10 @@
                         </dd>
                     </div>
                 </dl>
+                <div class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span>Created: {{ !empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'Not recorded' }}</span>
+                    <span>Edited: {{ !empty($item['edited_at']) ? \Illuminate\Support\Carbon::parse($item['edited_at'])->format('M j, Y') : 'Not recorded' }}</span>
+                </div>
                 <div class="mt-auto flex items-center justify-between gap-3">
                     <button
                         type="button"

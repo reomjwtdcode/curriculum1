@@ -11,12 +11,12 @@ class CurriculumApprovalController extends Controller
 {
     public function status(Request $request, \App\Factories\Curriculum\CurriculumPageFactory $pages)
     {
-        return view('index', $pages->approvalStatus($request->user())->viewData());
+        return view('index', $pages->approvalStatus($request->user(), $request->query())->viewData());
     }
 
-    public function index(\App\Factories\Curriculum\CurriculumPageFactory $pages)
+    public function index(Request $request, \App\Factories\Curriculum\CurriculumPageFactory $pages)
     {
-        return view('index', $pages->approvals()->viewData());
+        return view('index', $pages->approvals($request->user(), $request->query())->viewData());
     }
 
     public function store(Request $request, string $curriculum, CurriculumApprovalService $approval)

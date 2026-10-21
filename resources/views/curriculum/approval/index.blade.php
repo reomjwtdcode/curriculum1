@@ -7,11 +7,34 @@
         <div>
             <p class="eyebrow">{{ $tracking ? 'Department Chair' : 'OLOI review' }}</p>
             <h1 class="mt-2 text-3xl font-semibold text-cobra-green">{{ $tracking ? 'Approval status' : 'Curriculum approvals' }}</h1>
-            <p class="mt-3 text-sm text-slate-500">{{ $tracking ? 'Track submitted, approved, and returned versions within your assigned college, including OLOI remarks.' : 'Review submitted checklists, then approve or return them with remarks for corrections.' }}</p>
+            <p class="mt-3 text-sm text-slate-500">{{ $tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.' }}</p>
         </div>
-        <span class="badge">{{ $publications->total() }} {{ $tracking ? 'requests' : 'awaiting review' }}</span>
+        <span class="badge">{{ $publications->total() }} {{ $status === 'submitted' ? 'awaiting review' : 'records' }}</span>
     </header>
-    <section class="space-y-4" aria-label="Submitted curricula">
+    <form method="GET" action="{{ url()->current() }}" class="panel mb-6 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+            <label for="approval-status-filter" class="field-label">Status</label>
+            <select id="approval-status-filter" name="status" class="control">
+                <option value="">All permitted statuses</option>
+                @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES as $value => $label)
+                    <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label for="approval-sort" class="field-label">Sort curricula</label>
+            <select id="approval-sort" name="sort" class="control">
+                @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::SORTS as $value => $label)
+                    <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex items-center gap-3">
+            <button type="submit" class="button-primary">Apply filters</button>
+            <a href="{{ url()->current() }}" class="text-sm text-cobra-green underline">Reset</a>
+        </div>
+    </form>
+    <section class="space-y-4" aria-label="Curriculum results">
         @forelse ($publications as $publication)
             @php
                 $record = $publication->source_record;
@@ -23,7 +46,10 @@
                     <p class="eyebrow">{{ $college['name'] ?? 'College not mapped' }}</p>
                     <h2 class="mt-2 font-semibold text-slate-800">{{ $program['name'] ?? 'Program not mapped' }}</h2>
                     <p class="mt-2 text-sm text-cobra-green">{{ $record['label'] ?? 'Curriculum' }} &middot; Version {{ $record['version'] ?? 1 }}</p>
-                    <p class="mt-2 font-semibold text-cobra-green">{{ ['submitted' => 'Awaiting OLOI approval', 'approved' => 'Approved', 'returned' => 'Returned for corrections'][$record['approval_status']] }}</p>
+                    <div class="mt-3"><x-curriculum-status :status="$record['approval_status'] ?? 'draft'" /></div>
+                    @if (($record['approval_status'] ?? '') === 'submitted')
+                        <p class="mt-2 text-xs text-slate-500">Awaiting OLOI approval</p>
+                    @endif
                     @if ($tracking)
                         @if (!empty($record['approval_remarks']))
                             <p class="mt-3 whitespace-pre-wrap text-sm text-brand-brown"><strong>OLOI remarks:</strong> {{ $record['approval_remarks'] }}</p>
@@ -50,8 +76,8 @@
             </article>
         @empty
             <div class="panel p-10 text-center">
-                <h2 class="font-semibold text-cobra-green">{{ $tracking ? 'No approval requests yet' : 'No curricula awaiting approval' }}</h2>
-                <p class="mt-3 text-sm text-slate-500">Curricula appear here once submitted for approval. Unsubmitted drafts remain in the curriculum explorer.</p>
+                <h2 class="font-semibold text-cobra-green">{{ $status === 'submitted' ? 'No curricula awaiting approval' : 'No curricula match these filters' }}</h2>
+                <p class="mt-3 text-sm text-slate-500">Try another status or reset the filters. Only curricula you have permission to view appear here.</p>
             </div>
         @endforelse
     </section>

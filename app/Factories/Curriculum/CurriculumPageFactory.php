@@ -14,29 +14,22 @@ use Illuminate\Validation\ValidationException;
 
 class CurriculumPageFactory
 {
-    public function approvalStatus(\App\Models\User $user): CurriculumPageData
+    public function approvalStatus(\App\Models\User $user, array $query = []): CurriculumPageData
     {
-        $assigned = $user->curriculumPrograms()->pluck('program_key')->all();
-
         return new CurriculumPageData('curriculum.approval.index', [
             'tracking' => true,
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
-            'publications' => \App\Models\Cais\CurriculumPublication::whereNull('removed_at')
-                ->whereIn('source_record->program_id', $assigned)
-                ->whereIn('source_record->approval_status', ['submitted', 'approved', 'returned'])
-                ->orderByDesc('updated_at')->orderByDesc('id')->paginate(20),
+            ...app(\App\Services\Curriculum\Approval\CurriculumApprovalListService::class)->listing($user, $query, ''),
         ]);
     }
 
-    public function approvals(): CurriculumPageData
+    public function approvals(\App\Models\User $user, array $query = []): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.approval.index', [
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
-            'publications' => \App\Models\Cais\CurriculumPublication::whereNull('removed_at')
-                ->where('source_record->approval_status', 'submitted')
-                ->orderBy('updated_at')->orderBy('id')->paginate(20),
+            ...app(\App\Services\Curriculum\Approval\CurriculumApprovalListService::class)->listing($user, $query, 'submitted'),
         ]);
     }
 
