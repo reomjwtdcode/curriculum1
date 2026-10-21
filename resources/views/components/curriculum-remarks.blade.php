@@ -1,4 +1,4 @@
-@props(['remarks' => []])
+@props(['remarks' => [], 'showEmpty' => false])
 @if ($remarks)
     <section class="my-5 rounded-xl border border-clsu-gold/40 bg-clsu-yellow/10 p-5 sm:p-6" aria-label="OLOI remarks">
         <h3 class="text-lg font-semibold text-brand-brown">OLOI remarks</h3>
@@ -10,5 +10,10 @@
                 </div>
             @endforeach
         </div>
+    </section>
+@elseif ($showEmpty)
+    <section class="my-5 rounded-xl border border-stone-200 bg-white p-5 sm:p-6" aria-label="OLOI remarks">
+        <h3 class="text-lg font-semibold text-cobra-green">OLOI remarks</h3>
+        <p class="mt-3 text-base leading-relaxed text-slate-500">No OLOI remarks have been saved for this curriculum yet.</p>
     </section>
 @endif

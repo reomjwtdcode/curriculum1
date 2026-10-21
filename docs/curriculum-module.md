@@ -1,5 +1,7 @@
 # Curriculum module
 
+OLOI's decision form uses one shared remarks field for both Approve and Return. Approval remarks are optional and are persisted to the snapshot and approval history; correction remarks remain required. Previously, the separate Approve form did not submit text from the correction textarea. Already discarded text cannot be recovered from stored records. Curriculum details now show an explicit empty remarks panel when there are no saved notes, rather than silently omitting the section.
+
 OLOI and Department Chairs see the same larger remarks panel in curriculum details and approval/status listings. It includes retained return remarks after resubmission/approval and notes from earlier accessible versions in the same revision chain, labeled by version and date. Parent snapshots are read only from the viewer's already authorized, non-removed catalog; historical snapshots are not rewritten. Remarks use escaped, whitespace-preserving inline text at base font size. OLOI's correction textarea is also larger.
 
 Approval and Chair status listings apply status/sort dropdown changes automatically through their GET filter form, retaining both selected criteria and resetting pagination. `public/js/approval/approval-page.js` initializes this behavior. The Apply filters button remains a fallback when JavaScript is unavailable; the enhanced page hides it. Navigation uses the shared delayed loading feedback.

@@ -40,7 +40,9 @@ class CurriculumApprovalService
                 throw ValidationException::withMessages(['approval' => 'The curriculum status changed. Refresh before trying again.']);
             }
             $record['approval_status'] = $next;
-            $record['approval_remarks'] = $action === 'return' ? trim($remarks) : null;
+            $record['approval_remarks'] = in_array($action, ['return', 'approve'], true) && trim($remarks ?? '') !== ''
+                ? trim($remarks)
+                : null;
             $record['approval_history'][] = [
                 'from' => $status, 'to' => $next, 'user_id' => (string) $actor->getKey(),
                 'at' => now()->toIso8601String(), 'remarks' => $record['approval_remarks'],

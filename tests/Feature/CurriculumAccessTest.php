@@ -173,14 +173,15 @@ class CurriculumAccessTest extends TestCase
         $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
         $this->get('/curricula/approval-status')->assertOk()->assertSee('Check the units.');
         $this->actingAs($oloi)->get('/curricula/approvals')->assertOk()->assertSee('Check the units.');
-        $this->actingAs($oloi)->post($url, ['action' => 'approve'])->assertRedirect();
+        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'remarks' => 'Corrections checked. Approved.'])->assertRedirect();
         $this->assertSame('approved', $publication->fresh()->source_record['approval_status']);
         $this->assertCount(4, $publication->fresh()->source_record['approval_history']);
+        $this->assertSame('Corrections checked. Approved.', $publication->fresh()->source_record['approval_remarks']);
         $this->assertNotNull($curriculum->fresh()->approved_date);
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->postJson($url, ['action' => 'return', 'remarks' => 'Too late'])->assertUnprocessable();
         $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()
-            ->assertSee('Approved')->assertSee('Check the units.')->assertSee($id);
+            ->assertSee('Approved')->assertSee('Check the units.')->assertSee('Corrections checked. Approved.')->assertSee($id);
         $this->get('/curricula/approval-status?status=returned&sort=created_desc')->assertOk()->assertDontSee($id);
         $this->get('/curricula/approval-status?status=approved&sort=edited_asc')->assertOk()->assertSee($id);
         $this->getJson('/curricula/approval-status?sort=unknown')->assertUnprocessable();
