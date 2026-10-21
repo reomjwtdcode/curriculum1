@@ -24,7 +24,7 @@
     @endif
     <div
         id="request-feedback"
-        class="text-brand-brown sticky top-0 z-50 bg-white px-5 py-3 text-sm"
+        class="sticky top-3 z-50 mx-auto max-w-3xl rounded-xl border border-clsu-gold/40 bg-white px-5 py-4 text-sm text-brand-brown shadow-lg"
         role="status"
         hidden
     ></div>

@@ -109,8 +109,19 @@ export async function request(url, { method = "GET", body, signal } = {}) {
 
 export function feedback(message = "", retry = null) {
     const panel = document.getElementById("request-feedback");
-    panel.replaceChildren(document.createTextNode(message));
+    const text = document.createElement("p");
+    text.className = "font-semibold leading-relaxed";
+    text.textContent = message;
+    panel.replaceChildren(text);
     panel.hidden = !message;
+    if (message) {
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "mt-3 text-xs font-semibold underline";
+        close.textContent = "Dismiss message";
+        close.addEventListener("click", () => { panel.hidden = true; });
+        panel.append(close);
+    }
     if (retry) {
         const button = document.createElement("button");
         button.type = "button";
@@ -162,5 +173,20 @@ export function showErrors(root, error) {
         first.focus();
         first.scrollIntoView({ block: "center" });
     }
-    feedback(error.message);
+    const issues = Object.entries(error.errors ?? {});
+    feedback(issues.length ? "Your changes haven't been saved yet" : error.message);
+    if (issues.length) {
+        const list = document.createElement("ul");
+        list.className = "mt-3 max-h-48 list-disc space-y-2 overflow-y-auto pl-5 text-sm";
+        for (const [field, messages] of issues) {
+            const item = document.createElement("li");
+            const row = /^rows\.(\d+)\./.exec(field);
+            const subject = row ? root.querySelector(`[data-row][data-index="${row[1]}"]`) : null;
+            const code = subject?.querySelector('[data-row-field="code"]')?.value;
+            const prefix = row ? `Subject ${Number(row[1]) + 1}${code ? ` (${code})` : ""}: ` : "";
+            item.textContent = prefix + (Array.isArray(messages) ? messages.join(" ") : messages);
+            list.append(item);
+        }
+        document.getElementById("request-feedback").append(list);
+    }
 }
