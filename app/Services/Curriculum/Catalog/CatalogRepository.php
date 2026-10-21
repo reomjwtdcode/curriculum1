@@ -20,8 +20,8 @@ class CatalogRepository
             $user = auth()->user();
             if ($user && $user->hasPermissionTo('curricula.view-assigned')
                 && ! $user->hasAnyPermission(['curricula.view-approved', 'curricula.view-all'])) {
-                $assigned = \App\Models\CurriculumProgramAssignment::where('user_id', $user->getKey())->pluck('program_key')->all();
-                $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => in_array($program['id'], $assigned, true)));
+                $access = app(\App\Services\Curriculum\Access\CurriculumAccess::class);
+                $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => $access->assigned($user, $program['id'])));
                 $colleges = array_column($reference['programs'], 'college_id');
                 $reference['colleges'] = array_values(array_filter($reference['colleges'], fn ($college) => in_array($college['id'], $colleges, true)));
                 $reference['departments'] = array_values(array_filter($reference['departments'], fn ($department) => in_array($department['college_id'], $colleges, true)));

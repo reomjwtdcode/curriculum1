@@ -43,13 +43,7 @@ class CurriculumPublisher
             $this->reject('Removed curricula cannot be published.');
         }
         $entry = collect($this->manifest->reference()['programs'])->firstWhere('id', $record['program_id']);
-        $mapping = config('curriculum_publication.programs', [])[$record['program_id']] ?? null;
-        if ($mapping === null && config('curriculum_publication.local_mappings') && app()->environment('local')) {
-            $local = json_decode($disk->get('imports/local-reference-mappings.json'), true, 512, JSON_THROW_ON_ERROR);
-            if (($local['scope'] ?? null) === 'local-only' && ($local['database'] ?? null) === DB::connection(config('curriculum.connection'))->getDatabaseName()) {
-                $mapping = $local['programs'][$record['program_id']] ?? null;
-            }
-        }
+        $mapping = $entry ? app(\App\Services\Curriculum\Reference\ProgramMappings::class)->program($entry) : null;
         if (! $entry || ! is_array($mapping) || ! array_key_exists('major_id', $mapping)) {
             $this->reject('Confirm the program and major mapping in curriculum_publication.php first.');
         }

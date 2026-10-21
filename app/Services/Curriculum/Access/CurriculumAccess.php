@@ -16,8 +16,26 @@ class CurriculumAccess
 
     public function assigned(User $user, string $program): bool
     {
-        return CurriculumProgramAssignment::where('user_id', $user->getKey())
-            ->where('program_key', $program)->exists();
+        $assignments = CurriculumProgramAssignment::where('user_id', $user->getKey())->pluck('program_key');
+        if ($assignments->contains($program)) {
+            return true;
+        }
+        $manifest = app(\App\Services\Curriculum\Reference\ProgramManifest::class);
+        $entry = collect($manifest->reference()['programs'])->firstWhere('id', $program);
+        if (! $entry) {
+            return false;
+        }
+        if (isset($entry['program_request_id'])) {
+            return in_array($entry['college_id'], app(\App\Services\Curriculum\Reference\ProgramRequestService::class)->colleges($user), true);
+        }
+        // A specialty-only assignment cannot grant unrestricted access to its base program.
+        if ($entry['major_name'] === null) {
+            $siblings = collect($manifest->inventoryPrograms())->where('base_program_id', $program)->pluck('id');
+
+            return $siblings->isNotEmpty() && $siblings->diff($assignments)->isEmpty();
+        }
+
+        return false;
     }
 
     public function canCreate(?User $user, string $program): bool

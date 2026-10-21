@@ -29,7 +29,7 @@ class ProgramManifest
         return $manifest;
     }
 
-    public function reference(): array
+    private function inventoryReference(): array
     {
         $colleges = $departments = $programs = [];
 
@@ -49,6 +49,32 @@ class ProgramManifest
         }
 
         return compact('colleges', 'departments', 'programs');
+    }
+
+    public function inventoryPrograms(): array
+    {
+        return $this->inventoryReference()['programs'];
+    }
+
+    public function reference(): array
+    {
+        $reference = $this->inventoryReference();
+        $ids = array_column($reference['programs'], 'id');
+        foreach ($this->inventoryPrograms() as $entry) {
+            if (! in_array($entry['base_program_id'], $ids, true)) {
+                $reference['programs'][] = [...$entry, 'id' => $entry['base_program_id'],
+                    'name' => $entry['base_program_name'], 'major_name' => null];
+                $ids[] = $entry['base_program_id'];
+            }
+        }
+        $model = new \App\Models\CurriculumProgramRequest();
+        if ($model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
+            foreach ($model->newQuery()->approved()->orderBy('name')->get() as $program) {
+                array_push($reference['programs'], ...$program->referenceEntries());
+            }
+        }
+
+        return $reference;
     }
 
     public function entryOptions(mixed $program = ''): array
@@ -77,7 +103,7 @@ class ProgramManifest
 
         return [
             'program' => ['required', 'string', Rule::in(array_column($options['programOptions'], 'id'))],
-            'major' => [Rule::requiredIf($options['majorOptions'] !== []), 'nullable', 'string',
+            'major' => ['nullable', 'string',
                 Rule::in(array_column($options['majorOptions'], 'id'))],
         ];
     }
