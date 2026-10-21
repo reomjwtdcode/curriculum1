@@ -10,6 +10,19 @@
                 <div>
                     @if ($field === 'prerequisites')
                         @include ('curriculum.entry.partials.prerequisite-fields')
+                    @elseif ($field === 'code')
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="field-label">Alphabetic prefix
+                                <input data-code-part="prefix" class="control mt-2" type="text" maxlength="80" placeholder="e.g. COMSCI" />
+                            </label>
+                            <label class="field-label">Catalog number
+                                <input data-code-part="number" class="control mt-2" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" placeholder="e.g. 1100" />
+                                <span class="mt-1 block text-xs text-muted">Exactly 4 digits.</span>
+                            </label>
+                        </div>
+                        <input type="hidden" data-row-field="code" />
+                        <p data-code-format-note class="mt-2 text-xs text-slate-500"></p>
+                        <p data-code-error class="mt-2 text-sm font-semibold text-brand-brown" role="alert" hidden></p>
                     @else
                         <label
                             data-row-label="{{ $field }}"

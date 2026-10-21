@@ -65,8 +65,9 @@ class CurriculumRevisionService
             $record['edited_at'] = $record['created_at'];
             $record['label'] = $submission->metadata['title'];
             $record['effective_year'] = $submission->metadata['effectiveYear'] ?: null;
+            $identityRows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($submission->rows, $original['subjects'], $parentId);
             $record['subjects'] = app(CurriculumImportStore::class)->validateRows(
-                $submission->rows,
+                $identityRows,
                 ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'],
                 true,
             );

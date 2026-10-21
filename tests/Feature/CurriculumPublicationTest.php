@@ -161,7 +161,11 @@ class CurriculumPublicationTest extends TestCase
             'rows' => $original->source_record['subjects'],
         ];
         $this->postJson('/curricula/'.$id.'/revisions', $body)->assertUnprocessable();
+        $invalidIdentity = $body;
+        $invalidIdentity['rows'][0]['code'] = 'MATH 101';
+        $this->postJson('/curricula/'.$id.'/revisions', $invalidIdentity)->assertUnprocessable()->assertJsonValidationErrors('rows.0.code');
         $body['rows'][0]['title'] = 'Corrected subject title';
+        $body['rows'][0]['code'] = 'TEST 102';
         $body['rows'][0]['lecture_units'] = '3';
         $body['rows'][0]['laboratory_units'] = '0';
         $response = $this->postJson('/curricula/'.$id.'/revisions', $body);
@@ -172,6 +176,8 @@ class CurriculumPublicationTest extends TestCase
         $this->postJson('/curricula/'.$id.'/revisions', $body)->assertOk()->assertJsonPath('data.id', $saved);
         $new = CurriculumPublication::query()->where('record_id', $saved)->firstOrFail();
         $this->assertSame(2, $new->source_record['version']);
+        $this->assertSame('TEST 102', $new->source_record['subjects'][0]['code']);
+        $this->assertSame('TEST 101', $original->fresh()->source_record['subjects'][0]['code']);
         $this->assertSame($id, $new->source_record['series_id']);
         $this->assertSame($original->source_record, $original->fresh()->source_record);
         $this->assertNotSame($original->subject_ids, $new->subject_ids);

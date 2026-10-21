@@ -152,9 +152,12 @@ export function showErrors(root, error) {
             target.textContent = messages.join(" ");
             target.hidden = false;
         }
-        const input = [...root.querySelectorAll("[name]")].find(
+        let input = [...root.querySelectorAll("[name]")].find(
             (node) => node.name === field,
         );
+        if (input?.type === "hidden" && input.dataset.rowField === "code") {
+            input = input.closest("[data-row]")?.querySelector('[data-code-part="number"]') ?? input;
+        }
         if (input) {
             input.setAttribute("aria-invalid", "true");
             const details = input.closest("details");

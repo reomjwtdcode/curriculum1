@@ -249,6 +249,9 @@ class NativeCurriculumTest extends TestCase
         $body = ['draftToken' => $preview['token'], 'rows' => [$this->row(['title' => ' Corrected  Title ', 'source_page' => 2])], 'reviewed' => false];
         $this->postJson('/curricula/imports', $body)->assertUnprocessable()->assertJsonValidationErrors('reviewed');
         $body['reviewed'] = true;
+        $invalidIdentity = $body;
+        $invalidIdentity['rows'][0]['code'] = 'MATH 101';
+        $this->postJson('/curricula/imports', $invalidIdentity)->assertUnprocessable()->assertJsonValidationErrors('rows.0.code');
         $response = $this->postJson('/curricula/imports', $body)->assertOk();
         $id = $response->json('data.id');
         $this->postJson('/curricula/imports', $body)->assertOk()->assertJsonPath('data.id', $id);

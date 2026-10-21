@@ -99,7 +99,9 @@ class CurriculumImportStore
             throw new \RuntimeException('Unable to store curriculum preview.');
         }
 
-        return ['token' => $token, ...$result];
+        return ['token' => $token, ...$result,
+            'subjects' => app(\App\Services\Curriculum\Validation\CourseIdentity::class)->editorRows($id, $result['subjects']),
+        ];
     }
 
     public function draft(string $token, string $owner): array
@@ -187,6 +189,7 @@ class CurriculumImportStore
             'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
         ])->validate();
         $metadata = Validator::make($metadata, $this->manualMetadataRules())->validate();
+        $rows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($rows);
         $rows = $this->calculateManualUnits($this->validateRows($rows));
         foreach ($rows as &$row) {
             $row['source_page'] = null;
@@ -226,6 +229,7 @@ class CurriculumImportStore
     {
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
+        $rows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id']);
         $rows = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($this->validateRows($rows, $draft['extraction']['pages']));
 
         return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows) {

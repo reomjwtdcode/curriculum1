@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Services\Curriculum\Validation;
+
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Validation\ValidationException;
+
+class CourseIdentity
+{
+    public function editorRows(string $recordId, array $rows): array
+    {
+        return array_map(fn ($row, $index) => [
+            ...$row,
+            'origin_token' => Crypt::encryptString(json_encode(['record' => $recordId, 'index' => $index], JSON_THROW_ON_ERROR)),
+        ], $rows, array_keys($rows));
+    }
+
+    public function split(string $code): ?array
+    {
+        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+)(\s*[A-Za-z]*)$/D', $code, $parts)) {
+            return null;
+        }
+
+        return ['prefix' => trim($parts[1]), 'number' => $parts[2], 'suffix' => $parts[3]];
+    }
+
+    /** Resolve editor references against trusted source rows, never browser-supplied prefixes. */
+    public function validate(mixed $rows, array $original = [], string $recordId = ''): mixed
+    {
+        if (! is_array($rows)) {
+            return $rows;
+        }
+        $errors = [];
+        $seen = [];
+        $originalKeys = [];
+        foreach ($original as $sourceIndex => $source) {
+            if (isset($source['row_key'])) {
+                $originalKeys[$source['row_key']] = $sourceIndex;
+            }
+        }
+        foreach ($rows as $index => &$row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $sourceIndex = array_key_exists('origin_token', $row) ? null : (isset($original[$index]) ? $index : null);
+            if (array_key_exists('origin_token', $row) && $row['origin_token'] !== null) {
+                try {
+                    $reference = json_decode(Crypt::decryptString($row['origin_token']), true, 512, JSON_THROW_ON_ERROR);
+                    if (($reference['record'] ?? null) !== $recordId || ! is_int($reference['index'] ?? null)
+                        || ! isset($original[$reference['index']])) {
+                        throw new \RuntimeException('Invalid subject reference.');
+                    }
+                    $sourceIndex = $reference['index'];
+                } catch (\Throwable) {
+                    $errors["rows.$index.code"] = 'The subject identity could not be verified. Reload the editor and try again.';
+                }
+            }
+            unset($row['origin_token']);
+            $parts = is_string($row['code'] ?? null) ? $this->split($row['code']) : null;
+            if ($parts !== null && ! preg_match('/^[0-9]{4}$/D', $parts['number'])) {
+                $errors["rows.$index.code"] = 'The catalog number must contain exactly 4 digits.';
+            }
+            if (isset($row['row_key'], $originalKeys[$row['row_key']])) {
+                $expected = $originalKeys[$row['row_key']];
+                if ($sourceIndex !== null && $sourceIndex !== $expected) {
+                    $errors["rows.$index.code"] = 'The existing subject reference does not match its identity.';
+                }
+                $sourceIndex = $expected;
+            }
+            if ($sourceIndex !== null) {
+                if (isset($seen[$sourceIndex])) {
+                    $errors["rows.$index.code"] = 'The same existing subject was referenced twice. Add a new subject separately.';
+                }
+                $seen[$sourceIndex] = true;
+                $before = $original[$sourceIndex]['code'];
+                $beforeParts = $this->split($before);
+                $after = $row['code'] ?? '';
+                $afterParts = is_string($after) ? $this->split($after) : null;
+                if ($beforeParts === null ? $after !== $before : ($afterParts === null
+                    || $beforeParts['prefix'] !== $afterParts['prefix'] || $beforeParts['suffix'] !== $afterParts['suffix'])) {
+                    $errors["rows.$index.code"] = 'The existing alphabetic prefix and letter suffix are locked. Only the catalog number may change.';
+                }
+            } elseif ($recordId === '' && ! empty($row['code']) && is_string($row['code']) && $this->split($row['code']) === null) {
+                $errors["rows.$index.code"] = 'Enter an alphabetic prefix and a numeric catalog number in separate fields.';
+            } elseif ($recordId !== '' && $sourceIndex === null && ! isset($errors["rows.$index.code"])
+                && (! is_string($row['code'] ?? null) || $this->split($row['code']) === null)) {
+                $errors["rows.$index.code"] = 'New subjects need an alphabetic prefix and a numeric catalog number.';
+            }
+        }
+        unset($row);
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $rows;
+    }
+}

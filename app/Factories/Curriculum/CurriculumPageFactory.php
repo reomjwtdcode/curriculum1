@@ -98,6 +98,7 @@ class CurriculumPageFactory
     public function revision(string $id, string $owner): CurriculumPageData
     {
         $record = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->find($id)->source_record;
+        $record['subjects'] = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->editorRows($id, $record['subjects']);
 
         return new CurriculumPageData('curriculum.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
     }

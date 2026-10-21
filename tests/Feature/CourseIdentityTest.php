@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Curriculum\Validation\CourseIdentity;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class CourseIdentityTest extends TestCase
+{
+    public function test_catalog_numbers_require_exactly_four_digits_for_new_and_existing_subjects(): void
+    {
+        $service = app(CourseIdentity::class);
+        foreach ([[], [['code' => 'COMM 1100']]] as $original) {
+            foreach (['1', '123', '12345'] as $number) {
+                try {
+                    $service->validate([['code' => "COMM $number"]], $original);
+                    $this->fail('Invalid catalog number length was accepted.');
+                } catch (ValidationException $exception) {
+                    $this->assertSame(['The catalog number must contain exactly 4 digits.'], $exception->errors()['rows.0.code']);
+                }
+            }
+            $this->assertSame('COMM 0010', $service->validate([['code' => 'COMM 0010']], $original)[0]['code']);
+        }
+    }
+
+    public function test_only_the_number_can_change_and_source_references_survive_reordering(): void
+    {
+        $service = app(CourseIdentity::class);
+        $original = [['code' => 'COMSCI 1100'], ['code' => 'FTECH 4400B']];
+        $rows = $service->editorRows('version-one', $original);
+        $rows[0]['code'] = 'COMSCI 1200';
+        $rows[1]['code'] = 'FTECH 4401B';
+        $saved = $service->validate(array_reverse($rows), $original, 'version-one');
+        $this->assertSame(['FTECH 4401B', 'COMSCI 1200'], array_column($saved, 'code'));
+        $this->assertArrayNotHasKey('origin_token', $saved[0]);
+        $saved[] = ['origin_token' => null, 'code' => 'MATH 1100'];
+        $this->assertCount(3, $service->validate($saved, [], 'version-two'));
+    }
+
+    public function test_prefix_suffix_invalid_numbers_and_forged_references_are_rejected(): void
+    {
+        $service = app(CourseIdentity::class);
+        $original = [['code' => 'FTECH 4400B']];
+        $row = $service->editorRows('version-one', $original)[0];
+        foreach ([
+            [...$row, 'code' => 'MATH 4400B'], [...$row, 'code' => 'FTECH 4400C'],
+            [...$row, 'code' => 'FTECH 44.1B'], [...$row, 'code' => 'FTECH -1B'],
+            [...$row, 'origin_token' => 'forged'],
+            [...$service->editorRows('another-version', $original)[0]],
+        ] as $invalid) {
+            try {
+                $service->validate([$invalid], $original, 'version-one');
+                $this->fail('Invalid subject identity was accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('rows.0.code', $exception->errors());
+            }
+        }
+        $this->expectException(ValidationException::class);
+        $service->validate([$row, $row], $original, 'version-one');
+    }
+
+    public function test_nonstandard_source_codes_are_preserved_and_new_codes_need_both_parts(): void
+    {
+        $service = app(CourseIdentity::class);
+        $original = [['code' => 'NSTP I']];
+        $row = $service->editorRows('one', $original)[0];
+        $this->assertSame('NSTP I', $service->validate([$row], $original, 'one')[0]['code']);
+        $this->expectException(ValidationException::class);
+        $service->validate([['code' => 'MATH']]);
+    }
+}

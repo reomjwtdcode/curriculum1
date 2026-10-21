@@ -1,6 +1,7 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
+import { splitCourseCode, combineCourseCode, courseCodeError } from "./course-code.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -26,6 +27,7 @@ export function initializeEntry() {
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
     let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : (manual ? [preparePrerequisites(blankRow())] : []);
+    const lockedCodes = new Map(revision ? rows.map((row) => [row.row_key, row.code]) : []);
     let token = root.dataset.token;
     let pages = [];
     let busy = false;
@@ -91,11 +93,12 @@ export function initializeEntry() {
         subjectDialog.querySelector("[data-subject-body]").append(node);
         validateUnitLimit(node, rows[index]);
         subjectDialog.showModal();
-        node.querySelector('[data-row-field="code"]')?.focus();
+        node.querySelector('[data-code-part="number"]')?.focus();
     }
     function closeSubject(apply) {
         if (!subjectEdit) return;
         const { index, isNew, snapshot } = subjectEdit;
+        if (apply && !validateCourseCode(subjectDialog.querySelector("[data-row]"), rows[index])) return;
         if (apply && !validateUnitLimit(subjectDialog.querySelector("[data-row]"), rows[index])) {
             subjectDialog.querySelector('[data-row-field="laboratory_units"]')?.focus();
             return;
@@ -131,7 +134,7 @@ export function initializeEntry() {
             input.setAttribute("aria-describedby", [...descriptions].join(" "));
         }
         if (subjectDialog?.contains(node)) {
-            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message);
+            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message || courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null));
         }
         return !message;
     }
@@ -160,6 +163,35 @@ export function initializeEntry() {
 
     function resetReview() {
         reviewed.checked = false;
+    }
+
+    function validateCourseCode(node, row) {
+        const original = lockedCodes.get(row.row_key) ?? null;
+        const error = node.querySelector("[data-code-error]");
+        error.id = `row-${node.dataset.index}-code-format`;
+        error.textContent = courseCodeError(row.code, original);
+        error.hidden = !error.textContent;
+        for (const part of ["prefix", "number"]) {
+            const input = node.querySelector(`[data-code-part="${part}"]`);
+            input.setAttribute("aria-describedby", `${error.id} rows.${node.dataset.index}.code-error`);
+            input.setAttribute("aria-invalid", error.textContent ? "true" : "false");
+        }
+        if (subjectDialog?.contains(node)) {
+            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(error.textContent || unitLimitError(row));
+        }
+        return !error.textContent;
+    }
+
+    function validateAllCourseCodes() {
+        const index = rows.findIndex((row) => courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null));
+        if (index < 0) return true;
+        if (revision && !subjectEdit) openSubject(index);
+        const node = root.querySelector(`[data-row][data-index="${index}"]`);
+        node.hidden = false;
+        node.open = true;
+        validateCourseCode(node, rows[index]);
+        node.querySelector('[data-code-part="number"]')?.focus();
+        return false;
     }
     function updateFilenameExample() {
         const target = root.querySelector("[data-filename-example]");
@@ -265,8 +297,8 @@ export function initializeEntry() {
                     "aria-describedby",
                     `rows.${index}.${field}-error`,
                 );
-                fragment.querySelector(`[data-row-label="${field}"]`).htmlFor =
-                    input.id;
+                const label = fragment.querySelector(`[data-row-label="${field}"]`);
+                if (label) label.htmlFor = input.id;
                 const error = document.createElement("p");
                 error.id = `rows.${index}.${field}-error`;
                 error.dataset.error = `rows.${index}.${field}`;
@@ -275,6 +307,22 @@ export function initializeEntry() {
                 error.hidden = true;
                 input.after(error);
             });
+            const parts = splitCourseCode(row.code);
+            const original = lockedCodes.get(row.row_key) ?? null;
+            const prefix = details.querySelector('[data-code-part="prefix"]');
+            const number = details.querySelector('[data-code-part="number"]');
+            prefix.value = parts?.prefix ?? row.code ?? "";
+            number.value = parts?.number ?? "";
+            prefix.readOnly = original !== null;
+            prefix.classList.toggle("bg-stone-100", original !== null);
+            number.readOnly = original !== null && !parts;
+            prefix.dataset.previous = prefix.value;
+            number.dataset.previous = number.value;
+            details.querySelector("[data-code-format-note]").textContent = original !== null && !parts
+                ? "Source code has an unusual format. It is preserved unchanged for review."
+                : original !== null ? `Prefix locked. Only the number is editable.${parts?.suffix ? ` Letter suffix ${parts.suffix.trim()} is also fixed.` : ""}`
+                : "Enter the prefix and number separately. They appear together in the checklist.";
+            validateCourseCode(details, row);
             validateUnitLimit(details, row);
             if (groupedEditor) {
                 const key = row.entry_type === "Elective option"
@@ -417,6 +465,29 @@ export function initializeEntry() {
 
     root.addEventListener("input", (event) => {
         const input = event.target;
+        if (input.matches("[data-code-part]")) {
+            const node = input.closest("[data-row]");
+            const index = Number(node.dataset.index);
+            const valid = input.dataset.codePart === "number" ? /^[0-9]{0,4}$/.test(input.value) : /^[A-Za-z ]*$/.test(input.value);
+            if (input.readOnly || !valid) {
+                input.value = input.dataset.previous;
+                const error = node.querySelector("[data-code-error]");
+                error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
+                    : input.dataset.codePart === "number" ? "The catalog number must contain exactly 4 digits." : "Use letters and spaces only for the prefix.";
+                error.hidden = false;
+                return;
+            }
+            input.dataset.previous = input.value;
+            const prefix = node.querySelector('[data-code-part="prefix"]').value;
+            const number = node.querySelector('[data-code-part="number"]').value;
+            rows[index].code = combineCourseCode(prefix, number, lockedCodes.get(rows[index].row_key) ?? null);
+            node.querySelector('[data-row-field="code"]').value = rows[index].code;
+            validateCourseCode(node, rows[index]);
+            resetReview();
+            summary(node, rows[index], index);
+            refreshPrerequisites();
+            return;
+        }
         if (input.matches("[data-prerequisite-search]")) {
             filterPrerequisites(input.closest("[data-prerequisite-group]"));
             return;
@@ -574,9 +645,9 @@ export function initializeEntry() {
                 semester: Number(addRow.dataset.semester || root.querySelector("[data-entry-semester]").value),
             } : (rows.at(-1) ?? {});
             rows.push(
-                preparePrerequisites(
-                    blankRow(placement, manual ? null : pages[0]),
-                ),
+                {...preparePrerequisites(blankRow(placement, manual ? null : pages[0])),
+                    ...((revision || !manual) ? {origin_token: null} : {}),
+                },
             );
             const search = root.querySelector("[data-editor-search]");
             if (search) search.value = "";
@@ -620,6 +691,8 @@ export function initializeEntry() {
             token = data.token;
             pages = data.pages;
             rows = data.subjects.map(preparePrerequisites);
+            lockedCodes.clear();
+            rows.forEach((row) => lockedCodes.set(row.row_key, row.code));
             root.querySelector("[data-review-panel]").hidden = false;
             const selection = [
                 program.selectedOptions[0]?.textContent,
@@ -652,6 +725,7 @@ export function initializeEntry() {
         event.preventDefault();
         if (busy || loadingMajors || !majorsReady) return;
         if (!validateAllUnitFields()) return;
+        if (!validateAllCourseCodes()) return;
         const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId };
         if (manual) {
             for (const field of [
