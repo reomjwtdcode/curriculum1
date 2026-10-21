@@ -50,6 +50,15 @@
             @endif
         @endcan
     </section>
+    <section class="panel mb-6 p-5" aria-label="Curriculum overview">
+        <h3 class="text-lg font-semibold text-cobra-green">Curriculum overview</h3>
+        <dl class="mt-4 grid gap-4 sm:grid-cols-3">
+            <div><dt class="text-sm text-slate-500">Curriculum total units</dt><dd class="mt-1 text-2xl font-semibold text-cobra-green">{{ $selectedCurriculum['total_units'] }}</dd></div>
+            <div><dt class="text-sm text-slate-500">Counted checklist entries</dt><dd class="mt-1 text-2xl font-semibold">{{ $selectedCurriculum['subject_count'] }}</dd></div>
+            <div><dt class="text-sm text-slate-500">Elective options (not counted)</dt><dd class="mt-1 text-2xl font-semibold">{{ $electiveOptionCount }}</dd></div>
+        </dl>
+        <p class="mt-4 text-sm text-slate-500">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
+    </section>
     @include('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>

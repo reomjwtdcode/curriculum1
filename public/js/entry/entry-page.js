@@ -13,6 +13,22 @@ import {
 export function initializeEntry() {
     const root = document.querySelector("[data-entry]");
     if (!root) return;
+    root.addEventListener('locate-course-error', event => {
+        const { field } = event.detail;
+        const index = Number(field.split('.')[1]);
+        const search = root.querySelector('[data-editor-search]');
+        if (search) { search.value = ''; filterEditor(); }
+        if (revision) openSubject(index);
+        else sections.reveal(index);
+        const node = root.querySelector(`[data-row][data-index="${index}"]`);
+        if (!node) return;
+        node.hidden = false;
+        node.open = true;
+        let input = [...node.querySelectorAll('[name]')].find(input => input.name === field);
+        if (!input || input.type === 'hidden') input = node.querySelector('[data-code-part="number"]');
+        input?.focus();
+        input?.scrollIntoView({ block: 'center' });
+    });
     initializeNavigationLoading();
     const manual = root.dataset.mode === "manual";
     const revision = root.dataset.revision === "true";
@@ -796,13 +812,6 @@ export function initializeEntry() {
             const search = root.querySelector("[data-editor-search]");
             if (search) { search.value = ""; filterEditor(); }
             showErrors(root, error);
-            if (revision) {
-                const field = Object.keys(error.errors ?? {}).find((key) => /^rows\.\d+\./.test(key));
-                if (field) {
-                    openSubject(Number(field.split(".")[1]));
-                    showErrors(root, error);
-                }
-            }
         }
     });
     initializeSelects(root);

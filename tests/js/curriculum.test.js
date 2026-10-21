@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog/catalog-state.js';
 import {blankRow, checklistSummary, updateRow, calculatedUnits, validUnitInput, unitLimitError, zeroUnitWarning} from '../../public/js/entry/checklist.js';
-import {request, RequestError, loading} from '../../public/js/shared/http.js';
+import {request, RequestError, loading, showErrors} from '../../public/js/shared/http.js';
 import {preparePrerequisites, earlierSubjects} from '../../public/js/entry/prerequisites.js';
 
 test('loading skips fast requests and clears a slow request overlay', (context) => {
@@ -282,4 +282,58 @@ test('validation, offline, non-JSON session errors and cancellation are distinct
     await assert.rejects(request('/'), /session expired/);
     globalThis.fetch = async () => { throw new DOMException('cancelled', 'AbortError'); };
     await assert.rejects(request('/'), error => error.name === 'AbortError');
+});
+
+
+test('comparison excludes itself and preserves valid selections', () => {
+    const state = {...defaultState('compare'), left: 'one', right: 'two'};
+    assert.equal(filterState(state, 'left', 'two').right, '');
+    assert.equal(filterState(state, 'right', 'one').right, '');
+    assert.equal(filterState(state, 'left', 'three').right, 'two');
+    assert.equal(filterState(state, 'right', 'three').left, 'one');
+});
+
+test('totals follow course edits, deletions and elective type changes', () => {
+    const course = {...blankRow(), code: 'TEST 1100', lecture_units: '3', laboratory_units: '0', units: '3'};
+    const option = {...course, entry_type: 'Elective option', units: '12'};
+    assert.equal(checklistSummary([course, option]).units, 3);
+    assert.equal(checklistSummary([course, option]).options, 1);
+    const edited = updateRow(course, 'lecture_units', '4', true);
+    assert.equal(checklistSummary([edited, option]).units, 4);
+    assert.equal(checklistSummary([option]).units, 0);
+    assert.equal(checklistSummary([{...edited, entry_type: 'Elective option'}, option]).units, 0);
+    assert.equal(checklistSummary([{...course, entry_type: 'Elective slot'}, option]).count, 1);
+});
+
+
+test('validation summary identifies placement and links to the affected course', () => {
+    const original = globalThis.document;
+    const element = () => ({
+        children: [], listeners: {}, hidden: false,
+        append(child) { this.children.push(child); },
+        replaceChildren(...children) { this.children = children; },
+        addEventListener(type, handler) { this.listeners[type] = handler; },
+    });
+    const panel = element();
+    const values = {code: 'COMSCI 1100', title: 'Computing', year_level: '2', semester: '3'};
+    const subject = {querySelector(selector) {
+        return {value: values[/data-row-field="([^"]+)"/.exec(selector)[1]]};
+    }};
+    let navigation;
+    const root = {
+        querySelectorAll: () => [],
+        querySelector: selector => selector.startsWith('[data-row]') ? subject : null,
+        dispatchEvent: event => { navigation = event.detail; },
+    };
+    globalThis.document = {getElementById: () => panel, createElement: element};
+    try {
+        showErrors(root, {errors: {'rows.7.title': ['The rows.7.title field is required.']}});
+        const button = panel.children.at(-1).children[0].children[0];
+        assert.match(button.textContent, /COMSCI 1100.*Year 2.*Mid Year\/Summer/);
+        assert.doesNotMatch(button.textContent, /rows\.7|Subject 8/);
+        button.listeners.click();
+        assert.deepEqual(navigation, {field: 'rows.7.title'});
+    } finally {
+        globalThis.document = original;
+    }
 });

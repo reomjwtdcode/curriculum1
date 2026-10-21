@@ -25,7 +25,8 @@
                     @foreach ($comparisonOptions as $programName => $options)
                         <optgroup label="{{ $programName }}">
                             @foreach ($options as $item)
-                                <option value="{{ $item['id'] }}">
+                                @continue($side === 'right' && $item['id'] === $left)
+                                <option value="{{ $item['id'] }}" @selected($item['id'] === ($side === 'left' ? $left : $right))>
                                     {{ $item['label'] }} · {{ $item['effective_year'] ?? 'Year not mapped' }} · {{ $item['version'] === null ? 'Unversioned' : 'V'.$item['version'] }}
                                 </option>
                             @endforeach

@@ -1,5 +1,13 @@
 # Curriculum module
 
+## Reviewer overview and navigation (CUR-18, CUR-19, CUR-20)
+
+Validation summaries identify the catalog code (or title when missing), year and semester. Each course error includes a Locate course button that clears the editor search, reveals its year/semester and opens the revision modal when appropriate. Internal row keys remain in the error contract for field binding but are replaced with readable field names in displayed messages.
+
+Curriculum detail shows total units, counted checklist entries, and non-counted elective options before review actions. Courses and elective slots contribute to totals; elective options remain separate. The editor recalculates its overview as courses are edited, removed, or changed to elective options. Catalog totals are computed from the current authorized snapshot.
+
+Subject catalog rows display the using program and version. View usage and history opens all accessible occurrences with links to their curricula. Comparison choices exclude the selected reference; changing the reference clears a conflicting comparison while retaining a different selection. Server rendering continues to suppress comparisons of a curriculum with itself.
+
 ## New program requests and optional majors
 
 Program requests now support multiple optional majors/tracks. Use **Add major** for a separate row per major and **Remove** to discard a row; leaving every row blank saves a program without majors. Program and major names accept letters (including accented letters) and spaces only; browser validation and Laravel reject numbers and special characters on draft creation and editing. Majors remain optional. Laravel trims names, rejects duplicates regardless of capitalization or repeated whitespace, validates each name and its owned row identity, and accepts up to 50 majors. Adding or removing a filled row marks the program as unsaved and requires saving before submission.

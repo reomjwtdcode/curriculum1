@@ -78,7 +78,7 @@
                                     data-value="{{ \App\Services\Curriculum\Catalog\CatalogComparison::identity($subject) }}"
                                     class="text-cobra-green text-xs font-semibold whitespace-nowrap hover:underline"
                                 >
-                                    View history →
+                                    View usage and history →
                                 </button>
                             </td>
                         </tr>

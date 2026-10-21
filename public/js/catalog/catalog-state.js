@@ -24,6 +24,8 @@ export function defaultState(view = "curricula") {
 
 export function filterState(state, field, value) {
     const next = { ...state, [field]: value };
+    if (field === "left" && value === next.right) next.right = "";
+    if (field === "right" && value && value === next.left) next.right = "";
     if (field === "college") {
         Object.assign(next, {
             department: "",

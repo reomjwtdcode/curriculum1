@@ -151,7 +151,7 @@ export function showErrors(root, error) {
             (node) => node.dataset.error === field,
         );
         if (target) {
-            target.textContent = messages.join(" ");
+            target.textContent = messages.join(" ").replace(/rows\.\d+\.([a-z_]+)(?:\.\d+)?/g, (_, name) => name.replaceAll('_', ' '));
             target.hidden = false;
         }
         let input = [...root.querySelectorAll("[name]")].find(
@@ -187,8 +187,22 @@ export function showErrors(root, error) {
             const row = /^rows\.(\d+)\./.exec(field);
             const subject = row ? root.querySelector(`[data-row][data-index="${row[1]}"]`) : null;
             const code = subject?.querySelector('[data-row-field="code"]')?.value;
-            const prefix = row ? `Subject ${Number(row[1]) + 1}${code ? ` (${code})` : ""}: ` : "";
-            item.textContent = prefix + (Array.isArray(messages) ? messages.join(" ") : messages);
+            const year = subject?.querySelector('[data-row-field="year_level"]')?.value;
+            const semester = subject?.querySelector('[data-row-field="semester"]')?.value;
+            const title = subject?.querySelector('[data-row-field="title"]')?.value;
+            const label = `${code || title || 'Course without a catalog code'} · Year ${year || '?'} / ${semester === '3' ? 'Mid Year/Summer' : `Semester ${semester || '?'}`}`;
+            const message = String(Array.isArray(messages) ? messages.join(" ") : messages)
+                .replace(/rows\.\d+\.([a-z_]+)(?:\.\d+)?/g, (_, name) => name.replaceAll('_', ' '));
+            if (subject) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'text-left underline font-semibold';
+                button.textContent = `${label}: ${message} — Locate course`;
+                button.addEventListener('click', () => root.dispatchEvent(new CustomEvent('locate-course-error', { detail: { field } })));
+                item.append(button);
+            } else {
+                item.textContent = message;
+            }
             list.append(item);
         }
         document.getElementById("request-feedback").append(list);

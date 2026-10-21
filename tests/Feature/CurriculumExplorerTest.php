@@ -74,6 +74,20 @@ class CurriculumExplorerTest extends TestCase
             ->assertSee('Web Applications Development 1');
     }
 
+    public function test_review_overview_and_comparison_choices_distinguish_counted_entries(): void
+    {
+        $this->app->bind(\App\Services\Curriculum\Catalog\CatalogRepository::class, \Tests\Fixtures\BsitReferenceCatalog::class);
+        $this->get('/?curriculum=bsit-checklist-baseline')->assertOk()
+            ->assertSee('Curriculum total units')->assertSee('Counted checklist entries')
+            ->assertSee('Elective options (not counted)');
+        $response = $this->get('/?view=compare&left=bsit-checklist-baseline&right=bsit-checklist-baseline')->assertOk();
+        preg_match('/<select\s+id="compare-right"[\s\S]*?<\/select>/', $response->getContent(), $matches);
+        $this->assertNotEmpty($matches);
+        $this->assertStringNotContainsString('value="bsit-checklist-baseline"', $matches[0]);
+        $this->assertStringContainsString('value="bsit-fictional-revision"', $matches[0]);
+        $response->assertSee('Choose two different curricula');
+    }
+
     public function test_status_college_year_and_sort_filters_work_together(): void
     {
         $data = app(DemoCatalog::class)->load();
