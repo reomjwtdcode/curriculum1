@@ -6,6 +6,7 @@ use App\Data\Curriculum\ProgramSubmission;
 use App\Models\Cais\Major;
 use App\Models\Cais\Program;
 use App\Models\CurriculumProgramAssignment;
+use App\Models\CurriculumProgramMajor;
 use App\Models\CurriculumProgramRequest;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -20,7 +21,8 @@ class ProgramRequestService
         $assigned = CurriculumProgramAssignment::where('user_id', $actor->getKey())->pluck('program_key');
         // Scope comes from existing assignments, never from a college posted by the browser.
         return collect(app(ProgramManifest::class)->inventoryPrograms())
-            ->whereIn('id', $assigned)->pluck('college_id')->unique()->values()->all();
+            ->filter(fn ($entry) => $assigned->contains($entry['id']) || $assigned->contains($entry['base_program_id']))
+            ->pluck('college_id')->unique()->values()->all();
     }
 
     public function canView(User $actor, CurriculumProgramRequest $program): bool
@@ -59,11 +61,14 @@ class ProgramRequestService
                     $this->checkRevision($program, $input->revision);
                 }
                 $program->fill([
-                    'college_key' => $input->college, 'name' => $input->name, 'major_name' => $input->major,
+                    'college_key' => $input->college, 'name' => $input->name,
                     // Reserve the base name across pending and approved requests, including retries.
                     'identity_hash' => hash('sha256', $normalize($input->name)),
                 ]);
-                if ($id && $program->isDirty(['college_key', 'name', 'major_name'])) {
+                $detailsChanged = $program->isDirty(['college_key', 'name']);
+                $program->save();
+                $majorsChanged = $this->saveMajors($program, $input->majors);
+                if ($id && ($detailsChanged || $majorsChanged)) {
                     $program->edit_count++;
                 }
                 $program->save();
@@ -78,9 +83,16 @@ class ProgramRequestService
         }
     }
 
-    public function transition(User $actor, string $id, string $action, int $revision, ?string $remarks, ?int $courseId, ?int $majorId): void
-    {
-        $actor->getConnection()->transaction(function () use ($actor, $id, $action, $revision, $remarks, $courseId, $majorId) {
+    public function transition(
+        User $actor,
+        string $id,
+        string $action,
+        int $revision,
+        ?string $remarks,
+        ?int $courseId,
+        array $majorMappings,
+    ): void {
+        $actor->getConnection()->transaction(function () use ($actor, $id, $action, $revision, $remarks, $courseId, $majorMappings) {
             $program = CurriculumProgramRequest::whereKey($id)->lockForUpdate()->firstOrFail();
             abort_unless($this->canView($actor, $program), 403);
             $this->checkRevision($program, $revision);
@@ -97,10 +109,12 @@ class ProgramRequestService
                     throw ValidationException::withMessages(['program' => 'Only a program For Approval can receive a decision.']);
                 }
                 if ($action === 'approve') {
-                    $this->validateMapping($program, $courseId, $majorId);
+                    $this->validateMapping($program, $courseId, $majorMappings);
                     $program->fill(['status' => 'approved', 'course_id' => $courseId,
-                        'major_id' => $program->major_name === null ? null : $majorId,
                         'mapping_database' => DB::connection(config('curriculum.connection'))->getDatabaseName()]);
+                    foreach ($program->majors as $major) {
+                        $major->update(['major_id' => $majorMappings[$major->id]]);
+                    }
                 } elseif ($action === 'return') {
                     if (trim($remarks ?? '') === '') {
                         throw ValidationException::withMessages(['remarks' => 'Enter the corrections required.']);
@@ -125,7 +139,36 @@ class ProgramRequestService
         }
     }
 
-    private function validateMapping(CurriculumProgramRequest $program, ?int $courseId, ?int $majorId): void
+    private function saveMajors(CurriculumProgramRequest $program, array $input): bool
+    {
+        $existing = $program->majors()->get()->keyBy('id');
+        foreach ($input as $index => $major) {
+            if (filled($major['id'] ?? null) && ! $existing->has($major['id'])) {
+                throw ValidationException::withMessages(["majors.$index.id" => 'This major does not belong to this program. Refresh the request.']);
+            }
+        }
+        $changed = $existing->pluck('name')->values()->all() !== array_column($input, 'name');
+        // Clear active name reservations before renaming/reordering, including swaps.
+        $program->majors()->update(['name_key' => null]);
+        $retained = [];
+        foreach ($input as $position => $fields) {
+            $id = $fields['id'] ?? $existing->firstWhere('name', $fields['name'])?->id ?? (string) Str::uuid();
+            $major = $existing->get($id) ?? new CurriculumProgramMajor([
+                'id' => $id, 'program_request_id' => $program->id,
+                'entry_key' => $program->programKey().'-major-'.$id,
+            ]);
+            $major->setAttribute('name_key', null)->syncOriginalAttribute('name_key');
+            $major->fill(['name' => $fields['name'], 'position' => $position,
+                'name_key' => hash('sha256', mb_strtolower($fields['name']))])->save();
+            $retained[] = $id;
+        }
+        $program->majors()->whereNotIn('id', $retained)->delete();
+        $program->unsetRelation('majors');
+
+        return $changed;
+    }
+
+    private function validateMapping(CurriculumProgramRequest $program, ?int $courseId, array $majorMappings): void
     {
         $collegeId = app(ProgramMappings::class)->college($program->college_key);
         $course = $courseId ? Program::find($courseId) : null;
@@ -133,14 +176,18 @@ class ProgramRequestService
             || mb_strtolower(trim($course->course_desc)) !== mb_strtolower(trim($program->name))) {
             throw ValidationException::withMessages(['course_id' => 'Select the matching CAIS program in this college. Its full name must match the request.']);
         }
-        if ($program->major_name !== null) {
+        if (array_diff(array_keys($majorMappings), $program->majors->pluck('id')->all()) !== []) {
+            throw ValidationException::withMessages(['major_mappings' => 'Only the listed program majors can be mapped.']);
+        }
+        foreach ($program->majors as $requested) {
+            $majorId = $majorMappings[$requested->id] ?? null;
             $major = $majorId ? Major::find($majorId) : null;
             if (! $major || (int) $major->course_id !== $courseId
-                || mb_strtolower(trim($major->name)) !== mb_strtolower($program->major_name)) {
-                throw ValidationException::withMessages(['major_id' => 'Select the matching major belonging to this CAIS program.']);
+                || mb_strtolower(trim($major->name)) !== mb_strtolower($requested->name)) {
+                throw ValidationException::withMessages([
+                    'major_mappings.'.$requested->id => 'Select the matching CAIS major for '.$requested->name.'.',
+                ]);
             }
-        } elseif ($majorId !== null) {
-            throw ValidationException::withMessages(['major_id' => 'This program request has no major. Leave the mapping blank.']);
         }
     }
 }

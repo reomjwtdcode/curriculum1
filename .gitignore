@@ -20,3 +20,4 @@ yarn-error.log
 /tmp/
 /.phpunit.result.cache
 /database/curriculum-access.sqlite*
+/tests

@@ -105,6 +105,7 @@
             </button>
             <p class="text-sm text-slate-500"><span class="text-cobra-green font-semibold">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
             <div class="flex flex-wrap items-center gap-3">
+                <a href="{{ route('curricula.programs') }}" class="button-secondary">Program requests</a>
                 @can ('manage-curriculum-drafts')
                     <a href="{{ route('curricula.drafts') }}" class="button-secondary">Drafts</a>
                 @endcan

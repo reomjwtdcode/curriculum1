@@ -46,7 +46,8 @@ class CurriculumPageFactory
 
     public function workingDrafts(\App\Models\User $user): CurriculumPageData
     {
-        $assigned = $user->curriculumPrograms()->pluck('program_key');
+        $assigned = collect($this->manifest->reference()['programs'])
+            ->filter(fn ($program) => app(\App\Services\Curriculum\Access\CurriculumAccess::class)->assigned($user, $program['id']))->pluck('id');
         return new CurriculumPageData('curriculum.drafts.index', [
             'mode' => 'manual',
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),

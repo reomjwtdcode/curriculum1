@@ -21,7 +21,12 @@ class CurriculumAccess
             return true;
         }
         $manifest = app(\App\Services\Curriculum\Reference\ProgramManifest::class);
-        $entry = collect($manifest->reference()['programs'])->firstWhere('id', $program);
+        $entry = collect(str_starts_with($program, 'program-') ? $manifest->reference()['programs'] : $manifest->inventoryPrograms())
+            ->firstWhere('id', $program);
+        if (! $entry && ! str_starts_with($program, 'program-')) {
+            $specialty = collect($manifest->inventoryPrograms())->firstWhere('base_program_id', $program);
+            $entry = $specialty ? [...$specialty, 'major_name' => null] : null;
+        }
         if (! $entry) {
             return false;
         }

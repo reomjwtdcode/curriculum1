@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CurriculumProgramRequest extends Model
 {
@@ -40,6 +41,16 @@ class CurriculumProgramRequest extends Model
         return 'program-'.$this->id;
     }
 
+    public function majors(): HasMany
+    {
+        return $this->hasMany(CurriculumProgramMajor::class, 'program_request_id')->orderBy('position')->orderBy('id');
+    }
+
+    public function majorFields(): array
+    {
+        return $this->majors->map(fn ($major) => ['id' => $major->id, 'name' => $major->name])->all();
+    }
+
     public function referenceEntries(): array
     {
         $base = [
@@ -48,10 +59,9 @@ class CurriculumProgramRequest extends Model
             'major_name' => null, 'program_request_id' => $this->id,
         ];
 
-        return $this->major_name === null ? [$base] : [
-            $base,
-            [...$base, 'id' => $base['id'].'-major', 'name' => $this->name.' - '.$this->major_name,
-                'major_name' => $this->major_name],
-        ];
+        return [$base, ...$this->majors->map(fn ($major) => [
+            ...$base, 'id' => $major->entry_key, 'name' => $this->name.' - '.$major->name,
+            'major_name' => $major->name, 'program_major_id' => $major->id,
+        ])->all()];
     }
 }

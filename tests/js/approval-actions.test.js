@@ -74,8 +74,9 @@ test('centered confirmation cancels safely and submits the selected action once 
     const originalWindow = globalThis.window;
     const originalFormElement = globalThis.HTMLFormElement;
     try {
-        for (const action of ['submit', 'approve', 'return']) {
+        for (const [action, program] of ['submit', 'approve', 'return'].flatMap(action => [[action, false], [action, true]])) {
             const state = fixture(action);
+            if (program) state.form.dataset.programRequest = 'true';
             const before = JSON.stringify(state.form.dataset);
             const cancelled = state.submit();
             assert.equal(state.dialog.open, true);
@@ -83,6 +84,7 @@ test('centered confirmation cancels safely and submits the selected action once 
             assert.equal(document.body.style.overflow, 'hidden');
             assert.match(state.fields['[data-confirm-curriculum]'].textContent, /BSFT_2024/);
             assert.ok(state.fields['#confirmation-title'].textContent.toLowerCase().includes(action));
+            if (program) assert.match(state.fields['#confirmation-title'].textContent, /program/);
             state.click('[data-confirm-cancel]');
             assert.equal(await cancelled, true);
             assert.equal(state.dialog.open, false);

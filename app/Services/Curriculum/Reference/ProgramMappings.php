@@ -37,8 +37,13 @@ class ProgramMappings
                 return null;
             }
 
-            return ['course_id' => $request->course_id,
-                'major_id' => $entry['major_name'] === null ? null : $request->major_id];
+            $major = $entry['major_name'] === null ? null
+                : $request->majors()->whereKey($entry['program_major_id'] ?? '')->first();
+            if ($entry['major_name'] !== null && (! $major || $major->entry_key !== $entry['id'])) {
+                return null;
+            }
+
+            return ['course_id' => $request->course_id, 'major_id' => $major?->major_id];
         }
         $mappings = array_replace($this->local()['programs'] ?? [], config('curriculum_publication.programs', []));
         if (isset($mappings[$entry['id']])) {

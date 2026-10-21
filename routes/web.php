@@ -21,12 +21,18 @@ Route::middleware([\App\Http\Middleware\CurriculumAuthenticated::class, 'can:acc
     Route::get('/curricula/access', [\App\Http\Controllers\Curriculum\CurriculumAccessController::class, 'index'])->middleware('can:curricula.manage-access')->name('curricula.access');
     Route::put('/curricula/access/{user}', [\App\Http\Controllers\Curriculum\CurriculumAccessController::class, 'update'])->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])->name('curricula.access.update');
     Route::get('/', [CurriculumController::class, 'index'])->name('curricula.index');
+    Route::get('/curricula/programs', [\App\Http\Controllers\Curriculum\CurriculumProgramController::class, 'index'])->name('curricula.programs');
+    Route::get('/curricula/programs/{program}', [\App\Http\Controllers\Curriculum\CurriculumProgramController::class, 'show'])->whereUuid('program')->name('curricula.programs.show');
+    Route::post('/curricula/programs/{program}/review', [\App\Http\Controllers\Curriculum\CurriculumProgramController::class, 'transition'])->whereUuid('program')->middleware('throttle:curriculum-save')->name('curricula.programs.review');
     Route::get('/curricula/approvals', [\App\Http\Controllers\Curriculum\CurriculumApprovalController::class, 'index'])->middleware('can:curricula.approve')->name('curricula.approvals');
     Route::get('/curricula/approval-status', [\App\Http\Controllers\Curriculum\CurriculumApprovalController::class, 'status'])->middleware('can:curricula.view-assigned')->name('curricula.approval-status');
     Route::post('/curricula/{curriculum}/approval', [\App\Http\Controllers\Curriculum\CurriculumApprovalController::class, 'store'])
         ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
         ->middleware('throttle:curriculum-save')->name('curricula.approval');
     Route::prefix('curricula')->middleware('can:import-curricula')->group(function () {
+        Route::get('/programs/create', [\App\Http\Controllers\Curriculum\CurriculumProgramController::class, 'show'])->middleware('can:curricula.create')->name('curricula.programs.create');
+        Route::post('/programs', [\App\Http\Controllers\Curriculum\CurriculumProgramController::class, 'save'])->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('curricula.programs.store');
+        Route::put('/programs/{program}', [\App\Http\Controllers\Curriculum\CurriculumProgramController::class, 'save'])->whereUuid('program')->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('curricula.programs.update');
         Route::get('/drafts', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'index'])->middleware('can:manage-curriculum-drafts')->name('curricula.drafts');
         Route::post('/drafts', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'store'])->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('curricula.drafts.store');
         Route::get('/drafts/{draft}/edit', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'edit'])->whereUuid('draft')->middleware('can:curricula.create')->name('curricula.drafts.edit');

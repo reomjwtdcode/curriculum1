@@ -246,9 +246,6 @@ export function initializeEntry() {
         let name = program.selectedOptions[0].textContent;
         if (major.value) {
             name += ` major in ${major.selectedOptions[0].textContent}`;
-        } else if (!major.disabled) {
-            target.textContent = "Select a major or track to see the complete filename example.";
-            return;
         }
         target.textContent = `Filename example: ${name.trim().replace(/\s+/g, "_")}.pdf`;
     }
@@ -439,7 +436,7 @@ export function initializeEntry() {
             major.replaceChildren(
                 new Option(
                     data.majorOptions.length
-                        ? "Choose a major or track"
+                        ? "No major / track (optional)"
                         : "No majors or tracks listed",
                     "",
                 ),
@@ -449,7 +446,7 @@ export function initializeEntry() {
             );
             major.disabled = !data.majorOptions.length;
             majorHelp.textContent = data.majorOptions.length
-                ? "Major / Track is required for this program."
+                ? "Major / Track is optional. Select one only if this curriculum includes it."
                 : "This program has no listed major or track.";
             majorsReady = true;
         } catch (error) {

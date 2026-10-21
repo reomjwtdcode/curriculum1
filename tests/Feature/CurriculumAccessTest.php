@@ -27,6 +27,8 @@ class CurriculumAccessTest extends TestCase
             '2026_10_21_000001_create_permission_tables.php',
             '2026_10_21_000002_create_curriculum_program_assignments.php',
             '2026_10_21_000003_create_curriculum_working_drafts.php',
+            '2026_10_21_000005_create_curriculum_program_requests.php',
+            '2026_10_21_000006_create_curriculum_program_majors.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }

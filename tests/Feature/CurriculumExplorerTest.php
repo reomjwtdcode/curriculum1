@@ -25,10 +25,11 @@ class CurriculumExplorerTest extends TestCase
     public function test_reference_inventory_preserves_all_supplied_entries(): void
     {
         $reference = app(ProgramManifest::class)->reference();
+        $this->assertCount(46, app(ProgramManifest::class)->inventoryPrograms());
         $this->assertCount(9, $reference['colleges']);
         $this->assertCount(39, $reference['departments']);
-        $this->assertCount(46, $reference['programs']);
-        $this->assertCount(46, array_unique(array_column($reference['programs'], 'id')));
+        $this->assertCount(53, $reference['programs']);
+        $this->assertCount(53, array_unique(array_column($reference['programs'], 'id')));
         foreach (app(ProgramManifest::class)->data()['colleges'] as $college) {
             foreach ($college['programs'] as $program) {
                 $this->assertSame([], $program['department_keys']);

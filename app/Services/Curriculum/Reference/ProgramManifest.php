@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 
 class ProgramManifest
 {
+    private ?array $inventory = null;
+
     public function data(): array
     {
         $manifest = json_decode(File::get(database_path('imports/clsu-programs.json')), true, 512, JSON_THROW_ON_ERROR);
@@ -31,6 +33,9 @@ class ProgramManifest
 
     private function inventoryReference(): array
     {
+        if ($this->inventory !== null) {
+            return $this->inventory;
+        }
         $colleges = $departments = $programs = [];
 
         foreach ($this->data()['colleges'] as $college) {
@@ -48,7 +53,7 @@ class ProgramManifest
             }
         }
 
-        return compact('colleges', 'departments', 'programs');
+        return $this->inventory = compact('colleges', 'departments', 'programs');
     }
 
     public function inventoryPrograms(): array
@@ -69,7 +74,7 @@ class ProgramManifest
         }
         $model = new \App\Models\CurriculumProgramRequest();
         if ($model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
-            foreach ($model->newQuery()->approved()->orderBy('name')->get() as $program) {
+            foreach ($model->newQuery()->with('majors')->approved()->orderBy('name')->get() as $program) {
                 array_push($reference['programs'], ...$program->referenceEntries());
             }
         }

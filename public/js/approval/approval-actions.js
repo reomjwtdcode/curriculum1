@@ -2,6 +2,17 @@ import { loading, feedback } from "../shared/http.js";
 import { confirmAction, cancelConfirmation } from '../shared/confirmation-dialog.js';
 
 function confirmationMessage(form, action) {
+    if (form.dataset.programRequest === 'true') {
+        const options = {
+            submit: {title: 'Submit program to OLOI?', label: 'Submit program',
+                message: 'Send the saved program details for review. Editing will be locked while it is For Approval.'},
+            approve: {title: 'Approve program?', label: 'Approve program',
+                message: 'Make this program available for curriculum entry using the confirmed CAIS mapping. Each curriculum will need its own review.'},
+            return: {title: 'Return program for corrections?', label: 'Return for corrections',
+                message: 'Share your remarks with the Chair. Saved corrections are required before resubmission.'},
+        }[action];
+        return options ? {...options, action, curriculum: form.dataset.curriculumLabel} : null;
+    }
     const options = {
         submit: {title: 'Submit to OLOI?', label: 'Submit to OLOI',
             message: 'Send this curriculum for review. Editing will be locked while it is For Approval.'},

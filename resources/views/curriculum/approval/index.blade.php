@@ -3,6 +3,7 @@
 @endphp
 <main class="mx-auto max-w-6xl px-5 py-8 sm:px-9">
     <a href="{{ route('curricula.index') }}" class="text-sm text-cobra-green">&larr; Back to curricula</a>
+    <a href="{{ route('curricula.programs') }}" class="ml-5 text-sm text-cobra-green underline">Program requests</a>
     <header class="my-8 flex flex-wrap items-end justify-between gap-4">
         <div>
             <p class="eyebrow">{{ $tracking ? 'Department Chair' : 'OLOI review' }}</p>

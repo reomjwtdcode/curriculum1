@@ -9,9 +9,9 @@
     <x-searchable-select
         :id="$selectorPrefix.'-major'"
         model="major"
-        label="Major / Track"
+        label="Major / Track (optional)"
         :options="$majorOptions"
         placeholder="Choose a program first"
     />
-    <p data-major-help class="mt-2 text-xs text-slate-500">Choices come from the supplied program inventory. Programs without a listed specialization can be saved without one.</p>
+    <p data-major-help class="mt-2 text-xs text-slate-500">Major / Track is optional. Select one only if this curriculum includes it.</p>
 </div>

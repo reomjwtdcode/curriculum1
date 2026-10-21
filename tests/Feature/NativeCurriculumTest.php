@@ -231,7 +231,7 @@ class NativeCurriculumTest extends TestCase
         $this->getJson('/curricula/majors?program='.self::BSIT)->assertOk()->assertJsonCount(0, 'data.majorOptions');
         $this->getJson('/curricula/majors?program[]=bad')->assertUnprocessable()->assertJsonValidationErrors('program');
         $form = $this->form(['program' => self::BIOLOGY]);
-        foreach (['', 'invented', ['bad'], 'bachelor-of-science-in-business-administration-marketing-mngt'] as $major) {
+        foreach (['invented', ['bad'], 'bachelor-of-science-in-business-administration-marketing-mngt'] as $major) {
             $this->postJson('/curricula/manual', array_replace($form, ['major' => $major]))->assertUnprocessable()->assertJsonValidationErrors('major');
         }
         $response = $this->postJson('/curricula/manual', array_replace($form, ['major' => self::BOTANY]))->assertOk();
@@ -239,7 +239,11 @@ class NativeCurriculumTest extends TestCase
         $this->assertSame(self::BOTANY, $record['program_id']);
         $this->assertSame(self::BIOLOGY, $record['base_program_id']);
         $this->assertSame('Botany', $record['major_name']);
-        $this->extract(['program' => self::BIOLOGY])->assertUnprocessable()->assertJsonValidationErrors('major');
+        $response = $this->postJson('/curricula/manual', $this->form(['program' => self::BIOLOGY, 'major' => '']))->assertOk();
+        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$response->json('data.id').'.json'), true);
+        $this->assertSame(self::BIOLOGY, $record['program_id']);
+        $this->assertNull($record['major_name']);
+        $this->extract(['program' => self::BIOLOGY])->assertUnprocessable()->assertJsonValidationErrors('pdf');
     }
 
     public function test_pdf_preview_edit_review_save_and_duplicate_rejection_use_http(): void
