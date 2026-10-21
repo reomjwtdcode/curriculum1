@@ -11,7 +11,7 @@
         </div>
         <span class="badge">{{ $publications->total() }} {{ $status === 'submitted' ? 'awaiting review' : 'records' }}</span>
     </header>
-    <form method="GET" action="{{ url()->current() }}" class="panel mb-6 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
+    <form data-approval-filters method="GET" action="{{ url()->current() }}" class="panel mb-6 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
         <div>
             <label for="approval-status-filter" class="field-label">Status</label>
             <select id="approval-status-filter" name="status" class="control">
@@ -42,7 +42,7 @@
                 $college = $colleges->get($program['college_id'] ?? '');
             @endphp
             <article class="panel flex flex-wrap items-center justify-between gap-5 p-6">
-                <div>
+                <div class="min-w-0 flex-1 basis-80">
                     <p class="eyebrow">{{ $college['name'] ?? 'College not mapped' }}</p>
                     <h2 class="mt-2 font-semibold text-slate-800">{{ $program['name'] ?? 'Program not mapped' }}</h2>
                     <p class="mt-2 text-sm text-cobra-green">{{ $record['label'] ?? 'Curriculum' }} &middot; Version {{ $record['version'] ?? 1 }}</p>
@@ -50,10 +50,7 @@
                     @if (($record['approval_status'] ?? '') === 'submitted')
                         <p class="mt-2 text-xs text-slate-500">Awaiting OLOI approval</p>
                     @endif
-                    @if ($tracking)
-                        @if (!empty($record['approval_remarks']))
-                            <p class="mt-3 whitespace-pre-wrap text-sm text-brand-brown"><strong>OLOI remarks:</strong> {{ $record['approval_remarks'] }}</p>
-                        @endif
+                    <x-curriculum-remarks :remarks="$publication->review_remarks ?? []" />
                         <details class="mt-3 text-sm text-slate-500">
                             <summary class="cursor-pointer text-cobra-green">Approval history and remarks</summary>
                             <ol class="mt-3 space-y-3">
@@ -70,7 +67,6 @@
                                 @endforelse
                             </ol>
                         </details>
-                    @endif
                 </div>
                 <a class="button-primary" href="{{ route('curricula.index', ['curriculum' => $publication->record_id, 'scope' => 'all']) }}">{{ $tracking ? 'View curriculum' : 'Review curriculum' }} &rarr;</a>
             </article>

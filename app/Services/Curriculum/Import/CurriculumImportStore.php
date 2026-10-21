@@ -288,13 +288,10 @@ class CurriculumImportStore
                 $records[] = $record;
             }
         }
-        foreach ($records as $record) {
-            if (request()->route() && ! app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canView(auth()->user(), $record)) {
-                continue;
-            }
-            if (!empty($record['removed_at'])) {
-                continue;
-            }
+        $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
+            && (! request()->route() || app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canView(auth()->user(), $record)))
+            ->keyBy('id')->all();
+        foreach ($permittedRecords as $record) {
             $manual = ($record['source']['kind'] ?? 'pdf') === 'manual';
             $program = collect($catalog['programs'])->firstWhere('id', $record['program_id']);
             // Resolve older records by their unchanged inventory entry; do not rewrite stored files.
@@ -308,6 +305,7 @@ class CurriculumImportStore
                 'created_at' => $record['created_at'] ?? null,
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
                 'approval_remarks' => $record['approval_remarks'] ?? null,
+                'approval_feedback' => app(\App\Services\Curriculum\Approval\CurriculumRemarks::class)->collect($record, $permittedRecords),
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],

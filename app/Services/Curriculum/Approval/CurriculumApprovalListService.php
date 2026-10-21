@@ -29,15 +29,18 @@ class CurriculumApprovalListService
             abort_unless($user->hasPermissionTo('curricula.view-assigned'), 403);
             $query->whereIn('source_record->program_id', $user->curriculumPrograms()->pluck('program_key')->all());
         }
-        if ($criteria['status'] === 'draft') {
-            $query->where(fn ($query) => $query->where('source_record->approval_status', 'draft')
-                ->orWhereNull('source_record->approval_status'));
-        } elseif ($criteria['status'] !== '') {
-            $query->where('source_record->approval_status', $criteria['status']);
-        }
+        $publications = $query->get();
+        $permittedRecords = $publications->mapWithKeys(fn ($publication) => [
+            $publication->record_id => [...$publication->source_record, 'id' => $publication->record_id],
+        ])->all();
         $programs = collect(app(ProgramManifest::class)->reference()['programs'])->keyBy('id');
-        $rows = $query->get()->map(function ($publication) use ($programs) {
+        $rows = $publications->filter(fn ($publication) => $criteria['status'] === ''
+            || ($publication->source_record['approval_status'] ?? 'draft') === $criteria['status'])
+            ->map(function ($publication) use ($programs, $permittedRecords) {
             $record = $publication->source_record;
+            $publication->setAttribute('review_remarks', app(CurriculumRemarks::class)->collect(
+                $permittedRecords[$publication->record_id], $permittedRecords,
+            ));
 
             return [
                 'id' => $publication->record_id,

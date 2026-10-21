@@ -3,9 +3,7 @@
     @can('curricula.approve')
         <a href="{{ route('curricula.approvals') }}" class="mb-4 inline-block text-cobra-green underline">Back to curriculum approvals</a>
     @endcan
-    @if ($record['approval_remarks'] ?? null)
-        <p class="panel mb-4 p-4"><strong>OLOI remarks:</strong> {{ $record['approval_remarks'] }}</p>
-    @endif
+    <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" />
     @if (in_array($approvalStatus, ['draft', 'returned'], true))
         @can('curricula.submit')
             <form method="POST" action="{{ route('curricula.approval', $record['id']) }}">
@@ -25,8 +23,8 @@
                 <form method="POST" action="{{ route('curricula.approval', $record['id']) }}" class="space-y-3">
                     @csrf
                     <input type="hidden" name="action" value="return">
-                    <label for="approval-remarks" class="field-label">Remarks for corrections</label>
-                    <textarea id="approval-remarks" name="remarks" maxlength="2000" required class="control" rows="3"></textarea>
+                    <label for="approval-remarks" class="text-base font-semibold text-brand-brown">Remarks for corrections</label>
+                    <textarea id="approval-remarks" name="remarks" maxlength="2000" required class="control mt-2 text-base leading-relaxed" rows="5"></textarea>
                     <button class="button-secondary" type="submit">Return for corrections</button>
                 </form>
             </div>

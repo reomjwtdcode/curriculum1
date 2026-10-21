@@ -14,6 +14,9 @@ try {
     } else if (screen === "entry") {
         const { initializeEntry } = await import(`${moduleBase}/entry/entry-page.js`);
         initializeEntry();
+    } else if (screen === "approval") {
+        const { initializeApprovalPage } = await import(`${moduleBase}/approval/approval-page.js`);
+        initializeApprovalPage();
     } else if (screen === "access") {
         const { initializeAccess } = await import(`${moduleBase}/access/access-page.js`);
         initializeAccess();
