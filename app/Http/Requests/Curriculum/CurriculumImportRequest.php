@@ -16,8 +16,11 @@ class CurriculumImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'draftToken' => ['required', 'string', 'uuid'], 'reviewed' => ['accepted'],
-            'rows' => ['required', 'array', 'min:1', 'max:500'],
+            'unfinished' => ['sometimes', 'boolean'],
+            'draftToken' => ['required', 'string', 'uuid'],
+            'reviewed' => $this->boolean('unfinished') ? ['nullable', 'boolean'] : ['accepted'],
+            'rows' => ['present', 'array', $this->boolean('unfinished') ? 'min:0' : 'min:1', 'max:500'],
+            'rows.*' => ['array'],
         ];
     }
 

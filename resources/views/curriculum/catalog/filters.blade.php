@@ -97,7 +97,7 @@
             <select id="curriculum-status" name="status" data-filter class="control">
                 <option value="">All permitted statuses</option>
                 @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES as $value => $label)
-                    @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned']) || $value === 'approved')
+                    @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === 'approved')
                         <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
                     @endif
                 @endforeach

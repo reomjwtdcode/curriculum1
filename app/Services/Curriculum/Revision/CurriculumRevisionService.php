@@ -2,104 +2,130 @@
 
 namespace App\Services\Curriculum\Revision;
 
-use App\Services\Curriculum\Import\ManualDraftIdentity;
-use App\Services\Curriculum\Publication\CurriculumPublisher;
-use App\Services\Curriculum\Import\CurriculumImportStore;
 use App\Data\Curriculum\ChecklistSubmission;
+use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;
+use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Catalog\CurriculumSnapshots;
+use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ManualDraftIdentity;
+use App\Services\Curriculum\Validation\ChecklistUnits;
+use App\Services\Curriculum\Validation\CourseIdentity;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class CurriculumRevisionService
 {
-    public function find(string $id): CurriculumPublication
+    public function find(string $id): CurriculumPublication|CurriculumProposal
     {
         abort_unless(config('curriculum_publication.catalog'), 404);
 
-        return CurriculumPublication::query()->where('record_id', $id)->whereNull('removed_at')->firstOrFail();
+        return app(CurriculumSnapshots::class)->find($id);
     }
 
-    public function save(string $parentId, ChecklistSubmission $submission): string
+    public function save(string $parentId, ChecklistSubmission $submission, bool $unfinished = false, ?int $expectedRevision = null): string
     {
-        try {
-            return $this->persist($parentId, $submission);
-        } catch (ValidationException|\Illuminate\Database\Eloquent\ModelNotFoundException|\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
-            throw $exception;
-        } catch (\Throwable $exception) {
-            throw new \App\Exceptions\CurriculumOperationFailed('rows', 'The new version could not be saved. Your edits are still here; try again.', 'Curriculum revision failed.', $exception);
-        }
-    }
+        app(ManualDraftIdentity::class)->resolve($submission->draftToken, $submission->owner);
+        $source = $this->find($parentId);
 
-    private function persist(string $parentId, ChecklistSubmission $submission): string
-    {
-        $token = app(ManualDraftIdentity::class)->resolve($submission->draftToken, $submission->owner);
-        $parent = $this->find($parentId);
-        $id = explode('-', $parentId)[0].'-'.hash('sha256', $parentId.'|'.$submission->owner.'|'.$token);
-
-        return DB::connection(config('curriculum.connection'))->transaction(function () use ($parent, $parentId, $submission, $id) {
-            Program::query()->whereKey($parent->course_id)->lockForUpdate()->firstOrFail();
-            $existing = CurriculumPublication::query()->where('record_id', $id)->first();
-            if ($existing) {
-                if ($existing->removed_at !== null) {
-                    throw ValidationException::withMessages(['rows' => 'This saved version was removed. Open the latest version.']);
+        return DB::connection(config('curriculum.connection'))->transaction(function () use ($source, $parentId, $submission, $unfinished, $expectedRevision) {
+            Program::whereKey($source->course_id)->lockForUpdate()->firstOrFail();
+            $source = $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
+            $original = $source->source_record;
+            abort_unless(app(CurriculumAccess::class)->canEdit(auth()->user(), $original), 403);
+            if ($source instanceof CurriculumProposal && $expectedRevision !== (int) $original['edit_count']) {
+                throw ValidationException::withMessages(['rows' => 'This draft changed in another window. Reload before saving.']);
+            }
+            $series = $original['series_id'] ?? $parentId;
+            if (! $source instanceof CurriculumProposal) {
+                $open = CurriculumProposal::open()->where('open_series_id', $series)->first();
+                if ($open) {
+                    abort_unless(app(CurriculumAccess::class)->canEdit(auth()->user(), $open->source_record), 403);
+                    throw ValidationException::withMessages(['rows' => 'A proposal already exists. Open the saved proposal to continue editing.']);
                 }
-
-                return $id;
+                $newer = CurriculumPublication::where('course_id', $source->course_id)->get()->contains(function ($publication) use ($original, $series) {
+                    $record = $publication->source_record;
+                    return ($record['series_id'] ?? $record['id']) === $series
+                        && ($record['approval_status'] ?? '') === 'approved'
+                        && (int) $record['version'] > (int) ($original['version'] ?? 0);
+                });
+                if ($newer) {
+                    throw ValidationException::withMessages(['rows' => 'A newer approved version exists. Open it before proposing changes.']);
+                }
             }
-            $parent = CurriculumPublication::where('record_id', $parentId)->whereNull('removed_at')->lockForUpdate()->firstOrFail();
-            if (request()->route()) {
-                \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$parent->source_record]);
+            $identitySource = $original['subjects'];
+            foreach ($identitySource as $index => $row) {
+                if (in_array($row['row_key'] ?? '', $original['unassigned_identity_keys'] ?? [], true)) {
+                    unset($identitySource[$index]);
+                }
             }
-            $original = $parent->source_record;
+            $rows = app(CourseIdentity::class)->validate($submission->rows, $identitySource, $parentId, $unfinished);
+            if ($unfinished) {
+                $rows = app(CurriculumImportStore::class)->validateUnfinishedRows($rows);
+            }
+            $rows = app(ChecklistUnits::class)->validate($rows, calculate: true, unfinished: $unfinished);
+            if (! $unfinished) {
+                $rows = app(CurriculumImportStore::class)->validateRows(
+                    $rows, ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'], true,
+                );
+            }
             $record = $original;
-            unset($record['approval_history'], $record['approval_remarks']);
-            $record['approval_status'] = auth()->user()?->hasPermissionTo('curricula.revise-approved') ? 'submitted' : 'draft';
-            $record['id'] = $id;
-            $record['series_id'] = $original['series_id'] ?? $parentId;
-            $record['revision_of'] = $parentId;
-            $record['version'] = (int) $original['version'] + 1;
-            $record['created_at'] = now()->toIso8601String();
-            $record['edited_at'] = $record['created_at'];
-            $record['label'] = $submission->metadata['title'];
-            $record['effective_year'] = $submission->metadata['effectiveYear'] ?: null;
-            $identityRows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($submission->rows, $original['subjects'], $parentId);
-            $record['subjects'] = app(CurriculumImportStore::class)->validateRows(
-                $identityRows,
-                ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'],
-                true,
-            );
-            $record['subjects'] = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($record['subjects'], calculate: true);
-            // Browser row identifiers are bookkeeping, not academic changes.
-            $content = static function (array $rows): array {
-                $positions = [];
-                foreach ($rows as $index => $row) {
-                    if (isset($row['row_key'])) {
-                        $positions[$row['row_key']] = $index;
-                    }
-                }
-
-                return array_map(static fn ($row) => [
-                    ...array_intersect_key($row, array_flip(CurriculumImportStore::FIELDS)),
-                    'prerequisite_subjects' => array_map(static fn ($key) => $positions[$key], $row['prerequisite_subjects'] ?? []),
-                    'prerequisite_text' => array_key_exists('prerequisite_text', $row) ? $row['prerequisite_text'] : $row['prerequisites'],
-                ], $rows);
-            };
-            if ($record['label'] === $original['label'] && $record['effective_year'] === $original['effective_year']
-                && $content($record['subjects']) == $content($original['subjects'])) {
-                throw ValidationException::withMessages(['rows' => 'No changes to save. Edit the curriculum before creating a new version.']);
+            $record['subjects'] = $rows;
+            $record['label'] = $submission->metadata['title'] ?? '';
+            $record['effective_year'] = ($submission->metadata['effectiveYear'] ?? '') ?: null;
+            $changed = $this->content($record) != $this->content($original);
+            if (! $changed && (! $source instanceof CurriculumProposal || (($original['approval_status'] ?? '') === 'returned'
+                && ($original['edit_count'] ?? 0) <= ($original['returned_edit_count'] ?? 0)))) {
+                throw ValidationException::withMessages(['rows' => 'No changes to save. Edit the curriculum before saving corrections.']);
             }
-            app(CurriculumPublisher::class)->checkRevision($record, (int) $parent->course_id);
-            unset($record['removed_at'], $record['draft_token']);
-            $disk = Storage::disk('local');
-            $path = 'curriculum-imports/records/'.$id.'.json';
-            $disk->makeDirectory('curriculum-imports/records');
-            File::replace($disk->path($path), json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
-            app(CurriculumPublisher::class)->publish($id);
+            if ($source instanceof CurriculumProposal) {
+                $proposal = $source;
+            } else {
+                $id = explode('-', $parentId)[0].'-'.hash('sha256', $series.'|proposal|'.\Illuminate\Support\Str::uuid());
+                $proposal = new CurriculumProposal([
+                    'record_id' => $id, 'course_id' => $source->course_id, 'major_id' => $source->major_id,
+                    'open_series_id' => $series,
+                ]);
+                $record['id'] = $id;
+                $record['series_id'] = $series;
+                $record['revision_of'] = $parentId;
+                $record['base_version'] = $original['version'];
+                $record['proposal_owner_id'] = (string) auth()->id();
+                $record['created_at'] = now()->toIso8601String();
+                $record['approval_status'] = 'draft';
+                $record['edit_count'] = 0;
+                unset($record['approval_history'], $record['approval_remarks']);
+            }
+            $record['is_proposal'] = true;
+            $record['unassigned_identity_keys'] = array_values(array_filter(array_map(
+                static fn ($row) => empty($row['code']) ? ($row['row_key'] ?? null) : null, $rows,
+            )));
+            $record['version'] = null;
+            $record['reviewed'] = ! $unfinished;
+            $record['edit_count'] = (int) ($record['edit_count'] ?? 0) + ($changed ? 1 : 0);
+            $record['edited_at'] = now()->toIso8601String();
+            $proposal->source_record = $record;
+            $proposal->save();
 
-            return $id;
+            return $proposal->record_id;
         });
+    }
+
+    private function content(array $record): array
+    {
+        $positions = [];
+        foreach ($record['subjects'] as $index => $row) {
+            if (isset($row['row_key'])) {
+                $positions[$row['row_key']] = $index;
+            }
+        }
+        $rows = array_map(static fn ($row) => [
+            ...array_intersect_key($row, array_flip(CurriculumImportStore::FIELDS)),
+            'prerequisite_subjects' => array_map(static fn ($key) => $positions[$key] ?? $key, $row['prerequisite_subjects'] ?? []),
+            'prerequisite_text' => $row['prerequisite_text'] ?? $row['prerequisites'] ?? null,
+        ], $record['subjects']);
+
+        return [$record['label'], $record['effective_year'] ?? null, $rows];
     }
 }

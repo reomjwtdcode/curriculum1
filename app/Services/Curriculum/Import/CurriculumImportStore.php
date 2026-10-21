@@ -49,7 +49,7 @@ class CurriculumImportStore
         app(CurriculumFilename::class)->validate($pdf->getClientOriginalName(), $program);
         $hash = hash_file('sha256', $pdf->getRealPath());
         if (config('curriculum_publication.catalog')) {
-            foreach (\App\Models\Cais\CurriculumPublication::query()->whereNull('removed_at')->cursor() as $active) {
+            foreach (app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->all() as $active) {
                 $record = $active->source_record;
                 if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
                     throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
@@ -170,6 +170,27 @@ class CurriculumImportStore
         return app(ChecklistPrerequisites::class)->resolve(array_values($validated));
     }
 
+    public function validateUnfinishedRows(array $rows): array
+    {
+        return Validator::make(['rows' => $rows], [
+            'rows' => ['present', 'array', 'max:500'],
+            'rows.*' => ['array:'.implode(',', [...self::FIELDS, ...self::PREREQUISITE_FIELDS])],
+            'rows.*.code' => ['nullable', 'string', 'max:100'],
+            'rows.*.title' => ['nullable', 'string', 'max:1000'],
+            'rows.*.lecture_units' => ['present'], 'rows.*.laboratory_units' => ['present'], 'rows.*.units' => ['present'],
+            'rows.*.prerequisites' => ['nullable', 'string', 'max:2000'],
+            'rows.*.prerequisite_text' => ['nullable', 'string', 'max:2000'],
+            'rows.*.row_key' => ['nullable', 'uuid'],
+            'rows.*.prerequisite_subjects' => ['nullable', 'array', 'max:500'],
+            'rows.*.prerequisite_subjects.*' => ['string', 'uuid'],
+            'rows.*.year_level' => ['nullable', 'integer', 'between:1,6'],
+            'rows.*.semester' => ['nullable', 'integer', 'between:1,3'],
+            'rows.*.entry_type' => ['nullable', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
+            'rows.*.elective_group' => ['nullable', 'string', 'max:180'],
+            'rows.*.source_page' => ['nullable', 'integer', 'between:1,150'],
+        ])->validate()['rows'];
+    }
+
     public function manualMetadataRules(): array
     {
         return [
@@ -225,14 +246,15 @@ class CurriculumImportStore
         });
     }
 
-    public function save(string $token, string $owner, mixed $rows): string
+    public function save(string $token, string $owner, mixed $rows, bool $unfinished = false): string
     {
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
-        $rows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id']);
-        $rows = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($this->validateRows($rows, $draft['extraction']['pages']));
+        $rows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
+        $rows = $unfinished ? $this->validateUnfinishedRows($rows) : $this->validateRows($rows, $draft['extraction']['pages']);
+        $rows = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($rows);
 
-        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows) {
+        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished) {
             $disk = Storage::disk('local');
             $recordPath = 'curriculum-imports/records/'.$draft['id'].'.json';
             if ($disk->exists($recordPath)) {
@@ -247,7 +269,7 @@ class CurriculumImportStore
             }
             $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
             $record = [
-                'id' => $draft['id'], 'draft_token' => $draft['token'],
+                'id' => $draft['id'], 'draft_token' => $draft['token'], 'reviewed' => ! $unfinished,
                 'program_id' => $program['id'], 'college_id' => $program['college_id'],
                 'base_program_id' => $program['base_program_id'], 'base_program_name' => $program['base_program_name'],
                 'major_key' => $program['major_name'] === null ? null : $program['id'], 'major_name' => $program['major_name'],
@@ -281,7 +303,7 @@ class CurriculumImportStore
         $disk = Storage::disk('local');
         $records = [];
         if (config('curriculum_publication.catalog')) {
-            $records = \App\Models\Cais\CurriculumPublication::query()->whereNull('removed_at')->get()
+            $records = app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->all()
                 ->map(fn ($publication) => $publication->source_record)->all();
         } else {
             foreach ($disk->files('curriculum-imports/records') as $path) {
@@ -298,12 +320,14 @@ class CurriculumImportStore
         $latestVersions = [];
         foreach ($permittedRecords as $candidate) {
             $series = $candidate['series_id'] ?? $candidate['id'];
-            if ((int) ($candidate['version'] ?? 1) > (int) ($latestVersions[$series]['version'] ?? 0)) {
+            if (! isset($latestVersions[$series]) || (int) ($candidate['version'] ?? 0) > (int) ($latestVersions[$series]['version'] ?? 0)) {
                 $latestVersions[$series] = $candidate;
             }
         }
         foreach ($permittedRecords as $record) {
             $latest = $latestVersions[$record['series_id'] ?? $record['id']];
+            $proposal = $record['is_proposal'] ?? false;
+            $versionLabel = $proposal ? 'Proposal' : 'V'.$record['version'];
             $manual = ($record['source']['kind'] ?? 'pdf') === 'manual';
             $program = collect($catalog['programs'])->firstWhere('id', $record['program_id']);
             // Resolve older records by their unchanged inventory entry; do not rewrite stored files.
@@ -313,6 +337,11 @@ class CurriculumImportStore
             $catalog['curricula'][] = [
                 'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
                 'series_id' => $record['series_id'] ?? $record['id'],
+                'is_proposal' => $proposal, 'proposal_owner_id' => $record['proposal_owner_id'] ?? null,
+                'reviewed' => $record['reviewed'] ?? true,
+                'edit_count' => $record['edit_count'] ?? 0, 'returned_edit_count' => $record['returned_edit_count'] ?? 0,
+                'proposal_id' => collect($permittedRecords)->first(fn ($item) => ($item['is_proposal'] ?? false)
+                    && ($item['series_id'] ?? $item['id']) === ($record['series_id'] ?? $record['id']))['id'] ?? null,
                 'approval_status' => $record['approval_status'] ?? 'draft',
                 'created_at' => $record['created_at'] ?? null,
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
@@ -324,12 +353,13 @@ class CurriculumImportStore
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],
-                'label' => $record['label'].' (V'.$record['version'].')', 'imported' => true,
+                'label' => $record['label'].' ('.$versionLabel.')', 'imported' => true,
                 'source_kind' => $manual ? 'manual' : 'pdf',
                 'source_name' => $manual ? ($record['source']['reference'] ?: 'Manual entry') : $record['source']['filename'],
                 'source_note' => $manual ? 'Manually entered Program of Study checklist. No source PDF is attached.'
                     : 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
-                'metadata_note' => 'Version '.$record['version'].' for this curriculum. '.(isset($record['revision_of']) ? 'Edited checklist; the retained source document describes the original import. ' : '').'Saving does not approve or activate a curriculum.',
+                'metadata_note' => $proposal ? 'Draft proposal. OLOI approval creates the official version; saving progress does not consume a version number.'
+                    : 'Version '.$record['version'].' for this curriculum. Approval does not automatically activate a curriculum.',
                 'review_notes' => $record['review_notes'],
                 'printed_semester_totals' => $record['semester_totals'],
             ];
@@ -340,7 +370,7 @@ class CurriculumImportStore
                     'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
                     'major_name' => $majorName,
                     'department_id' => 'unassigned', 'effective_year' => $record['effective_year'],
-                    'version' => $record['version'], 'curriculum_label' => $record['label'].' (V'.$record['version'].')',
+                    'version' => $record['version'], 'curriculum_label' => $record['label'].' ('.$versionLabel.')',
                     'position' => $index + 1, 'provenance' => $manual ? 'Manual entry' : 'Uploaded PDF checklist',
                     'prerequisite_units' => null, 'class_type' => null, 'lab_type' => null,
                 ];
@@ -348,7 +378,7 @@ class CurriculumImportStore
         }
 
         if ($catalog['has_imports'] ?? false) {
-            $catalog['message'] = 'Saved curricula are available below. New curricula start at version 1 and are not automatically approved or activated.';
+            $catalog['message'] = 'Draft proposals can be saved and reviewed before submission. Only OLOI approval creates an official version; activation is separate.';
         }
 
         return $catalog;

@@ -15,10 +15,14 @@ class CurriculumRevisionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'string', 'max:180'],
+            'unfinished' => ['sometimes', 'boolean'],
+            'expectedRevision' => ['nullable', 'integer', 'min:0'],
+            'title' => [$this->boolean('unfinished') ? 'nullable' : 'required', 'string', 'max:180'],
             'effectiveYear' => ['nullable', 'string', 'max:32'],
             'draftToken' => ['required', 'string', 'max:2000'],
-            'reviewed' => ['accepted'], 'rows' => ['required', 'array', 'min:1', 'max:500'],
+            'reviewed' => $this->boolean('unfinished') ? ['nullable', 'boolean'] : ['accepted'],
+            'rows' => ['present', 'array', $this->boolean('unfinished') ? 'min:0' : 'min:1', 'max:500'],
+            'rows.*' => ['array'],
         ];
     }
 

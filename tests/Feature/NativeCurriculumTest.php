@@ -32,7 +32,7 @@ class NativeCurriculumTest extends TestCase
     private function row(array $overrides = []): array
     {
         return array_replace([
-            'code' => 'IT 101', 'title' => ' Original  Title ', 'units' => '2',
+            'code' => 'IT 1100', 'title' => ' Original  Title ', 'units' => '2',
             'lecture_units' => '2', 'laboratory_units' => '0', 'prerequisites' => '-',
             'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
             'elective_group' => '', 'source_page' => null,
@@ -146,8 +146,8 @@ class NativeCurriculumTest extends TestCase
     public function test_manual_http_save_preserves_source_cells_units_electives_and_idempotency(): void
     {
         $form = $this->form(['rows' => [
-            $this->row(['lecture_units' => '2']), $this->row(['code' => 'ELEC 1', 'entry_type' => 'Elective slot', 'lecture_units' => '3', 'units' => '3', 'semester' => 3]),
-            $this->row(['code' => 'IT 211', 'entry_type' => 'Elective option', 'lecture_units' => '3', 'units' => '3', 'elective_group' => 'Options', 'year_level' => null, 'semester' => null]),
+            $this->row(['lecture_units' => '2']), $this->row(['code' => 'ELEC 1000', 'entry_type' => 'Elective slot', 'lecture_units' => '3', 'units' => '3', 'semester' => 3]),
+            $this->row(['code' => 'IT 2110', 'entry_type' => 'Elective option', 'lecture_units' => '3', 'units' => '3', 'elective_group' => 'Options', 'year_level' => null, 'semester' => null]),
         ]]);
         $response = $this->postJson('/curricula/manual', $form)->assertOk()->assertJsonPath('success', true);
         $id = $response->json('data.id');
@@ -173,9 +173,9 @@ class NativeCurriculumTest extends TestCase
             'row_key' => $key, 'prerequisite_subjects' => [], 'prerequisite_text' => '', ...$overrides,
         ]);
         $form = $this->form(['rows' => [
-            $row($first, ['code' => 'IT 101', 'year_level' => 1, 'semester' => 3]),
-            $row($second, ['code' => 'IT 102', 'year_level' => 2, 'semester' => 1]),
-            $row($current, ['code' => 'IT 201', 'year_level' => 2, 'semester' => 2,
+            $row($first, ['code' => 'IT 1100', 'year_level' => 1, 'semester' => 3]),
+            $row($second, ['code' => 'IT 1101', 'year_level' => 2, 'semester' => 1]),
+            $row($current, ['code' => 'IT 2100', 'year_level' => 2, 'semester' => 2,
                 'prerequisite_subjects' => [$first, $second], 'prerequisite_text' => '  Third-year standing  ',
                 'prerequisites' => 'untrusted display text']),
         ]]);
@@ -183,8 +183,8 @@ class NativeCurriculumTest extends TestCase
         $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
         $this->assertSame([$first, $second], $saved['subjects'][2]['prerequisite_subjects']);
         $this->assertSame('  Third-year standing  ', $saved['subjects'][2]['prerequisite_text']);
-        $this->assertSame('IT 101, IT 102;   Third-year standing  ', $saved['subjects'][2]['prerequisites']);
-        $this->get('/?curriculum='.$id)->assertOk()->assertSee('IT 101, IT 102;   Third-year standing  ');
+        $this->assertSame('IT 1100, IT 1101;   Third-year standing  ', $saved['subjects'][2]['prerequisites']);
+        $this->get('/?curriculum='.$id)->assertOk()->assertSee('IT 1100, IT 1101;   Third-year standing  ');
     }
 
     public function test_manual_http_save_recalculates_units_instead_of_trusting_the_submitted_total(): void
@@ -250,7 +250,7 @@ class NativeCurriculumTest extends TestCase
         $this->postJson('/curricula/imports', $body)->assertUnprocessable()->assertJsonValidationErrors('reviewed');
         $body['reviewed'] = true;
         $invalidIdentity = $body;
-        $invalidIdentity['rows'][0]['code'] = 'MATH 101';
+        $invalidIdentity['rows'][0]['code'] = 'MATH 1100';
         $this->postJson('/curricula/imports', $invalidIdentity)->assertUnprocessable()->assertJsonValidationErrors('rows.0.code');
         $response = $this->postJson('/curricula/imports', $body)->assertOk();
         $id = $response->json('data.id');
@@ -271,7 +271,7 @@ class NativeCurriculumTest extends TestCase
         $first = (string) Str::uuid();
         $rows = [
             $this->row(['source_page' => 2, 'row_key' => $first, 'prerequisite_subjects' => [], 'prerequisite_text' => '-']),
-            $this->row(['source_page' => 2, 'row_key' => (string) Str::uuid(), 'code' => 'IT 102',
+            $this->row(['source_page' => 2, 'row_key' => (string) Str::uuid(), 'code' => 'IT 1101',
                 'prerequisite_subjects' => [$first], 'prerequisite_text' => 'Consent of instructor']),
         ];
         $body = ['draftToken' => $preview['token'], 'reviewed' => true, 'rows' => $rows];
@@ -281,7 +281,7 @@ class NativeCurriculumTest extends TestCase
         $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
         $this->assertSame('-', $saved['extraction']['subjects'][0]['prerequisites']);
         $this->assertSame('-', $saved['subjects'][0]['prerequisites']);
-        $this->assertSame('IT 101; Consent of instructor', $saved['subjects'][1]['prerequisites']);
+        $this->assertSame('IT 1100; Consent of instructor', $saved['subjects'][1]['prerequisites']);
         $this->assertSame('2', $saved['subjects'][0]['units']);
     }
 

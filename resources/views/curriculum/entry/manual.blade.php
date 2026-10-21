@@ -8,6 +8,8 @@
     data-draft-url="{{ route('curricula.drafts.store') }}"
     @isset ($revision)
         data-revision="true"
+        data-expected-revision="{{ $revision['edit_count'] ?? 0 }}"
+        data-unassigned-identities="{{ json_encode($revision['unassigned_identity_keys'] ?? []) }}"
         data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
     @endisset
     data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
@@ -23,9 +25,9 @@
     <header class="mt-6 mb-7">
         <p class="eyebrow">CLSU &middot; Curriculum</p>
         <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-            {{ isset($revision) ? 'Edit curriculum · Version '.($revision['version'] + 1) : 'Enter a curriculum manually' }}
+            {{ isset($revision) ? 'Edit draft proposal' : 'Enter a curriculum manually' }}
         </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">{{ isset($revision) ? 'Review your changes and save a new version. The previous version and original source document are preserved.' : 'Copy the Program of Study checklist from your Contents Noted document. Choose its program, enter the subject rows, and review the totals before saving a new curriculum at version 1. A PDF is not required.' }}</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">Save your work as a draft proposal and submit it when ready. OLOI approval creates the official curriculum version.</p>
         <p class="mt-2 text-xs text-slate-500">Keep this page open until you save. Unsaved entries are not retained after leaving or refreshing the page.</p>
         <a
             href="{{ route('curricula.import') }}"
@@ -144,7 +146,7 @@
                     2. Subjects by year and semester
                 </h2>
                 @isset ($revision)
-                    <p class="mt-3 text-sm text-slate-600">Choose a subject from its semester card to open the editor. Apply your changes, then review and save the curriculum as a new version.</p>
+                    <p class="mt-3 text-sm text-slate-600">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>
                 @else
                     <p class="mt-3 text-sm text-slate-600">Start with Year 1, Semester 1. Add its subjects below, then choose another year and semester when you are ready.</p>
                 @endisset
@@ -212,14 +214,14 @@
                     id="manual-save-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    3. Review and save as version {{ isset($revision) ? $revision['version'] + 1 : 1 }}
+                    3. Review and save draft proposal
                 </h2>
                 <p data-totals class="text-cobra-green mt-3 font-semibold" role="status"></p>
                 <dl
                     data-semester-totals
                     class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 ></dl>
-                <p class="mt-4 text-sm text-slate-500">Totals are calculated from the rows you entered; missing or invalid unit entries are excluded until corrected. Compare the completed totals with the document. {{ isset($revision) ? 'Saving creates the next version and preserves previous versions.' : 'Saving creates a new curriculum.' }} Saving does not approve or activate a curriculum.</p>
+                <p class="mt-4 text-sm text-slate-500">Compare the completed totals with the document. Draft saves do not assign a version number. Submit the reviewed proposal to OLOI to request approval.</p>
                 <label
                     class="mt-5 flex items-start gap-3 text-sm text-slate-700"
                 >
@@ -237,11 +239,9 @@
                 </label>
                 <x-field-error field="reviewed" />
                 <div class="mt-5 flex flex-wrap items-center gap-4">
-                    @if (!isset($revision))
-                        <button type="button" data-save-working-draft class="button-secondary">Save unfinished draft</button>
-                    @endif
+                    <button type="button" data-save-working-draft class="button-secondary">Save unfinished draft</button>
                     <button type="submit" class="button-primary">
-                        Save curriculum &middot; Version {{ isset($revision) ? $revision['version'] + 1 : 1 }}
+                        Save reviewed proposal
                     </button>
                     <span hidden class="text-sm text-slate-500" role="status"
                         >Saving curriculum&hellip;</span

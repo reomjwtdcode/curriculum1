@@ -18,21 +18,29 @@ use Illuminate\Http\RedirectResponse;
 
 class CurriculumController extends Controller
 {
-    public function edit(Request $request, string $curriculum, CurriculumPageFactory $pages): View
+    public function edit(Request $request, string $curriculum, CurriculumPageFactory $pages): View|RedirectResponse
     {
         $record = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->find($curriculum)->source_record;
         \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$record]);
+        if (! ($record['is_proposal'] ?? false)) {
+            $proposal = \App\Models\Cais\CurriculumProposal::open()->where('open_series_id', $record['series_id'] ?? $curriculum)->first();
+            if ($proposal) {
+                \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$proposal->source_record]);
+                return redirect()->route('curricula.edit', $proposal->record_id);
+            }
+        }
         return view('index', $pages->revision($curriculum, hash('sha256', $request->session()->getId()))->viewData());
     }
 
     public function revise(\App\Http\Requests\Curriculum\CurriculumRevisionRequest $request, string $curriculum, \App\Services\Curriculum\Revision\CurriculumRevisionService $revisions): CurriculumResponse
     {
         \Illuminate\Support\Facades\Gate::authorize('edit-curriculum', [$revisions->find($curriculum)->source_record]);
-        $id = $revisions->save($curriculum, $request->submission());
-
-        $adminRevision = $request->user()->hasPermissionTo('curricula.revise-approved');
-        session()->flash('curriculum-imported', $adminRevision ? 'Revision submitted to OLOI. The approved curriculum remains unchanged.' : 'Draft revision saved.');
-        return new CurriculumResponse(['id' => $id, 'redirect' => $adminRevision ? url('/') : url('/').'?curriculum='.rawurlencode($id)], 'Curriculum revision saved.');
+        $unfinished = $request->boolean('unfinished');
+        $id = $revisions->save($curriculum, $request->submission(), $unfinished, $request->validated('expectedRevision'));
+        session()->flash('curriculum-imported', $unfinished ? 'Unfinished proposal saved.' : 'Draft proposal saved. Submit it when ready for OLOI review.');
+        return new CurriculumResponse([
+            'id' => $id, 'redirect' => $unfinished ? route('curricula.edit', $id) : route('curricula.index', ['curriculum' => $id, 'scope' => 'all']),
+        ], 'Draft proposal saved.');
     }
 
     public function destroy(Request $request, string $curriculum, CurriculumRemovalService $removal): CurriculumResponse|RedirectResponse
@@ -110,16 +118,16 @@ class CurriculumController extends Controller
 
     public function storeImport(CurriculumImportRequest $request, CurriculumEntryService $entries): CurriculumResponse
     {
-        return $this->saved($entries->saveImport($request->submission()));
+        return $this->saved($entries->saveImport($request->submission(), $request->boolean('unfinished')));
     }
 
     private function saved(string $id): CurriculumResponse
     {
-        session()->flash('curriculum-imported', 'Curriculum saved as version 1.');
+        session()->flash('curriculum-imported', 'Draft proposal saved. Submit it when ready for OLOI review.');
 
         return new CurriculumResponse(
             ['id' => $id, 'redirect' => url('/').'?curriculum='.rawurlencode($id)],
-            'Curriculum saved as version 1.',
+            'Draft proposal saved.',
         );
     }
 }

@@ -4,6 +4,13 @@
         <a href="{{ route('curricula.approvals') }}" class="mb-4 inline-block text-cobra-green underline">Back to curriculum approvals</a>
     @endcan
     <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" />
+    @if (!empty($record['proposal_id']) && !($record['is_proposal'] ?? false))
+        <div class="panel mb-4 space-y-3 p-5">
+            <h3 class="font-semibold text-cobra-green">A proposal is in progress</h3>
+            <p class="text-slate-600">Open the saved proposal to view its status and continue the review.</p>
+            <a class="button-secondary" href="{{ route('curricula.index', ['curriculum' => $record['proposal_id'], 'scope' => 'all']) }}">Open proposal</a>
+        </div>
+    @endif
     @if ($record['newer_version_id'] ?? null)
         <div class="panel mb-4 space-y-3 border border-clsu-green/30 p-5 text-base">
             <h3 class="text-lg font-semibold text-cobra-green">Viewing an earlier version</h3>
@@ -19,13 +26,16 @@
     @if ($approvalStatus === 'returned' && empty($record['newer_version_id']))
         <div class="panel mb-4 space-y-3 p-5 text-base">
             <h3 class="font-semibold text-brand-brown">Corrections must be saved before resubmission</h3>
-            <p class="leading-relaxed text-slate-600">Review OLOI's remarks, edit the checklist, and save your corrections as a new version. Submit the saved version for OLOI to review again.</p>
+            <p class="leading-relaxed text-slate-600">Review OLOI's remarks, edit the checklist, and save your corrections in the proposal before submitting it again.</p>
             @can('edit-curriculum', [$record])
                 <a class="button-primary" href="{{ route('curricula.edit', $record['id']) }}">Edit corrections</a>
             @endcan
         </div>
-    @elseif ($approvalStatus === 'draft')
-        @can('curricula.submit')
+    @endif
+    @if (($record['is_proposal'] ?? false) && empty($record['reviewed']))
+        <p class="panel mb-4 p-5 text-base text-brand-brown">This proposal has unfinished changes. Open the editor, finish the checklist, and save a reviewed proposal before submitting.</p>
+    @elseif ($approvalStatus === 'draft' || ($approvalStatus === 'returned' && ($record['is_proposal'] ?? false) && ($record['edit_count'] ?? 0) > ($record['returned_edit_count'] ?? 0)))
+        @can('submit-curriculum', [$record])
             <form data-approval-action-form method="POST" action="{{ route('curricula.approval', $record['id']) }}">
                 @csrf
                 <input type="hidden" name="action" value="submit">

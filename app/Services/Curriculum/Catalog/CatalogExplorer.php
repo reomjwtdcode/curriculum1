@@ -20,7 +20,7 @@ class CatalogExplorer
             $curriculum['program_name'] = $programs->get($curriculum['program_id'])['name'] ?? 'Unassigned program';
             $curriculum['college_name'] = $colleges->get($curriculum['college_id'])['name'] ?? 'Unassigned college';
             $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
-            $curriculum['is_latest'] = $curriculum['version'] !== null && $curriculum['version'] === $latest[$key];
+            $curriculum['is_latest'] = ($curriculum['is_proposal'] ?? false) || ($curriculum['version'] !== null && $curriculum['version'] === $latest[$key]);
             $curriculum['subject_count'] = $subjectCounts[$curriculum['id']] ?? 0;
             $curriculum['total_units'] = collect($checklist)->where('curriculum_id', $curriculum['id'])->sum('units');
         }

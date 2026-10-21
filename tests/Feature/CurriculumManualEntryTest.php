@@ -27,7 +27,7 @@ class CurriculumManualEntryTest extends TestCase
     private function row(array $overrides = []): array
     {
         return array_replace([
-            'code' => 'IT 101', 'title' => 'Original  Title', 'units' => '3',
+            'code' => 'IT 1100', 'title' => 'Original  Title', 'units' => '3',
             'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => '-',
             'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
             'elective_group' => '', 'source_page' => null,
@@ -126,8 +126,8 @@ class CurriculumManualEntryTest extends TestCase
         ]);
         $rows = [
             $linked($first, ['semester' => 1]),
-            $linked($current, ['code' => 'IT 102', 'semester' => 2]),
-            $linked($later, ['code' => 'IT 103', 'semester' => 3]),
+            $linked($current, ['code' => 'IT 1101', 'semester' => 2]),
+            $linked($later, ['code' => 'IT 1102', 'semester' => 3]),
         ];
         $cases = [
             [1, ['prerequisite_subjects' => [$current]], 'prerequisite_subjects'],
@@ -137,7 +137,7 @@ class CurriculumManualEntryTest extends TestCase
             [1, ['prerequisite_subjects' => [$first], 'semester' => 1], 'prerequisite_subjects'],
             [1, ['prerequisite_subjects' => [$first], 'year_level' => null, 'entry_type' => 'Elective option', 'elective_group' => 'Options'], 'prerequisite_subjects'],
             [1, ['row_key' => $first], 'row_key'],
-            [1, ['prerequisite_subjects' => 'IT 101'], 'prerequisite_subjects'],
+            [1, ['prerequisite_subjects' => 'IT 1100'], 'prerequisite_subjects'],
             [1, ['prerequisite_subjects' => [123]], 'prerequisite_subjects.0'],
             [1, ['prerequisite_text' => str_repeat('x', 2001)], 'prerequisite_text'],
         ];

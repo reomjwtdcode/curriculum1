@@ -135,6 +135,9 @@ class CurriculumAccessTest extends TestCase
     public function test_approval_is_a_locked_state_transition_and_does_not_activate(): void
     {
         config(['curriculum.connection' => 'access_test']);
+        \Illuminate\Support\Facades\Schema::create('tbl_course', function ($table) {
+            $table->bigInteger('course_id')->primary();
+        });
         \Illuminate\Support\Facades\Schema::create('tbl_curriculum', function ($table) {
             $table->id();
             $table->date('approved_date')->nullable();
@@ -148,6 +151,7 @@ class CurriculumAccessTest extends TestCase
             $table->timestamp('removed_at')->nullable();
             $table->timestamps();
         });
+        (require database_path('migrations/cais/2026_10_21_000004_create_curriculum_proposals.php'))->up();
         $admin = $this->user(CurriculumRoles::ADMIN);
         $chair = $this->user(CurriculumRoles::CHAIR);
         $oloi = $this->user(CurriculumRoles::OLOI);

@@ -27,7 +27,8 @@ export function initializeEntry() {
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
     let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : (manual ? [preparePrerequisites(blankRow())] : []);
-    const lockedCodes = new Map(revision ? rows.map((row) => [row.row_key, row.code]) : []);
+    const unassignedIdentities = JSON.parse(root.dataset.unassignedIdentities ?? "[]");
+    const lockedCodes = new Map(revision ? rows.filter((row) => !unassignedIdentities.includes(row.row_key)).map((row) => [row.row_key, row.code]) : []);
     let token = root.dataset.token;
     let pages = [];
     let busy = false;
@@ -39,6 +40,30 @@ export function initializeEntry() {
     root.querySelector("[data-save-working-draft]")?.addEventListener("click", async () => {
         if (busy || loadingMajors) return;
         if (!validateAllUnitFields()) return;
+        if (!manual) {
+            setBusy(true, "Saving unfinished PDF proposal...");
+            try {
+                const result = await request(saveForm.action, { method: "POST", body: {draftToken: token, rows, unfinished: true} });
+                window.location.assign(result.redirect);
+            } catch (error) {
+                setBusy(false);
+                showErrors(root, error);
+            }
+            return;
+        }
+        if (revision) {
+            const body = { draftToken: token, rows, unfinished: true, expectedRevision: Number(root.dataset.expectedRevision) };
+            for (const field of ["title", "effectiveYear"]) body[field] = root.querySelector(`[name="${field}"]`).value;
+            setBusy(true, "Saving unfinished proposal...");
+            try {
+                const result = await request(saveForm.action, { method: "POST", body });
+                window.location.assign(result.redirect);
+            } catch (error) {
+                setBusy(false);
+                showErrors(root, error);
+            }
+            return;
+        }
         const body = { id: workingDraftId, rows };
         for (const field of ["program", "major", "title", "effectiveYear", "sourceReference"]) {
             body[field] = root.querySelector(`[name="${field}"]`).value;
@@ -69,7 +94,7 @@ export function initializeEntry() {
             </div>
             <div data-subject-body class="p-5"></div>
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-stone-200 p-5">
-                <p class="mr-auto text-xs text-slate-500">Apply here, then save the curriculum as a new version.</p>
+                <p class="mr-auto text-xs text-slate-500">Apply here, then save the draft proposal.</p>
                 <button type="button" data-subject-cancel class="button-secondary">Cancel</button>
                 <button type="button" data-subject-apply class="button-primary">Apply changes</button>
             </div>`;
@@ -726,7 +751,8 @@ export function initializeEntry() {
         if (busy || loadingMajors || !majorsReady) return;
         if (!validateAllUnitFields()) return;
         if (!validateAllCourseCodes()) return;
-        const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId };
+        const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId,
+            expectedRevision: Number(root.dataset.expectedRevision ?? 0) };
         if (manual) {
             for (const field of [
                 "program",

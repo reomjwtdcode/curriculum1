@@ -25,7 +25,7 @@ class CourseIdentity
     }
 
     /** Resolve editor references against trusted source rows, never browser-supplied prefixes. */
-    public function validate(mixed $rows, array $original = [], string $recordId = ''): mixed
+    public function validate(mixed $rows, array $original = [], string $recordId = '', bool $unfinished = false): mixed
     {
         if (! is_array($rows)) {
             return $rows;
@@ -57,7 +57,7 @@ class CourseIdentity
             }
             unset($row['origin_token']);
             $parts = is_string($row['code'] ?? null) ? $this->split($row['code']) : null;
-            if ($parts !== null && ! preg_match('/^[0-9]{4}$/D', $parts['number'])) {
+            if (! $unfinished && $parts !== null && ! preg_match('/^[0-9]{4}$/D', $parts['number'])) {
                 $errors["rows.$index.code"] = 'The catalog number must contain exactly 4 digits.';
             }
             if (isset($row['row_key'], $originalKeys[$row['row_key']])) {
@@ -80,9 +80,9 @@ class CourseIdentity
                     || $beforeParts['prefix'] !== $afterParts['prefix'] || $beforeParts['suffix'] !== $afterParts['suffix'])) {
                     $errors["rows.$index.code"] = 'The existing alphabetic prefix and letter suffix are locked. Only the catalog number may change.';
                 }
-            } elseif ($recordId === '' && ! empty($row['code']) && is_string($row['code']) && $this->split($row['code']) === null) {
+            } elseif (! $unfinished && $recordId === '' && ! empty($row['code']) && is_string($row['code']) && $this->split($row['code']) === null) {
                 $errors["rows.$index.code"] = 'Enter an alphabetic prefix and a numeric catalog number in separate fields.';
-            } elseif ($recordId !== '' && $sourceIndex === null && ! isset($errors["rows.$index.code"])
+            } elseif (! $unfinished && $recordId !== '' && $sourceIndex === null && ! isset($errors["rows.$index.code"])
                 && (! is_string($row['code'] ?? null) || $this->split($row['code']) === null)) {
                 $errors["rows.$index.code"] = 'New subjects need an alphabetic prefix and a numeric catalog number.';
             }

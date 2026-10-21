@@ -21,7 +21,7 @@
                     @endif
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
                         <x-curriculum-status :status="$selectedCurriculum['approval_status'] ?? 'draft'" />
-                        <span class="rounded-full bg-cobra-green/10 px-3 py-1.5 font-semibold text-cobra-green">{{ $selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version'] }}</span>
+                        <span class="rounded-full bg-cobra-green/10 px-3 py-1.5 font-semibold text-cobra-green">{{ ($selectedCurriculum['is_proposal'] ?? false) ? 'Proposal' : ($selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version']) }}</span>
                         <span class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600">{{ $selectedCurriculum['subject_count'] }} subjects</span>
                         <span class="px-1 py-1.5 text-slate-500">{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span>
                     </div>
@@ -135,7 +135,9 @@
                             >Active</span
                         >
                     @endif
-                    @if ($item['is_latest'])
+                    @if ($item['is_proposal'] ?? false)
+                        <span>Awaiting official version</span>
+                    @elseif ($item['is_latest'])
                         <span>Latest version</span>
                     @else
                         <span
@@ -173,7 +175,7 @@
                     <div>
                         <dt class="text-xs text-slate-500">Version</dt>
                         <dd class="mt-1 text-sm font-semibold">
-                            {{ $item['version'] ?? 'Not mapped' }}
+                            {{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}
                         </dd>
                     </div>
                     <div>

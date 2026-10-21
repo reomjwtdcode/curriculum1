@@ -2,7 +2,6 @@
 
 namespace App\Services\Curriculum\Import;
 
-use App\Services\Curriculum\Publication\CurriculumPublisher;
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Data\Curriculum\PdfExtraction;
 use App\Exceptions\CurriculumOperationFailed;
@@ -38,7 +37,7 @@ class CurriculumEntryService
     {
         $token = $this->identity->resolve($submission->draftToken, $submission->owner);
         try {
-            return $this->publishSaved($this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows));
+            return $this->stageSaved($this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows));
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -51,19 +50,19 @@ class CurriculumEntryService
         }
     }
 
-    private function publishSaved(string $id): string
+    private function stageSaved(string $id, bool $unfinished = false): string
     {
         if (config('curriculum_publication.catalog')) {
-            app(CurriculumPublisher::class)->publish($id);
+            app(\App\Services\Curriculum\Draft\CurriculumProposalStore::class)->stage($id, auth()->user(), $unfinished);
         }
 
         return $id;
     }
 
-    public function saveImport(ChecklistSubmission $submission): string
+    public function saveImport(ChecklistSubmission $submission, bool $unfinished = false): string
     {
         try {
-            return $this->publishSaved($this->store->save($submission->draftToken, $submission->owner, $submission->rows));
+            return $this->stageSaved($this->store->save($submission->draftToken, $submission->owner, $submission->rows, $unfinished), $unfinished);
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {

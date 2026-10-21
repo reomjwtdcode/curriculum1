@@ -16,7 +16,7 @@
         <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
             Import a curriculum
         </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">Choose a program and upload its curriculum document (Contents Noted). We will extract the Program of Study checklist for you to review. Each new curriculum starts at version 1.</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. OLOI approval creates official Version 1.</p>
         <a
             href="{{ route('curricula.create') }}"
             class="text-cobra-green mt-4 inline-block text-sm font-semibold hover:underline"
@@ -236,7 +236,7 @@
                         id="save-heading"
                         class="text-cobra-green text-lg font-semibold"
                     >
-                        3. Save as version 1
+                        3. Save draft proposal
                     </h2>
                     <p class="mt-2 text-sm text-slate-500">This creates a new curriculum for the selected program. It does not replace, approve, or activate an existing curriculum.</p>
                     <label
@@ -256,8 +256,9 @@
                     </label>
                     <x-field-error field="reviewed" />
                     <div class="mt-5 flex items-center gap-4">
+                        <button type="button" data-save-working-draft class="button-secondary">Save unfinished draft</button>
                         <button type="submit" class="button-primary">
-                            Save curriculum &middot; Version 1
+                            Save draft proposal
                         </button>
                         <span
                             hidden

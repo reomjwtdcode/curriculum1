@@ -61,7 +61,7 @@ class CurriculumImportTest extends TestCase
         return [
             'pages' => [2], 'page_count' => 3, 'semester_totals' => [], 'review_notes' => [], 'source_rows' => [],
             'subjects' => [[
-                'code' => 'TEST 101', 'title' => 'Original  Title', 'units' => 3,
+                'code' => 'TEST 1100', 'title' => 'Original  Title', 'units' => 3,
                 'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => '-',
                 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
                 'elective_group' => null, 'source_page' => 2,

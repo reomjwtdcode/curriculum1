@@ -1,18 +1,37 @@
 <main class="mx-auto max-w-6xl px-5 py-8 sm:px-9 sm:py-10">
     <nav aria-label="Draft navigation" class="flex flex-wrap items-center justify-between gap-4 text-sm">
         <a href="{{ route('curricula.index') }}" class="text-cobra-green hover:underline">&larr; Back to curricula</a>
-        <a href="{{ route('curricula.approval-status') }}" class="text-slate-500 hover:text-cobra-green">Approval status &rarr;</a>
+        @can('curricula.view-assigned')
+            <a href="{{ route('curricula.approval-status') }}" class="text-slate-500 hover:text-cobra-green">Approval status &rarr;</a>
+        @endcan
     </nav>
     <header class="my-8 flex flex-wrap items-end justify-between gap-5">
         <div>
             <p class="eyebrow">Your workspace</p>
             <h1 class="mt-2 text-3xl font-semibold tracking-tight text-cobra-green">Drafts</h1>
-            <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">Pick up where you left off. Your saved progress stays here until you finish and create the curriculum.</p>
+            <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">Continue your saved work. Draft proposals receive an official version only after OLOI approval.</p>
         </div>
-        @if ($drafts->isNotEmpty())
+        @if ($drafts->isNotEmpty() && auth()->user()->can('curricula.create'))
             <a class="button-primary" href="{{ route('curricula.create') }}">+ Start a curriculum</a>
         @endif
     </header>
+    @if ($proposals->isNotEmpty())
+        <section class="mb-6 grid gap-4 md:grid-cols-2" aria-label="Saved curriculum proposals">
+            @foreach ($proposals as $proposal)
+                <article class="panel p-5">
+                    <x-curriculum-status :status="$proposal->source_record['approval_status']" />
+                    <h2 class="mt-4 text-lg font-semibold text-slate-800">{{ $proposal->source_record['label'] ?: 'Untitled proposal' }}</h2>
+                    <p class="mt-2 text-sm text-slate-500">{{ $programs->get($proposal->source_record['program_id'])['name'] ?? 'Program not mapped' }}</p>
+                    <p class="mt-2 text-xs text-slate-500">Draft proposal · Saved {{ $proposal->updated_at->diffForHumans() }}</p>
+                    <div class="mt-5 flex flex-wrap gap-3">
+                        <a class="button-secondary" href="{{ route('curricula.edit', $proposal->record_id) }}">Continue editing</a>
+                        <a class="button-secondary" href="{{ route('curricula.index', ['curriculum' => $proposal->record_id, 'scope' => 'all']) }}">Review and submit</a>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+    @endif
+    @can('curricula.create')
     <section class="panel overflow-hidden" aria-labelledby="saved-drafts-heading">
         <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-6 py-4">
             <h2 id="saved-drafts-heading" class="font-semibold text-slate-800">Saved progress <span class="ml-2 badge">{{ $drafts->count() }}</span></h2>
@@ -47,4 +66,5 @@
         @endif
     </section>
     <p class="mt-5 text-sm leading-relaxed text-slate-500">Already submitted a curriculum? Visit <a class="text-cobra-green underline" href="{{ route('curricula.approval-status') }}">Approval status</a> to see OLOI decisions and remarks.</p>
+    @endcan
 </main>

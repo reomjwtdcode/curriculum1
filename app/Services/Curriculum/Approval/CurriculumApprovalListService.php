@@ -2,7 +2,6 @@
 
 namespace App\Services\Curriculum\Approval;
 
-use App\Models\Cais\CurriculumPublication;
 use App\Models\User;
 use App\Services\Curriculum\Catalog\CurriculumListService;
 use App\Services\Curriculum\Reference\ProgramManifest;
@@ -24,12 +23,12 @@ class CurriculumApprovalListService
             'page' => ['integer', 'between:1,1000000'],
         ])->validate();
         $criteria['status'] ??= '';
-        $query = CurriculumPublication::whereNull('removed_at');
+        $publications = app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->all();
         if (! $user->hasPermissionTo('curricula.view-all')) {
             abort_unless($user->hasPermissionTo('curricula.view-assigned'), 403);
-            $query->whereIn('source_record->program_id', $user->curriculumPrograms()->pluck('program_key')->all());
+            $assigned = $user->curriculumPrograms()->pluck('program_key')->all();
+            $publications = $publications->filter(fn ($item) => in_array($item->source_record['program_id'], $assigned, true));
         }
-        $publications = $query->get();
         $permittedRecords = $publications->mapWithKeys(fn ($publication) => [
             $publication->record_id => [...$publication->source_record, 'id' => $publication->record_id],
         ])->all();

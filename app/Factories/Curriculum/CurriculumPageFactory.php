@@ -52,6 +52,8 @@ class CurriculumPageFactory
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'drafts' => \App\Models\CurriculumWorkingDraft::where('user_id', $user->id)
                 ->whereIn('program_key', $assigned)->latest('updated_at')->get(),
+            'proposals' => \App\Models\Cais\CurriculumProposal::open()->latest('updated_at')->get()
+                ->filter(fn ($proposal) => app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canEdit($user, $proposal->source_record)),
         ]);
     }
 
@@ -99,6 +101,12 @@ class CurriculumPageFactory
     {
         $record = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->find($id)->source_record;
         $record['subjects'] = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->editorRows($id, $record['subjects']);
+        foreach ($record['subjects'] as &$row) {
+            if (in_array($row['row_key'] ?? '', $record['unassigned_identity_keys'] ?? [], true)) {
+                $row['origin_token'] = null;
+            }
+        }
+        unset($row);
 
         return new CurriculumPageData('curriculum.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
     }

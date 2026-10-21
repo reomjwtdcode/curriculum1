@@ -22,7 +22,8 @@ class CurriculumRemarks
             }
             foreach ($history as $event) {
                 if (trim($event['remarks'] ?? '') !== '') {
-                    $remarks[] = ['text' => $event['remarks'], 'at' => $event['at'] ?? null, 'version' => $record['version'] ?? 1];
+                    $remarks[] = ['text' => $event['remarks'], 'at' => $event['at'] ?? null,
+                        'version' => ($record['is_proposal'] ?? false) ? null : ($record['version'] ?? 1)];
                 }
             }
             $record = $permittedRecords[$record['revision_of'] ?? ''] ?? [];

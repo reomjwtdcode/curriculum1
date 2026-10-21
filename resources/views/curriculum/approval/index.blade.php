@@ -45,7 +45,7 @@
                 <div class="min-w-0 flex-1 basis-80">
                     <p class="eyebrow">{{ $college['name'] ?? 'College not mapped' }}</p>
                     <h2 class="mt-2 font-semibold text-slate-800">{{ $program['name'] ?? 'Program not mapped' }}</h2>
-                    <p class="mt-2 text-sm text-cobra-green">{{ $record['label'] ?? 'Curriculum' }} &middot; Version {{ $record['version'] ?? 1 }}</p>
+                    <p class="mt-2 text-sm text-cobra-green">{{ $record['label'] ?? 'Curriculum' }} &middot; {{ ($record['is_proposal'] ?? false) ? 'Proposal — version assigned on approval' : 'Version '.($record['version'] ?? 1) }}</p>
                     <div class="mt-3"><x-curriculum-status :status="$record['approval_status'] ?? 'draft'" /></div>
                     @if (($record['approval_status'] ?? '') === 'submitted')
                         <p class="mt-2 text-xs text-slate-500">Awaiting OLOI approval</p>

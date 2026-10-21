@@ -9,7 +9,7 @@ use Throwable;
 
 class PublishCurriculum extends Command
 {
-    protected $signature = 'curriculum:publish {record : Saved import- or manual- record ID} {--write : Persist an inactive V1 to the configured CAIS connection}';
+    protected $signature = 'curriculum:publish {record : Saved import- or manual- record ID} {--write : Publish an already approved record to the configured CAIS connection}';
 
     protected $description = 'Validate saved curriculum publication; writes only with --write and publication enabled';
 
@@ -18,7 +18,7 @@ class PublishCurriculum extends Command
         try {
             if ($this->option('write')) {
                 $id = $publisher->publish($this->argument('record'));
-                $this->info("Curriculum {$id} published as inactive V1. Existing schedules and source files were retained.");
+                $this->info("Approved curriculum {$id} published as inactive. Existing schedules and source files were retained.");
             } else {
                 $plan = $publisher->plan($this->argument('record'));
                 $this->table(['Record', 'Connection', 'Program ID', 'Major ID', 'Rows'], [[

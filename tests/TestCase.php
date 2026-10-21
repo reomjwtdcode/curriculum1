@@ -25,6 +25,7 @@ abstract class TestCase extends BaseTestCase
             '2014_10_12_000000_create_users_table.php',
             '2026_10_21_000001_create_permission_tables.php',
             '2026_10_21_000002_create_curriculum_program_assignments.php',
+            '2026_10_21_000003_create_curriculum_working_drafts.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }

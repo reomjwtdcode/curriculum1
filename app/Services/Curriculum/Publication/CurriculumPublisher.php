@@ -23,21 +23,21 @@ class CurriculumPublisher
     {
     }
 
-    public function plan(string $recordId, bool $retainRemoved = false): PublicationPlan
+    public function plan(string $recordId, bool $retainRemoved = false, ?array $snapshot = null, bool $unfinished = false): PublicationPlan
     {
         Validator::make(['record' => $recordId], ['record' => ['required', 'regex:/^(manual|import)-[a-f0-9]{64}$/']])->validate();
         $disk = Storage::disk('local');
         $path = 'curriculum-imports/records/'.$recordId.'.json';
-        if (! $disk->exists($path)) {
+        if ($snapshot === null && ! $disk->exists($path)) {
             $this->reject('Saved curriculum record was not found.');
         }
-        $raw = $disk->get($path);
+        $raw = $snapshot === null ? $disk->get($path) : json_encode($snapshot, JSON_THROW_ON_ERROR);
         $record = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
         Validator::make($record, [
             'id' => ['required', 'in:'.$recordId], 'program_id' => ['required', 'string'],
             'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'min:1'],
             'effective_year' => ['nullable', 'string', 'max:32'],
-            'subjects' => ['required', 'array', 'min:1', 'max:500'], 'source' => ['required', 'array'],
+            'subjects' => ['present', 'array', $unfinished ? 'min:0' : 'min:1', 'max:500'], 'source' => ['required', 'array'],
         ])->validate();
         if (! $retainRemoved && ! empty($record['removed_at'])) {
             $this->reject('Removed curricula cannot be published.');
@@ -60,7 +60,8 @@ class CurriculumPublisher
             $this->reject('The major mapping must match the selected manifest specialization.');
         }
         $this->checkMapping($courseId, $majorId);
-        $rows = $this->store->validateRows($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null, isset($record['revision_of']));
+        $rows = $unfinished ? $this->store->validateUnfinishedRows($record['subjects'])
+            : $this->store->validateRows($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null, isset($record['revision_of']));
         foreach ($rows as $index => $row) {
             if ((float) $row['units'] !== (float) (int) $row['units']) {
                 $this->reject('Row '.($index + 1).': CAIS currently stores integer subject units; fractional units need a schema decision.');
@@ -80,14 +81,17 @@ class CurriculumPublisher
         return new PublicationPlan($record, hash('sha256', $raw), $courseId, $majorId);
     }
 
-    public function publish(string $recordId, bool $retainRemoved = false): int
+    public function publish(string $recordId, bool $retainRemoved = false, ?array $approvedRecord = null): int
     {
         if (! config('curriculum_publication.enabled')) {
             $this->reject('Database publication is disabled. Review the target and mappings before enabling it.');
         }
 
-        return DB::connection(config('curriculum.connection'))->transaction(function () use ($recordId, $retainRemoved) {
-            $plan = $this->plan($recordId, $retainRemoved);
+        return DB::connection(config('curriculum.connection'))->transaction(function () use ($recordId, $retainRemoved, $approvedRecord) {
+            $plan = $this->plan($recordId, $retainRemoved, $approvedRecord);
+            if (! $retainRemoved && ($plan->record['approval_status'] ?? '') !== 'approved') {
+                $this->reject('Save a proposal and obtain OLOI approval before creating an official version.');
+            }
             // Serialize publications per program. Unique record_id is the final duplicate guard.
             $program = Program::query()->whereKey($plan->courseId)->lockForUpdate()->firstOrFail();
             $this->checkMapping($plan->courseId, $plan->majorId);
@@ -105,7 +109,10 @@ class CurriculumPublisher
             }
             $record = $plan->record;
             $this->checkRevision($record, $plan->courseId);
-            $curriculum = Curriculum::query()->create(['code' => $record['label'], 'approved_date' => null]);
+            $curriculum = Curriculum::query()->create([
+                'code' => $record['label'],
+                'approved_date' => ($record['approval_status'] ?? '') === 'approved' ? now()->toDateString() : null,
+            ]);
             CurriculumVersion::query()->create([
                 'curriculum_id' => $curriculum->id, 'course_id' => $plan->courseId,
                 'effective_year' => $record['effective_year'] ?? null, 'version_number' => $record['version'], 'status' => 0,
@@ -136,6 +143,28 @@ class CurriculumPublisher
 
     public function checkRevision(array $record, int $courseId): void
     {
+        if ($record['approved_proposal'] ?? false) {
+            $series = $record['series_id'] ?? $record['id'];
+            $approved = CurriculumPublication::where('course_id', $courseId)->get()->filter(function ($publication) use ($series) {
+                $source = $publication->source_record;
+                return ($source['series_id'] ?? $source['id']) === $series
+                    && ($source['approval_status'] ?? '') === 'approved';
+            });
+            $latest = $approved->sortByDesc(fn ($publication) => (int) $publication->source_record['version'])->first();
+            if ((int) $record['version'] !== (int) ($latest?->source_record['version'] ?? 0) + 1) {
+                $this->reject('The official version changed. Refresh the proposal before approving it.');
+            }
+            if (isset($record['revision_of'])) {
+                $parent = CurriculumPublication::where('record_id', $record['revision_of'])->where('course_id', $courseId)->firstOrFail();
+                $source = $parent->source_record;
+                if ($record['program_id'] !== $source['program_id'] || $record['source'] !== $source['source']
+                    || $series !== ($source['series_id'] ?? $source['id'])
+                    || ($latest && (int) ($record['base_version'] ?? 0) < (int) $latest->source_record['version'])) {
+                    $this->reject('The proposal must be based on the latest approved curriculum and retain its source and program.');
+                }
+            }
+            return;
+        }
         if ((int) $record['version'] === 1) {
             if (isset($record['revision_of']) || isset($record['series_id'])) {
                 $this->reject('A new curriculum cannot claim an existing version series.');

@@ -5,7 +5,7 @@
         <div class="mt-4 space-y-4">
             @foreach ($remarks as $remark)
                 <div class="rounded-lg border border-clsu-gold/20 bg-white p-4 sm:p-5">
-                    <p class="mb-2 text-sm font-medium text-slate-500">Version {{ $remark['version'] }}@if ($remark['at']) &middot; {{ \Illuminate\Support\Carbon::parse($remark['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}@endif</p>
+                    <p class="mb-2 text-sm font-medium text-slate-500">{{ $remark['version'] === null ? 'Proposal review' : 'Version '.$remark['version'] }}@if ($remark['at']) &middot; {{ \Illuminate\Support\Carbon::parse($remark['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}@endif</p>
                     <p class="break-words text-base leading-relaxed text-slate-800"><span class="whitespace-pre-wrap">{{ $remark['text'] }}</span></p>
                 </div>
             @endforeach

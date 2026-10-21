@@ -27,7 +27,7 @@ Route::middleware([\App\Http\Middleware\CurriculumAuthenticated::class, 'can:acc
         ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
         ->middleware('throttle:curriculum-save')->name('curricula.approval');
     Route::prefix('curricula')->middleware('can:import-curricula')->group(function () {
-        Route::get('/drafts', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'index'])->middleware('can:curricula.create')->name('curricula.drafts');
+        Route::get('/drafts', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'index'])->middleware('can:manage-curriculum-drafts')->name('curricula.drafts');
         Route::post('/drafts', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'store'])->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('curricula.drafts.store');
         Route::get('/drafts/{draft}/edit', [\App\Http\Controllers\Curriculum\CurriculumDraftController::class, 'edit'])->whereUuid('draft')->middleware('can:curricula.create')->name('curricula.drafts.edit');
         Route::get('/{curriculum}/edit', [CurriculumController::class, 'edit'])->where('curriculum', '(manual|import)-[a-f0-9]{64}')->name('curricula.edit');

@@ -28,7 +28,7 @@ class CurriculumMajorSelectionTest extends TestCase
     private function row(): array
     {
         return [
-            'code' => 'BIO 101', 'title' => 'Biology', 'units' => 3,
+            'code' => 'BIO 1100', 'title' => 'Biology', 'units' => 3,
             'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => '-',
             'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
             'elective_group' => '', 'source_page' => null,

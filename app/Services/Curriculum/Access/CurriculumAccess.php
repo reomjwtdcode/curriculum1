@@ -33,6 +33,10 @@ class CurriculumAccess
         if ($user->hasPermissionTo('curricula.view-all')) {
             return true;
         }
+        if (($record['is_proposal'] ?? false) && $user->hasPermissionTo('curricula.revise-approved')
+            && (string) ($record['proposal_owner_id'] ?? '') === (string) $user->getKey()) {
+            return true;
+        }
         if (($record['approval_status'] ?? 'draft') === 'approved'
             && $user->hasPermissionTo('curricula.view-approved')) {
             return true;
@@ -52,8 +56,20 @@ class CurriculumAccess
             return $user->hasPermissionTo('curricula.revise-approved');
         }
 
+        if (in_array($status, ['draft', 'returned'], true) && ($record['is_proposal'] ?? false)
+            && $user->hasPermissionTo('curricula.revise-approved')
+            && (string) ($record['proposal_owner_id'] ?? '') === (string) $user->getKey()) {
+            return true;
+        }
+
         return in_array($status, ['draft', 'returned'], true)
             && $user->hasPermissionTo('curricula.edit-draft')
             && $this->assigned($user, $record['program_id']);
+    }
+
+    public function canSubmit(User $user, array $record): bool
+    {
+        return ($this->canEdit($user, $record) && ($record['is_proposal'] ?? false))
+            || ($user->hasPermissionTo('curricula.submit') && $this->assigned($user, $record['program_id']));
     }
 }
