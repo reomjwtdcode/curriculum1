@@ -4,7 +4,19 @@
         <a href="{{ route('curricula.approvals') }}" class="mb-4 inline-block text-cobra-green underline">Back to curriculum approvals</a>
     @endcan
     <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" />
-    @if (in_array($approvalStatus, ['draft', 'returned'], true))
+    @if ($approvalStatus === 'returned')
+        <div class="panel mb-4 space-y-3 p-5 text-base">
+            <h3 class="font-semibold text-brand-brown">Corrections must be saved before resubmission</h3>
+            <p class="leading-relaxed text-slate-600">Review OLOI's remarks, edit the checklist, and save your corrections as a new version. Submit the saved version for OLOI to review again.</p>
+            @if ($record['newer_version_id'] ?? null)
+                <a class="button-primary" href="{{ route('curricula.index', ['curriculum' => $record['newer_version_id'], 'scope' => 'all']) }}">Open saved corrections</a>
+            @else
+                @can('edit-curriculum', [$record])
+                    <a class="button-primary" href="{{ route('curricula.edit', $record['id']) }}">Edit corrections</a>
+                @endcan
+            @endif
+        </div>
+    @elseif ($approvalStatus === 'draft')
         @can('curricula.submit')
             <form method="POST" action="{{ route('curricula.approval', $record['id']) }}">
                 @csrf

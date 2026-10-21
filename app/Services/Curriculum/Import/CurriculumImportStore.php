@@ -291,7 +291,15 @@ class CurriculumImportStore
         $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
             && (! request()->route() || app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canView(auth()->user(), $record)))
             ->keyBy('id')->all();
+        $latestVersions = [];
+        foreach ($permittedRecords as $candidate) {
+            $series = $candidate['series_id'] ?? $candidate['id'];
+            if ((int) ($candidate['version'] ?? 1) > (int) ($latestVersions[$series]['version'] ?? 0)) {
+                $latestVersions[$series] = $candidate;
+            }
+        }
         foreach ($permittedRecords as $record) {
+            $latest = $latestVersions[$record['series_id'] ?? $record['id']];
             $manual = ($record['source']['kind'] ?? 'pdf') === 'manual';
             $program = collect($catalog['programs'])->firstWhere('id', $record['program_id']);
             // Resolve older records by their unchanged inventory entry; do not rewrite stored files.
@@ -306,6 +314,7 @@ class CurriculumImportStore
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
                 'approval_remarks' => $record['approval_remarks'] ?? null,
                 'approval_feedback' => app(\App\Services\Curriculum\Approval\CurriculumRemarks::class)->collect($record, $permittedRecords),
+                'newer_version_id' => (int) ($latest['version'] ?? 1) > (int) ($record['version'] ?? 1) ? $latest['id'] : null,
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],

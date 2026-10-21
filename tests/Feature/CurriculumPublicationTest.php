@@ -94,6 +94,44 @@ class CurriculumPublicationTest extends TestCase
         return $id;
     }
 
+    public function test_returned_curriculum_requires_saved_corrections_before_another_approval(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $chair = auth()->user();
+        $oloi = \App\Models\User::factory()->create();
+        $oloi->assignRole('OLOI');
+        $id = $this->record('corrections', [
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'approval_status' => 'returned', 'approval_remarks' => 'Correct the title.',
+            'subjects' => [[
+                'code' => 'TEST 101', 'title' => 'Original title', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(CurriculumPublisher::class)->publish($id);
+        $this->postJson('/curricula/'.$id.'/approval', ['action' => 'submit'])->assertUnprocessable();
+        $this->get('/?curriculum='.$id)->assertOk()->assertSee('Corrections must be saved before resubmission')
+            ->assertDontSee('Submit to OLOI for approval');
+        $page = $this->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $record = CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record;
+        $body = ['draftToken' => $page->viewData('draftToken'), 'reviewed' => true,
+            'title' => $record['label'], 'effectiveYear' => $record['effective_year'], 'rows' => $record['subjects']];
+        $this->postJson('/curricula/'.$id.'/revisions', $body)->assertUnprocessable()->assertSee('No changes to save');
+        $body['rows'][0]['title'] = 'Corrected title';
+        $saved = $this->postJson('/curricula/'.$id.'/revisions', $body)->assertOk()->json('data.id');
+        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee('Open saved corrections')->assertSee($saved);
+        $url = '/curricula/'.$saved.'/approval';
+        $this->actingAs($oloi)->postJson($url, ['action' => 'approve'])->assertUnprocessable();
+        $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->actingAs($oloi)->post($url, ['action' => 'approve'])->assertRedirect();
+        $this->assertSame('returned', CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record['approval_status']);
+        $this->assertSame('approved', CurriculumPublication::where('record_id', $saved)->firstOrFail()->source_record['approval_status']);
+    }
+
     public function test_revision_http_preserves_history_and_rejects_stale_or_unchanged_saves(): void
     {
         $this->withCredentials();

@@ -20,7 +20,12 @@ class CurriculumApprovalService
             $status = $record['approval_status'] ?? 'draft';
             if ($action === 'submit') {
                 abort_unless($actor->hasPermissionTo('curricula.submit') && $access->assigned($actor, $record['program_id']), 403);
-                $valid = in_array($status, ['draft', 'returned'], true);
+                if ($status === 'returned') {
+                    throw ValidationException::withMessages([
+                        'approval' => 'Save your corrections as a new curriculum version before submitting to OLOI again.',
+                    ]);
+                }
+                $valid = $status === 'draft';
                 $next = 'submitted';
             } elseif ($action === 'approve') {
                 abort_unless($actor->hasPermissionTo('curricula.approve'), 403);

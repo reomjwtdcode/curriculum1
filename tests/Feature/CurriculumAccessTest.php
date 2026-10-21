@@ -170,12 +170,31 @@ class CurriculumAccessTest extends TestCase
         $this->post($url, ['action' => 'return', 'remarks' => 'Check the units.'])->assertRedirect();
         $this->assertSame('returned', $publication->fresh()->source_record['approval_status']);
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
+        $this->actingAs($chair)->postJson($url, ['action' => 'submit'])->assertUnprocessable()->assertJsonValidationErrors('approval');
+        $this->assertSame('returned', $publication->fresh()->source_record['approval_status']);
+        $this->actingAs($oloi)->postJson($url, ['action' => 'approve'])->assertUnprocessable();
+        // A saved corrected version starts a new draft; the returned snapshot stays intact.
+        $parent = $publication->fresh();
+        $parentId = $id;
+        $id = 'manual-'.hash('sha256', 'saved-corrections');
+        $curriculum = \App\Models\Cais\Curriculum::create([]);
+        $record = $parent->source_record;
+        $record['approval_status'] = 'draft';
+        $record['revision_of'] = $parentId;
+        $record['version'] = 2;
+        unset($record['approval_history'], $record['approval_remarks']);
+        $publication = \App\Models\Cais\CurriculumPublication::create([
+            'record_id' => $id, 'curriculum_id' => $curriculum->id, 'source_record' => $record,
+        ]);
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($oloi)->postJson($url, ['action' => 'approve'])->assertUnprocessable();
         $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
         $this->get('/curricula/approval-status')->assertOk()->assertSee('Check the units.');
         $this->actingAs($oloi)->get('/curricula/approvals')->assertOk()->assertSee('Check the units.');
         $this->actingAs($oloi)->post($url, ['action' => 'approve', 'remarks' => 'Corrections checked. Approved.'])->assertRedirect();
         $this->assertSame('approved', $publication->fresh()->source_record['approval_status']);
-        $this->assertCount(4, $publication->fresh()->source_record['approval_history']);
+        $this->assertCount(2, $publication->fresh()->source_record['approval_history']);
+        $this->assertSame('returned', $parent->fresh()->source_record['approval_status']);
         $this->assertSame('Corrections checked. Approved.', $publication->fresh()->source_record['approval_remarks']);
         $this->assertNotNull($curriculum->fresh()->approved_date);
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');

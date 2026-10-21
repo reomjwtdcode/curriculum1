@@ -1,5 +1,7 @@
 # Curriculum module
 
+Correction resubmission requires saved edits: a returned version cannot be submitted again directly. The Chair edits it and saves an actually changed new version (unchanged saves are rejected), then submits that saved draft. OLOI can approve only submitted versions; returned and unsubmitted corrected drafts remain ineligible. Returned detail pages show correction instructions in place of the Submit button. Historical returned snapshots remain intact.
+
 OLOI's decision form uses one shared remarks field for both Approve and Return. Approval remarks are optional and are persisted to the snapshot and approval history; correction remarks remain required. Previously, the separate Approve form did not submit text from the correction textarea. Already discarded text cannot be recovered from stored records. Curriculum details now show an explicit empty remarks panel when there are no saved notes, rather than silently omitting the section.
 
 OLOI and Department Chairs see the same larger remarks panel in curriculum details and approval/status listings. It includes retained return remarks after resubmission/approval and notes from earlier accessible versions in the same revision chain, labeled by version and date. Parent snapshots are read only from the viewer's already authorized, non-removed catalog; historical snapshots are not rewritten. Remarks use escaped, whitespace-preserving inline text at base font size. OLOI's correction textarea is also larger.
