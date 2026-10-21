@@ -111,6 +111,8 @@ class CurriculumPublicationTest extends TestCase
         ];
         $this->postJson('/curricula/'.$id.'/revisions', $body)->assertUnprocessable();
         $body['rows'][0]['title'] = 'Corrected subject title';
+        $body['rows'][0]['lecture_units'] = '3';
+        $body['rows'][0]['laboratory_units'] = '0';
         $response = $this->postJson('/curricula/'.$id.'/revisions', $body);
         $this->assertSame(200, $response->status(), $response->getContent());
         $saved = $response->json('data.id');
@@ -260,6 +262,8 @@ class CurriculumPublicationTest extends TestCase
         $fixture = $this->record('fixture');
         $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
         $row['source_page'] = 1;
+        $row['lecture_units'] = '3';
+        $row['laboratory_units'] = '0';
         $this->mock(\App\Services\Curriculum\Import\ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn([
             'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
         ]);
@@ -307,6 +311,8 @@ class CurriculumPublicationTest extends TestCase
         $fixture = $this->record('orphan-row');
         $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
         $row['source_page'] = 1;
+        $row['lecture_units'] = '3';
+        $row['laboratory_units'] = '0';
         $contents = '%PDF-1.4 orphan';
         $id = 'import-'.hash('sha256', self::PROGRAM.'|'.hash('sha256', $contents));
         $path = 'curriculum-imports/records/'.$id.'.json';
@@ -346,7 +352,7 @@ class CurriculumPublicationTest extends TestCase
         $rows = $record['subjects'];
         $rows[0]['title'] = 'Edited PDF subject';
         $rows[0]['lecture_units'] = '3';
-        $rows[0]['laboratory_units'] = '<>';
+        $rows[0]['laboratory_units'] = '0';
         $rows[] = [...$rows[0], 'code' => 'NEW 102', 'source_page' => null];
         $newId = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->save(
             $id,

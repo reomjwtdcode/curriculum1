@@ -41,11 +41,20 @@
                                 data-row-field="{{ $field }}"
                                 class="control"
                                 @if ($mode === 'manual' && $field === 'units') readonly aria-label="Total units, calculated from lecture and laboratory units" @endif
-                                @if ($mode === 'manual' && in_array($field, ['lecture_units', 'laboratory_units'], true)) inputmode="decimal" @endif
-                                @if (in_array($field, ['units', 'year_level', 'semester', 'source_page'], true)) type="number" min="{{ $field === 'units' ? 0 : 1 }}" step="{{ $field === 'units' ? 'any' : 1 }}" @else maxlength="{{ in_array($field, ['lecture_units', 'laboratory_units'], true) ? 40 : ($field === 'code' ? 100 : 255) }}" @endif
+                                @if (in_array($field, ['lecture_units', 'laboratory_units', 'units'], true))
+                                    type="text" inputmode="numeric" maxlength="2" pattern="(?:[0-9]|0[0-9]|1[0-2])" title="Required: whole numbers from 0 to 12. Enter 0 if none." required
+                                @elseif ($field === 'source_page')
+                                    type="number" min="1" step="1"
+                                @else
+                                    maxlength="{{ $field === 'code' ? 100 : 255 }}"
+                                @endif
                             />
                             @if ($mode === 'manual' && $field === 'units')
-                                <p class="mt-2 text-xs text-slate-500">Calculated from lecture + laboratory units.</p>
+                                <p class="mt-2 text-xs text-slate-500">Lecture + laboratory units. Maximum total: 12 units.</p>
+                            @endif
+                            @if ($field === 'units')
+                                <p data-unit-limit-error class="mt-2 text-sm font-semibold text-brand-brown" role="alert" hidden></p>
+                                <p data-zero-unit-warning class="mt-2 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-3 text-sm text-brand-brown" role="status" hidden></p>
                             @endif
                         @endif
                     @endif

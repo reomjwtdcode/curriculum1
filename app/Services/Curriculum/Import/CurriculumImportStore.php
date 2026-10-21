@@ -120,8 +120,16 @@ class CurriculumImportStore
             'rows.*.code' => ['required', 'string', 'max:100'],
             'rows.*.title' => ['required', 'string', 'max:1000'],
             'rows.*.units' => ['required', 'numeric', 'min:0', 'max:100'],
-            'rows.*.lecture_units' => ['present', 'nullable', 'string', 'max:40'],
-            'rows.*.laboratory_units' => ['present', 'nullable', 'string', 'max:40'],
+            'rows.*.lecture_units' => ['present', 'nullable', function ($attribute, $value, $fail) {
+                if ((! is_string($value) && ! is_int($value)) || strlen((string) $value) > 40) {
+                    $fail('Enter units as a whole number from 0 to 12.');
+                }
+            }],
+            'rows.*.laboratory_units' => ['present', 'nullable', function ($attribute, $value, $fail) {
+                if ((! is_string($value) && ! is_int($value)) || strlen((string) $value) > 40) {
+                    $fail('Enter units as a whole number from 0 to 12.');
+                }
+            }],
             'rows.*.prerequisites' => ['present', 'nullable', 'string', 'max:2000'],
             'rows.*.row_key' => ['sometimes', 'required', 'uuid', 'distinct:strict'],
             'rows.*.prerequisite_subjects' => ['sometimes', 'array', 'max:500'],
@@ -170,33 +178,7 @@ class CurriculumImportStore
 
     private function calculateManualUnits(array $rows): array
     {
-        $errors = [];
-        foreach ($rows as $index => &$row) {
-            $total = 0;
-            $hasUnits = false;
-            foreach (['lecture_units', 'laboratory_units'] as $field) {
-                $value = trim($row[$field] ?? '');
-                if ($value === '' || $value === '-') {
-                    continue;
-                }
-                if (! preg_match('/^(?:\d+(?:\.\d*)?|\.\d+)$/D', $value)) {
-                    $errors['rows.'.$index.'.'.$field] = 'Enter non-negative numeric units, a blank, or a dash.';
-                    continue;
-                }
-                $hasUnits = true;
-                $total += (float) $value;
-            }
-            if (! $hasUnits || ! is_finite($total) || $total > 100) {
-                $errors['rows.'.$index.'.units'] = 'Enter lecture or laboratory units with a combined total from 0 through 100.';
-            }
-            $row['units'] = (string) $total;
-        }
-        unset($row);
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
-        }
-
-        return $rows;
+        return app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($rows, calculate: true);
     }
 
     public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string
@@ -244,7 +226,7 @@ class CurriculumImportStore
     {
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
-        $rows = $this->validateRows($rows, $draft['extraction']['pages']);
+        $rows = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($this->validateRows($rows, $draft['extraction']['pages']));
 
         return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows) {
             $disk = Storage::disk('local');

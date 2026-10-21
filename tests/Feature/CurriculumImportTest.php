@@ -62,7 +62,7 @@ class CurriculumImportTest extends TestCase
             'pages' => [2], 'page_count' => 3, 'semester_totals' => [], 'review_notes' => [], 'source_rows' => [],
             'subjects' => [[
                 'code' => 'TEST 101', 'title' => 'Original  Title', 'units' => 3,
-                'lecture_units' => '3', 'laboratory_units' => '', 'prerequisites' => '-',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => '-',
                 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
                 'elective_group' => null, 'source_page' => 2,
             ]],
@@ -97,7 +97,7 @@ class CurriculumImportTest extends TestCase
         $this->assertSame([self::AGRICULTURE, self::BSIT], $imported->pluck('program_id')->unique()->values()->sort()->values()->all());
         $row = collect($data['subjects'])->firstWhere('curriculum_id', $ids[0]);
         $this->assertSame('Original  Title', $row['title']);
-        $this->assertSame('', $row['laboratory_units']);
+        $this->assertSame('0', $row['laboratory_units']);
         $this->assertSame('-', $row['prerequisites']);
         $this->get('/?curriculum='.$ids[1])->assertOk()->assertSee('Bachelor of Science in Agriculture')->assertSee('Original  Title');
         Storage::disk('local')->assertExists('curriculum-imports/sources/'.$ids[0].'.pdf');

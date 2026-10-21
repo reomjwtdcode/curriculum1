@@ -95,7 +95,8 @@ export function initializeExplorer() {
         clearTimeout(debounce);
         controller?.abort();
         sequence++;
-        debounce = setTimeout(() => void update(), 350);
+        // Search only after three seconds without another keystroke.
+        debounce = setTimeout(() => void update(), 3000);
     });
     document.addEventListener('submit', event => {
         if (root.contains(event.target) && event.target.matches('[data-search-form]')) { event.preventDefault(); void update(); }

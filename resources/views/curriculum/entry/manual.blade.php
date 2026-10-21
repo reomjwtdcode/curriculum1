@@ -193,7 +193,7 @@
                         <summary class="cursor-pointer underline">
                             Help with units, electives and prerequisites
                         </summary>
-                <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, prerequisites, and units as written. Keep blank cells and dashes distinct. Total units are calculated automatically from lecture + laboratory units, including fractions. Enter at least one numeric unit value; a blank or dash in the other cell contributes zero.</p>
+                <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, and prerequisites as written. Units must be whole numbers from 0 to 12, using at most two digits. Total units are calculated from lecture + laboratory units and cannot exceed 12. Enter both components explicitly, using 0 when there are no units. Blank unit fields cannot be saved. Check zero values before saving.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
                     </details>

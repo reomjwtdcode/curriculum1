@@ -94,7 +94,9 @@ class CurriculumAccessTest extends TestCase
             app(CurriculumAccessManager::class)->assign($admin, $person, CurriculumRoles::CHAIR, [$program]);
         }
         $payload = ['program' => $program, 'major' => null, 'title' => '', 'rows' => [['code' => '', 'title' => '']]];
-        $response = $this->actingAs($chair)->postJson('/curricula/drafts', $payload)->assertOk();
+        $this->actingAs($chair)->postJson('/curricula/drafts', $payload)->assertUnprocessable()->assertJsonValidationErrors(['rows.0.lecture_units', 'rows.0.laboratory_units', 'rows.0.units']);
+        $payload['rows'][0] += ['lecture_units' => 0, 'laboratory_units' => 0, 'units' => 0];
+        $response = $this->postJson('/curricula/drafts', $payload)->assertOk();
         $id = $response->json('data.id');
         $this->get('/curricula/drafts/'.$id.'/edit')->assertOk()->assertSee('data-working-draft', false);
         $this->actingAs($other)->postJson('/curricula/drafts', [...$payload, 'id' => $id])->assertNotFound();

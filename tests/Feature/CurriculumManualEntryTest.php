@@ -27,8 +27,8 @@ class CurriculumManualEntryTest extends TestCase
     private function row(array $overrides = []): array
     {
         return array_replace([
-            'code' => 'IT 101', 'title' => 'Original  Title', 'units' => '2.5',
-            'lecture_units' => '2.5', 'laboratory_units' => '', 'prerequisites' => '-',
+            'code' => 'IT 101', 'title' => 'Original  Title', 'units' => '3',
+            'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => '-',
             'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
             'elective_group' => '', 'source_page' => null,
         ], $overrides);
@@ -40,6 +40,33 @@ class CurriculumManualEntryTest extends TestCase
             'program' => self::BSIT, 'title' => 'Manually entered curriculum',
             'effectiveYear' => '', 'sourceReference' => 'Contents Noted reference',
         ], $overrides);
+    }
+
+    public function test_unit_limits_are_enforced_for_every_field_before_saving(): void
+    {
+        foreach (['units', 'lecture_units', 'laboratory_units'] as $field) {
+            foreach (['', null, 'abc', '1.5', 1.5, '1.0', '1e1', '+1', '-1', '<>', '-', '001', '100', '13', 13, true, ['3']] as $value) {
+                try {
+                    app(CurriculumImportStore::class)->saveManual(
+                        (string) Str::uuid(), 'owner', $this->metadata(), [$this->row([$field => $value])],
+                    );
+                    $this->fail('Invalid unit input was accepted.');
+                } catch (ValidationException $exception) {
+                    $this->assertArrayHasKey('rows.0.'.$field, $exception->errors());
+                }
+            }
+        }
+        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
+        foreach ([0, 1, 9, 10, 12] as $units) {
+            $rows = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate([
+                ['units' => $units, 'lecture_units' => $units, 'laboratory_units' => 0],
+            ], calculate: true);
+            $this->assertSame((string) $units, $rows[0]['units']);
+        }
+        $this->expectException(ValidationException::class);
+        app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate([
+            ['units' => 12, 'lecture_units' => 12, 'laboratory_units' => 1],
+        ], calculate: true);
     }
 
     public function test_retries_do_not_duplicate_or_overwrite_and_new_forms_remain_independent_version_one(): void
@@ -54,7 +81,7 @@ class CurriculumManualEntryTest extends TestCase
         $this->assertCount(2, $records);
         $this->assertSame([1], $records->pluck('version')->unique()->values()->all());
         $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
-        $this->assertSame('2.5', $record['subjects'][0]['units']);
+        $this->assertSame('3', $record['subjects'][0]['units']);
     }
 
     public function test_service_rejects_invalid_rows_even_when_called_without_the_form(): void
@@ -65,8 +92,8 @@ class CurriculumManualEntryTest extends TestCase
             [[$this->row(['units' => ['wrong type']])], ['rows.0.units']],
             [[$this->row(['lecture_units' => '-1'])], ['rows.0.lecture_units']],
             [[$this->row(['laboratory_units' => '3 hours'])], ['rows.0.laboratory_units']],
-            [[$this->row(['lecture_units' => '', 'laboratory_units' => '-'])], ['rows.0.units']],
-            [[$this->row(['lecture_units' => '99', 'laboratory_units' => '2'])], ['rows.0.units']],
+            [[$this->row(['lecture_units' => '', 'laboratory_units' => '-'])], ['rows.0.laboratory_units']],
+            [[$this->row(['lecture_units' => '99', 'laboratory_units' => '2'])], ['rows.0.lecture_units']],
             [[$this->row(['year_level' => null, 'semester' => 5])], ['rows.0.semester']],
             [[$this->row(['year_level' => null, 'semester' => null])], ['rows.0.year_level', 'rows.0.semester']],
             [[$this->row(['source_page' => 2])], ['rows.0.source_page']],

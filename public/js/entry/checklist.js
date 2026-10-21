@@ -2,6 +2,33 @@ export function semesterLabel(value) {
     return Number(value) === 3 ? "Mid Year/Summer" : `Semester ${value || "?"}`;
 }
 
+export function validUnitInput(value) {
+    return /^[0-9]{1,2}$/.test(String(value)) && Number(value) <= 12;
+}
+
+export function unitLimitError(row) {
+    const fields = [row.lecture_units, row.laboratory_units, row.units];
+    if (fields.some((value) => value !== null && value !== undefined && value !== "" && !validUnitInput(value))) {
+        return "Use whole numbers from 0 to 12 only.";
+    }
+    if (Number(row.lecture_units || 0) + Number(row.laboratory_units || 0) > 12) {
+        return "Maximum total is 12 units. Reduce lecture or laboratory units.";
+    }
+    if ([row.lecture_units, row.laboratory_units].some((value) => value === null || value === undefined || value === "")) {
+        return "Lecture and laboratory units are required. Enter 0 if there are no units.";
+    }
+    if (row.units === null || row.units === undefined || row.units === "") {
+        return "Total units is required. Enter lecture and laboratory units to calculate it.";
+    }
+    return "";
+}
+
+export function zeroUnitWarning(row) {
+    return [row.lecture_units, row.laboratory_units, row.units].some((value) => validUnitInput(value) && Number(value) === 0)
+        ? "0 units entered. Check that zero is intentional before saving."
+        : "";
+}
+
 export function blankRow(previous = {}, page = null) {
     return {
         code: "",
@@ -29,9 +56,7 @@ export function checklistSummary(rows) {
         const valid =
             row.units !== null &&
             String(row.units).trim() !== "" &&
-            Number.isFinite(Number(row.units)) &&
-            Number(row.units) >= 0 &&
-            Number(row.units) <= 100;
+            validUnitInput(row.units);
         const amount = valid ? Number(row.units) : 0;
         if (!valid) missing++;
         units += amount;
@@ -49,17 +74,17 @@ export function checklistSummary(rows) {
 
 export function calculatedUnits(row) {
     const cells = [row.lecture_units, row.laboratory_units].map((value) =>
-        String(value ?? "").trim(),
+        String(value ?? ""),
     );
-    const numbers = cells.filter((value) => !["", "-", "<>"].includes(value));
+    const numbers = cells.filter((value) => value !== "");
     if (
-        !numbers.length ||
-        numbers.some((value) => !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(value))
+        numbers.length !== 2 ||
+        numbers.some((value) => !validUnitInput(value))
     )
         return "";
     const total = numbers.reduce((sum, value) => sum + Number(value), 0);
-    return Number.isFinite(total) && total <= 100
-        ? String(Number(total.toPrecision(15)))
+    return total <= 12
+        ? String(total)
         : "";
 }
 

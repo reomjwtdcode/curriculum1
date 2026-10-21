@@ -22,6 +22,7 @@ class CurriculumWorkingDraftStore
                 abort_unless(is_scalar($value) || $value === null || ($key === 'prerequisite_subjects' && is_array($value) && count($value) <= 500 && collect($value)->every(fn ($item) => is_string($item))), 422);
             }
         }
+        $data['rows'] = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($data['rows'], unfinished: true);
         $draft = !empty($data['id'])
             ? CurriculumWorkingDraft::where('user_id', $user->id)->findOrFail($data['id'])
             : new CurriculumWorkingDraft(['id' => (string) Str::uuid(), 'user_id' => $user->id]);

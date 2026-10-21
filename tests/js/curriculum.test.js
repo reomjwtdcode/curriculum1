@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog/catalog-state.js';
-import {blankRow, checklistSummary, updateRow, calculatedUnits} from '../../public/js/entry/checklist.js';
+import {blankRow, checklistSummary, updateRow, calculatedUnits, validUnitInput, unitLimitError, zeroUnitWarning} from '../../public/js/entry/checklist.js';
 import {request, RequestError, loading} from '../../public/js/shared/http.js';
 import {preparePrerequisites, earlierSubjects} from '../../public/js/entry/prerequisites.js';
 
@@ -142,36 +142,69 @@ test('catalog URL encodes literal titles without changing them', () => {
     assert.equal(url.searchParams.has('old'), false);
 });
 
-test('row edits preserve blank/null/dash cells and fractional totals exclude elective options', () => {
+test('row edits preserve source text and summaries exclude invalid units and elective options', () => {
     const row = {...blankRow(), units: '2.5', title: ' Exact  Title ', prerequisites: '-', laboratory_units: null};
     const edited = updateRow(row, 'lecture_units', '');
     assert.equal(edited.laboratory_units, null); assert.equal(edited.lecture_units, ''); assert.equal(edited.title, ' Exact  Title ');
     assert.equal(updateRow(row, 'semester', '').semester, null);
     const summary = checklistSummary([row, {...blankRow(row), units: '3', semester: 3, entry_type: 'Elective slot'},
         {...row, units: '9', entry_type: 'Elective option'}, {...row, units: ''}]);
-    assert.equal(summary.count, 3); assert.equal(summary.units, 5.5); assert.equal(summary.options, 1); assert.equal(summary.missing, 1);
+    assert.equal(summary.count, 3); assert.equal(summary.units, 3); assert.equal(summary.options, 1); assert.equal(summary.missing, 2);
     assert.equal(summary.semesters.get('Year 1 / Mid Year/Summer'), 3);
 });
 
-test('manual row totals follow lecture and laboratory edits, including fractions and clearing', () => {
+test('unit inputs reject decimals, text, signs, three digits, and values above twelve', () => {
+    for (const value of ['0', '1', '9', '10', '12', 0, 12]) assert.equal(validUnitInput(value), true);
+    for (const value of ['', '1.5', '1.0', 'abc', '+1', '-1', '-', '<>', '1e1', '001', '100', '13', ' 3 ', true, null]) {
+        assert.equal(validUnitInput(value), false, String(value));
+    }
+});
+
+test('manual row totals accept only integers through twelve and support clearing', () => {
     let row = updateRow(blankRow(), 'lecture_units', '3', true);
-    assert.equal(row.units, '3');
-    row = updateRow(row, 'laboratory_units', '1.5', true);
-    assert.equal(row.units, '4.5');
-    assert.equal(checklistSummary([row]).units, 4.5);
+    assert.equal(row.units, '');
+    row = updateRow(row, 'laboratory_units', '1', true);
+    assert.equal(row.units, '4');
+    assert.equal(checklistSummary([row]).units, 4);
     row = updateRow(row, 'lecture_units', '', true);
-    assert.equal(row.units, '1.5');
+    assert.equal(row.units, '');
     row = updateRow(row, 'laboratory_units', '', true);
     assert.equal(row.units, '');
     for (const [lecture, laboratory, expected] of [
-        ['0', '', '0'], ['', '2', '2'], [' 2.5 ', '-', '2.5'], [null, '-', ''],
-        ['0.1', '0.2', '0.3'], ['100', '0', '100'], ['99', '2', ''],
-        ['-1', '2', ''], ['NaN', '2', ''], ['3 hours', '1', ''], ['0x10', '0', ''],
+        ['0', '', ''], ['', '2', ''], [' 2.5 ', '-', ''], [null, '-', ''],
+        ['0.1', '0.2', ''], ['100', '0', ''], ['99', '2', ''],
+        ['12', '0', '12'], ['11', '2', ''], ['-1', '2', ''], ['NaN', '2', ''], ['3 hours', '1', ''], ['0x10', '0', ''],
     ]) {
         assert.equal(calculatedUnits({lecture_units: lecture, laboratory_units: laboratory}), expected);
     }
     // PDF source totals remain independent until explicitly reviewed/edited.
     assert.equal(updateRow({lecture_units: '2', units: '2.5'}, 'laboratory_units', '').units, '2.5');
+});
+
+test('combined units remain invalid when the calculated total is empty, and clear after correction', () => {
+    let row = updateRow(blankRow(), 'lecture_units', '12', true);
+    row = updateRow(row, 'laboratory_units', '1', true);
+    assert.equal(row.units, '');
+    assert.match(unitLimitError(row), /Maximum total is 12 units/);
+    row = updateRow(row, 'laboratory_units', '0', true);
+    assert.equal(row.units, '12');
+    assert.equal(unitLimitError(row), '');
+    assert.match(unitLimitError({...row, laboratory_units: '13'}), /0 to 12/);
+    assert.equal(unitLimitError({...row, lecture_units: '11', laboratory_units: '1'}), '');
+});
+
+test('blank unit fields block applying and explicit zero has a nonblocking warning', () => {
+    const zero = {lecture_units: '0', laboratory_units: '0', units: '0'};
+    for (const field of ['lecture_units', 'laboratory_units', 'units']) {
+        for (const blank of ['', null, undefined]) {
+            assert.match(unitLimitError({...zero, [field]: blank}), /required/);
+        }
+    }
+    assert.equal(unitLimitError(zero), '');
+    assert.match(zeroUnitWarning(zero), /zero is intentional/);
+    assert.match(zeroUnitWarning({lecture_units: '3', laboratory_units: '0', units: '3'}), /zero is intentional/);
+    assert.equal(zeroUnitWarning({lecture_units: '2', laboratory_units: '1', units: '3'}), '');
+    assert.equal(zeroUnitWarning(blankRow()), '');
 });
 
 test('prerequisite choices use earlier academic placement and stable row identities', () => {

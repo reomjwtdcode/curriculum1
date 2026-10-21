@@ -1,6 +1,6 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
-import { blankRow, checklistSummary, updateRow, semesterLabel } from "./checklist.js";
+import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -36,6 +36,7 @@ export function initializeEntry() {
     let workingDraftId = root.dataset.workingDraftId || null;
     root.querySelector("[data-save-working-draft]")?.addEventListener("click", async () => {
         if (busy || loadingMajors) return;
+        if (!validateAllUnitFields()) return;
         const body = { id: workingDraftId, rows };
         for (const field of ["program", "major", "title", "effectiveYear", "sourceReference"]) {
             body[field] = root.querySelector(`[name="${field}"]`).value;
@@ -88,12 +89,17 @@ export function initializeEntry() {
         node.hidden = false;
         node.open = true;
         subjectDialog.querySelector("[data-subject-body]").append(node);
+        validateUnitLimit(node, rows[index]);
         subjectDialog.showModal();
         node.querySelector('[data-row-field="code"]')?.focus();
     }
     function closeSubject(apply) {
         if (!subjectEdit) return;
         const { index, isNew, snapshot } = subjectEdit;
+        if (apply && !validateUnitLimit(subjectDialog.querySelector("[data-row]"), rows[index])) {
+            subjectDialog.querySelector('[data-row-field="laboratory_units"]')?.focus();
+            return;
+        }
         if (!apply) {
             rows = snapshot;
             if (isNew) rows.splice(index, 1);
@@ -104,6 +110,53 @@ export function initializeEntry() {
         renderRows();
         rowList.querySelector(`[data-index="${index}"] summary`)?.focus();
     }
+
+    function validateUnitLimit(node, row) {
+        const message = unitLimitError(row);
+        const error = node.querySelector("[data-unit-limit-error]");
+        error.id = `row-${node.dataset.index}-unit-limit`;
+        error.textContent = message;
+        error.hidden = !message;
+        const warning = node.querySelector("[data-zero-unit-warning]");
+        warning.id = `row-${node.dataset.index}-zero-warning`;
+        warning.textContent = zeroUnitWarning(row);
+        warning.hidden = Boolean(message) || !warning.textContent;
+        for (const field of ["lecture_units", "laboratory_units", "units"]) {
+            const input = node.querySelector(`[data-row-field="${field}"]`);
+            input.setCustomValidity(message);
+            input.setAttribute("aria-invalid", message ? "true" : "false");
+            const descriptions = new Set((input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+            descriptions.add(error.id);
+            descriptions.add(warning.id);
+            input.setAttribute("aria-describedby", [...descriptions].join(" "));
+        }
+        if (subjectDialog?.contains(node)) {
+            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message);
+        }
+        return !message;
+    }
+
+    function validateAllUnitFields() {
+        const index = rows.findIndex((row) => unitLimitError(row));
+        if (index === -1) return true;
+        if (revision && !subjectEdit) openSubject(index);
+        const node = root.querySelector(`[data-row][data-index="${index}"]`);
+        if (node) {
+            node.hidden = false;
+            node.open = true;
+            validateUnitLimit(node, rows[index]);
+            node.querySelector('[data-row-field="lecture_units"]')?.focus();
+        }
+        return false;
+    }
+
+    // Open the subject editor when native form validation encounters a hidden row.
+    root.addEventListener("invalid", (event) => {
+        if (event.target.matches('[data-row-field="lecture_units"], [data-row-field="laboratory_units"], [data-row-field="units"]')) {
+            event.preventDefault();
+            queueMicrotask(validateAllUnitFields);
+        }
+    }, true);
 
     function resetReview() {
         reviewed.checked = false;
@@ -222,6 +275,7 @@ export function initializeEntry() {
                 error.hidden = true;
                 input.after(error);
             });
+            validateUnitLimit(details, row);
             if (groupedEditor) {
                 const key = row.entry_type === "Elective option"
                     ? `Elective options — ${row.elective_group || "Unassigned group"}`
@@ -370,6 +424,15 @@ export function initializeEntry() {
         if (input.matches("[data-row-field]")) {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
+            if (["lecture_units", "laboratory_units", "units"].includes(input.dataset.rowField)
+                && input.value !== "" && !validUnitInput(input.value)) {
+                input.value = rows[index][input.dataset.rowField] ?? "";
+                input.setCustomValidity("Enter a whole number from 0 to 12 using at most two digits.");
+                input.reportValidity();
+                input.setCustomValidity("");
+                return;
+            }
+            input.setCustomValidity("");
             rows[index] = updateRow(
                 rows[index],
                 input.dataset.rowField,
@@ -378,6 +441,7 @@ export function initializeEntry() {
             );
             node.querySelector('[data-row-field="units"]').value =
                 rows[index].units ?? "";
+            validateUnitLimit(node, rows[index]);
             resetReview();
             summary(node, rows[index], index);
             totals();
@@ -587,6 +651,7 @@ export function initializeEntry() {
     saveForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (busy || loadingMajors || !majorsReady) return;
+        if (!validateAllUnitFields()) return;
         const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId };
         if (manual) {
             for (const field of [

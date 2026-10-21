@@ -69,26 +69,7 @@ class CurriculumRevisionService
                 ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'],
                 true,
             );
-            foreach ($record['subjects'] as &$row) {
-                $total = 0;
-                $numeric = false;
-                foreach (['lecture_units', 'laboratory_units'] as $field) {
-                    $value = trim($row[$field] ?? '');
-                    if (in_array($value, ['', '-', '<>'], true)) {
-                        continue;
-                    }
-                    if (! is_numeric($value) || (float) $value < 0) {
-                        throw ValidationException::withMessages(['rows' => 'Lecture and laboratory units must be non-negative numbers, blank, a dash, or <>.']);
-                    }
-                    $total += (float) $value;
-                    $numeric = true;
-                }
-                if ($numeric) {
-                    $row['units'] = (string) $total;
-                }
-            }
-            unset($row);
-            $record['subjects'] = app(CurriculumImportStore::class)->validateRows($record['subjects'], ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'], true);
+            $record['subjects'] = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($record['subjects'], calculate: true);
             // Browser row identifiers are bookkeeping, not academic changes.
             $content = static function (array $rows): array {
                 $positions = [];
