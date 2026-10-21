@@ -315,6 +315,8 @@ class CurriculumImportStore
                 'approval_remarks' => $record['approval_remarks'] ?? null,
                 'approval_feedback' => app(\App\Services\Curriculum\Approval\CurriculumRemarks::class)->collect($record, $permittedRecords),
                 'newer_version_id' => (int) ($latest['version'] ?? 1) > (int) ($record['version'] ?? 1) ? $latest['id'] : null,
+                'newer_version_number' => $latest['version'] ?? 1,
+                'newer_version_status' => $latest['approval_status'] ?? 'draft',
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],

@@ -169,6 +169,8 @@ class CurriculumAccessTest extends TestCase
         $this->get('/curricula/approvals')->assertOk()->assertSee('Review curriculum')->assertSee($id);
         $this->post($url, ['action' => 'return', 'remarks' => 'Check the units.'])->assertRedirect();
         $this->assertSame('returned', $publication->fresh()->source_record['approval_status']);
+        $this->postJson($url, ['action' => 'return', 'remarks' => 'Repeated click.'])->assertUnprocessable();
+        $this->assertCount(2, $publication->fresh()->source_record['approval_history']);
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->actingAs($chair)->postJson($url, ['action' => 'submit'])->assertUnprocessable()->assertJsonValidationErrors('approval');
         $this->assertSame('returned', $publication->fresh()->source_record['approval_status']);

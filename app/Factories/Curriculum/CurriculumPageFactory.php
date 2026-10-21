@@ -70,7 +70,10 @@ class CurriculumPageFactory
             throw ValidationException::withMessages($page->errors);
         }
         $values = $page->viewData($this->explorer, $this->comparison);
-        $values['errors'] = (new ViewErrorBag())->put('default', new MessageBag($page->errors));
+        $errors = request()->hasSession() ? request()->session()->get('errors', new ViewErrorBag()) : new ViewErrorBag();
+        $messages = new MessageBag($errors->getBag('default')->getMessages());
+        $messages->merge($page->errors);
+        $values['errors'] = (clone $errors)->put('default', $messages);
 
         return new CurriculumPageData('curriculum.catalog.index', $values, $page->state());
     }

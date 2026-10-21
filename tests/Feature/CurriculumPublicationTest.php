@@ -127,6 +127,16 @@ class CurriculumPublicationTest extends TestCase
         $url = '/curricula/'.$saved.'/approval';
         $this->actingAs($oloi)->postJson($url, ['action' => 'approve'])->assertUnprocessable();
         $this->actingAs($chair)->post($url, ['action' => 'submit'])->assertRedirect();
+        $this->actingAs($oloi)->get('/?curriculum='.$id.'&scope=all')->assertOk()
+            ->assertSee('Review Version 2')->assertSee('Corrections have been saved and submitted to OLOI.')
+            ->assertDontSee('Corrections must be saved before resubmission');
+        $this->get('/?curriculum='.$saved.'&scope=all')->assertOk()
+            ->assertSee('Approve curriculum')->assertSee('Return for corrections');
+        $this->from('/?curriculum='.$saved.'&scope=all')->post($url, ['action' => 'return', 'remarks' => ''])
+            ->assertRedirect('/?curriculum='.$saved.'&scope=all')->assertSessionHasErrors('remarks');
+        $this->get('/?curriculum='.$saved.'&scope=all')->assertOk()
+            ->assertSee('Enter remarks explaining the corrections needed before returning this curriculum.');
+        $this->assertSame('submitted', CurriculumPublication::where('record_id', $saved)->firstOrFail()->source_record['approval_status']);
         $this->actingAs($oloi)->post($url, ['action' => 'approve'])->assertRedirect();
         $this->assertSame('returned', CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record['approval_status']);
         $this->assertSame('approved', CurriculumPublication::where('record_id', $saved)->firstOrFail()->source_record['approval_status']);

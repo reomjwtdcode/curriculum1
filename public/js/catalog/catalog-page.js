@@ -2,11 +2,13 @@ import {request, feedback, loading, initializeNavigationLoading, showErrors} fro
 import {initializeSelects} from '../shared/searchable-select.js';
 import {actionState, filterState, catalogUrl} from './catalog-state.js';
 import {initializeSidebar} from '../shared/sidebar.js';
+import {initializeApprovalActions} from '../approval/approval-actions.js';
 
 export function initializeExplorer() {
     let root = document.querySelector('[data-explorer]');
     if (!root) return;
     initializeNavigationLoading();
+    initializeApprovalActions();
     const sidebar = initializeSidebar(() => root);
     let state = JSON.parse(root.dataset.state);
     let controller;
