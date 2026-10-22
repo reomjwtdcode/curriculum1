@@ -5,7 +5,7 @@ namespace App\Data\Curriculum;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogRepository;
-
+use App\Services\Curriculum\Access\CurriculumAccess;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -52,6 +52,16 @@ class CatalogPageQuery
 
     private ?array $catalogCache = null;
 
+    private ?array $comparisonCache = null;
+
+    private function comparisonCurricula(): array
+    {
+        return $this->comparisonCache ??= array_values(array_filter(
+            $this->catalog()['curricula'],
+            fn ($record) => app(CurriculumAccess::class)->canCompare(auth()->user(), $record),
+        ));
+    }
+
 
     private function catalog(): array
     {
@@ -63,6 +73,7 @@ class CatalogPageQuery
         $catalog = $this->catalog();
         $options = app(CatalogExplorer::class)->filterOptions($catalog, $this->college, $this->program);
         $curriculumIds = array_column($catalog['curricula'], 'id');
+        $comparisonIds = array_column($this->comparisonCurricula(), 'id');
         $historyIds = array_map([CatalogComparison::class, 'identity'], $catalog['subjects']);
 
         return [
@@ -81,8 +92,8 @@ class CatalogPageQuery
             'similarSpellings' => ['boolean'],
             'differencesOnly' => ['boolean'],
             'curriculum' => ['string', Rule::in(['', ...$curriculumIds])],
-            'left' => ['string', Rule::in(['', ...$curriculumIds])],
-            'right' => ['string', Rule::in(['', ...$curriculumIds])],
+            'left' => ['string', Rule::in(['', ...$comparisonIds])],
+            'right' => ['string', Rule::in(['', ...$comparisonIds])],
             'history' => ['string', Rule::in(['', ...$historyIds])],
         ];
     }
@@ -196,8 +207,8 @@ class CatalogPageQuery
         $selectedCurriculum = collect($data['curricula'])->firstWhere('id', $this->curriculum);
         $checklist = $explorer->groupChecklist($data['subjects'], $this->curriculum);
         $historyData = $comparator->history($data['subjects'], $this->history);
-        $leftCurriculum = collect($data['curricula'])->firstWhere('id', $this->left);
-        $rightCurriculum = collect($data['curricula'])->firstWhere('id', $this->right);
+        $leftCurriculum = collect($this->comparisonCurricula())->firstWhere('id', $this->left);
+        $rightCurriculum = collect($this->comparisonCurricula())->firstWhere('id', $this->right);
         $comparison = $leftCurriculum && $rightCurriculum && $this->left !== $this->right
             ? $comparator->compare(
                 array_values(array_filter($data['subjects'], fn ($subject) => $subject['curriculum_id'] === $this->left)),
@@ -211,7 +222,7 @@ class CatalogPageQuery
                 fn ($row) => ! $this->differencesOnly || $row['state'] !== 'same',
             ));
         }
-        $comparisonOptions = collect($data['curricula'])->groupBy('program_name');
+        $comparisonOptions = collect($this->comparisonCurricula())->groupBy('program_name');
         $catalogGroups = collect($subjects->items())->groupBy('department_name');
         $fields = CatalogComparison::FIELDS;
 

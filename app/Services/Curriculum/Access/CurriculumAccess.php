@@ -90,6 +90,12 @@ class CurriculumAccess
             && $this->assigned($user, $record['program_id']);
     }
 
+    public function canCompare(?User $user, array $record): bool
+    {
+        return $this->canView($user, $record)
+            && (! $user->hasRole(CurriculumRoles::CHAIR) || $this->assigned($user, $record['program_id']));
+    }
+
     public function canSubmit(User $user, array $record): bool
     {
         return ($this->canEdit($user, $record) && ($record['is_proposal'] ?? false))

@@ -5,6 +5,23 @@
     <p class="mt-2 text-sm leading-relaxed text-slate-500">Compare versions within an effective year, across effective years, or across programs.</p>
     <div class="mt-5 grid gap-5 md:grid-cols-2">
         @foreach (['left' => 'Reference curriculum', 'right' => 'Comparison curriculum'] as $side => $label)
+            @if (auth()->user()->hasAnyRole(['ADMIN', 'OLOI']))
+                @php
+                    $searchableOptions = $comparisonOptions->flatMap(fn ($options, $programName) => $options
+                        ->reject(fn ($item) => $side === 'right' && $item['id'] === $left)
+                        ->map(fn ($item) => [
+                            'id' => $item['id'],
+                            'name' => $programName.' · '.$item['label'].' · '.($item['effective_year'] ?? 'Year not mapped').' · '.($item['version'] === null ? 'Unversioned' : 'V'.$item['version']),
+                        ]))->values()->all();
+                @endphp
+                <x-searchable-select
+                    :id="'compare-'.$side"
+                    :label="$label"
+                    :model="$side"
+                    :options="$searchableOptions"
+                    placeholder="Choose a curriculum"
+                />
+            @else
             <div>
                 <label
                     for="compare-{{ $side }}"
@@ -35,6 +52,7 @@
                 </select>
                 <x-field-error :field="$side" />
             </div>
+            @endif
         @endforeach
     </div>
 </section>

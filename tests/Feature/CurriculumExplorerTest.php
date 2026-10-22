@@ -114,6 +114,46 @@ class CurriculumExplorerTest extends TestCase
         $this->getJson('/?sort=unknown')->assertUnprocessable()->assertJsonValidationErrors('sort');
     }
 
+    public function test_chair_comparison_options_and_urls_are_limited_to_assigned_programs(): void
+    {
+        $this->app->bind(\App\Services\Curriculum\Catalog\CatalogRepository::class, function () {
+            return new class (app(ProgramManifest::class)) extends \App\Services\Curriculum\Catalog\CatalogRepository {
+                public function load(): array
+                {
+                    return app(DemoCatalog::class)->load();
+                }
+            };
+        });
+        $chair = auth()->user();
+        $chair->curriculumPrograms()->delete();
+        \App\Models\CurriculumProgramAssignment::create([
+            'user_id' => $chair->id, 'program_key' => 'bachelor-of-science-in-information-technology',
+        ]);
+        $valid = '/?view=compare&left=demo-it-2024-v1&right=demo-it-2024-v2';
+        $response = $this->get($valid)->assertOk()->assertSee('Changed fields:');
+        preg_match_all('/<select\s+id="compare-(?:left|right)"[\s\S]*?<\/select>/', $response->getContent(), $selects);
+        $this->assertCount(2, $selects[0]);
+        foreach ($selects[0] as $select) {
+            $this->assertStringNotContainsString('demo-agriculture-', $select);
+            $this->assertStringContainsString('demo-it-', $select);
+        }
+        foreach (['left', 'right'] as $side) {
+            $this->getJson('/?view=compare&left=demo-it-2024-v1&right=demo-it-2024-v2&'.$side.'=demo-agriculture-2024-v1')
+                ->assertUnprocessable()->assertJsonValidationErrors($side);
+        }
+        // An additional broad viewing permission must not widen a Chair's comparison scope.
+        $chair->givePermissionTo('curricula.view-all');
+        $this->getJson('/?view=compare&left=demo-it-2024-v1&right=demo-agriculture-2024-v1')
+            ->assertUnprocessable()->assertJsonValidationErrors('right');
+        $chair->curriculumPrograms()->delete();
+        $this->getJson($valid)->assertUnprocessable()->assertJsonValidationErrors(['left', 'right']);
+        $oloi = \App\Models\User::factory()->create();
+        $oloi->assignRole('OLOI');
+        $this->actingAs($oloi)->get('/?view=compare&left=demo-it-2024-v1&right=demo-agriculture-2024-v1')
+            ->assertOk()->assertSee('id="compare-left-search"', false)->assertSee('id="compare-right-search"', false)
+            ->assertViewHas('comparison', fn ($comparison) => $comparison['counts']['added'] > 0 && $comparison['counts']['removed'] > 0);
+    }
+
     public function test_date_sorts_keep_records_with_missing_dates_last(): void
     {
         $rows = [
