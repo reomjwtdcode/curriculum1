@@ -6,6 +6,7 @@ use App\Data\Curriculum\ChecklistSubmission;
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;
+use App\Models\User;
 use App\Services\Curriculum\Access\CurriculumAccess;
 use App\Services\Curriculum\Catalog\CurriculumSnapshots;
 use App\Services\Curriculum\Import\CurriculumImportStore;
@@ -13,10 +14,31 @@ use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class CurriculumRevisionService
 {
+    /** Resume an existing proposal instead of starting another revision of its source. */
+    public function editingRecord(User $actor, string $id): array
+    {
+        $record = $this->find($id)->source_record;
+        Gate::forUser($actor)->authorize('edit-curriculum', [$record]);
+        if ($record['is_proposal'] ?? false) {
+            return $record;
+        }
+
+        $proposal = CurriculumProposal::open()->where('open_series_id', $record['series_id'] ?? $id)->first();
+        if ($proposal) {
+            Gate::forUser($actor)->authorize('edit-curriculum', [$proposal->source_record]);
+
+            return $proposal->source_record;
+        }
+
+        return $record;
+    }
+
     public function find(string $id): CurriculumPublication|CurriculumProposal
     {
         abort_unless(config('curriculum_publication.catalog'), 404);
@@ -67,7 +89,9 @@ class CurriculumRevisionService
             $rows = app(ChecklistUnits::class)->validate($rows, calculate: true, unfinished: $unfinished);
             if (! $unfinished) {
                 $rows = app(CurriculumImportStore::class)->validateRows(
-                    $rows, ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'], true,
+                    $rows,
+                    ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'],
+                    true,
                 );
             }
             $record = $original;
@@ -82,7 +106,7 @@ class CurriculumRevisionService
             if ($source instanceof CurriculumProposal) {
                 $proposal = $source;
             } else {
-                $id = explode('-', $parentId)[0].'-'.hash('sha256', $series.'|proposal|'.\Illuminate\Support\Str::uuid());
+                $id = explode('-', $parentId)[0].'-'.hash('sha256', $series.'|proposal|'.Str::uuid());
                 $proposal = new CurriculumProposal([
                     'record_id' => $id, 'course_id' => $source->course_id, 'major_id' => $source->major_id,
                     'open_series_id' => $series,
@@ -99,7 +123,8 @@ class CurriculumRevisionService
             }
             $record['is_proposal'] = true;
             $record['unassigned_identity_keys'] = array_values(array_filter(array_map(
-                static fn ($row) => empty($row['code']) ? ($row['row_key'] ?? null) : null, $rows,
+                static fn ($row) => empty($row['code']) ? ($row['row_key'] ?? null) : null,
+                $rows,
             )));
             $record['version'] = null;
             $record['reviewed'] = ! $unfinished;

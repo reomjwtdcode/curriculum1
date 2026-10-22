@@ -7,8 +7,12 @@ use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Import\CurriculumImportStore;
 use App\Services\Curriculum\Publication\CurriculumPublisher;
+use App\Services\Curriculum\Validation\ChecklistUnits;
+use App\Services\Curriculum\Validation\CourseIdentity;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class CurriculumProposalStore
@@ -53,10 +57,10 @@ class CurriculumProposalStore
             && ($record['edit_count'] ?? 0) <= ($record['returned_edit_count'] ?? 0)) {
             throw ValidationException::withMessages(['approval' => 'Save your corrections before submitting to OLOI again.']);
         }
-        $store = app(\App\Services\Curriculum\Import\CurriculumImportStore::class);
-        \Illuminate\Support\Facades\Validator::make($record, ['label' => ['required', 'string', 'max:180']])->validate();
-        app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($record['subjects'], $record['subjects'], $record['id']);
+        $store = app(CurriculumImportStore::class);
+        Validator::make($record, ['label' => ['required', 'string', 'max:180']])->validate();
+        app(CourseIdentity::class)->validate($record['subjects'], $record['subjects'], $record['id']);
         $store->validateRows($record['subjects'], ($record['source']['kind'] ?? '') === 'manual' ? null : $record['source']['pages'], true);
-        app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($record['subjects'], calculate: true);
+        app(ChecklistUnits::class)->validate($record['subjects'], calculate: true);
     }
 }

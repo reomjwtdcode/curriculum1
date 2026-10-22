@@ -5,6 +5,9 @@ namespace App\Services\Curriculum\Import;
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Data\Curriculum\PdfExtraction;
 use App\Exceptions\CurriculumOperationFailed;
+use App\Models\CurriculumWorkingDraft;
+use App\Models\User;
+use App\Services\Curriculum\Draft\CurriculumProposalStore;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -33,11 +36,16 @@ class CurriculumEntryService
         }
     }
 
-    public function saveManual(ChecklistSubmission $submission): string
+    public function saveManual(ChecklistSubmission $submission, User $actor, ?string $workingDraftId = null): string
     {
         $token = $this->identity->resolve($submission->draftToken, $submission->owner);
         try {
-            return $this->stageSaved($this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows));
+            $id = $this->stageSaved($this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows));
+            if ($workingDraftId !== null) {
+                CurriculumWorkingDraft::ownedBy($actor)->whereKey($workingDraftId)->delete();
+            }
+
+            return $id;
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -53,7 +61,7 @@ class CurriculumEntryService
     private function stageSaved(string $id, bool $unfinished = false): string
     {
         if (config('curriculum_publication.catalog')) {
-            app(\App\Services\Curriculum\Draft\CurriculumProposalStore::class)->stage($id, auth()->user(), $unfinished);
+            app(CurriculumProposalStore::class)->stage($id, auth()->user(), $unfinished);
         }
 
         return $id;

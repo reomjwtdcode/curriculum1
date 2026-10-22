@@ -1,6 +1,6 @@
 # Understanding the Curriculum Management Codebase
 
-This explains the application as inspected on October 20, 2026. It covers the application we wrote, how Laravel supports it, and how the pieces work together. It does not attempt to explain every line inside third-party packages.
+This explains the application, with the controller and catalog architecture updated on October 22, 2026 after studying the supplied CLSU-CAIS-main reference archive. Later updates in this document supersede historical workflow examples. It covers our application and how its pieces work together, rather than every line inside third-party packages.
 
 **You do not need to memorize this codebase to understand it.** Start by following one action from beginning to end. Once that makes sense, the other actions reuse many of the same parts.
 
@@ -188,13 +188,13 @@ middleware('can:import-curricula')
 
 Laravel's `can` middleware asks the Gate named `import-curricula` whether the request is allowed.
 
-That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). **Currently it allows the local and testing environments.** It is a temporary integration boundary, not a completed CAIS role system.
+That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). It checks module permissions through `CurriculumAccess`. Endpoint-specific Gates and services also enforce creation, record ownership, assigned scope, and transition permissions. Local role preview is a separate development-only entry point.
 
 The actual CAIS permissions and role/session identifiers still need to be connected.
 
 ## 5. The controller and why pages return `index`
 
-The controller is [CurriculumController.php](../app/Http/Controllers/Curriculum/CurriculumController.php).
+The catalog controller is [CurriculumController.php](../app/Http/Controllers/Curriculum/CurriculumController.php). Entry/import actions are in `CurriculumEntryController`, revision actions in `CurriculumRevisionController`, and removal in `CurriculumRemovalController`. Drafts, access management, program requests, and approval retain their dedicated controllers.
 
 It has three broad responsibilities:
 
@@ -236,7 +236,7 @@ Returning `index` does **not** mean every route displays the same page. It means
 
 [CurriculumPageFactory.php](../app/Factories/Curriculum/CurriculumPageFactory.php) prepares:
 
-- `catalog()`: explorer data and filter state.
+- `catalog()`: delegates explorer data and filter state to `CatalogPageFactory`.
 - `manual()`: program/college choices and a manual draft token.
 - `pdf()`: import-page choices.
 - `revision()`: an existing curriculum snapshot inside the entry screen.
@@ -859,7 +859,7 @@ Some classes, especially the import store and entry JavaScript, still handle man
 Read these in order:
 
 1. [routes/web.php](../routes/web.php)
-2. [CurriculumController.php](../app/Http/Controllers/Curriculum/CurriculumController.php), only `import()`
+2. [CurriculumEntryController.php](../app/Http/Controllers/Curriculum/CurriculumEntryController.php), only `import()`
 3. [CurriculumPageFactory.php](../app/Factories/Curriculum/CurriculumPageFactory.php), only `pdf()`
 4. [index.blade.php](../resources/views/index.blade.php)
 5. [import.blade.php](../resources/views/curriculum/entry/import.blade.php)
@@ -872,12 +872,12 @@ At this point, try explaining aloud: “This URL prepares this screen, puts it i
 Read:
 
 1. The submission handling in `public/js/entry/entry-page.js`.
-2. `CurriculumController::storeManual()`.
+2. `CurriculumEntryController::storeManual()`.
 3. `CurriculumEntryRequest`.
 4. `ChecklistSubmission`.
 5. `CurriculumEntryService::saveManual()`.
 6. `CurriculumImportStore::saveManual()`.
-7. `CurriculumPublisher::publish()`.
+7. `CurriculumProposalStore::stage()` saves the unapproved proposal. `CurriculumPublisher::publish()` runs later through approval, not on an ordinary draft save.
 
 Ask one question per step: **What information comes in, and what comes out?**
 
@@ -927,3 +927,63 @@ Browser modules stay in `public/js/`: `catalog/` handles browsing, `entry/` hand
 
 Backend layers retain Laravel's structure: controllers receive requests, factories prepare screens, DTOs carry data, services implement operations, and models access storage. Approval logic is in `Services/Curriculum/Approval/CurriculumApprovalService.php`; unfinished draft storage is in `Services/Curriculum/Draft/`. `Data/Curriculum/CatalogPageQuery.php` represents catalog query parameters and replaces the former `CatalogPage` name.
 
+
+## 26. Following the reference project's Laravel conventions
+
+The October 22 refactor keeps each responsibility in a predictable folder:
+
+| What you need to change | Where to start |
+|---|---|
+| Which URL handles an action | `routes/web.php` |
+| Open the curriculum catalog | `Http/Controllers/Curriculum/CurriculumController.php` |
+| Create manually or import a PDF | `Http/Controllers/Curriculum/CurriculumEntryController.php` |
+| Edit an approved curriculum or existing proposal | `Http/Controllers/Curriculum/CurriculumRevisionController.php` |
+| Remove saved records | `Http/Controllers/Curriculum/CurriculumRemovalController.php` |
+| Allowed access-management fields | `Http/Requests/Curriculum/CurriculumAccessRequest.php` |
+| Required confirmation and review remarks | `Http/Requests/Curriculum/CurriculumApprovalRequest.php` |
+| Program review fields and mapping inputs | `Http/Requests/Curriculum/ProgramTransitionRequest.php` |
+| Catalog URL validation | `Services/Curriculum/Validation/CatalogQueryValidator.php` |
+| Catalog filter values | `Data/Curriculum/CatalogPageQuery.php` |
+| Catalog page contents | `Factories/Curriculum/CatalogPageFactory.php` |
+
+Paths in this table, except routes, are relative to `app/`.
+
+### Follow a catalog request
+
+```text
+routes/web.php
+  -> CurriculumController::index
+  -> CurriculumPageFactory::catalog
+  -> CatalogPageFactory::make
+       -> CatalogRepository loads authorized records
+       -> CatalogQueryValidator checks filter input
+       -> CatalogPageQuery carries typed values and validation errors
+       -> CatalogExplorer filters/groups and CatalogComparison compares
+  -> CurriculumPageData carries the prepared screen and values
+  -> Blade HTML or CurriculumResponse JSON
+```
+
+The important correction is that the DTO no longer performs all these tasks itself. You can read `CatalogPageQuery` to see the available filters without needing to understand database loading or HTML preparation. Its `values()` and `state()` methods only expose those values for the view and URL.
+
+### Follow a review action
+
+```text
+routes/web.php and permission middleware
+  -> CurriculumApprovalRequest validates action, confirmation, remarks
+  -> CurriculumApprovalController::store
+  -> CurriculumApprovalService::transition
+       -> checks actor, record, current state, and saved corrections
+       -> updates the record and audit history within a transaction
+       -> publishes an official version only on approval
+  -> redirect to curriculum details with feedback
+```
+
+Moving rules to a Form Request does not grant permission. The route Gates and service record checks still apply. Removal's Form Request also checks its feature flag and permission before validating input.
+
+### What the archive teaches, and what remains module-specific
+
+The supplied archive demonstrates Laravel controller/request/resource/model folders, feature-based views, and reusable Blade components. Its actual code also includes Livewire/Alpine and prototype behavior. The written CAIS standard still supplies our service, DTO, page-factory, PSR-12, and native-JavaScript requirements. We follow those requirements instead of copying every implementation detail from the archive.
+
+The archive's `Subject` maps to scheduling data, so it must not replace our `Models/Cais/Subject` or its `tbl_subjects` mapping. Actual CAIS roles, authentication, and integration joins still need authoritative confirmation.
+
+No database data or migration was changed by this refactor. Existing routes and browser response contracts remain compatible. Large domain operations such as PDF extraction and publication retain their existing behavior; this work does not claim that every future readability improvement is complete.

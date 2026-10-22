@@ -6,40 +6,34 @@ use App\Data\Curriculum\ProgramSubmission;
 use App\Factories\Curriculum\ProgramPageFactory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Curriculum\ProgramRequest;
+use App\Http\Requests\Curriculum\ProgramTransitionRequest;
 use App\Services\Curriculum\Reference\ProgramRequestService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class CurriculumProgramController extends Controller
 {
-    public function index(Request $request, ProgramPageFactory $pages)
+    public function index(Request $request, ProgramPageFactory $pages): View
     {
         return view('index', $pages->listing($request->user())->viewData());
     }
 
-    public function show(Request $request, ProgramPageFactory $pages, ?string $program = null)
+    public function show(Request $request, ProgramPageFactory $pages, ?string $program = null): View
     {
         return view('index', $pages->form($request->user(), $program)->viewData());
     }
 
-    public function save(ProgramRequest $request, ProgramRequestService $programs, ?string $program = null)
+    public function save(ProgramRequest $request, ProgramRequestService $programs, ?string $program = null): RedirectResponse
     {
         $saved = $programs->save($request->user(), ProgramSubmission::fromValidated($request->validated()), $program);
 
         return redirect()->route('curricula.programs.show', $saved->id)->with('program-message', 'Program draft saved.');
     }
 
-    public function transition(Request $request, string $program, ProgramRequestService $programs)
+    public function transition(ProgramTransitionRequest $request, string $program, ProgramRequestService $programs): RedirectResponse
     {
-        $input = $request->validate([
-            'action' => ['required', Rule::in(['submit', 'approve', 'return'])],
-            'revision' => ['required', 'integer', 'min:1'], 'confirmed' => ['accepted'],
-            'remarks' => ['nullable', 'string', 'max:2000', 'required_if:action,return'],
-            'course_id' => ['nullable', 'integer', 'min:1'],
-            'major_id' => ['prohibited'],
-            'major_mappings' => ['sometimes', 'array', 'max:50'],
-            'major_mappings.*' => ['nullable', 'integer', 'min:1'],
-        ]);
+        $input = $request->validated();
         $programs->transition(
             $request->user(),
             $program,

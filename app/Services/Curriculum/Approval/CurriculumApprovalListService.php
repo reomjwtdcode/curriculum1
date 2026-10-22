@@ -4,6 +4,7 @@ namespace App\Services\Curriculum\Approval;
 
 use App\Models\User;
 use App\Services\Curriculum\Catalog\CurriculumListService;
+use App\Services\Curriculum\Catalog\CurriculumSnapshots;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Validator;
@@ -23,7 +24,7 @@ class CurriculumApprovalListService
             'page' => ['integer', 'between:1,1000000'],
         ])->validate();
         $criteria['status'] ??= '';
-        $publications = app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->all();
+        $publications = app(CurriculumSnapshots::class)->all();
         if (! $user->hasPermissionTo('curricula.view-all')) {
             abort_unless($user->hasPermissionTo('curricula.view-assigned'), 403);
             $assigned = $user->curriculumPrograms()->pluck('program_key')->all();
@@ -38,7 +39,8 @@ class CurriculumApprovalListService
             ->map(function ($publication) use ($programs, $permittedRecords) {
                 $record = $publication->source_record;
                 $publication->setAttribute('review_remarks', app(CurriculumRemarks::class)->collect(
-                    $permittedRecords[$publication->record_id], $permittedRecords,
+                    $permittedRecords[$publication->record_id],
+                    $permittedRecords,
                 ));
 
                 return [
@@ -53,7 +55,10 @@ class CurriculumApprovalListService
         $rows = app(CurriculumListService::class)->sort($rows, $criteria['sort']);
         $page = min((int) $criteria['page'], max(1, (int) ceil(count($rows) / 20)));
         $publications = new LengthAwarePaginator(
-            array_column(array_slice($rows, ($page - 1) * 20, 20), 'publication'), count($rows), 20, $page,
+            array_column(array_slice($rows, ($page - 1) * 20, 20), 'publication'),
+            count($rows),
+            20,
+            $page,
             ['path' => request()->url(), 'query' => ['status' => $criteria['status'], 'sort' => $criteria['sort']]],
         );
 

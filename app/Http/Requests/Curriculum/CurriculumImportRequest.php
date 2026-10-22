@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
+use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Import\CurriculumImportStore;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CurriculumImportRequest extends FormRequest
@@ -26,10 +28,11 @@ class CurriculumImportRequest extends FormRequest
 
     public function submission(): ChecklistSubmission
     {
-        $draft = app(\App\Services\Curriculum\Import\CurriculumImportStore::class)->draft(
-            $this->validated('draftToken'), hash('sha256', $this->session()->getId())
+        $draft = app(CurriculumImportStore::class)->draft(
+            $this->validated('draftToken'),
+            hash('sha256', $this->session()->getId())
         );
-        abort_unless(app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canCreate($this->user(), $draft['metadata']['program']), 403);
+        abort_unless(app(CurriculumAccess::class)->canCreate($this->user(), $draft['metadata']['program']), 403);
         return new ChecklistSubmission(
             $this->validated('draftToken'),
             hash('sha256', $this->session()->getId()),

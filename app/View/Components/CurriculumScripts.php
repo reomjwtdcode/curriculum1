@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use Illuminate\Support\Facades\File;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
@@ -13,7 +14,7 @@ class CurriculumScripts extends Component
 
     public function __construct()
     {
-        foreach (\Illuminate\Support\Facades\File::allFiles(public_path('js')) as $file) {
+        foreach (File::allFiles(public_path('js')) as $file) {
             if ($file->getExtension() !== 'js') {
                 continue;
             }

@@ -4,20 +4,22 @@ namespace App\Http\Controllers\Curriculum;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class LocalRolePreviewController extends Controller
 {
-    public function index()
+    public function index(): View
     {
         $this->ensureLocal();
 
         return view('index', ['screen' => 'curriculum.access.role-preview', 'mode' => 'manual']);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $this->ensureLocal();
         $input = $request->validate(['role' => ['required', Rule::in(['admin', 'chair', 'oloi'])]]);

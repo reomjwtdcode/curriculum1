@@ -3,33 +3,44 @@
 namespace App\Factories\Curriculum;
 
 use App\Data\Curriculum\CurriculumPageData;
-use App\Services\Curriculum\Catalog\CatalogComparison;
-use App\Services\Curriculum\Catalog\CatalogExplorer;
-use App\Data\Curriculum\CatalogPageQuery;
+use App\Models\Cais\CurriculumProposal;
+use App\Models\CurriculumWorkingDraft;
+use App\Models\User;
+use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Access\CurriculumRoles;
+use App\Services\Curriculum\Approval\CurriculumApprovalListService;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Reference\ProgramManifest;
-use Illuminate\Support\MessageBag;
-use Illuminate\Support\ViewErrorBag;
-use Illuminate\Validation\ValidationException;
+use App\Services\Curriculum\Revision\CurriculumRevisionService;
+use App\Services\Curriculum\Validation\CourseIdentity;
 
 class CurriculumPageFactory
 {
-    public function approvalStatus(\App\Models\User $user, array $query = []): CurriculumPageData
+    public function __construct(
+        private readonly ProgramManifest $manifest,
+        private readonly ManualDraftIdentity $identity,
+        private readonly CatalogPageFactory $catalogPages,
+        private readonly CurriculumAccess $accessRules,
+        private readonly CurriculumApprovalListService $approvalLists,
+    ) {
+    }
+
+    public function approvalStatus(User $user, array $query = []): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.approval.index', [
             'tracking' => true,
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
-            ...app(\App\Services\Curriculum\Approval\CurriculumApprovalListService::class)->listing($user, $query, ''),
+            ...$this->approvalLists->listing($user, $query, ''),
         ]);
     }
 
-    public function approvals(\App\Models\User $user, array $query = []): CurriculumPageData
+    public function approvals(User $user, array $query = []): CurriculumPageData
     {
         return new CurriculumPageData('curriculum.approval.index', [
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
-            ...app(\App\Services\Curriculum\Approval\CurriculumApprovalListService::class)->listing($user, $query, 'submitted'),
+            ...$this->approvalLists->listing($user, $query, 'submitted'),
         ]);
     }
 
@@ -37,48 +48,30 @@ class CurriculumPageFactory
     {
         return new CurriculumPageData('curriculum.access.index', [
             'mode' => 'manual',
-            'users' => \App\Models\User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
-            'roles' => array_keys(\App\Services\Curriculum\Access\CurriculumRoles::PERMISSIONS),
+            'users' => User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
+            'roles' => array_keys(CurriculumRoles::PERMISSIONS),
             'colleges' => $this->manifest->reference()['colleges'],
             'programs' => $this->manifest->reference()['programs'],
         ]);
     }
 
-    public function workingDrafts(\App\Models\User $user): CurriculumPageData
+    public function workingDrafts(User $user): CurriculumPageData
     {
         $assigned = collect($this->manifest->reference()['programs'])
-            ->filter(fn ($program) => app(\App\Services\Curriculum\Access\CurriculumAccess::class)->assigned($user, $program['id']))->pluck('id');
+            ->filter(fn ($program) => $this->accessRules->assigned($user, $program['id']))->pluck('id');
         return new CurriculumPageData('curriculum.drafts.index', [
             'mode' => 'manual',
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
-            'drafts' => \App\Models\CurriculumWorkingDraft::where('user_id', $user->id)
+            'drafts' => CurriculumWorkingDraft::ownedBy($user)
                 ->whereIn('program_key', $assigned)->latest('updated_at')->get(),
-            'proposals' => \App\Models\Cais\CurriculumProposal::open()->latest('updated_at')->get()
-                ->filter(fn ($proposal) => app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canEdit($user, $proposal->source_record)),
+            'proposals' => CurriculumProposal::open()->latest('updated_at')->get()
+                ->filter(fn ($proposal) => $this->accessRules->canEdit($user, $proposal->source_record)),
         ]);
-    }
-
-    public function __construct(
-        private readonly ProgramManifest $manifest,
-        private readonly ManualDraftIdentity $identity,
-        private readonly CatalogExplorer $explorer,
-        private readonly CatalogComparison $comparison,
-    ) {
     }
 
     public function catalog(array $query, bool $expectsJson): CurriculumPageData
     {
-        $page = new CatalogPageQuery($query);
-        if ($expectsJson && $page->errors) {
-            throw ValidationException::withMessages($page->errors);
-        }
-        $values = $page->viewData($this->explorer, $this->comparison);
-        $errors = request()->hasSession() ? request()->session()->get('errors', new ViewErrorBag()) : new ViewErrorBag();
-        $messages = new MessageBag($errors->getBag('default')->getMessages());
-        $messages->merge($page->errors);
-        $values['errors'] = (clone $errors)->put('default', $messages);
-
-        return new CurriculumPageData('curriculum.catalog.index', $values, $page->state());
+        return $this->catalogPages->make($query, $expectsJson);
     }
 
     public function manual(string $owner): CurriculumPageData
@@ -100,8 +93,8 @@ class CurriculumPageFactory
 
     public function revision(string $id, string $owner): CurriculumPageData
     {
-        $record = app(\App\Services\Curriculum\Revision\CurriculumRevisionService::class)->find($id)->source_record;
-        $record['subjects'] = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->editorRows($id, $record['subjects']);
+        $record = app(CurriculumRevisionService::class)->find($id)->source_record;
+        $record['subjects'] = app(CourseIdentity::class)->editorRows($id, $record['subjects']);
         foreach ($record['subjects'] as &$row) {
             if (in_array($row['row_key'] ?? '', $record['unassigned_identity_keys'] ?? [], true)) {
                 $row['origin_token'] = null;

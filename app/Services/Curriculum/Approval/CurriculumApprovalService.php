@@ -2,9 +2,14 @@
 
 namespace App\Services\Curriculum\Approval;
 
+use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
+use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Catalog\CurriculumSnapshots;
+use App\Services\Curriculum\Draft\CurriculumProposalStore;
+use App\Services\Curriculum\Publication\CurriculumPublisher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -13,14 +18,14 @@ class CurriculumApprovalService
     public function transition(User $actor, string $id, string $action, ?string $remarks): void
     {
         DB::connection(config('curriculum.connection'))->transaction(function () use ($actor, $id, $action, $remarks) {
-            $publication = app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->find($id);
+            $publication = app(CurriculumSnapshots::class)->find($id);
             if ($publication->course_id) {
-                \App\Models\Cais\Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
+                Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
             }
             $publication = $publication->newQuery()->whereKey($publication->getKey())->lockForUpdate()->firstOrFail();
             abort_if($publication->removed_at !== null || $publication->official_record_id !== null, 409);
             $record = $publication->source_record;
-            $proposal = $publication instanceof \App\Models\Cais\CurriculumProposal;
+            $proposal = $publication instanceof CurriculumProposal;
             $access = app(CurriculumAccess::class);
             abort_unless($access->canView($actor, $record), 403);
             $status = $record['approval_status'] ?? 'draft';
@@ -33,7 +38,7 @@ class CurriculumApprovalService
                 }
                 $valid = $status === 'draft' || ($proposal && $status === 'returned');
                 if ($proposal && $valid) {
-                    app(\App\Services\Curriculum\Draft\CurriculumProposalStore::class)->validateSubmission($record);
+                    app(CurriculumProposalStore::class)->validateSubmission($record);
                 }
                 $next = 'submitted';
             } elseif ($action === 'approve') {
@@ -65,7 +70,7 @@ class CurriculumApprovalService
                 'at' => now()->toIso8601String(), 'remarks' => $record['approval_remarks'],
             ];
             if ($proposal && $next === 'approved') {
-                app(\App\Services\Curriculum\Draft\CurriculumProposalStore::class)->validateSubmission($record);
+                app(CurriculumProposalStore::class)->validateSubmission($record);
                 $series = $record['series_id'] ?? $id;
                 $version = CurriculumPublication::where('course_id', $publication->course_id)->get()
                     ->filter(fn ($item) => ($item->source_record['series_id'] ?? $item->record_id) === $series
@@ -74,7 +79,7 @@ class CurriculumApprovalService
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;
                 $record['approved_proposal'] = true;
-                app(\App\Services\Curriculum\Publication\CurriculumPublisher::class)->publish($id, approvedRecord: $record);
+                app(CurriculumPublisher::class)->publish($id, approvedRecord: $record);
                 $publication->official_record_id = $id;
                 $publication->open_series_id = null;
             } elseif ($next === 'approved') {

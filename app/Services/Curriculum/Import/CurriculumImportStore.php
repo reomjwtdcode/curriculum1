@@ -2,8 +2,14 @@
 
 namespace App\Services\Curriculum\Import;
 
+use App\Models\Cais\CurriculumPublication;
+use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Services\Curriculum\Approval\CurriculumRemarks;
+use App\Services\Curriculum\Catalog\CurriculumSnapshots;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\ChecklistPrerequisites;
+use App\Services\Curriculum\Validation\ChecklistUnits;
+use App\Services\Curriculum\Validation\CourseIdentity;
 use App\Services\Curriculum\Validation\CurriculumFilename;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -49,7 +55,7 @@ class CurriculumImportStore
         app(CurriculumFilename::class)->validate($pdf->getClientOriginalName(), $program);
         $hash = hash_file('sha256', $pdf->getRealPath());
         if (config('curriculum_publication.catalog')) {
-            foreach (app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->all() as $active) {
+            foreach (app(CurriculumSnapshots::class)->all() as $active) {
                 $record = $active->source_record;
                 if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
                     throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
@@ -61,7 +67,7 @@ class CurriculumImportStore
         // Concurrent previews resolve to the same replacement, keeping save locking effective.
         while (true) {
             $publication = config('curriculum_publication.catalog')
-                ? \App\Models\Cais\CurriculumPublication::query()->where('record_id', $id)->first()
+                ? CurriculumPublication::query()->where('record_id', $id)->first()
                 : null;
             $recordPath = 'curriculum-imports/records/'.$id.'.json';
             $disk = Storage::disk('local');
@@ -100,7 +106,7 @@ class CurriculumImportStore
         }
 
         return ['token' => $token, ...$result,
-            'subjects' => app(\App\Services\Curriculum\Validation\CourseIdentity::class)->editorRows($id, $result['subjects']),
+            'subjects' => app(CourseIdentity::class)->editorRows($id, $result['subjects']),
         ];
     }
 
@@ -206,7 +212,7 @@ class CurriculumImportStore
 
     private function calculateManualUnits(array $rows): array
     {
-        return app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($rows, calculate: true);
+        return app(ChecklistUnits::class)->validate($rows, calculate: true);
     }
 
     public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string
@@ -215,7 +221,7 @@ class CurriculumImportStore
             'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
         ])->validate();
         $metadata = Validator::make($metadata, $this->manualMetadataRules())->validate();
-        $rows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($rows);
+        $rows = app(CourseIdentity::class)->validate($rows);
         $rows = $this->calculateManualUnits($this->validateRows($rows));
         foreach ($rows as &$row) {
             $row['source_page'] = null;
@@ -255,9 +261,9 @@ class CurriculumImportStore
     {
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
-        $rows = app(\App\Services\Curriculum\Validation\CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
+        $rows = app(CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
         $rows = $unfinished ? $this->validateUnfinishedRows($rows) : $this->validateRows($rows, $draft['extraction']['pages']);
-        $rows = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($rows);
+        $rows = app(ChecklistUnits::class)->validate($rows);
 
         return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished) {
             $disk = Storage::disk('local');
@@ -308,7 +314,7 @@ class CurriculumImportStore
         $disk = Storage::disk('local');
         $records = [];
         if (config('curriculum_publication.catalog')) {
-            $records = app(\App\Services\Curriculum\Catalog\CurriculumSnapshots::class)->all()
+            $records = app(CurriculumSnapshots::class)->all()
                 ->map(fn ($publication) => $publication->source_record)->all();
         } else {
             foreach ($disk->files('curriculum-imports/records') as $path) {
@@ -320,7 +326,7 @@ class CurriculumImportStore
             }
         }
         $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
-            && (! request()->route() || app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canView(auth()->user(), $record)))
+            && (! request()->route() || app(CurriculumAccess::class)->canView(auth()->user(), $record)))
             ->keyBy('id')->all();
         $latestVersions = [];
         foreach ($permittedRecords as $candidate) {
@@ -351,7 +357,7 @@ class CurriculumImportStore
                 'created_at' => $record['created_at'] ?? null,
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
                 'approval_remarks' => $record['approval_remarks'] ?? null,
-                'approval_feedback' => app(\App\Services\Curriculum\Approval\CurriculumRemarks::class)->collect($record, $permittedRecords),
+                'approval_feedback' => app(CurriculumRemarks::class)->collect($record, $permittedRecords),
                 'newer_version_id' => (int) ($latest['version'] ?? 1) > (int) ($record['version'] ?? 1) ? $latest['id'] : null,
                 'newer_version_number' => $latest['version'] ?? 1,
                 'newer_version_status' => $latest['approval_status'] ?? 'draft',

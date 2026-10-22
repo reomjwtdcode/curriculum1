@@ -4,6 +4,8 @@ namespace App\Services\Curriculum\Access;
 
 use App\Models\CurriculumProgramAssignment;
 use App\Models\User;
+use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Reference\ProgramRequestService;
 
 class CurriculumAccess
 {
@@ -20,7 +22,7 @@ class CurriculumAccess
         if ($assignments->contains($program)) {
             return true;
         }
-        $manifest = app(\App\Services\Curriculum\Reference\ProgramManifest::class);
+        $manifest = app(ProgramManifest::class);
         $entry = collect(str_starts_with($program, 'program-') ? $manifest->reference()['programs'] : $manifest->inventoryPrograms())
             ->firstWhere('id', $program);
         if (! $entry && ! str_starts_with($program, 'program-')) {
@@ -31,7 +33,7 @@ class CurriculumAccess
             return false;
         }
         if (isset($entry['program_request_id'])) {
-            return in_array($entry['college_id'], app(\App\Services\Curriculum\Reference\ProgramRequestService::class)->colleges($user), true);
+            return in_array($entry['college_id'], app(ProgramRequestService::class)->colleges($user), true);
         }
         // A specialty-only assignment cannot grant unrestricted access to its base program.
         if ($entry['major_name'] === null) {

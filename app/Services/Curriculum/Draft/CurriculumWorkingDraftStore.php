@@ -7,10 +7,19 @@ use App\Models\CurriculumWorkingDraft;
 use App\Models\User;
 use App\Services\Curriculum\Access\CurriculumAccess;
 use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Validation\ChecklistUnits;
 use Illuminate\Support\Str;
 
 class CurriculumWorkingDraftStore
 {
+    public function findForEditing(User $user, string $id): CurriculumWorkingDraft
+    {
+        $draft = CurriculumWorkingDraft::ownedBy($user)->findOrFail($id);
+        abort_unless(app(CurriculumAccess::class)->canCreate($user, $draft->program_key), 403);
+
+        return $draft;
+    }
+
     public function save(User $user, WorkingDraftSubmission $submission): string
     {
         $data = $submission->payload;
@@ -22,9 +31,9 @@ class CurriculumWorkingDraftStore
                 abort_unless(is_scalar($value) || $value === null || ($key === 'prerequisite_subjects' && is_array($value) && count($value) <= 500 && collect($value)->every(fn ($item) => is_string($item))), 422);
             }
         }
-        $data['rows'] = app(\App\Services\Curriculum\Validation\ChecklistUnits::class)->validate($data['rows'], unfinished: true);
+        $data['rows'] = app(ChecklistUnits::class)->validate($data['rows'], unfinished: true);
         $draft = !empty($data['id'])
-            ? CurriculumWorkingDraft::where('user_id', $user->id)->findOrFail($data['id'])
+            ? CurriculumWorkingDraft::ownedBy($user)->findOrFail($data['id'])
             : new CurriculumWorkingDraft(['id' => (string) Str::uuid(), 'user_id' => $user->id]);
         $draft->fill(['program_key' => $program['id'], 'payload' => $data])->save();
 

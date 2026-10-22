@@ -4,6 +4,7 @@ namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Data\Curriculum\PdfExtraction;
+use App\Services\Curriculum\Access\CurriculumAccess;
 use App\Services\Curriculum\Import\CurriculumImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Foundation\Http\FormRequest;
@@ -38,7 +39,7 @@ class CurriculumEntryRequest extends FormRequest
     {
         $metadata = $this->safe()->only(['program', 'title', 'effectiveYear', 'sourceReference', 'startPage', 'endPage']);
         $metadata['program'] = app(ProgramManifest::class)->resolveSelection($this->input('program'), $this->input('major'))['id'];
-        abort_unless(app(\App\Services\Curriculum\Access\CurriculumAccess::class)->canCreate($this->user(), $metadata['program']), 403);
+        abort_unless(app(CurriculumAccess::class)->canCreate($this->user(), $metadata['program']), 403);
 
         return $metadata;
     }

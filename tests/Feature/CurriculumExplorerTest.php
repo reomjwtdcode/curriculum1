@@ -22,6 +22,38 @@ class CurriculumExplorerTest extends TestCase
         return app(CatalogExplorer::class)->decorate(app(DemoCatalog::class)->load());
     }
 
+    public function test_query_validation_preserves_parent_filter_order_and_typed_search_values(): void
+    {
+        $catalog = $this->catalog();
+        $validator = app(\App\Services\Curriculum\Validation\CatalogQueryValidator::class);
+        $query = $validator->validate([
+            'view' => 'catalog', 'college' => 'engineering',
+            'program' => 'bachelor-of-science-in-information-technology',
+            'code' => '0012', 'wholePhrase' => '1', 'similarSpellings' => 'true',
+            'page' => '2',
+        ], $catalog, $catalog['curricula']);
+
+        $this->assertSame([], $query->errors);
+        $this->assertSame('all', $query->scope);
+        $this->assertSame('0012', $query->code);
+        $this->assertTrue($query->wholePhrase);
+        $this->assertFalse($query->similarSpellings);
+        $this->assertSame(2, $query->page);
+        $this->assertArrayNotHasKey('errors', $query->state());
+
+        $invalid = $validator->validate([
+            'college' => 'agriculture', 'program' => 'bachelor-of-science-in-information-technology',
+            'keyword' => ['invalid'], 'page' => -1,
+        ], $catalog, $catalog['curricula']);
+        $this->assertSame('agriculture', $invalid->college);
+        $this->assertSame('', $invalid->program);
+        $this->assertSame('', $invalid->keyword);
+        $this->assertSame(1, $invalid->page);
+        $this->assertArrayHasKey('program', $invalid->errors);
+        $this->assertArrayHasKey('keyword', $invalid->errors);
+        $this->assertArrayHasKey('page', $invalid->errors);
+    }
+
     public function test_reference_inventory_preserves_all_supplied_entries(): void
     {
         $reference = app(ProgramManifest::class)->reference();

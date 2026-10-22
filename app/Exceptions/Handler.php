@@ -4,6 +4,7 @@ namespace App\Exceptions;
 
 use App\Http\Resources\Curriculum\CurriculumResponse;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -52,7 +53,7 @@ class Handler extends ExceptionHandler
             if ($exception instanceof CurriculumOperationFailed) {
                 $message = $exception->getMessage();
                 $errors = [$exception->field => [$message]];
-            } elseif ($exception instanceof \Illuminate\Validation\ValidationException) {
+            } elseif ($exception instanceof ValidationException) {
                 $status = 422;
                 $message = 'Check the highlighted fields.';
                 $errors = $exception->errors();

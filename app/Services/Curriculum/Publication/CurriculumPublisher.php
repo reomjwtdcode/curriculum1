@@ -2,8 +2,6 @@
 
 namespace App\Services\Curriculum\Publication;
 
-use App\Services\Curriculum\Reference\ProgramManifest;
-use App\Services\Curriculum\Import\CurriculumImportStore;
 use App\Data\Curriculum\PublicationPlan;
 use App\Models\Cais\Curriculum;
 use App\Models\Cais\CurriculumPublication;
@@ -11,6 +9,9 @@ use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Major;
 use App\Models\Cais\Program;
 use App\Models\Cais\Subject;
+use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Reference\ProgramMappings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -43,7 +44,7 @@ class CurriculumPublisher
             $this->reject('Removed curricula cannot be published.');
         }
         $entry = collect($this->manifest->reference()['programs'])->firstWhere('id', $record['program_id']);
-        $mapping = $entry ? app(\App\Services\Curriculum\Reference\ProgramMappings::class)->program($entry) : null;
+        $mapping = $entry ? app(ProgramMappings::class)->program($entry) : null;
         if (! $entry || ! is_array($mapping) || ! array_key_exists('major_id', $mapping)) {
             $this->reject('Confirm the program and major mapping in curriculum_publication.php first.');
         }
