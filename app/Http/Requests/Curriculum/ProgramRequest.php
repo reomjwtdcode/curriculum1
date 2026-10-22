@@ -38,6 +38,7 @@ class ProgramRequest extends FormRequest
         return [
             'college' => ['required', 'string', 'max:100'],
             'name' => ['bail', 'required', 'string', 'max:100', 'regex:/\A\p{L}[\p{L}\p{M} ]*\z/u'],
+            'checklist_structure' => ['sometimes', 'required', 'in:separate,shared'],
             'major_name' => ['prohibited'],
             'majors' => ['sometimes', 'array', 'max:50'],
             'majors.*' => ['required', 'array:id,name'],

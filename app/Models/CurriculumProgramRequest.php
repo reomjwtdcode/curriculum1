@@ -16,7 +16,7 @@ class CurriculumProgramRequest extends Model
     protected $fillable = [
         'id', 'user_id', 'college_key', 'name', 'major_name', 'identity_hash',
         'status', 'edit_count', 'returned_edit_count', 'remarks', 'history',
-        'course_id', 'major_id', 'mapping_database',
+        'course_id', 'major_id', 'mapping_database', 'checklist_structure',
     ];
 
     protected $casts = ['history' => 'array', 'edit_count' => 'integer', 'returned_edit_count' => 'integer'];
@@ -57,7 +57,13 @@ class CurriculumProgramRequest extends Model
             'id' => $this->programKey(), 'college_id' => $this->college_key, 'name' => $this->name,
             'base_program_id' => $this->programKey(), 'base_program_name' => $this->name,
             'major_name' => null, 'program_request_id' => $this->id,
+            'checklist_structure' => $this->checklist_structure ?? 'separate',
+            'specialization_names' => $this->checklist_structure === 'shared' ? $this->majors->pluck('name')->all() : [],
         ];
+
+        if ($this->checklist_structure === 'shared') {
+            return [$base];
+        }
 
         return [$base, ...$this->majors->map(fn ($major) => [
             ...$base, 'id' => $major->entry_key, 'name' => $this->name.' - '.$major->name,

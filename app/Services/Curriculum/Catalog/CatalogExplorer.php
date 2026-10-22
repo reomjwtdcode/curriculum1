@@ -133,7 +133,8 @@ class CatalogExplorer
         $selectedSubjects = collect($subjects)->where('curriculum_id', $curriculumId);
         $electiveOptions = $selectedSubjects
             ->filter(fn ($subject) => ($subject['entry_type'] ?? '') === 'Elective option')
-            ->groupBy('elective_group');
+            ->groupBy(fn ($subject) => (filled($subject['specialization'] ?? null)
+                ? 'Major / Specialization: '.$subject['specialization'].' ? ' : '').($subject['elective_group'] ?: 'Unassigned elective group'));
         $curriculumSubjects = $selectedSubjects
             ->reject(fn ($subject) => ($subject['entry_type'] ?? '') === 'Elective option')
             ->sortBy(fn ($subject) => [

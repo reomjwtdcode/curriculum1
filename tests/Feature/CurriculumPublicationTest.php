@@ -137,6 +137,29 @@ class CurriculumPublicationTest extends TestCase
         return $id;
     }
 
+    public function test_published_specialization_choices_keep_labels_and_count_only_the_slot(): void
+    {
+        $row = ['code' => 'TEST 1100', 'title' => 'Professional elective', 'units' => 3,
+            'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+            'year_level' => 3, 'semester' => 1, 'entry_type' => 'Elective slot',
+            'elective_group' => 'Professional Elective One', 'source_page' => null];
+        $id = $this->record('shared-specialization', [
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'subjects' => [$row, [...$row, 'code' => 'TEST 1101', 'entry_type' => 'Elective option', 'specialization' => 'Track Alpha']],
+        ]);
+        app(CurriculumPublisher::class)->publish($id);
+        $saved = CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record;
+        $this->assertSame('Track Alpha', $saved['subjects'][1]['specialization']);
+        config(['curriculum_publication.catalog' => true]);
+        $this->get('/?curriculum='.$id)->assertOk()->assertSee('Major / Specialization: Track Alpha');
+        $grouped = app(\App\Services\Curriculum\Catalog\CatalogExplorer::class)->groupChecklist(
+            array_map(fn ($subject) => [...$subject, 'curriculum_id' => $id], $saved['subjects']),
+            $id,
+        );
+        $this->assertSame(3, $grouped['semesterSummaries']->sum('units'));
+        $this->assertSame(1, $grouped['electiveOptionCount']);
+    }
+
     public function test_admin_proposals_save_in_place_lock_on_submission_and_only_approval_creates_version_two(): void
     {
         $this->withCredentials();
@@ -242,7 +265,8 @@ class CurriculumPublicationTest extends TestCase
         $owner = hash('sha256', session()->getId());
         $preview = app(\App\Services\Curriculum\Import\CurriculumImportStore::class)->preview(
             \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', '%PDF-1.4 original-source'),
-            ['program' => self::PROGRAM, 'title' => 'PDF proposal'], $owner,
+            ['program' => self::PROGRAM, 'title' => 'PDF proposal'],
+            $owner,
         );
         $rows = $preview['subjects'];
         $rows[0]['title'] = '';

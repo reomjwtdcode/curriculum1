@@ -62,10 +62,11 @@ class ProgramRequestService
                 }
                 $program->fill([
                     'college_key' => $input->college, 'name' => $input->name,
+                    'checklist_structure' => $input->checklistStructure,
                     // Reserve the base name across pending and approved requests, including retries.
                     'identity_hash' => hash('sha256', $normalize($input->name)),
                 ]);
-                $detailsChanged = $program->isDirty(['college_key', 'name']);
+                $detailsChanged = $program->isDirty(['college_key', 'name', 'checklist_structure']);
                 $program->save();
                 $majorsChanged = $this->saveMajors($program, $input->majors);
                 if ($id && ($detailsChanged || $majorsChanged)) {

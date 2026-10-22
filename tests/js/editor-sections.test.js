@@ -73,3 +73,16 @@ test('validation reveals a hidden row and every collapsed containing semester an
         assert.equal(node.hidden, false);
     }
 });
+
+
+test('specializations sharing an elective slot remain distinct choice groups', () => {
+    const rows = ['Track Alpha', 'Track Beta'].map((specialization, index) => subject({
+        row_key: String(index), entry_type: 'Elective option', elective_group: 'Professional Elective One', specialization,
+    }));
+    const groups = groupSubjects(rows, subjectComplete);
+    assert.equal(groups.length, 2);
+    assert.notEqual(groups[0].key, groups[1].key);
+    assert.match(groups[0].label, /Major \/ Specialization: Track Alpha/);
+    assert.match(groups[1].label, /Major \/ Specialization: Track Beta/);
+    assert.ok(groups.every(group => group.yearKey === 'options'));
+});

@@ -18,7 +18,7 @@ class CurriculumImportStore
 {
     public const FIELDS = [
         'code', 'title', 'lecture_units', 'laboratory_units', 'units', 'prerequisites',
-        'year_level', 'semester', 'entry_type', 'elective_group', 'source_page',
+        'year_level', 'semester', 'entry_type', 'elective_group', 'specialization', 'source_page',
     ];
 
     private const PREREQUISITE_FIELDS = ['row_key', 'prerequisite_subjects', 'prerequisite_text'];
@@ -140,6 +140,7 @@ class CurriculumImportStore
             'rows.*.year_level' => ['present', 'nullable', 'integer', 'between:1,6'],
             'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,3'],
             'rows.*.entry_type' => ['required', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
+            'rows.*.specialization' => ['nullable', 'string', 'max:100'],
             'rows.*.elective_group' => ['present', 'nullable', 'string', 'max:255'],
             'rows.*.source_page' => $pages === null
                 ? ['present', 'nullable', 'integer', 'prohibited']
@@ -148,6 +149,9 @@ class CurriculumImportStore
         $validated = Validator::make(['rows' => $rows], $rules)->validate()['rows'];
         $errors = [];
         foreach ($validated as $index => $row) {
+            if (filled($row['specialization'] ?? null) && $row['entry_type'] !== 'Elective option') {
+                $errors['rows.'.$index.'.specialization'] = 'Assign a specialization to an elective choice. Common checklist courses and elective slots are counted once.';
+            }
             if ($row['entry_type'] === 'Elective option') {
                 if (blank($row['elective_group'])) {
                     $errors['rows.'.$index.'.elective_group'] = 'Enter the elective option group from the Program of Study.';
@@ -186,6 +190,7 @@ class CurriculumImportStore
             'rows.*.year_level' => ['nullable', 'integer', 'between:1,6'],
             'rows.*.semester' => ['nullable', 'integer', 'between:1,3'],
             'rows.*.entry_type' => ['nullable', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
+            'rows.*.specialization' => ['nullable', 'string', 'max:100'],
             'rows.*.elective_group' => ['nullable', 'string', 'max:180'],
             'rows.*.source_page' => ['nullable', 'integer', 'between:1,150'],
         ])->validate()['rows'];

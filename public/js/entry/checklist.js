@@ -41,6 +41,7 @@ export function blankRow(previous = {}, page = null) {
         semester: previous.semester ?? 1,
         entry_type: "Checklist course",
         elective_group: "",
+        specialization: "",
         source_page: page,
     };
 }

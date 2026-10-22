@@ -5,7 +5,7 @@
             class="text-cobra-green cursor-pointer text-sm font-semibold"
         ></summary>
         <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach (['code' => 'Catalog code (required)', 'title' => 'Descriptive title (required)', 'lecture_units' => 'Lecture units', 'laboratory_units' => 'Laboratory units', 'units' => 'Total units (required)', 'prerequisites' => 'Prerequisites', 'year_level' => 'Year level', 'semester' => 'Semester', 'elective_group' => 'Elective group', 'source_page' => 'PDF page'] as $field => $label)
+            @foreach (['code' => 'Catalog code (required)', 'title' => 'Descriptive title (required)', 'lecture_units' => 'Lecture units', 'laboratory_units' => 'Laboratory units', 'units' => 'Total units (required)', 'prerequisites' => 'Prerequisites', 'year_level' => 'Year level', 'semester' => 'Semester', 'elective_group' => 'Elective choices for', 'specialization' => 'Major / Specialization (choice only)', 'source_page' => 'PDF page'] as $field => $label)
                 @continue ($mode === 'manual' && $field === 'source_page')
                 <div>
                     @if ($field === 'prerequisites')
@@ -52,6 +52,7 @@
                         @else
                             <input
                                 data-row-field="{{ $field }}"
+                                @if ($field === 'specialization') list="curriculum-specialization-choices" @endif
                                 class="control"
                                 @if ($mode === 'manual' && $field === 'units') readonly aria-label="Total units, calculated from lecture and laboratory units" @endif
                                 @if (in_array($field, ['lecture_units', 'laboratory_units', 'units'], true))
@@ -59,9 +60,14 @@
                                 @elseif ($field === 'source_page')
                                     type="number" min="1" step="1"
                                 @else
-                                    maxlength="{{ $field === 'code' ? 100 : 255 }}"
+                                    maxlength="{{ in_array($field, ['code', 'specialization'], true) ? 100 : 255 }}"
                                 @endif
                             />
+                            @if ($field === 'elective_group')
+                                <p class="mt-2 text-xs text-slate-500">Use the same group on the elective slot and its choices, for example Professional Elective 1. Leave blank for a regular subject.</p>
+                            @elseif ($field === 'specialization')
+                                <p class="mt-2 text-xs text-slate-500">For a shared checklist, enter the major or specialization this elective choice belongs to. This does not create a separate curriculum.</p>
+                            @endif
                             @if ($mode === 'manual' && $field === 'units')
                                 <p class="mt-2 text-xs text-slate-500">Lecture + laboratory units. Maximum total: 12 units.</p>
                             @endif

@@ -30,6 +30,9 @@ export function initializeEntry() {
         input?.scrollIntoView({ block: 'center' });
     });
     initializeNavigationLoading();
+    const specializationList = document.createElement('datalist');
+    specializationList.id = 'curriculum-specialization-choices';
+    root.append(specializationList);
     const manual = root.dataset.mode === "manual";
     const revision = root.dataset.revision === "true";
     const groupedEditor = true;
@@ -314,6 +317,11 @@ export function initializeEntry() {
         sections.refresh();
     }
     function summary(node, row, index) {
+        const electiveGroup = node.querySelector('[data-row-field="elective_group"]');
+        if (electiveGroup) electiveGroup.parentElement.hidden = row.entry_type === 'Checklist course' && !row.elective_group;
+        const specialization = node.querySelector('[data-row-field="specialization"]');
+        if (specialization) specialization.parentElement.hidden = row.entry_type !== 'Elective option' && !row.specialization;
+
         if (groupedEditor) {
             const target = node.querySelector("[data-row-summary]");
             target.className = "flex flex-wrap items-center gap-3 cursor-pointer text-sm text-cobra-green";
@@ -460,9 +468,12 @@ export function initializeEntry() {
             data.majorOptions.forEach((option) =>
                 major.append(new Option(option.name, option.id)),
             );
+            specializationList.replaceChildren(...(data.specializationNames ?? []).map(name => new Option(name, name)));
             major.disabled = !data.majorOptions.length;
-            majorHelp.textContent = data.majorOptions.length
-                ? "Major / Track is optional. Select one only if this curriculum includes it."
+            majorHelp.textContent = data.checklistStructure === 'shared'
+                ? 'Shared checklist: enter common subjects and elective slots once. Add elective choices under their major or specialization inside the checklist.'
+                : data.majorOptions.length
+                ? "Choose the major whose independent checklist you are building. Its subjects, approval and versions stay separate from other majors."
                 : "This program has no listed major or track.";
             majorsReady = true;
         } catch (error) {
@@ -584,11 +595,12 @@ export function initializeEntry() {
                 input.dataset.rowField,
                 input.value,
             );
+            summary(node, rows[index], index);
             resetReview();
             totals();
             refreshPrerequisites();
         }
-        if (input.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"], [data-row-field="entry_type"]')) {
+        if (input.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"], [data-row-field="specialization"], [data-row-field="entry_type"]')) {
             if (!subjectEdit) {
                 const index = Number(input.closest("[data-row]").dataset.index);
                 const field = input.dataset.rowField;

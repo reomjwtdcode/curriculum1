@@ -8,8 +8,8 @@
     <header class="my-8 flex flex-wrap items-end justify-between gap-5">
         <div>
             <p class="eyebrow">Your workspace</p>
-            <h1 class="mt-2 text-3xl font-semibold tracking-tight text-cobra-green">Drafts</h1>
-            <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">Continue your saved work. Draft proposals receive an official version only after OLOI approval.</p>
+            <h1 class="mt-2 text-3xl font-semibold tracking-tight text-cobra-green">{{ auth()->user()->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts' }}</h1>
+            <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">{{ auth()->user()->can('curricula.revise-approved') ? 'Continue your proposed changes to approved curricula. Revisions receive an official version only after OLOI approval.' : 'Continue your saved work. Draft proposals receive an official version only after OLOI approval.' }}</p>
         </div>
         @if ($drafts->isNotEmpty() && auth()->user()->can('curricula.create'))
             <a class="button-primary" href="{{ route('curricula.create') }}">+ Start a curriculum</a>

@@ -13,10 +13,11 @@ export function groupSubjects(rows, isComplete, layout = new Map()) {
     rows.forEach((row, index) => {
         const option = row.entry_type === 'Elective option';
         const yearKey = option ? 'options' : `year:${row.year_level || '?'}`;
-        const key = `${yearKey}|${option ? (row.elective_group || 'Unassigned group') : (row.semester || '?')}`;
+        const choiceLabel = `${row.specialization ? `Major / Specialization: ${row.specialization} ? ` : ''}${row.elective_group || 'Unassigned elective group'}`;
+        const key = `${yearKey}|${option ? JSON.stringify([row.specialization || '', row.elective_group || '']) : (row.semester || '?')}`;
         if (!groups.has(key)) groups.set(key, {
             key, yearKey, year: option ? null : row.year_level, semester: option ? null : row.semester,
-            label: option ? (row.elective_group || 'Unassigned group') : semesterLabel(row.semester),
+            label: option ? choiceLabel : semesterLabel(row.semester),
             entries: [], complete: true, incomplete: 0,
         });
         const group = groups.get(key);

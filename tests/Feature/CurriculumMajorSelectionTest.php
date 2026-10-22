@@ -53,6 +53,27 @@ class CurriculumMajorSelectionTest extends TestCase
         $this->assertSame(['COMPUTER APPLICATION TRACK', 'BIOMATHEMATICS'], array_column($tracks, 'name'));
     }
 
+    public function test_shared_specialization_options_remain_separate_and_do_not_inflate_units(): void
+    {
+        $store = app(CurriculumImportStore::class);
+        $slot = [...$this->row(), 'entry_type' => 'Elective slot', 'elective_group' => 'Professional Elective One'];
+        $choices = [
+            [...$this->row(), 'entry_type' => 'Elective option', 'elective_group' => 'Professional Elective One', 'specialization' => 'Track Alpha'],
+            [...$this->row(), 'entry_type' => 'Elective option', 'elective_group' => 'Professional Elective One', 'specialization' => 'Track Beta'],
+        ];
+        $rows = $store->validateRows([$slot, ...$choices]);
+        $this->assertSame('Track Alpha', $rows[1]['specialization']);
+        $this->assertSame('Track Beta', $store->validateUnfinishedRows($rows)[2]['specialization']);
+        $subjects = array_map(fn ($row) => [...$row, 'curriculum_id' => 'shared', 'position' => 1], $rows);
+        $grouped = app(\App\Services\Curriculum\Catalog\CatalogExplorer::class)->groupChecklist($subjects, 'shared');
+        $this->assertCount(2, $grouped['electiveOptions']);
+        $this->assertSame(2, $grouped['electiveOptionCount']);
+        $this->assertSame(3, $grouped['semesterSummaries']->sum('units'));
+        $this->assertSame('shared', app(ProgramManifest::class)->entryOptions(self::BSIT)['checklistStructure']);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $store->validateRows([[...$slot, 'specialization' => 'Track Alpha']]);
+    }
+
     public function test_older_specialized_records_still_load_without_rewriting_them(): void
     {
         $disk = Storage::disk('local');

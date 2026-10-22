@@ -1,5 +1,12 @@
 # Curriculum module
 
+Program checklist structure distinguishes separate major checklists from a shared checklist with specialization choices. New program requests record `checklist_structure` (`separate` or `shared`), reviewed with the program by OLOI. Separate majors retain individual catalog entry keys and curriculum series. Shared programs expose one base curriculum choice; their listed majors describe specialization choices within it. Existing requests default to separate, preserving existing entry keys. The confirmed BSIT inventory entry uses shared structure; Fashion Designing and Fashion Merchandising keep separate identities. No other inventory ownership or CAIS IDs are inferred.
+
+Elective slots count toward semester totals. Elective options carry an elective group and an optional `specialization` name; the editor and checklist group choices by both. Specialization is retained in source snapshots, unfinished drafts, proposals and official publications, and included in comparisons. It does not create a new program or add units. Completed saves reject specialization labels on counted courses or slots. BSIT specialization names must be entered from the actual Program of Study, since none were supplied. The existing CAIS subject schema is unchanged. Migration `2026_10_22_000001_add_program_checklist_structure.php` has been applied locally to the module access database. Regular subjects hide the elective controls until an elective entry type is chosen; existing nonempty values remain accessible for correction.
+
+
+Admin navigation labels the draft workspace **Revision drafts**, with page guidance explaining that these are proposed changes to approved curricula awaiting OLOI approval. The Program requests navigation link is shown to users with curriculum creation or approval permission (Department Chairs and OLOI); it is hidden for the standard Admin role.
+
 ## Reviewer overview and navigation (CUR-18, CUR-19, CUR-20)
 
 Validation summaries identify the catalog code (or title when missing), year and semester. Each course error includes a Locate course button that clears the editor search, reveals its year/semester and opens the revision modal when appropriate. Internal row keys remain in the error contract for field binding but are replaced with readable field names in displayed messages.

@@ -9,6 +9,7 @@ final class ProgramSubmission
         public readonly string $name,
         public readonly array $majors,
         public readonly ?int $revision,
+        public readonly string $checklistStructure = 'separate',
     ) {
     }
 
@@ -19,6 +20,7 @@ final class ProgramSubmission
             $input['name'],
             array_values(array_filter($input['majors'] ?? [], fn ($major) => filled($major['name'] ?? null))),
             isset($input['revision']) ? (int) $input['revision'] : null,
+            $input['checklist_structure'] ?? 'separate',
         );
     }
 }

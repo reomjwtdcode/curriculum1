@@ -49,6 +49,8 @@ class ProgramManifest
                     'base_program_id' => isset($program['base_program_name']) ? Str::slug($program['base_program_name']) : $program['key'],
                     'base_program_name' => $program['base_program_name'] ?? $program['name'],
                     'major_name' => $program['specialization_name'] ?? null,
+                    'checklist_structure' => $program['key'] === 'bachelor-of-science-in-information-technology' ? 'shared' : 'separate',
+                    'specialization_names' => [],
                 ];
             }
         }
@@ -99,7 +101,11 @@ class ProgramManifest
             }
         }
 
-        return ['programOptions' => array_values($programOptions), 'majorOptions' => $majorOptions];
+        $selected = collect($this->reference()['programs'])->firstWhere('id', $program);
+
+        return ['programOptions' => array_values($programOptions), 'majorOptions' => $majorOptions,
+            'checklistStructure' => $selected['checklist_structure'] ?? 'separate',
+            'specializationNames' => $selected['specialization_names'] ?? []];
     }
 
     public function selectionRules(mixed $program): array

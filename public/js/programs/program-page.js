@@ -10,6 +10,7 @@ export function initializePrograms() {
     const saved = JSON.parse(details.dataset.savedProgram);
     const changed = () => details.elements.college.value !== saved.college
         || details.elements.name.value !== saved.name
+        || (details.elements.checklist_structure?.value ?? 'separate') !== (saved.checklist_structure ?? 'separate')
         || JSON.stringify(majorNames(details)) !== JSON.stringify(saved.majors);
     const update = () => {
         if (!submit) return;

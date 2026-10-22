@@ -18,7 +18,7 @@
         </div>
     @endif
     @if ($canEditProgram)
-        <form data-program-details data-saved-program="{{ json_encode($programRequest ? ['college' => $programRequest->college_key, 'name' => $programRequest->name, 'majors' => array_column($programRequest->majorFields(), 'name')] : []) }}" method="POST" action="{{ $programRequest ? route('curricula.programs.update', $programRequest->id) : route('curricula.programs.store') }}" class="panel space-y-5 p-6 sm:p-8">
+        <form data-program-details data-saved-program="{{ json_encode($programRequest ? ['college' => $programRequest->college_key, 'name' => $programRequest->name, 'checklist_structure' => $programRequest->checklist_structure, 'majors' => array_column($programRequest->majorFields(), 'name')] : []) }}" method="POST" action="{{ $programRequest ? route('curricula.programs.update', $programRequest->id) : route('curricula.programs.store') }}" class="panel space-y-5 p-6 sm:p-8">
             @csrf
             @if ($programRequest)
                 @method('PUT')
@@ -41,12 +41,22 @@
                 <p class="mt-2 text-xs text-slate-500">Letters and spaces only. No numbers or special characters.</p>
                 <x-field-error field="name" />
             </div>
+            <div>
+                <label for="checklist-structure" class="field-label">How are the checklists organized?</label>
+                <select id="checklist-structure" name="checklist_structure" class="control" required>
+                    <option value="separate" @selected(old('checklist_structure', $programRequest?->checklist_structure ?? 'separate') === 'separate')>Separate checklist per major</option>
+                    <option value="shared" @selected(old('checklist_structure', $programRequest?->checklist_structure) === 'shared')>Shared checklist with specialization choices</option>
+                </select>
+                <p class="mt-2 text-sm text-slate-500">Separate: each major has its own subjects, approval and versions. Shared: one checklist contains common subjects and elective slots, with choices grouped by major or specialization.</p>
+                <x-field-error field="checklist_structure" />
+            </div>
             @include('curriculum.programs.partials.majors')
             <button type="submit" class="button-primary">Save program draft</button>
         </form>
     @elseif ($programRequest)
         <section class="panel space-y-3 p-6">
             <h2 class="text-lg font-semibold">Program details</h2>
+            <p class="text-sm text-cobra-green">{{ $programRequest->checklist_structure === 'shared' ? 'Shared checklist with specialization choices' : 'Separate checklist per major' }}</p>
             <p>{{ $colleges->get($programRequest->college_key)['name'] ?? '' }}</p>
             <div>
                 <p class="text-sm font-medium">Majors / Tracks</p>

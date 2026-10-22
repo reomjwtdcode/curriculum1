@@ -7,7 +7,7 @@ class CatalogComparison
     public const FIELDS = [
         'code' => 'Catalog code', 'title' => 'Descriptive title', 'units' => 'Units',
         'lecture_units' => 'Lecture units', 'laboratory_units' => 'Laboratory units',
-        'entry_type' => 'Entry type', 'elective_group' => 'Elective group',
+        'entry_type' => 'Entry type', 'elective_group' => 'Elective group', 'specialization' => 'Major / Specialization',
         'year_level' => 'Year level', 'semester' => 'Semester', 'prerequisites' => 'Prerequisites',
         'prerequisite_units' => 'Prerequisite units', 'class_type' => 'Class type', 'lab_type' => 'Laboratory type',
     ];

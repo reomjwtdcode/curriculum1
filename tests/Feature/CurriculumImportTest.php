@@ -180,6 +180,10 @@ class CurriculumImportTest extends TestCase
         $this->assertCount(68, $result['subjects']);
         foreach ($baseline['subjects'] as $index => $expected) {
             foreach (CurriculumImportStore::FIELDS as $field) {
+                if ($field === 'specialization') {
+                    $this->assertNull($result['subjects'][$index][$field] ?? null);
+                    continue;
+                }
                 $this->assertEquals($expected[$field], $result['subjects'][$index][$field], "Row {$index}, {$field}");
             }
         }
