@@ -10,6 +10,14 @@ test('PATHFIT uses one digit while retaining the existing prefix lock', () => {
     assert.match(courseCodeError('MATH 1100', 'PATHFIT 1'), /locked/);
 });
 
+test('NSTP uses one digit while retaining the existing prefix lock', () => {
+    assert.equal(courseCodeError('NSTP 1'), '');
+    assert.equal(courseCodeError('Nstp 2', 'Nstp 1'), '');
+    assert.equal(combineCourseCode('Nstp', '2', 'Nstp 1'), 'Nstp 2');
+    for (const code of ['NSTP 12', 'NSTP 1100', 'NSTP 1.5', 'NSTP -1']) assert.ok(courseCodeError(code));
+    assert.match(courseCodeError('MATH 1100', 'NSTP 1'), /locked/);
+});
+
 test('editor separates prefix and number and combines them for the checklist', () => {
     assert.deepEqual(splitCourseCode('COMSCI 1100'), {prefix: 'COMSCI', number: '1100', suffix: ''});
     assert.equal(combineCourseCode('COMSCI', '1200', 'COMSCI 1100'), 'COMSCI 1200');

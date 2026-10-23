@@ -11,7 +11,7 @@ export function combineCourseCode(prefix, number, original = null) {
 }
 
 export function catalogNumberDigits(prefix) {
-    return prefix.trim().toUpperCase() === "PATHFIT" ? 1 : 4;
+    return ["PATHFIT", "NSTP"].includes(prefix.trim().toUpperCase()) ? 1 : 4;
 }
 
 export function courseCodeError(code, original = null) {
@@ -26,7 +26,7 @@ export function courseCodeError(code, original = null) {
     }
     const digits = catalogNumberDigits(parts.prefix);
     if (!new RegExp(`^[0-9]{${digits}}$`).test(parts.number)) {
-        return digits === 1 ? "The PATHFIT catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.";
+        return digits === 1 ? "The PATHFIT/NSTP catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.";
     }
     return "";
 }

@@ -27,6 +27,25 @@ class CourseIdentityTest extends TestCase
         $service->validate([[...$row, 'code' => 'MATH 1100']], $original, 'pathfit-source');
     }
 
+    public function test_nstp_accepts_one_digit_in_new_and_existing_courses_without_unlocking_prefixes(): void
+    {
+        $service = app(CourseIdentity::class);
+        $this->assertSame('NSTP 1', $service->validate([['code' => 'NSTP 1']])[0]['code']);
+        $original = [['code' => 'Nstp 1']];
+        $row = $service->editorRows('nstp-source', $original)[0];
+        $this->assertSame('Nstp 2', $service->validate([[...$row, 'code' => 'Nstp 2']], $original, 'nstp-source')[0]['code']);
+        foreach (['NSTP 12', 'NSTP 1100', 'NSTP 1.5', 'NSTP -1'] as $code) {
+            try {
+                $service->validate([['code' => $code]]);
+                $this->fail('Invalid NSTP code accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('rows.0.code', $exception->errors());
+            }
+        }
+        $this->expectException(ValidationException::class);
+        $service->validate([[...$row, 'code' => 'MATH 1100']], $original, 'nstp-source');
+    }
+
     public function test_catalog_numbers_require_exactly_four_digits_for_new_and_existing_subjects(): void
     {
         $service = app(CourseIdentity::class);

@@ -57,10 +57,10 @@ class CourseIdentity
             }
             unset($row['origin_token']);
             $parts = is_string($row['code'] ?? null) ? $this->split($row['code']) : null;
-            $pathfit = $parts !== null && strtoupper($parts['prefix']) === 'PATHFIT';
-            if (! $unfinished && $parts !== null && ! preg_match($pathfit ? '/^[0-9]$/D' : '/^[0-9]{4}$/D', $parts['number'])) {
-                $errors["rows.$index.code"] = $pathfit
-                    ? 'The PATHFIT catalog number must contain exactly 1 digit.'
+            $singleDigit = $parts !== null && in_array(strtoupper($parts['prefix']), ['PATHFIT', 'NSTP'], true);
+            if (! $unfinished && $parts !== null && ! preg_match($singleDigit ? '/^[0-9]$/D' : '/^[0-9]{4}$/D', $parts['number'])) {
+                $errors["rows.$index.code"] = $singleDigit
+                    ? 'The PATHFIT/NSTP catalog number must contain exactly 1 digit.'
                     : 'The catalog number must contain exactly 4 digits.';
             }
             if (isset($row['row_key'], $originalKeys[$row['row_key']])) {

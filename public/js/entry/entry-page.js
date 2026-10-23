@@ -231,7 +231,7 @@ export function initializeEntry() {
         numberInput.pattern = `[0-9]{${digits}}`;
         numberInput.minLength = digits;
         numberInput.maxLength = digits;
-        node.querySelector('[data-code-number-hint]').textContent = digits === 1 ? "PATHFIT uses exactly 1 digit." : "Exactly 4 digits.";
+        node.querySelector('[data-code-number-hint]').textContent = digits === 1 ? "PATHFIT and NSTP use exactly 1 digit." : "Exactly 4 digits.";
         const original = lockedCodes.get(row.row_key) ?? null;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
@@ -514,7 +514,7 @@ export function initializeEntry() {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
-                    : input.dataset.codePart === "number" ? (digits === 1 ? "The PATHFIT catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.") : "Use letters and spaces only for the prefix.";
+                    : input.dataset.codePart === "number" ? (digits === 1 ? "The PATHFIT/NSTP catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.") : "Use letters and spaces only for the prefix.";
                 error.hidden = false;
                 return;
             }
