@@ -1,5 +1,17 @@
 # Curriculum module
 
+## October 23 workflow verification and corrections (CUR-24)
+
+The user confirmed the Chair draft/resume/submission/lock flow; OLOI return with remarks and confirmation; Chair corrections/resubmission with retained remarks; approval for existing records; Admin revision proposals without changing the approved snapshot; official version allocation on approval; filters/sorts, Chair comparison scope, self-comparison exclusion, cancellation, repeated-confirm protection, and readable course validation. Proposal approval failed for `TEST 1`, and PATHFIT's one-digit codes were incorrectly subject to the four-digit rule. These were remaining defects, so the entire CUR-24 workflow is not yet closed.
+
+The submitted `TEST 1` proposal was inspected without changing it. Its source values matched the parent, but JSON object keys were in a different order. Publication source comparison now recursively normalizes associative key order while retaining strict value types and list order. Both approved proposals and legacy revisions use this comparison; source, program, series and latest-version guards remain in place. Existing submitted proposals can be retried without editing their stored source metadata.
+
+PATHFIT catalog numbers accept exactly one digit, case-insensitively identifying the prefix for this length rule. Other catalog numbers still require exactly four digits. The original prefix and suffix remain immutable. Manual entry, PDF review, revision editing, JavaScript validation, dynamic number-field limits/help, and server validation share this exception. No new numeric range for PATHFIT was inferred, and historical codes are not rewritten.
+
+The user explicitly confirmed activation requires BOTH OLOI approval AND complete BOR/CHED requirements. Approval alone continues to create an official approved version without activation. BOR/CHED upload/completeness and activation development remain CUR-11/CUR-12; the current status banner's statement that activation is separate is intentional. A separately listed draft proposal alongside the approved curriculum is expected; saving that proposal does not replace the approved snapshot.
+
+Verification after fixes: 20 publication/course-identity tests passed (187 assertions), the additional source-value tampering regression passed (3 assertions), and all 3 focused JavaScript course-code tests passed. The approval lifecycle regression now explicitly reorders persisted source keys before approval and checks that approval has no validation errors. Production/local submitted records were not approved by testing. User browser rechecks of proposal approval and PATHFIT entry remain necessary to close the reported defects.
+
 ## October 22 reference-code alignment
 
 The supplied `CLSU-CAIS-main.zip` was inspected as a coding reference, not as the production CAIS schema or authentication contract. Its reusable conventions are Laravel feature controllers, Form Requests, API Resources, explicit Eloquent tables/keys/relationships, and reusable Blade components. The archive has no application DTO, service, or page-factory directories; those layers remain required by the separate written CAIS standard. Its Livewire/Alpine dependencies, mixed naming, prototype authentication fallbacks, and scheduling-backed `Subject` model are not adopted. This module retains Laravel 10, native public ES modules, Tailwind, Spatie permissions, and `tbl_subjects` for curriculum publication.

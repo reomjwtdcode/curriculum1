@@ -152,7 +152,7 @@ class CurriculumPublisher
             if (isset($record['revision_of'])) {
                 $parent = CurriculumPublication::where('record_id', $record['revision_of'])->where('course_id', $courseId)->firstOrFail();
                 $source = $parent->source_record;
-                if ($record['program_id'] !== $source['program_id'] || $record['source'] !== $source['source']
+                if ($record['program_id'] !== $source['program_id'] || $this->canonicalSource($record['source']) !== $this->canonicalSource($source['source'])
                     || $series !== ($source['series_id'] ?? $source['id'])
                     || ($latest && (int) ($record['base_version'] ?? 0) < (int) $latest->source_record['version'])) {
                     $this->reject('The proposal must be based on the latest approved curriculum and retain its source and program.');
@@ -173,7 +173,7 @@ class CurriculumPublisher
         if (! $source || ($record['series_id'] ?? null) !== ($source['series_id'] ?? $source['id'])
             || $record['program_id'] !== $source['program_id']
             || (int) $record['version'] !== (int) $source['version'] + 1
-            || $record['source'] !== $source['source']) {
+            || $this->canonicalSource($record['source']) !== $this->canonicalSource($source['source'])) {
             $this->reject('The revision must retain its program, source and parent version.');
         }
         foreach (CurriculumPublication::query()->where('course_id', $courseId)->get() as $publication) {
@@ -183,6 +183,22 @@ class CurriculumPublisher
                 $this->reject('A newer version already exists. Open it and apply your changes there.');
             }
         }
+    }
+
+    /** JSON objects may be read back in a different key order; list order and value types still matter. */
+    private function canonicalSource(array $source): array
+    {
+        foreach ($source as &$value) {
+            if (is_array($value)) {
+                $value = $this->canonicalSource($value);
+            }
+        }
+        unset($value);
+        if (! array_is_list($source)) {
+            ksort($source, SORT_STRING);
+        }
+
+        return $source;
     }
 
     private function checkMapping(int $courseId, ?int $majorId): void

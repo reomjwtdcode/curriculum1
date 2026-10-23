@@ -1,7 +1,7 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
-import { splitCourseCode, combineCourseCode, courseCodeError } from "./course-code.js";
+import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberDigits } from "./course-code.js";
 import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
 import {
@@ -226,6 +226,12 @@ export function initializeEntry() {
     }
 
     function validateCourseCode(node, row) {
+        const digits = catalogNumberDigits(node.querySelector('[data-code-part="prefix"]').value);
+        const numberInput = node.querySelector('[data-code-part="number"]');
+        numberInput.pattern = `[0-9]{${digits}}`;
+        numberInput.minLength = digits;
+        numberInput.maxLength = digits;
+        node.querySelector('[data-code-number-hint]').textContent = digits === 1 ? "PATHFIT uses exactly 1 digit." : "Exactly 4 digits.";
         const original = lockedCodes.get(row.row_key) ?? null;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
@@ -502,12 +508,13 @@ export function initializeEntry() {
         if (input.matches("[data-code-part]")) {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
-            const valid = input.dataset.codePart === "number" ? /^[0-9]{0,4}$/.test(input.value) : /^[A-Za-z ]*$/.test(input.value);
+            const digits = catalogNumberDigits(node.querySelector('[data-code-part="prefix"]').value);
+            const valid = input.dataset.codePart === "number" ? new RegExp(`^[0-9]{0,${digits}}$`).test(input.value) : /^[A-Za-z ]*$/.test(input.value);
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
-                    : input.dataset.codePart === "number" ? "The catalog number must contain exactly 4 digits." : "Use letters and spaces only for the prefix.";
+                    : input.dataset.codePart === "number" ? (digits === 1 ? "The PATHFIT catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.") : "Use letters and spaces only for the prefix.";
                 error.hidden = false;
                 return;
             }

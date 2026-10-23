@@ -8,6 +8,25 @@ use Tests\TestCase;
 
 class CourseIdentityTest extends TestCase
 {
+    public function test_pathfit_accepts_one_digit_in_new_and_existing_courses_without_unlocking_prefixes(): void
+    {
+        $service = app(CourseIdentity::class);
+        $this->assertSame('PATHFIT 1', $service->validate([['code' => 'PATHFIT 1']])[0]['code']);
+        $original = [['code' => 'PATHFit 1']];
+        $row = $service->editorRows('pathfit-source', $original)[0];
+        $this->assertSame('PATHFit 2', $service->validate([[...$row, 'code' => 'PATHFit 2']], $original, 'pathfit-source')[0]['code']);
+        foreach (['PATHFIT 12', 'PATHFIT 1100', 'PATHFIT 1.5', 'PATHFIT -1'] as $code) {
+            try {
+                $service->validate([['code' => $code]]);
+                $this->fail('Invalid PATHFIT code accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('rows.0.code', $exception->errors());
+            }
+        }
+        $this->expectException(ValidationException::class);
+        $service->validate([[...$row, 'code' => 'MATH 1100']], $original, 'pathfit-source');
+    }
+
     public function test_catalog_numbers_require_exactly_four_digits_for_new_and_existing_subjects(): void
     {
         $service = app(CourseIdentity::class);

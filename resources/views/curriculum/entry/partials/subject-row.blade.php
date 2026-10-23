@@ -17,7 +17,7 @@
                             </label>
                             <label class="field-label">Catalog number
                                 <input data-code-part="number" class="control mt-2" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" placeholder="e.g. 1100" />
-                                <span class="mt-1 block text-xs text-muted">Exactly 4 digits.</span>
+                                <span data-code-number-hint class="mt-1 block text-xs text-muted">Exactly 4 digits; PATHFIT uses 1 digit.</span>
                             </label>
                         </div>
                         <input type="hidden" data-row-field="code" />

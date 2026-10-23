@@ -19,6 +19,30 @@ class CurriculumPublicationTest extends TestCase
 {
     private const PROGRAM = 'bachelor-of-science-in-agriculture';
 
+    public function test_source_key_order_is_ignored_but_changed_values_are_rejected(): void
+    {
+        $publisher = app(CurriculumPublisher::class);
+        $id = $this->record('source-order');
+        $publisher->publish($id);
+        $source = CurriculumPublication::first()->source_record;
+        $record = [...$source, 'approved_proposal' => true, 'version' => 2,
+            'revision_of' => $id, 'series_id' => $id, 'base_version' => 1];
+        $record['source'] = array_reverse($source['source'], true);
+        $publisher->checkRevision($record, 10);
+        $this->assertSame(1, Curriculum::count());
+        foreach ([
+            [...$record['source'], 'reference' => 'Changed source'],
+            [...$record['source'], 'kind' => ['invalid']],
+        ] as $changedSource) {
+            try {
+                $publisher->checkRevision([...$record, 'source' => $changedSource], 10);
+                $this->fail('Changed source was accepted.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('publication', $exception->errors());
+            }
+        }
+    }
+
     public function test_approved_program_accepts_a_no_major_no_electives_curriculum_and_requires_separate_review(): void
     {
         $chair = auth()->user();
@@ -236,7 +260,12 @@ class CurriculumPublicationTest extends TestCase
         $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi)->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()
             ->assertSee('Approve curriculum')->assertSee('Please correct it.');
-        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
+        // Database JSON round trips can reorder object keys without changing source values.
+        $proposal->refresh();
+        $snapshot = $proposal->source_record;
+        $snapshot['source'] = array_reverse($snapshot['source'], true);
+        $proposal->update(['source_record' => $snapshot]);
+        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
         $official = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertSame(2, $official->source_record['version']);
         $this->assertSame([1, 2], CurriculumVersion::orderBy('id')->pluck('version_number')->all());

@@ -57,8 +57,11 @@ class CourseIdentity
             }
             unset($row['origin_token']);
             $parts = is_string($row['code'] ?? null) ? $this->split($row['code']) : null;
-            if (! $unfinished && $parts !== null && ! preg_match('/^[0-9]{4}$/D', $parts['number'])) {
-                $errors["rows.$index.code"] = 'The catalog number must contain exactly 4 digits.';
+            $pathfit = $parts !== null && strtoupper($parts['prefix']) === 'PATHFIT';
+            if (! $unfinished && $parts !== null && ! preg_match($pathfit ? '/^[0-9]$/D' : '/^[0-9]{4}$/D', $parts['number'])) {
+                $errors["rows.$index.code"] = $pathfit
+                    ? 'The PATHFIT catalog number must contain exactly 1 digit.'
+                    : 'The catalog number must contain exactly 4 digits.';
             }
             if (isset($row['row_key'], $originalKeys[$row['row_key']])) {
                 $expected = $originalKeys[$row['row_key']];

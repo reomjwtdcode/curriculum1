@@ -10,6 +10,10 @@ export function combineCourseCode(prefix, number, original = null) {
     return `${prefix.trim()} ${number}${parts?.suffix ?? ""}`.trim();
 }
 
+export function catalogNumberDigits(prefix) {
+    return prefix.trim().toUpperCase() === "PATHFIT" ? 1 : 4;
+}
+
 export function courseCodeError(code, original = null) {
     const parts = splitCourseCode(code);
     const before = original === null ? null : splitCourseCode(original);
@@ -20,6 +24,9 @@ export function courseCodeError(code, original = null) {
     if (before && (parts.prefix !== before.prefix || parts.suffix !== before.suffix)) {
         return "The existing prefix and letter suffix are locked. Only the catalog number may change.";
     }
-    if (!/^[0-9]{4}$/.test(parts.number)) return "The catalog number must contain exactly 4 digits.";
+    const digits = catalogNumberDigits(parts.prefix);
+    if (!new RegExp(`^[0-9]{${digits}}$`).test(parts.number)) {
+        return digits === 1 ? "The PATHFIT catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.";
+    }
     return "";
 }
