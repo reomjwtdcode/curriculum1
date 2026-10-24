@@ -2,6 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {splitCourseCode, combineCourseCode, courseCodeError} from '../../public/js/entry/course-code.js';
 
+test('elective placeholders retain separate parts and require slot entry type', () => {
+    assert.deepEqual(splitCourseCode('ITELEC 4____'), {prefix: 'ITELEC', number: '4____', suffix: ''});
+    assert.equal(combineCourseCode('ITELEC', '4____'), 'ITELEC 4____');
+    assert.equal(courseCodeError('ITELEC 4____', null, 'Elective slot'), '');
+    assert.equal(courseCodeError('ITELEC ____', null, 'Elective slot'), '');
+    for (const type of ['Checklist course', 'Elective option']) {
+        assert.match(courseCodeError('ITELEC 4____', 'ITELEC 4____', type), /only for elective slots/);
+    }
+    assert.match(courseCodeError('MATH 4____', 'ITELEC 4____', 'Elective slot'), /locked/);
+    for (const code of ['ITELEC 4_5', 'ITELEC 4____________', 'ITELEC 4____B']) {
+        assert.ok(courseCodeError(code, null, 'Elective slot'));
+    }
+});
+
 test('PATHFIT uses one digit while retaining the existing prefix lock', () => {
     assert.equal(courseCodeError('PATHFIT 1'), '');
     assert.equal(courseCodeError('PATHFit 2', 'PATHFit 1'), '');

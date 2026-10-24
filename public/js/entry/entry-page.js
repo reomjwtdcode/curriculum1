@@ -2,6 +2,7 @@ import { request, feedback, loading, initializeNavigationLoading, clearErrors, s
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
 import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberDigits } from "./course-code.js";
+import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
 import {
@@ -53,6 +54,7 @@ export function initializeEntry() {
     const sections = new EditorSections(rowList, () => rows,
         row => subjectComplete(row, lockedCodes.get(row.row_key) ?? null), revision,
         manual && !revision && !root.dataset.workingDraft);
+    const extractedValues = new Map();
     let token = root.dataset.token;
     let pages = [];
     let busy = false;
@@ -187,7 +189,7 @@ export function initializeEntry() {
             input.setAttribute("aria-describedby", [...descriptions].join(" "));
         }
         if (subjectDialog?.contains(node)) {
-            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message || courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null));
+            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message || courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null, row.entry_type));
         }
         return !message;
     }
@@ -228,14 +230,19 @@ export function initializeEntry() {
     function validateCourseCode(node, row) {
         const digits = catalogNumberDigits(node.querySelector('[data-code-part="prefix"]').value);
         const numberInput = node.querySelector('[data-code-part="number"]');
-        numberInput.pattern = `[0-9]{${digits}}`;
-        numberInput.minLength = digits;
-        numberInput.maxLength = digits;
-        node.querySelector('[data-code-number-hint]').textContent = digits === 1 ? "PATHFIT and NSTP use exactly 1 digit." : "Exactly 4 digits.";
+        const slot = row.entry_type === 'Elective slot';
+        numberInput.pattern = slot ? '(?:[0-9]+_*|_+)' : `[0-9]{${digits}}`;
+        numberInput.minLength = slot ? 1 : digits;
+        numberInput.maxLength = slot ? 12 : digits;
+        numberInput.inputMode = slot ? 'text' : 'numeric';
+        node.querySelector('[data-code-number-label]').textContent = slot ? 'Catalog number / placeholder' : 'Catalog number';
+        node.querySelector('[data-code-number-hint]').textContent = slot
+            ? 'Use the printed number or placeholder, e.g. 4____. Each slot remains a separate entry.'
+            : digits === 1 ? "PATHFIT and NSTP use exactly 1 digit." : "Exactly 4 digits.";
         const original = lockedCodes.get(row.row_key) ?? null;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
-        error.textContent = courseCodeError(row.code, original);
+        error.textContent = courseCodeError(row.code, original, row.entry_type);
         error.hidden = !error.textContent;
         for (const part of ["prefix", "number"]) {
             const input = node.querySelector(`[data-code-part="${part}"]`);
@@ -249,7 +256,7 @@ export function initializeEntry() {
     }
 
     function validateAllCourseCodes() {
-        const index = rows.findIndex((row) => courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null));
+        const index = rows.findIndex((row) => courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null, row.entry_type));
         if (index < 0) return true;
         sections.reveal(index);
         if (revision && !subjectEdit) openSubject(index);
@@ -287,6 +294,7 @@ export function initializeEntry() {
         token = "";
         pages = [];
         rows = [];
+        extractedValues.clear();
         sections.layout.clear();
         sections.initialized = false;
         sections.searchState = null;
@@ -321,6 +329,7 @@ export function initializeEntry() {
             target.append(item);
         }
         sections.refresh();
+        renderReviewWarnings(root.querySelector('[data-review-warnings]'), rows);
     }
     function summary(node, row, index) {
         const electiveGroup = node.querySelector('[data-row-field="elective_group"]');
@@ -335,7 +344,7 @@ export function initializeEntry() {
             for (const [value, className] of [
                 [row.code || "New subject", "font-semibold"],
                 [row.title || "Enter a descriptive title", "flex-1"],
-                [`${row.units ?? ""} units`, "text-slate-500"],
+                [`${row.units ?? ""} units${row.entry_type === "Elective option" ? " / Not counted" : row.entry_type === "Elective slot" ? " / Elective slot" : ""}`, "text-slate-500"],
                 ["Edit", "font-semibold underline"],
             ]) {
                 const span = document.createElement("span");
@@ -394,6 +403,15 @@ export function initializeEntry() {
                 ? "Source code has an unusual format. It is preserved unchanged for review."
                 : original !== null ? `Prefix locked. Only the number is editable.${parts?.suffix ? ` Letter suffix ${parts.suffix.trim()} is also fixed.` : ""}`
                 : "Enter the prefix and number separately. They appear together in the checklist.";
+            const source = extractedValues.get(row.row_key);
+            if (source) {
+                details.querySelector('[data-source-values]').hidden = false;
+                details.querySelector('[data-source-values-text]').textContent = [
+                    ['Catalog code', source.code], ['Title', source.title],
+                    ['Lecture', source.lecture_units], ['Laboratory', source.laboratory_units],
+                    ['Total', source.units], ['Prerequisites', source.prerequisites], ['PDF page', source.source_page],
+                ].map(([label, value]) => `${label}: ${value === null || value === undefined ? '(not recorded)' : value === '' ? '(blank)' : value}`).join('\n');
+            }
             validateCourseCode(details, row);
             validateUnitLimit(details, row);
             fragments.set(row.row_key, fragment);
@@ -509,12 +527,16 @@ export function initializeEntry() {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
             const digits = catalogNumberDigits(node.querySelector('[data-code-part="prefix"]').value);
-            const valid = input.dataset.codePart === "number" ? new RegExp(`^[0-9]{0,${digits}}$`).test(input.value) : /^[A-Za-z ]*$/.test(input.value);
+            const slot = rows[index].entry_type === 'Elective slot';
+            const numberPattern = slot ? /^[0-9]*_*$/ : new RegExp(`^[0-9]{0,${digits}}$`);
+            const valid = input.dataset.codePart === "number"
+                ? numberPattern.test(input.value) && input.value.length <= (slot ? 12 : digits)
+                : /^[A-Za-z ]*$/.test(input.value);
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
-                    : input.dataset.codePart === "number" ? (digits === 1 ? "The PATHFIT/NSTP catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.") : "Use letters and spaces only for the prefix.";
+                    : input.dataset.codePart === "number" ? (slot ? "Use up to 12 digits and trailing underscores for a slot placeholder." : digits === 1 ? "The PATHFIT/NSTP catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.") : "Use letters and spaces only for the prefix.";
                 error.hidden = false;
                 return;
             }
@@ -527,6 +549,7 @@ export function initializeEntry() {
             resetReview();
             summary(node, rows[index], index);
             refreshPrerequisites();
+            totals();
             return;
         }
         if (input.matches("[data-prerequisite-search]")) {
@@ -554,6 +577,7 @@ export function initializeEntry() {
             node.querySelector('[data-row-field="units"]').value =
                 rows[index].units ?? "";
             validateUnitLimit(node, rows[index]);
+            validateCourseCode(node, rows[index]);
             resetReview();
             summary(node, rows[index], index);
             totals();
@@ -603,6 +627,7 @@ export function initializeEntry() {
                 input.value,
             );
             summary(node, rows[index], index);
+            validateCourseCode(node, rows[index]);
             resetReview();
             totals();
             refreshPrerequisites();
@@ -708,19 +733,23 @@ export function initializeEntry() {
             renderPrerequisites(node, rows[index], rows, index);
             node.querySelector("[data-prerequisite-count]").focus();
         }
-        const addRow = event.target.closest("[data-add-row]");
+        const addRow = event.target.closest("[data-add-row], [data-add-option]");
         if (addRow) {
             if (busy) return;
             if (rows.length >= 500) {
                 feedback("A checklist can contain at most 500 rows.");
                 return;
             }
+            const option = addRow.hasAttribute('data-add-option');
             const placement = {
-                year_level: Number(addRow.dataset.year),
-                semester: Number(addRow.dataset.semester),
+                year_level: option ? null : Number(addRow.dataset.year),
+                semester: option ? null : Number(addRow.dataset.semester),
             };
             rows.push(
                 {...preparePrerequisites(blankRow(placement, manual ? null : pages[0])),
+                    entry_type: addRow.dataset.entryType || 'Checklist course',
+                    ...(option ? {entry_type: 'Elective option', year_level: null, semester: null,
+                        elective_group: addRow.dataset.electiveGroup || '', specialization: addRow.dataset.specialization || ''} : {}),
                     ...((revision || !manual) ? {origin_token: null} : {}),
                 },
             );
@@ -771,7 +800,11 @@ export function initializeEntry() {
             pages = data.pages;
             rows = data.subjects.map(preparePrerequisites);
             lockedCodes.clear();
-            rows.forEach((row) => lockedCodes.set(row.row_key, row.code));
+            extractedValues.clear();
+            rows.forEach((row) => {
+                lockedCodes.set(row.row_key, row.code);
+                extractedValues.set(row.row_key, structuredClone(row));
+            });
             root.querySelector("[data-review-panel]").hidden = false;
             const selection = [
                 program.selectedOptions[0]?.textContent,

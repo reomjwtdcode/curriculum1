@@ -91,6 +91,23 @@
             @endif
         </div>
     @endif
+    @if ($reviewChecks)
+        <details class="mb-5 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-5 text-sm text-brand-brown">
+            <summary class="cursor-pointer font-semibold">Current checklist review checks ({{ count($reviewChecks) }})</summary>
+            <p class="mt-2">Verify these observations against the source. External prerequisites may be intentional. Original source observations above remain part of the import history.</p>
+            <ul class="mt-3 space-y-4">
+                @foreach ($reviewChecks as $check)
+                    <li>
+                        {{ $check['message'] }}
+                        @if ($check['page']) <span>PDF page {{ $check['page'] }}.</span> @endif
+                        @if ($check['anchor'])
+                            <a class="mt-2 inline-block font-semibold underline" href="#{{ $check['anchor'] }}">Locate course</a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
     @foreach ($curriculumSubjects as $placement => $items)
         <section class="panel mb-5">
             <div

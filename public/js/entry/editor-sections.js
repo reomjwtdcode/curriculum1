@@ -3,7 +3,8 @@ import {courseCodeError} from './course-code.js';
 import {revealDisclosure} from '../shared/disclosures.js';
 
 export function subjectComplete(row, original = null) {
-    return Boolean(row.title?.trim()) && !courseCodeError(row.code, original) && !unitLimitError(row)
+    return Boolean(row.title?.trim()) && !courseCodeError(row.code, original, row.entry_type) && !unitLimitError(row)
+        && (row.entry_type !== 'Elective option' || Boolean(row.elective_group?.trim()))
         && (row.entry_type === 'Elective option' || (Number(row.year_level) >= 1 && Number(row.year_level) <= 6
             && [1, 2, 3].includes(Number(row.semester))));
 }
@@ -13,7 +14,7 @@ export function groupSubjects(rows, isComplete, layout = new Map()) {
     rows.forEach((row, index) => {
         const option = row.entry_type === 'Elective option';
         const yearKey = option ? 'options' : `year:${row.year_level || '?'}`;
-        const choiceLabel = `${row.specialization ? `Major / Specialization: ${row.specialization} ? ` : ''}${row.elective_group || 'Unassigned elective group'}`;
+        const choiceLabel = `${row.specialization ? `Major / Specialization: ${row.specialization} / ` : ''}${row.elective_group || 'Unassigned elective group'}`;
         const key = `${yearKey}|${option ? JSON.stringify([row.specialization || '', row.elective_group || '']) : (row.semester || '?')}`;
         if (!groups.has(key)) groups.set(key, {
             key, yearKey, year: option ? null : row.year_level, semester: option ? null : row.semester,
@@ -179,6 +180,16 @@ export class EditorSections {
                 empty.textContent = 'Add the first subject for this semester.';
                 body.append(empty);
             }
+            if (group.yearKey === 'options') {
+                const add = document.createElement('button');
+                add.type = 'button';
+                add.className = 'button-secondary';
+                add.dataset.addOption = '';
+                add.dataset.electiveGroup = group.entries[0]?.row.elective_group || '';
+                add.dataset.specialization = group.entries[0]?.row.specialization || '';
+                add.textContent = '+ Add option to this group';
+                body.append(add);
+            }
             if (group.year && group.semester) {
                 const add = document.createElement('button');
                 add.type = 'button';
@@ -189,6 +200,16 @@ export class EditorSections {
                 add.textContent = '+ Add subject';
                 add.setAttribute('aria-label', `Add subject to Year ${group.year}, ${group.label}`);
                 body.append(add);
+                const slot = document.createElement('button');
+                slot.type = 'button';
+                slot.className = 'button-secondary';
+                slot.dataset.addRow = '';
+                slot.dataset.entryType = 'Elective slot';
+                slot.dataset.year = group.year;
+                slot.dataset.semester = group.semester;
+                slot.textContent = '+ Add elective slot';
+                slot.setAttribute('aria-label', `Add elective slot to Year ${group.year}, ${group.label}`);
+                body.append(slot);
             }
             section.append(body, footer);
             const yearBody = years.get(group.yearKey);

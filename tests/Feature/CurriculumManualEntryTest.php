@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogComparison;
+use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
 use App\Services\Curriculum\Import\CurriculumImportStore;
 use Illuminate\Support\Facades\Cache;
@@ -42,13 +42,35 @@ class CurriculumManualEntryTest extends TestCase
         ], $overrides);
     }
 
+    public function test_saving_repeated_elective_slots_preserves_options_and_counts_only_slots(): void
+    {
+        $slot = $this->row(['code' => 'ITELEC 4____', 'entry_type' => 'Elective slot', 'title' => 'IT Elective 1']);
+        $option = $this->row(['code' => 'ITELEC 4100', 'entry_type' => 'Elective option',
+            'year_level' => null, 'semester' => null, 'elective_group' => 'Professional electives', 'specialization' => 'Software']);
+        $id = app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner', $this->metadata(), [
+            $slot, [...$slot, 'title' => 'IT Elective 2', 'semester' => 2],
+            $option, [...$option, 'specialization' => 'Networks'],
+        ]);
+        $data = app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
+        $curriculum = collect($data['curricula'])->firstWhere('id', $id);
+        $this->assertEquals(6, $curriculum['total_units']);
+        $this->assertSame(2, $curriculum['subject_count']);
+        $grouped = app(CatalogExplorer::class)->groupChecklist($data['subjects'], $id);
+        $this->assertSame(2, $grouped['electiveOptionCount']);
+        $this->assertCount(2, $grouped['electiveOptions']);
+        $this->get('/?curriculum='.$id)->assertOk()->assertSee('IT Elective 1')->assertSee('IT Elective 2');
+    }
+
     public function test_unit_limits_are_enforced_for_every_field_before_saving(): void
     {
         foreach (['units', 'lecture_units', 'laboratory_units'] as $field) {
             foreach (['', null, 'abc', '1.5', 1.5, '1.0', '1e1', '+1', '-1', '<>', '-', '001', '100', '13', 13, true, ['3']] as $value) {
                 try {
                     app(CurriculumImportStore::class)->saveManual(
-                        (string) Str::uuid(), 'owner', $this->metadata(), [$this->row([$field => $value])],
+                        (string) Str::uuid(),
+                        'owner',
+                        $this->metadata(),
+                        [$this->row([$field => $value])],
                     );
                     $this->fail('Invalid unit input was accepted.');
                 } catch (ValidationException $exception) {
@@ -233,5 +255,4 @@ class CurriculumManualEntryTest extends TestCase
             ->assertSee('<script>alert(1)</script>')->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('<b>Title</b>')->assertDontSee('<b>Title</b>', false);
     }
-
 }

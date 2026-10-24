@@ -17,7 +17,7 @@ class CourseIdentity
 
     public function split(string $code): ?array
     {
-        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+)(\s*[A-Za-z]*)$/D', $code, $parts)) {
+        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_*|_+)(\s*[A-Za-z]*)$/D', $code, $parts)) {
             return null;
         }
 
@@ -57,8 +57,13 @@ class CourseIdentity
             }
             unset($row['origin_token']);
             $parts = is_string($row['code'] ?? null) ? $this->split($row['code']) : null;
+            $placeholder = $parts !== null && str_contains($parts['number'], '_');
+            if ($placeholder && (($row['entry_type'] ?? '') !== 'Elective slot'
+                || strlen($parts['number']) > 12 || $parts['suffix'] !== '')) {
+                $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
+            }
             $singleDigit = $parts !== null && in_array(strtoupper($parts['prefix']), ['PATHFIT', 'NSTP'], true);
-            if (! $unfinished && $parts !== null && ! preg_match($singleDigit ? '/^[0-9]$/D' : '/^[0-9]{4}$/D', $parts['number'])) {
+            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match($singleDigit ? '/^[0-9]$/D' : '/^[0-9]{4}$/D', $parts['number'])) {
                 $errors["rows.$index.code"] = $singleDigit
                     ? 'The PATHFIT/NSTP catalog number must contain exactly 1 digit.'
                     : 'The catalog number must contain exactly 4 digits.';

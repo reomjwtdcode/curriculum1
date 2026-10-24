@@ -2,6 +2,8 @@
 
 namespace App\Services\Curriculum\Catalog;
 
+use App\Services\Curriculum\Validation\ChecklistReview;
+
 class CatalogExplorer
 {
     public function decorate(array $data): array
@@ -150,8 +152,9 @@ class CatalogExplorer
             'has_missing_units' => $items->contains(fn ($subject) => $subject['units'] === null),
         ]);
         $electiveOptionCount = $electiveOptions->flatten(1)->count();
+        $reviewChecks = app(ChecklistReview::class)->notes($selectedSubjects->values()->all());
 
-        return compact('curriculumSubjects', 'electiveOptions', 'semesterSummaries', 'electiveOptionCount');
+        return compact('curriculumSubjects', 'electiveOptions', 'semesterSummaries', 'electiveOptionCount', 'reviewChecks');
     }
 
     private function similarTitle(string $query, string $title): bool

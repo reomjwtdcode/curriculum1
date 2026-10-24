@@ -1,5 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {initializeExplorer} from '../../public/js/catalog/catalog-page.js';
+
+test('course warning anchors navigate locally even when the URL includes pagination', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const listeners = {};
+    const windowListeners = {};
+    const root = {dataset: {state: '{}'}, contains: () => true, querySelector: () => null,
+        querySelectorAll: () => [], setAttribute: () => assert.fail('Anchor navigation must not load catalog data')};
+    globalThis.document = {querySelector: () => root, querySelectorAll: () => [], getElementById: () => null,
+        addEventListener(type, listener) { (listeners[type] ??= []).push(listener); }};
+    globalThis.window = {location: {href: 'http://example.test/?curriculum=test&page=2'},
+        matchMedia: () => ({matches: true, addEventListener() {}}),
+        addEventListener(type, listener) { windowListeners[type] = listener; }};
+    try {
+        initializeExplorer();
+        const link = {href: `${window.location.href}#course-one`, getAttribute: () => '#course-one', hasAttribute: () => false};
+        const event = {button: 0, target: {closest: selector => selector === 'a[href]' ? link : null},
+            preventDefault: () => assert.fail('Keep native course anchor navigation')};
+        listeners.click.forEach(listener => listener(event));
+        window.location.href = link.href;
+        windowListeners.popstate();
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});
 import {registerHooks} from 'node:module';
 import {defaultState, filterState, actionState, catalogUrl} from '../../public/js/catalog/catalog-state.js';
 import {blankRow, checklistSummary, updateRow, calculatedUnits, validUnitInput, unitLimitError, zeroUnitWarning} from '../../public/js/entry/checklist.js';

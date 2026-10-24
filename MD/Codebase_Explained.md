@@ -987,3 +987,11 @@ The supplied archive demonstrates Laravel controller/request/resource/model fold
 The archive's `Subject` maps to scheduling data, so it must not replace our `Models/Cais/Subject` or its `tbl_subjects` mapping. Actual CAIS roles, authentication, and integration joins still need authoritative confirmation.
 
 No database data or migration was changed by this refactor. Existing routes and browser response contracts remain compatible. Large domain operations such as PDF extraction and publication retain their existing behavior; this work does not claim that every future readability improvement is complete.
+
+### Elective entry and review checks (October 24)
+
+`public/js/entry/course-code.js` and `Services/Curriculum/Validation/CourseIdentity.php` apply the matching browser/server identity rules. An elective slot can use a printed placeholder such as `ITELEC 4____`; regular subjects and elective options still need valid numeric catalog numbers. Every occurrence keeps its own identity even when two slots have the same printed code.
+
+`public/js/entry/entry-page.js` handles the Add elective option buttons and retains original extracted values while a PDF preview is open. `editor-sections.js` groups options by specialization and elective group. `checklist.js` calculates totals from courses and slots, excluding options.
+
+`public/js/entry/review.js` computes live editor observations and sends Locate course through the existing validation navigation. For saved records, `CatalogPageFactory` calls `CatalogExplorer::groupChecklist`, which asks `Services/Curriculum/Validation/ChecklistReview.php` for current observations. Blade renders links to the affected checklist occurrences. These checks report possible problems without changing course data, inventing prerequisite mappings or modifying approval status.

@@ -15,7 +15,7 @@
                             <label class="field-label">Alphabetic prefix
                                 <input data-code-part="prefix" class="control mt-2" type="text" maxlength="80" placeholder="e.g. COMSCI" />
                             </label>
-                            <label class="field-label">Catalog number
+                            <label class="field-label"><span data-code-number-label>Catalog number</span>
                                 <input data-code-part="number" class="control mt-2" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" placeholder="e.g. 1100" />
                                 <span data-code-number-hint class="mt-1 block text-xs text-muted">Exactly 4 digits; PATHFIT and NSTP use 1 digit.</span>
                             </label>
@@ -89,11 +89,15 @@
                         Elective slot (counts toward units)
                     </option>
                     <option value="Elective option">
-                        Elective option (listed separately)
+                        Elective option (not counted in totals)
                     </option>
                 </select>
             </div>
         </div>
+        <details data-source-values class="mt-4 rounded-lg bg-stone-50 p-3 text-sm" hidden>
+            <summary class="cursor-pointer font-semibold">Original extracted values</summary>
+            <p data-source-values-text class="mt-2 whitespace-pre-wrap"></p>
+        </details>
         <button
             type="button"
             data-remove-row

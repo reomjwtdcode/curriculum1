@@ -252,5 +252,11 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .catalog-table th { @apply whitespace-nowrap bg-stone-50/80 px-5 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-500; }
     .catalog-table td { @apply border-t border-stone-100 px-5 py-4; }
     .catalog-table tbody tr { @apply hover:bg-stone-50/50; }
+    .catalog-table tbody tr:target {
+        background: color-mix(in srgb, var(--color-clsu-yellow) 18%, white);
+        outline: 2px solid var(--color-clsu-gold);
+        outline-offset: -2px;
+        scroll-margin-top: 6rem;
+    }
     .diff-value { @apply rounded bg-clsu-yellow/30 px-1 py-0.5 text-slate-900; }
 }

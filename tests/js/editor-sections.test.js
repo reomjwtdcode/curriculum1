@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, remainingSemesters} from '../../public/js/entry/editor-sections.js';
+import {reviewWarnings, courseLocation} from '../../public/js/entry/review.js';
+import {checklistSummary, updateRow} from '../../public/js/entry/checklist.js';
 import {revealDisclosure} from '../../public/js/shared/disclosures.js';
 
 const subject = (changes = {}) => ({row_key: 'one', code: 'COMM 1100', title: 'Communication',
@@ -85,4 +87,37 @@ test('specializations sharing an elective slot remain distinct choice groups', (
     assert.match(groups[0].label, /Major \/ Specialization: Track Alpha/);
     assert.match(groups[1].label, /Major \/ Specialization: Track Beta/);
     assert.ok(groups.every(group => group.yearKey === 'options'));
+});
+
+const slot = {code: 'ITELEC 4____', title: 'IT Elective 1', entry_type: 'Elective slot',
+    year_level: 4, semester: 1, units: '3', lecture_units: '3', laboratory_units: '0'};
+
+test('repeated slots count independently while specialization options never add to totals', () => {
+    const rows = [slot, {...slot, title: 'IT Elective 2', semester: 2},
+        {...slot, code: 'ITELEC 4100', entry_type: 'Elective option', specialization: 'Software', elective_group: 'Professional'},
+        {...slot, code: 'ITELEC 4100', entry_type: 'Elective option', specialization: 'Networks', elective_group: 'Professional'}];
+    assert.equal(checklistSummary(rows).units, 6);
+    assert.equal(checklistSummary(rows).options, 2);
+    assert.equal(groupSubjects(rows, subjectComplete).length, 4);
+    rows[2] = updateRow(rows[2], 'lecture_units', '5', true);
+    assert.equal(checklistSummary(rows).units, 6);
+    rows[0] = updateRow(rows[0], 'lecture_units', '4', true);
+    assert.equal(checklistSummary(rows).units, 7);
+    rows.splice(1, 1);
+    assert.equal(checklistSummary(rows).units, 4);
+});
+
+test('review warnings identify fields and placements, clear after corrections, and preserve source values', () => {
+    const rows = [{...slot, code: 'COMSCI 2101', entry_type: 'Checklist course', source_page: 2,
+        units: '3', laboratory_units: '1', prerequisite_text: 'ComSci 1210; Senior standing'},
+        {...slot, code: 'COMM 1100', lecture_units: '', laboratory_units: '-', title: ''}];
+    const snapshot = structuredClone(rows);
+    const notes = reviewWarnings(rows);
+    assert.deepEqual(rows, snapshot);
+    assert.deepEqual(notes.map(note => [note.index, note.field]), [[0, 'units'], [0, 'prerequisite_text'], [1, 'title'], [1, 'units']]);
+    assert.match(courseLocation(rows[0]), /COMSCI 2101.*Year 4.*Semester 1.*PDF page 2/);
+    rows[0].units = '4';
+    rows[0].prerequisite_text = 'comm1100; Senior standing';
+    assert.equal(reviewWarnings(rows).length, 2);
+    assert.equal(subjectComplete({...slot, entry_type: 'Elective option', code: 'ITELEC 4100', elective_group: ''}), false);
 });

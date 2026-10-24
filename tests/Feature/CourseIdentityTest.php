@@ -8,6 +8,28 @@ use Tests\TestCase;
 
 class CourseIdentityTest extends TestCase
 {
+    public function test_placeholder_slots_remain_separate_and_cannot_be_used_as_course_or_option_codes(): void
+    {
+        $service = app(CourseIdentity::class);
+        $original = [
+            ['code' => 'ITELEC 4____', 'title' => 'IT Elective 1', 'entry_type' => 'Elective slot'],
+            ['code' => 'ITELEC 4____', 'title' => 'IT Elective 2', 'entry_type' => 'Elective slot'],
+        ];
+        $this->assertSame($original, $service->validate($original));
+        $rows = $service->editorRows('slots', $original);
+        $this->assertSame(array_reverse($original), $service->validate(array_reverse($rows), $original, 'slots'));
+        foreach (['Checklist course', 'Elective option'] as $type) {
+            try {
+                $service->validate([[...$rows[0], 'entry_type' => $type]], $original, 'slots');
+                $this->fail('A placeholder was accepted as a real course.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('rows.0.code', $exception->errors());
+            }
+        }
+        $this->expectException(ValidationException::class);
+        $service->validate([[...$rows[0], 'code' => 'MATH 4____']], $original, 'slots');
+    }
+
     public function test_pathfit_accepts_one_digit_in_new_and_existing_courses_without_unlocking_prefixes(): void
     {
         $service = app(CourseIdentity::class);

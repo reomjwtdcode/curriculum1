@@ -11,6 +11,7 @@ export function initializeExplorer() {
     initializeApprovalActions();
     const sidebar = initializeSidebar(() => root);
     let state = JSON.parse(root.dataset.state);
+    let renderedSearch = new URL(window.location.href).search;
     let controller;
     let sequence = 0;
     let debounce;
@@ -47,6 +48,7 @@ export function initializeExplorer() {
             state = data.state;
             sync();
             if (push) window.history.pushState(null, '', catalogUrl(state, window.location.href));
+            renderedSearch = new URL(window.location.href).search;
             feedback();
             if (focusHistory) {
                 const history = root.querySelector('#subject-history');
@@ -76,6 +78,7 @@ export function initializeExplorer() {
             void update({focusHistory: button.dataset.action === 'showHistory'});
         }
         const link = event.target.closest('a[href]');
+        if (link?.getAttribute('href')?.startsWith('#')) return;
         if (link && root.contains(link) && new URL(link.href).searchParams.has('page') && !event.ctrlKey && !event.metaKey) {
             event.preventDefault();
             state = filterState(state, 'page', new URL(link.href).searchParams.get('page'));
@@ -105,6 +108,7 @@ export function initializeExplorer() {
         if (root.contains(event.target) && event.target.matches('[data-search-form]')) { event.preventDefault(); void update(); }
     });
     window.addEventListener('popstate', () => {
+        if (new URL(window.location.href).search === renderedSearch) return;
         const params = Object.fromEntries(new URL(window.location.href).searchParams);
         state = params;
         void update({push: false});
