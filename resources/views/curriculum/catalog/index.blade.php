@@ -26,7 +26,10 @@
             >
                 Close menu &times;
             </button>
-            <a href="{{ url('/') }}" class="flex items-center gap-3 text-slate-800">
+            <a
+                href="{{ url('/') }}"
+                class="flex items-center gap-3 text-slate-800"
+            >
                 <img
                     src="{{ asset('images/clsu-logo-green.png') }}"
                     alt="Central Luzon State University"
@@ -41,19 +44,34 @@
                 >
             </a>
             <div
-                class="mt-10 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 font-medium text-cobra-green"
+                class="text-cobra-green mt-10 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 font-medium"
             >
                 <svg class="text-clsu-green h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z" /></svg>
                 Curriculum
             </div>
-            @can('curricula.approve')
-                <a href="{{ route('curricula.approvals') }}" class="mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-cobra-green hover:bg-stone-50">Curriculum approvals &rarr;</a>
+            @can ('curricula.approve')
+                <a
+                    href="{{ route('curricula.approvals') }}"
+                    class="text-cobra-green mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium hover:bg-stone-50"
+                    >Curriculum approvals &rarr;</a
+                >
             @endcan
-            @can('curricula.view-assigned')
-                <a href="{{ route('curricula.approval-status') }}" class="mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium text-cobra-green hover:bg-stone-50">Approval status &rarr;</a>
+            @can ('curricula.view-assigned')
+                <a
+                    href="{{ route('curricula.approval-status') }}"
+                    class="text-cobra-green mt-3 block rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm font-medium hover:bg-stone-50"
+                    >Approval status &rarr;</a
+                >
             @endcan
-            <details data-college-disclosure class="mt-9 rounded-xl border border-stone-200 bg-white">
-                <summary class="disclosure-summary text-sm font-semibold text-cobra-green">Browse by college</summary>
+            <details
+                data-college-disclosure
+                class="mt-9 rounded-xl border border-stone-200 bg-white"
+            >
+                <summary
+                    class="disclosure-summary text-cobra-green text-sm font-semibold"
+                >
+                    Browse by college
+                </summary>
                 <nav aria-label="College filters" class="space-y-1 px-2 pb-2">
                     <button
                         type="button"
@@ -106,23 +124,31 @@
             <p class="text-sm text-slate-500"><span class="text-cobra-green font-semibold">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
             <div class="flex flex-wrap items-center gap-3">
                 @canany (['curricula.create', 'curricula.approve'])
-                    <a href="{{ route('curricula.programs') }}" class="button-secondary">Program requests</a>
+                    <a
+                        href="{{ route('curricula.programs') }}"
+                        class="button-secondary"
+                        >Program requests</a
+                    >
                 @endcanany
                 @can ('manage-curriculum-drafts')
-                    <a href="{{ route('curricula.drafts') }}" class="button-secondary">{{ auth()->user()->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts' }}</a>
+                    <a
+                        href="{{ route('curricula.drafts') }}"
+                        class="button-secondary"
+                        >{{ auth()->user()->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts' }}</a
+                    >
                 @endcan
                 @can ('curricula.create')
                     @can ('import-curricula')
-                    <a
-                        href="{{ route('curricula.create') }}"
-                        class="button-secondary"
-                        >Manual Entry</a
-                    >
-                    <a
-                        href="{{ route('curricula.import') }}"
-                        class="button-primary"
-                        >Import curriculum</a
-                    >
+                        <a
+                            href="{{ route('curricula.create') }}"
+                            class="button-secondary"
+                            >Manual Entry</a
+                        >
+                        <a
+                            href="{{ route('curricula.import') }}"
+                            class="button-primary"
+                            >Import curriculum</a
+                        >
                     @endcan
                 @endcan
                 <span hidden class="text-xs text-slate-500" role="status"

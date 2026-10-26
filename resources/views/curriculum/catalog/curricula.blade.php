@@ -3,39 +3,64 @@
         type="button"
         data-action="clear"
         data-field="curriculum"
-        class="text-slate-500 mb-4 inline-flex items-center gap-2 rounded-lg py-2 text-sm font-medium transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green"
+        class="hover:text-cobra-green focus-visible:outline-cobra-green mb-4 inline-flex items-center gap-2 rounded-lg py-2 text-sm font-medium text-slate-500 transition focus-visible:outline-2"
     >
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
         All curricula
     </button>
-    <section class="panel mb-6 overflow-hidden" aria-labelledby="curriculum-detail-title">
+    <section
+        class="panel mb-6 overflow-hidden"
+        aria-labelledby="curriculum-detail-title"
+    >
         <div class="p-5 sm:p-7">
             <p class="eyebrow">{{ $selectedCurriculum['college_name'] }}</p>
             <div class="mt-3 flex flex-wrap items-start justify-between gap-6">
                 <div class="min-w-0 flex-1 basis-80">
-                    <h2 id="curriculum-detail-title" class="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                    <h2
+                        id="curriculum-detail-title"
+                        class="text-2xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-3xl"
+                    >
                         {{ $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] }}
                     </h2>
                     @if ($selectedCurriculum['major_name'] ?? null)
                         <p class="text-cobra-green mt-2 text-sm font-medium">{{ $selectedCurriculum['major_name'] }}</p>
                     @endif
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                        <x-curriculum-status :status="$selectedCurriculum['approval_status'] ?? 'draft'" />
-                        <span class="rounded-full bg-cobra-green/10 px-3 py-1.5 font-semibold text-cobra-green">{{ ($selectedCurriculum['is_proposal'] ?? false) ? 'Proposal' : ($selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version']) }}</span>
-                        <span class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600">{{ $selectedCurriculum['subject_count'] }} subjects</span>
-                        <span class="px-1 py-1.5 text-slate-500">{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span>
+                        <x-curriculum-status
+                            :status="$selectedCurriculum['approval_status'] ?? 'draft'"
+                        />
+                        <span
+                            class="bg-cobra-green/10 text-cobra-green rounded-full px-3 py-1.5 font-semibold"
+                            >{{ ($selectedCurriculum['is_proposal'] ?? false) ? 'Proposal' : ($selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version']) }}</span
+                        >
+                        <span
+                            class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600"
+                            >{{ $selectedCurriculum['subject_count'] }} subjects</span
+                        >
+                        <span
+                            class="px-1 py-1.5 text-slate-500"
+                            >{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span
+                        >
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
                         @can ('edit-curriculum', [$selectedCurriculum])
-                            <a class="button-primary" href="{{ route('curricula.edit', $selectedCurriculum['id']) }}">
+                            <a
+                                class="button-primary"
+                                href="{{ route('curricula.edit', $selectedCurriculum['id']) }}"
+                            >
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m16 3 5 5L9 20l-6 1 1-6L16 3ZM13 6l5 5" /></svg>
                                 Edit curriculum
                             </a>
                         @endcan
                     @endif
-                    <button type="button" data-action="compareCurriculum" data-value="{{ $selectedCurriculum['id'] }}" class="button-secondary gap-2">
+                    <button
+                        type="button"
+                        data-action="compareCurriculum"
+                        data-value="{{ $selectedCurriculum['id'] }}"
+                        class="button-secondary gap-2"
+                    >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg>
                         Compare
                     </button>
@@ -51,15 +76,36 @@
         @endcan
     </section>
     <section class="panel mb-6 p-5" aria-label="Curriculum overview">
-        <h3 class="text-lg font-semibold text-cobra-green">Curriculum overview</h3>
+        <h3 class="text-cobra-green text-lg font-semibold">
+            Curriculum overview
+        </h3>
         <dl class="mt-4 grid gap-4 sm:grid-cols-3">
-            <div><dt class="text-sm text-slate-500">Curriculum total units</dt><dd class="mt-1 text-2xl font-semibold text-cobra-green">{{ $selectedCurriculum['total_units'] }}</dd></div>
-            <div><dt class="text-sm text-slate-500">Counted checklist entries</dt><dd class="mt-1 text-2xl font-semibold">{{ $selectedCurriculum['subject_count'] }}</dd></div>
-            <div><dt class="text-sm text-slate-500">Elective options (not counted)</dt><dd class="mt-1 text-2xl font-semibold">{{ $electiveOptionCount }}</dd></div>
+            <div>
+                <dt class="text-sm text-slate-500">Curriculum total units</dt>
+                <dd class="text-cobra-green mt-1 text-2xl font-semibold">
+                    {{ $selectedCurriculum['total_units'] }}
+                </dd>
+            </div>
+            <div>
+                <dt class="text-sm text-slate-500">
+                    Counted checklist entries
+                </dt>
+                <dd class="mt-1 text-2xl font-semibold">
+                    {{ $selectedCurriculum['subject_count'] }}
+                </dd>
+            </div>
+            <div>
+                <dt class="text-sm text-slate-500">
+                    Elective options (not counted)
+                </dt>
+                <dd class="mt-1 text-2xl font-semibold">
+                    {{ $electiveOptionCount }}
+                </dd>
+            </div>
         </dl>
         <p class="mt-4 text-sm text-slate-500">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
     </section>
-    @include('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
+    @include ('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>
     @endif
@@ -92,16 +138,26 @@
         </div>
     @endif
     @if ($reviewChecks)
-        <details class="mb-5 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-5 text-sm text-brand-brown">
-            <summary class="cursor-pointer font-semibold">Current checklist review checks ({{ count($reviewChecks) }})</summary>
+        <details
+            class="border-clsu-gold/40 bg-clsu-yellow/10 text-brand-brown mb-5 rounded-lg border p-5 text-sm"
+        >
+            <summary class="cursor-pointer font-semibold">
+                Current checklist review checks ({{ count($reviewChecks) }})
+            </summary>
             <p class="mt-2">Verify these observations against the source. External prerequisites may be intentional. Original source observations above remain part of the import history.</p>
             <ul class="mt-3 space-y-4">
                 @foreach ($reviewChecks as $check)
                     <li>
                         {{ $check['message'] }}
-                        @if ($check['page']) <span>PDF page {{ $check['page'] }}.</span> @endif
+                        @if ($check['page'])
+                            <span>PDF page {{ $check['page'] }}.</span>
+                        @endif
                         @if ($check['anchor'])
-                            <a class="mt-2 inline-block font-semibold underline" href="#{{ $check['anchor'] }}">Locate course</a>
+                            <a
+                                class="mt-2 inline-block font-semibold underline"
+                                href="#{{ $check['anchor'] }}"
+                                >Locate course</a
+                            >
                         @endif
                     </li>
                 @endforeach
@@ -115,16 +171,20 @@
             >
                 <h3 class="text-cobra-green font-semibold">{{ $placement }}</h3>
                 <div class="semester-metrics">
-                    <span class="text-xs text-slate-500">{{ $semesterSummaries[$placement]['count'] }} subjects{{ $semesterSummaries[$placement]['has_missing_units'] ? ' ? Some units missing' : '' }}</span>
-
+                    <span class="text-xs text-slate-500"
+                        >{{ $semesterSummaries[$placement]['count'] }} subjects{{ $semesterSummaries[$placement]['has_missing_units'] ? ' ? Some units missing' : '' }}</span
+                    >
                 </div>
             </div>
             @include ('curriculum.catalog.checklist-table')
             <div class="semester-total-footer">
-                    <span class="semester-total">
-                        <strong class="semester-total-value">{{ $semesterSummaries[$placement]['units'] }}</strong>
-                        <span class="semester-total-label">Total units</span>
-                    </span>
+                <span class="semester-total">
+                    <strong
+                        class="semester-total-value"
+                        >{{ $semesterSummaries[$placement]['units'] }}</strong
+                    >
+                    <span class="semester-total-label">Total units</span>
+                </span>
             </div>
         </section>
     @endforeach
@@ -156,89 +216,102 @@
     </div>
     <div class="grid gap-5 xl:grid-cols-2">
         @forelse ($filteredCurricula as $item)
-            <article
-                class="panel flex flex-col overflow-hidden"
-            >
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50 px-5 py-3">
-                    <x-curriculum-status :status="$item['approval_status'] ?? 'draft'" />
+            <article class="panel flex flex-col overflow-hidden">
+                <div
+                    class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50 px-5 py-3"
+                >
+                    <x-curriculum-status
+                        :status="$item['approval_status'] ?? 'draft'"
+                    />
                     <div class="flex items-center gap-2 text-xs text-slate-500">
-                    @if ($item['is_active'] ?? false)
-                        <span class="badge bg-clsu-yellow/40 text-cobra-green"
-                            >Active</span
-                        >
-                    @endif
-                    @if ($item['is_proposal'] ?? false)
-                        <span>Awaiting official version</span>
-                    @elseif ($item['is_latest'])
-                        <span>Latest version</span>
-                    @else
-                        <span
-                            class="badge bg-stone-100 text-slate-600"
-                            >{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span
-                        >
-                    @endif
+                        @if ($item['is_active'] ?? false)
+                            <span
+                                class="badge bg-clsu-yellow/40 text-cobra-green"
+                                >Active</span
+                            >
+                        @endif
+                        @if ($item['is_proposal'] ?? false)
+                            <span>Awaiting official version</span>
+                        @elseif ($item['is_latest'])
+                            <span>Latest version</span>
+                        @else
+                            <span
+                                class="badge bg-stone-100 text-slate-600"
+                                >{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span
+                            >
+                        @endif
                     </div>
                 </div>
                 <div class="flex flex-1 flex-col p-5">
-                <p class="text-xs font-medium text-slate-500">{{ $item['college_name'] }}</p>
-                <h3
-                    class="mt-2 mb-3 text-xl leading-snug font-semibold text-slate-900"
-                >
-                    {{ $item['base_program_name'] ?? $item['program_name'] }}
-                </h3>
-                @if ($item['major_name'] ?? null)
-                    <p class="text-cobra-green mb-4 text-sm font-semibold">Major / Track: {{ $item['major_name'] }}</p>
-                @endif
-                @if ($item['testing'] ?? false)
-                    <p class="text-brand-brown mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
-                @endif
-                @if ($item['imported'] ?? false)
-                    <p class="text-cobra-green mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
-                @endif
-                <dl
-                    class="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-stone-50 p-3"
-                >
-                    <div>
-                        <dt class="text-xs text-slate-500">Effective year</dt>
-                        <dd class="mt-1 text-sm font-semibold">
-                            {{ $item['effective_year'] ?? 'Not mapped' }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-slate-500">Version</dt>
-                        <dd class="mt-1 text-sm font-semibold">
-                            {{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-slate-500">Subjects</dt>
-                        <dd class="mt-1 text-sm font-semibold">
-                            {{ $item['subject_count'] }}
-                        </dd>
-                    </div>
-                </dl>
-                <div class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                    <span>Created: {{ !empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'Not recorded' }}</span>
-                    <span>Edited: {{ !empty($item['edited_at']) ? \Illuminate\Support\Carbon::parse($item['edited_at'])->format('M j, Y') : 'Not recorded' }}</span>
-                </div>
-                <div class="mt-auto flex items-center justify-between gap-3">
-                    <button
-                        type="button"
-                        data-action="openCurriculum"
-                        data-value="{{ $item['id'] }}"
-                        class="button-primary"
+                    <p class="text-xs font-medium text-slate-500">{{ $item['college_name'] }}</p>
+                    <h3
+                        class="mt-2 mb-3 text-xl leading-snug font-semibold text-slate-900"
                     >
-                        View curriculum →</button
-                    ><button
-                        type="button"
-                        data-action="compareCurriculum"
-                        data-value="{{ $item['id'] }}"
-                        class="text-cobra-green text-sm font-semibold hover:underline"
+                        {{ $item['base_program_name'] ?? $item['program_name'] }}
+                    </h3>
+                    @if ($item['major_name'] ?? null)
+                        <p class="text-cobra-green mb-4 text-sm font-semibold">Major / Track: {{ $item['major_name'] }}</p>
+                    @endif
+                    @if ($item['testing'] ?? false)
+                        <p class="text-brand-brown mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
+                    @endif
+                    @if ($item['imported'] ?? false)
+                        <p class="text-cobra-green mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
+                    @endif
+                    <dl
+                        class="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-stone-50 p-3"
                     >
-                        Compare
-                    </button>
-                </div>
-                @include ('curriculum.catalog.partials.remove-button', ['record' => $item])
+                        <div>
+                            <dt class="text-xs text-slate-500">
+                                Effective year
+                            </dt>
+                            <dd class="mt-1 text-sm font-semibold">
+                                {{ $item['effective_year'] ?? 'Not mapped' }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-slate-500">Version</dt>
+                            <dd class="mt-1 text-sm font-semibold">
+                                {{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-slate-500">Subjects</dt>
+                            <dd class="mt-1 text-sm font-semibold">
+                                {{ $item['subject_count'] }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <div
+                        class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"
+                    >
+                        <span
+                            >Created: {{ !empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'Not recorded' }}</span
+                        >
+                        <span
+                            >Edited: {{ !empty($item['edited_at']) ? \Illuminate\Support\Carbon::parse($item['edited_at'])->format('M j, Y') : 'Not recorded' }}</span
+                        >
+                    </div>
+                    <div
+                        class="mt-auto flex items-center justify-between gap-3"
+                    >
+                        <button
+                            type="button"
+                            data-action="openCurriculum"
+                            data-value="{{ $item['id'] }}"
+                            class="button-primary"
+                        >
+                            View curriculum →</button
+                        ><button
+                            type="button"
+                            data-action="compareCurriculum"
+                            data-value="{{ $item['id'] }}"
+                            class="text-cobra-green text-sm font-semibold hover:underline"
+                        >
+                            Compare
+                        </button>
+                    </div>
+                    @include ('curriculum.catalog.partials.remove-button', ['record' => $item])
                 </div>
             </article>
         @empty

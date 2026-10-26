@@ -15,7 +15,10 @@
         </thead>
         <tbody>
             @foreach ($items as $item)
-                <tr id="course-{{ hash('sha256', (string) $item['id']) }}" tabindex="-1">
+                <tr
+                    id="course-{{ hash('sha256', (string) $item['id']) }}"
+                    tabindex="-1"
+                >
                     <td
                         class="text-cobra-green font-semibold whitespace-nowrap"
                     >

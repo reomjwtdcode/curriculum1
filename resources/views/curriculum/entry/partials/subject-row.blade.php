@@ -12,17 +12,41 @@
                         @include ('curriculum.entry.partials.prerequisite-fields')
                     @elseif ($field === 'code')
                         <div class="grid grid-cols-2 gap-3">
-                            <label class="field-label">Alphabetic prefix
-                                <input data-code-part="prefix" class="control mt-2" type="text" maxlength="80" placeholder="e.g. COMSCI" />
+                            <label class="field-label"
+                                >Alphabetic prefix
+                                <input
+                                    data-code-part="prefix"
+                                    class="control mt-2"
+                                    type="text"
+                                    maxlength="80"
+                                    placeholder="e.g. COMSCI"
+                                />
                             </label>
-                            <label class="field-label"><span data-code-number-label>Catalog number</span>
-                                <input data-code-part="number" class="control mt-2" type="text" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" placeholder="e.g. 1100" />
-                                <span data-code-number-hint class="mt-1 block text-xs text-muted">Exactly 4 digits; PATHFIT and NSTP use 1 digit.</span>
+                            <label class="field-label"
+                                ><span data-code-number-label
+                                    >Catalog number</span
+                                >
+                                <input
+                                    data-code-part="number"
+                                    class="control mt-2"
+                                    type="text"
+                                    inputmode="numeric"
+                                    pattern="[0-9]{4}"
+                                    minlength="4"
+                                    maxlength="4"
+                                    placeholder="e.g. 1100"
+                                />
+                                <span
+                                    data-code-number-hint
+                                    class="text-muted mt-1 block text-xs"
+                                    >Exactly 4 digits; PATHFIT and NSTP use 1
+                                    digit.</span
+                                >
                             </label>
                         </div>
                         <input type="hidden" data-row-field="code" />
                         <p data-code-format-note class="mt-2 text-xs text-slate-500"></p>
-                        <p data-code-error class="mt-2 text-sm font-semibold text-brand-brown" role="alert" hidden></p>
+                        <p data-code-error class="text-brand-brown mt-2 text-sm font-semibold" role="alert" hidden></p>
                     @else
                         <label
                             data-row-label="{{ $field }}"
@@ -37,11 +61,16 @@
                                 maxlength="1000"
                             ></textarea>
                         @elseif (in_array($field, ['year_level', 'semester'], true))
-                            <select data-row-field="{{ $field }}" class="control">
+                            <select
+                                data-row-field="{{ $field }}"
+                                class="control"
+                            >
                                 <option value="">Not assigned</option>
                                 @if ($field === 'year_level')
                                     @for ($placementYear = 1; $placementYear <= 6; $placementYear++)
-                                        <option value="{{ $placementYear }}">Year {{ $placementYear }}</option>
+                                        <option value="{{ $placementYear }}">
+                                            Year {{ $placementYear }}
+                                        </option>
                                     @endfor
                                 @else
                                     <option value="1">1st Semester</option>
@@ -56,9 +85,16 @@
                                 class="control"
                                 @if ($mode === 'manual' && $field === 'units') readonly aria-label="Total units, calculated from lecture and laboratory units" @endif
                                 @if (in_array($field, ['lecture_units', 'laboratory_units', 'units'], true))
-                                    type="text" inputmode="numeric" maxlength="2" pattern="(?:[0-9]|0[0-9]|1[0-2])" title="Required: whole numbers from 0 to 12. Enter 0 if none." required
+                                    type="text"
+                                    inputmode="numeric"
+                                    maxlength="2"
+                                    pattern="(?:[0-9]|0[0-9]|1[0-2])"
+                                    title="Required: whole numbers from 0 to 12. Enter 0 if none."
+                                    required
                                 @elseif ($field === 'source_page')
-                                    type="number" min="1" step="1"
+                                    type="number"
+                                    min="1"
+                                    step="1"
                                 @else
                                     maxlength="{{ in_array($field, ['code', 'specialization'], true) ? 100 : 255 }}"
                                 @endif
@@ -72,8 +108,8 @@
                                 <p class="mt-2 text-xs text-slate-500">Lecture + laboratory units. Maximum total: 12 units.</p>
                             @endif
                             @if ($field === 'units')
-                                <p data-unit-limit-error class="mt-2 text-sm font-semibold text-brand-brown" role="alert" hidden></p>
-                                <p data-zero-unit-warning class="mt-2 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-3 text-sm text-brand-brown" role="status" hidden></p>
+                                <p data-unit-limit-error class="text-brand-brown mt-2 text-sm font-semibold" role="alert" hidden></p>
+                                <p data-zero-unit-warning class="border-clsu-gold/40 bg-clsu-yellow/10 text-brand-brown mt-2 rounded-lg border p-3 text-sm" role="status" hidden></p>
                             @endif
                         @endif
                     @endif
@@ -94,8 +130,14 @@
                 </select>
             </div>
         </div>
-        <details data-source-values class="mt-4 rounded-lg bg-stone-50 p-3 text-sm" hidden>
-            <summary class="cursor-pointer font-semibold">Original extracted values</summary>
+        <details
+            data-source-values
+            class="mt-4 rounded-lg bg-stone-50 p-3 text-sm"
+            hidden
+        >
+            <summary class="cursor-pointer font-semibold">
+                Original extracted values
+            </summary>
             <p data-source-values-text class="mt-2 whitespace-pre-wrap"></p>
         </details>
         <button

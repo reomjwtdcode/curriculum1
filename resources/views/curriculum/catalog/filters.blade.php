@@ -22,8 +22,8 @@
                 name="college"
                 data-filter
                 aria-invalid="{{ $errors->has('college') ? 'true' : 'false' }}"
-                @error('college')
-                aria-describedby="college-error"
+                @error ('college')
+                    aria-describedby="college-error"
                 @enderror
             >
                 <option value="">All colleges</option>
@@ -59,8 +59,8 @@
                 name="effectiveYear"
                 data-filter
                 aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
-                @error('effectiveYear')
-                aria-describedby="effectiveYear-error"
+                @error ('effectiveYear')
+                    aria-describedby="effectiveYear-error"
                 @enderror
             >
                 <option value="">All effective years</option>
@@ -78,8 +78,8 @@
                 name="scope"
                 data-filter
                 aria-invalid="{{ $errors->has('scope') ? 'true' : 'false' }}"
-                @error('scope')
-                aria-describedby="scope-error"
+                @error ('scope')
+                    aria-describedby="scope-error"
                 @enderror
             >
                 @if ($supportsActiveScope)
@@ -94,11 +94,21 @@
     <div class="grid gap-4 border-t border-stone-100 p-5 sm:grid-cols-2">
         <div>
             <label class="field-label" for="curriculum-status">Status</label>
-            <select id="curriculum-status" name="status" data-filter class="control">
+            <select
+                id="curriculum-status"
+                name="status"
+                data-filter
+                class="control"
+            >
                 <option value="">All permitted statuses</option>
                 @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES as $value => $label)
                     @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === 'approved')
-                        <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                        <option
+                            value="{{ $value }}"
+                            @selected ($status === $value)
+                        >
+                            {{ $label }}
+                        </option>
                     @endif
                 @endforeach
             </select>
@@ -106,10 +116,22 @@
         </div>
         @if ($tab === 'curricula')
             <div>
-                <label class="field-label" for="curriculum-sort">Sort curricula</label>
-                <select id="curriculum-sort" name="sort" data-filter class="control">
+                <label class="field-label" for="curriculum-sort"
+                    >Sort curricula</label
+                >
+                <select
+                    id="curriculum-sort"
+                    name="sort"
+                    data-filter
+                    class="control"
+                >
                     @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::SORTS as $value => $label)
-                        <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
+                        <option
+                            value="{{ $value }}"
+                            @selected ($sort === $value)
+                        >
+                            {{ $label }}
+                        </option>
                     @endforeach
                 </select>
                 <x-field-error field="sort" />
@@ -131,8 +153,8 @@
                         name="prefix"
                         data-filter
                         aria-invalid="{{ $errors->has('prefix') ? 'true' : 'false' }}"
-                        @error('prefix')
-                        aria-describedby="prefix-error"
+                        @error ('prefix')
+                            aria-describedby="prefix-error"
                         @enderror
                     >
                         <option value="">All prefixes</option>
@@ -152,8 +174,8 @@
                         placeholder="e.g. IT 101 or 101"
                         maxlength="100"
                         aria-invalid="{{ $errors->has('code') ? 'true' : 'false' }}"
-                        @error('code')
-                        aria-describedby="code-error"
+                        @error ('code')
+                            aria-describedby="code-error"
                         @enderror
                     />
                     <x-field-error field="code" />
@@ -171,8 +193,8 @@
                         placeholder="e.g. Introduction to Computing"
                         maxlength="150"
                         aria-invalid="{{ $errors->has('keyword') ? 'true' : 'false' }}"
-                        @error('keyword')
-                        aria-describedby="keyword-error"
+                        @error ('keyword')
+                            aria-describedby="keyword-error"
                         @enderror
                     />
                     <x-field-error field="keyword" />
@@ -192,8 +214,8 @@
                             data-filter
                             class="accent-cobra-green h-4 w-4"
                             aria-invalid="{{ $errors->has('wholePhrase') ? 'true' : 'false' }}"
-                            @error('wholePhrase')
-                            aria-describedby="wholePhrase-error"
+                            @error ('wholePhrase')
+                                aria-describedby="wholePhrase-error"
                             @enderror
                         />
                         Match whole word or phrase
@@ -209,8 +231,8 @@
                             @disabled ($wholePhrase)
                             class="accent-cobra-green h-4 w-4 disabled:opacity-40"
                             aria-invalid="{{ $errors->has('similarSpellings') ? 'true' : 'false' }}"
-                            @error('similarSpellings')
-                            aria-describedby="similarSpellings-error"
+                            @error ('similarSpellings')
+                                aria-describedby="similarSpellings-error"
                             @enderror
                         />
                         Include close spellings

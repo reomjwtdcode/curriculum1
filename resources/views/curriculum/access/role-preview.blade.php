@@ -2,7 +2,11 @@
     <p class="eyebrow">Local development only</p>
     <h1 class="mt-3 text-3xl font-semibold">Preview curriculum roles</h1>
     <p class="mt-4 text-sm text-slate-600">These test identities are separate from CAIS credentials. A Department Chair has no program access until ADMIN assigns it.</p>
-    <form method="POST" action="{{ route('curricula.preview.store') }}" class="panel mt-6 space-y-4 p-6">
+    <form
+        method="POST"
+        action="{{ route('curricula.preview.store') }}"
+        class="panel mt-6 space-y-4 p-6"
+    >
         @csrf
         <label for="preview-role" class="field-label">Test role</label>
         <select id="preview-role" name="role" class="control">

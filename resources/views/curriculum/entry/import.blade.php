@@ -182,7 +182,7 @@
                         class="mt-3 grid gap-3 sm:grid-cols-2"
                     ></div>
                     <p class="mt-3 text-sm leading-relaxed text-slate-500">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
-                    @include('curriculum.entry.partials.subject-toolbar')
+                    @include ('curriculum.entry.partials.subject-toolbar')
                     <p class="mt-3 text-sm text-slate-500">Open a year and semester to review its subjects. Change Year level and Semester in a subject editor to move it.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
@@ -251,7 +251,13 @@
                     </label>
                     <x-field-error field="reviewed" />
                     <div class="mt-5 flex items-center gap-4">
-                        <button type="button" data-save-working-draft class="button-secondary">Save unfinished draft</button>
+                        <button
+                            type="button"
+                            data-save-working-draft
+                            class="button-secondary"
+                        >
+                            Save unfinished draft
+                        </button>
                         <button type="submit" class="button-primary">
                             Save draft proposal
                         </button>

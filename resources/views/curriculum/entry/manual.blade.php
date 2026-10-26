@@ -1,7 +1,7 @@
 <main
     data-entry
     data-mode="manual"
-    @isset($workingDraft)
+    @isset ($workingDraft)
         data-working-draft="{{ json_encode($workingDraft->payload) }}"
         data-working-draft-id="{{ $workingDraft->id }}"
     @endisset
@@ -151,37 +151,37 @@
                     <p class="mt-3 text-sm text-slate-600">Start with Year 1 below. Add subjects inside its semester, then use Add semester or Add year to continue.</p>
                 @endisset
                 <p class="mt-2 text-sm text-slate-500">Open a year and semester to review its subjects. Completed sections collapse when you move elsewhere. To move a subject, change Year level and Semester in its editor.</p>
-                @include('curriculum.entry.partials.subject-toolbar')
-                    <div class="mt-4 flex flex-wrap items-center gap-3">
-                        <div class="flex-1">
-                            <label for="editor-search" class="field-label"
-                                >Find a subject</label
-                            >
-                            <input
-                                id="editor-search"
-                                data-editor-search
-                                type="search"
-                                class="control"
-                                placeholder="Search by code or title"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            data-editor-collapse
-                            class="button-secondary"
+                @include ('curriculum.entry.partials.subject-toolbar')
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <div class="flex-1">
+                        <label for="editor-search" class="field-label"
+                            >Find a subject</label
                         >
-                            Collapse all sections
-                        </button>
+                        <input
+                            id="editor-search"
+                            data-editor-search
+                            type="search"
+                            class="control"
+                            placeholder="Search by code or title"
+                        />
                     </div>
-                    <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
-                    <details class="mt-3 text-sm text-slate-500">
-                        <summary class="cursor-pointer underline">
-                            Help with units, electives and prerequisites
-                        </summary>
-                <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, and prerequisites as written. Units must be whole numbers from 0 to 12, using at most two digits. Total units are calculated from lecture + laboratory units and cannot exceed 12. Enter both components explicitly, using 0 when there are no units. Blank unit fields cannot be saved. Check zero values before saving.</p>
-                <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
-                <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
-                    </details>
+                    <button
+                        type="button"
+                        data-editor-collapse
+                        class="button-secondary"
+                    >
+                        Collapse all sections
+                    </button>
+                </div>
+                <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
+                <details class="mt-3 text-sm text-slate-500">
+                    <summary class="cursor-pointer underline">
+                        Help with units, electives and prerequisites
+                    </summary>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, and prerequisites as written. Units must be whole numbers from 0 to 12, using at most two digits. Total units are calculated from lecture + laboratory units and cannot exceed 12. Enter both components explicitly, using 0 when there are no units. Blank unit fields cannot be saved. Check zero values before saving.</p>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
+                </details>
                 @if ($errors->any())
                     <p class="text-brand-brown mt-4 text-sm font-semibold" role="alert">Check the highlighted fields. Rows with errors are opened below.</p>
                 @endif
@@ -222,7 +222,13 @@
                 </label>
                 <x-field-error field="reviewed" />
                 <div class="mt-5 flex flex-wrap items-center gap-4">
-                    <button type="button" data-save-working-draft class="button-secondary">Save unfinished draft</button>
+                    <button
+                        type="button"
+                        data-save-working-draft
+                        class="button-secondary"
+                    >
+                        Save unfinished draft
+                    </button>
                     <button type="submit" class="button-primary">
                         Save reviewed proposal
                     </button>
