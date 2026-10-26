@@ -4,6 +4,21 @@ import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, 
 import {reviewWarnings, courseLocation} from '../../public/js/entry/review.js';
 import {checklistSummary, updateRow} from '../../public/js/entry/checklist.js';
 import {revealDisclosure} from '../../public/js/shared/disclosures.js';
+import {selectionMessage, UNSELECTED_MAJOR} from '../../public/js/entry/program-selection.js';
+
+test('builder stays locked until college, program and applicable track choice are resolved', () => {
+    const selection = {revision: false, college: 'science', program: 'biology', major: 'botany',
+        loading: false, ready: true, programs: [{id: 'biology', college_id: 'science'}]};
+    assert.equal(selectionMessage(selection), '');
+    assert.match(selectionMessage({...selection, college: ''}), /Select a college/);
+    assert.match(selectionMessage({...selection, program: ''}), /Select a program/);
+    assert.match(selectionMessage({...selection, college: 'engineering'}), /from this college/);
+    assert.match(selectionMessage({...selection, loading: true}), /Loading/);
+    assert.match(selectionMessage({...selection, ready: false}), /could not be loaded/);
+    assert.match(selectionMessage({...selection, major: UNSELECTED_MAJOR}), /Choose a major/);
+    assert.equal(selectionMessage({...selection, major: ''}), ''); // Explicit no major, or program has no majors.
+    assert.equal(selectionMessage({...selection, revision: true, college: undefined}), '');
+});
 
 const subject = (changes = {}) => ({row_key: 'one', code: 'COMM 1100', title: 'Communication',
     lecture_units: '3', laboratory_units: '0', units: '3', year_level: 1, semester: 1,

@@ -13,5 +13,5 @@
         :options="$majorOptions"
         placeholder="Choose a program first"
     />
-    <p data-major-help class="mt-2 text-xs text-slate-500">Major / Track is optional. Select one only if this curriculum includes it.</p>
+    <p data-major-help class="mt-2 text-xs text-slate-500">After choosing a program, select its major / track or choose No major / track when none applies.</p>
 </div>

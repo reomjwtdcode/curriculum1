@@ -154,6 +154,18 @@ export class EditorSections {
                 if (group.yearKey !== 'options' && Number(group.year) >= 1 && Number(group.year) <= 6) {
                     body.append(this.semesterPicker(Number(group.year)));
                 }
+                if (group.yearKey === 'options') {
+                    const actions = document.createElement('div');
+                    actions.dataset.electiveActions = '';
+                    actions.className = 'lg:col-span-2';
+                    const add = document.createElement('button');
+                    add.type = 'button';
+                    add.className = 'button-primary';
+                    add.dataset.addOption = '';
+                    add.textContent = '+ Add elective option';
+                    actions.append(add);
+                    body.append(actions);
+                }
                 year.append(body);
                 this.list.append(year);
                 years.set(group.yearKey, body);
@@ -213,7 +225,7 @@ export class EditorSections {
             }
             section.append(body, footer);
             const yearBody = years.get(group.yearKey);
-            yearBody.insertBefore(section, yearBody.querySelector('[data-semester-picker]'));
+            yearBody.insertBefore(section, yearBody.querySelector('[data-semester-picker], [data-elective-actions]'));
         }
         this.initialized ||= rows.length > 0;
     }

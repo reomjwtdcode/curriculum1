@@ -2,6 +2,7 @@ import { request, feedback, loading, initializeNavigationLoading, clearErrors, s
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
 import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberDigits } from "./course-code.js";
+import { selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
@@ -64,7 +65,7 @@ export function initializeEntry() {
     let majorSequence = 0;
     let workingDraftId = root.dataset.workingDraftId || null;
     root.querySelector("[data-save-working-draft]")?.addEventListener("click", async () => {
-        if (busy || loadingMajors) return;
+        if (busy || selectionLock()) return;
         if (!validateAllUnitFields()) return;
         if (!manual) {
             setBusy(true, "Saving unfinished PDF proposal...");
@@ -301,6 +302,28 @@ export function initializeEntry() {
         root.querySelector("[data-review-panel]").hidden = true;
         rowList.replaceChildren();
     }
+    function selectionLock() {
+        return selectionMessage({revision, college: college?.value, program: program.value,
+            major: major.value, loading: loadingMajors, ready: majorsReady, programs: collegePrograms});
+    }
+    function syncSelection() {
+        const message = selectionLock();
+        root.querySelectorAll('[data-entry-controls]').forEach(fieldset => {
+            fieldset.disabled = busy || Boolean(message);
+            fieldset.inert = Boolean(message);
+        });
+        root.querySelectorAll('[data-selection-lock]').forEach(note => {
+            note.textContent = message;
+            note.hidden = !message;
+        });
+        root.querySelectorAll('button[type="submit"], [data-save-working-draft]').forEach(button => {
+            button.disabled = busy || Boolean(message);
+        });
+        if (!revision && college) {
+            program.disabled = !college.value;
+            refreshSelect(program.closest('[data-searchable-select]'));
+        }
+    }
     function setBusy(value, message = "") {
         busy = value;
         root.setAttribute("aria-busy", String(value));
@@ -311,6 +334,7 @@ export function initializeEntry() {
         root.querySelectorAll('button[type="submit"]').forEach((button) => {
             button.disabled = value || loadingMajors || !majorsReady;
         });
+        syncSelection();
         loading(value, message);
         if (value) feedback();
     }
@@ -418,6 +442,7 @@ export function initializeEntry() {
             renderPrerequisites(details, row, rows, index);
         });
         sections.render(fragments, openIndex, placement);
+        syncSelection();
         const addYear = root.querySelector('[data-add-year]');
         addYear.disabled = nextYear(sections.layout) === null;
         addYear.textContent = addYear.disabled ? '6-year limit reached' : '+ Add year';
@@ -484,11 +509,16 @@ export function initializeEntry() {
             major.replaceChildren(
                 new Option(
                     data.majorOptions.length
-                        ? "No major / track (optional)"
+                        ? "Choose a major / track"
                         : "No majors or tracks listed",
-                    "",
+                    data.majorOptions.length ? UNSELECTED_MAJOR : "",
                 ),
             );
+            if (data.majorOptions.length) {
+                major.options[0].disabled = true;
+                major.append(new Option('No major / track', ''));
+                major.value = UNSELECTED_MAJOR;
+            }
             data.majorOptions.forEach((option) =>
                 major.append(new Option(option.name, option.id)),
             );
@@ -510,11 +540,7 @@ export function initializeEntry() {
         } finally {
             if (current === majorSequence) {
                 loadingMajors = false;
-                root.querySelectorAll('button[type="submit"]').forEach(
-                    (button) => {
-                        button.disabled = busy || !majorsReady;
-                    },
-                );
+                syncSelection();
                 refreshSelect(major.closest("[data-searchable-select]"));
                 updateFilenameExample();
             }
@@ -663,6 +689,7 @@ export function initializeEntry() {
         }
         if (input === pdf) updateFileSelection();
         updateFilenameExample();
+        syncSelection();
     }
     root.addEventListener("change", changeField);
     root.addEventListener("selection-change", changeField);
@@ -686,6 +713,10 @@ export function initializeEntry() {
         }
     });
     root.addEventListener("click", (event) => {
+        if (selectionLock() && event.target.closest('[data-add-year], [data-add-semester], [data-add-row], [data-add-option], [data-row-summary], [data-remove-row]')) {
+            event.preventDefault();
+            return;
+        }
         const addYear = event.target.closest('[data-add-year]');
         if (addYear) {
             if (busy) return;
@@ -785,7 +816,7 @@ export function initializeEntry() {
     });
     extractForm?.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (busy || loadingMajors || !majorsReady) return;
+        if (busy || selectionLock()) return;
         const form = new FormData(extractForm);
         invalidatePreview();
         resetReview();
@@ -835,7 +866,7 @@ export function initializeEntry() {
     });
     saveForm.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (busy || loadingMajors || !majorsReady) return;
+        if (busy || selectionLock()) return;
         if (!validateAllUnitFields()) return;
         if (!validateAllCourseCodes()) return;
         const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId,
@@ -872,6 +903,10 @@ export function initializeEntry() {
     renderRows();
     if (root.dataset.workingDraft) {
         const saved = JSON.parse(root.dataset.workingDraft);
+        if (college) {
+            college.value = collegePrograms.find(choice => choice.id === saved.program)?.college_id ?? '';
+            refreshSelect(college.closest('[data-searchable-select]'));
+        }
         rows = saved.rows.map(preparePrerequisites);
         for (const field of ["program", "title", "effectiveYear", "sourceReference"]) {
             root.querySelector(`[name="${field}"]`).value = saved[field] ?? "";

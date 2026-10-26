@@ -35,14 +35,15 @@
         <h2 class="text-cobra-green text-lg font-semibold">
             1. Choose the program and document
         </h2>
+        <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">Select a college and program before extracting the checklist.</p>
         <fieldset class="mt-5 grid gap-5 sm:grid-cols-2">
             <div class="sm:col-span-2">
                 <x-searchable-select
                     id="import-college"
-                    label="College"
+                    label="College (required)"
                     model="college"
                     :options="$collegeOptions"
-                    placeholder="All colleges"
+                    placeholder="Choose a college"
                 />
             </div>
             @include ('curriculum.entry.partials.program-major-fields', ['selectorPrefix' => 'import'])

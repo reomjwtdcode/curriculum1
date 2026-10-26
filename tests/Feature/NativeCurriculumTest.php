@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
-use Illuminate\Support\Facades\Storage;
 
 class NativeCurriculumTest extends TestCase
 {
@@ -49,6 +49,21 @@ class NativeCurriculumTest extends TestCase
             'major' => '', 'title' => 'Manual curriculum', 'effectiveYear' => '',
             'sourceReference' => '', 'rows' => [$this->row()], 'reviewed' => true,
         ], $overrides);
+    }
+
+    public function test_manual_builder_starts_locked_and_invalid_program_selections_cannot_be_saved(): void
+    {
+        $this->get('/curricula/create')->assertOk()
+            ->assertSee('data-entry-controls disabled', false)
+            ->assertSee('Select a college and program in Curriculum details');
+        foreach ([['program' => '', 'major' => '', 'error' => 'program'],
+            ['program' => self::BIOLOGY, 'major' => '__choose__', 'error' => 'major'],
+            ['program' => self::BSIT, 'major' => self::BOTANY, 'error' => 'major']] as $selection) {
+            $this->postJson('/curricula/manual', $this->form([
+                'program' => $selection['program'], 'major' => $selection['major'],
+            ]))->assertUnprocessable()->assertJsonValidationErrors($selection['error']);
+        }
+        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
     }
 
     private function extract(array $overrides = [])

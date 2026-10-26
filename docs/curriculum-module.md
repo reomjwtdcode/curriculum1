@@ -1,5 +1,15 @@
 # Curriculum module
 
+## October 26 entry selection prerequisite
+
+The **Elective options** section also has its own **Add elective option** button below the group cards, available while individual groups are collapsed. It opens a new option through the existing editor and selection guards. **Add option to this group** remains inside each group for adding a choice with that group's specialization and elective group already filled in.
+
+The manual checklist builder and review/save controls start disabled. Users choose a college, then a program belonging to that college. The builder stays locked during major loading and after a loading failure. If a program lists majors/tracks, users must explicitly choose one or select **No major / track**, preserving the confirmed optional-major policy. Programs without majors unlock after their program selection finishes loading. PDF extraction uses the same selection guard.
+
+`public/js/entry/program-selection.js` supplies the lock reason. `entry-page.js` applies it to the builder fieldsets, save buttons and mutation handlers, with a visible explanation outside the disabled controls. Changing the selection relocks manual entry without erasing rows; resuming a draft restores its college from the authorized program inventory before restoring the saved major. Revision editors use their fixed, server-authorized program and remain editable according to the existing approval rules. Laravel continues to validate program existence, major membership and actor scope independently; the college picker narrows the UI and is not trusted as an ownership mapping.
+
+Verification: 22 affected PHP tests (452 assertions), 28 JavaScript tests, Blade compilation and PHP formatting passed. Regression checks cover the initial disabled builder, missing/incorrect selections, pending or failed major loading, explicit no-major selection, fixed revision programs, and server rejection of invalid program/major combinations. Browser verification remains pending.
+
 ## October 24 elective entry and checklist review
 
 The user confirmed the OLOI proposal approval fix and PATHFIT entry work in the browser. NSTP uses the same one-digit rule; its browser recheck remains pending. BOR/CHED recording and activation are still separate future work requiring the agreed fields, documents and responsible roles.

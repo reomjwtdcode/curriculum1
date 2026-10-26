@@ -74,10 +74,10 @@
                         <div class="sm:col-span-2">
                             <x-searchable-select
                                 id="manual-college"
-                                label="College"
+                                label="College (required)"
                                 model="college"
                                 :options="$collegeOptions"
-                                placeholder="All colleges"
+                                placeholder="Choose a college"
                             />
                         </div>
                         @include ('curriculum.entry.partials.program-major-fields', ['selectorPrefix' => 'manual'])
@@ -145,6 +145,8 @@
                 >
                     2. Subjects by year and semester
                 </h2>
+                <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">Select a college and program in Curriculum details before building the checklist.</p>
+                <fieldset data-entry-controls disabled class="min-w-0">
                 @isset ($revision)
                     <p class="mt-3 text-sm text-slate-600">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>
                 @else
@@ -187,6 +189,7 @@
                 @endif
                 <x-field-error field="rows" />
                 <div data-rows class="mt-5 space-y-3"></div>
+                </fieldset>
             </section>
 
             <section
@@ -199,6 +202,7 @@
                 >
                     3. Review and save draft proposal
                 </h2>
+                <fieldset data-entry-controls disabled class="min-w-0">
                 <p data-totals class="text-cobra-green mt-3 font-semibold" role="status"></p>
                 <dl
                     data-semester-totals
@@ -236,6 +240,7 @@
                         >Saving curriculum&hellip;</span
                     >
                 </div>
+                </fieldset>
             </section>
         </fieldset>
     </form>
