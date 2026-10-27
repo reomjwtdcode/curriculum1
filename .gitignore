@@ -21,3 +21,6 @@ yarn-error.log
 /.phpunit.result.cache
 /database/curriculum-access.sqlite*
 /tests
+/.impeccable
+/.agents
+/.agent

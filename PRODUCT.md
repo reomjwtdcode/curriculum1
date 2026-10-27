@@ -1,0 +1,77 @@
+# CAIS Curriculum Management
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- Department Chairs prepare curricula for their assigned programs, review imported checklists, save drafts, submit proposals and respond to OLOI's remarks.
+- OLOI reviews proposed programs and curricula, requests corrections with remarks, and approves submissions.
+- Admin views approved curricula and proposes revisions through its own draft workspace. Admin's revision role does not imply permission to create new programs or independent curricula.
+
+## Product Purpose
+
+Support Central Luzon State University's curriculum preparation and review within the Comprehensive Academic Information System (CAIS). Keep program details, checklist contents, review decisions and version history understandable and traceable.
+
+The module's goals are to:
+
+- Create, import and manage curricula, subjects and elective choices.
+- Support draft submissions, OLOI review and approval tracking.
+- Preserve curriculum versions and make changes easy to compare.
+- Control access and support activation after approval and complete BOR/CHED requirements.
+
+The activation requirement is confirmed product scope; BOR/CHED recording and the complete activation workflow still need development. Success means users can find the correct program and curriculum, understand its status, locate problems and complete the next permitted action without losing source information or approved history.
+
+## Operating Context
+
+This is an internal university web application. The user confirmed desktop/laptop as the priority for curriculum editing, with mobile supporting viewing and review. Mobile must retain access to relevant status, remarks, checklist information and review actions.
+
+Users work from Program of Study documents, including uploaded PDFs and manually entered checklists. A curriculum is organized by year and semester, with separate elective options where applicable. OLOI reviews saved submissions rather than unsaved editor contents.
+
+The established workflow is: prepare a draft, save or resume it, review it, confirm submission to OLOI, receive approval or a return for corrections, save corrections and resubmit. Submitted records are locked against editing. Approving a proposal creates its official version exactly once; draft saves do not consume official version numbers. An approved curriculum remains available while a separate revision proposal is prepared.
+
+## Capabilities and Constraints
+
+- College and program selection precede checklist building. Where majors/tracks are offered, users make an explicit selection or choose No major / track. Programs without majors do not require a fabricated selection.
+- A program can have independent major curricula, or one shared checklist with specialization choices. Fashion Designing and Fashion Merchandising have independent curricula. BSIT uses a shared checklist; do not apply this structure to other programs without confirmation.
+- Checklist courses and elective slots count toward units. Elective options are grouped choices and must not increase curriculum totals. Repeated placeholder codes can represent distinct slots.
+- Users need clear status filters, sorting, searchable choices, comparison results, review remarks and validation that identifies the affected course and its placement. Chairs' comparison choices follow their assigned programs. A curriculum cannot be compared with itself.
+- Consequential submission, approval and return actions require confirmation. Cancel leaves the record unchanged; repeated confirmation must not create repeated transitions.
+- Preserve the complete private source PDF, raw extraction, printed values, provenance and historical subject identities. Distinguish missing values, blanks and dashes. Flag source inconsistencies for review instead of silently guessing corrections or relationships.
+- Current course identity rules separate prefix, catalog number and descriptive title. Existing prefix and suffix are locked. Numbers normally contain four digits; PATHFIT and NSTP use one digit. Elective slots can retain printed placeholders such as ITELEC 4____.
+- Units use explicit integers from 0 through 12. Lecture and laboratory components must be entered, and their sum must not exceed 12. Zero values need understandable review guidance.
+- Use Laravel 10, Blade, Tailwind CSS and native JavaScript ES modules in public/js. Vite builds CSS only. Follow the CAIS technical standard, with PSR-12, thin controllers, page factories, typed DTOs, services and shared JSON Resources. Server validation and authorization remain authoritative.
+- Host CAIS role/session identifiers, program/major mappings and checklist/scheduling queries remain partly unconfirmed. Do not infer official IDs or ownership from local keys or reference code. Preserve tbl_subjects identities and scheduling references when creating revisions.
+- BOR/CHED fields, required documents and responsible roles remain open decisions. Downloadable curriculum PDFs are planned; the agreed export scope includes program components, checklist, elective/specialization choices and resource requirements, excluding the cover, rationale and revision highlights.
+
+## Brand Commitments
+
+Use the established CLSU identity and the user-supplied brand reference in docs/design-reference.md. Reuse the shared tokens in resources/css/app.css and the existing CLSU logo at public/images/clsu-logo-green.png. Preserve these commitments during refinements.
+
+Use familiar, concise language suitable for university staff. Action labels, statuses and remarks should explain the next step and distinguish saving, submission, approval and activation accurately.
+
+## Evidence on Hand
+
+- AGENTS.md and MD/guidelines/CAIS_Technical_Standard.md provide project and architecture constraints.
+- docs/curriculum-module.md records implemented behavior, decisions, validation, verification and pending integration work. Newer confirmed decisions supersede older scope notes.
+- database/imports/clsu-programs.json preserves the supplied institutional inventory; local keys are not official CAIS IDs.
+- docs/bsit-checklist-reference.md documents reviewed source interpretation and fixture limitations.
+- resources/views/curriculum/, public/js/ and resources/css/app.css provide the incumbent web interface. The project already has a visual implementation even if a design tool does not detect Blade templates.
+- The supplied CLSU-CAIS-main.zip is a coding reference, not proof of the production CAIS schema or authentication contract.
+
+Live catalog content consists of saved manual/PDF curricula. Fictional BSIT comparison fixtures must remain labelled and excluded from automatic live-catalog fallback. Do not invent ownership, effectivity, approvals, policy requirements or source content.
+
+## Product Principles
+
+1. Make the next permitted action and the current review status easy to understand.
+2. Preserve users' work, approved versions and source evidence throughout revisions.
+3. Reduce effort in long checklists through useful grouping, direct add actions and course-level navigation.
+4. Enforce role and program scope consistently in both the interface and server.
+5. Expose uncertainty and source discrepancies clearly; require confirmed institutional rules before automating them.
+
+## Accessibility and Inclusion
+
+Follow the project's WCAG 2.2 AA guidance: keyboard access, visible focus, accessible labels, readable contrast and understandable validation. Do not communicate approval status or errors through color alone. Keep collapsed sections and modal editors reachable when locating an affected course.
