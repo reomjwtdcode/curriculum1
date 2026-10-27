@@ -2,7 +2,7 @@
     <div
         class="flex items-center justify-between border-b border-stone-100 px-5 py-4"
     >
-        <h2 id="filter-title" class="font-semibold text-slate-800">
+        <h2 id="filter-title" class="font-semibold text-ink">
             {{ $tab === 'catalog' ? 'Find subjects' : 'Find a curriculum' }}
         </h2>
         <button
@@ -204,7 +204,7 @@
                 </button>
             </div>
             <div
-                class="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-xs text-slate-600"
+                class="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-xs text-muted"
             >
                 <div>
                     <label class="flex cursor-pointer items-center gap-2">
@@ -239,7 +239,7 @@
                     </label>
                     <x-field-error field="similarSpellings" />
                 </div>
-                <p class="text-slate-400">Filters work together. All versions are included by default in this view.</p>
+                <p class="text-muted">Filters work together. All versions are included by default in this view.</p>
             </div>
         </form>
     @endif

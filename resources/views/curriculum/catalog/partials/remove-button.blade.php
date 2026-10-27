@@ -5,7 +5,7 @@
             data-removal-confirmation
         >
             <summary
-                class="hover:text-brand-brown focus-visible:outline-brand-brown cursor-pointer text-xs font-medium text-slate-500 transition focus-visible:outline-2"
+                class="hover:text-brand-brown focus-visible:outline-brand-brown cursor-pointer text-xs font-medium text-muted transition focus-visible:outline-2"
             >
                 Remove curriculum
             </summary>

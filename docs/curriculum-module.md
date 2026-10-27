@@ -1,5 +1,9 @@
 # Curriculum module
 
+## October 27 shared interface refinement
+
+The visual layer uses semantic ink/muted tokens, clearer field borders, larger labels and consistent control states. Panels no longer add shadows to borders; the editor reduces nested year/subject framing while preserving semester grouping, collapse behavior and footer totals. Existing status colors and labels, role permissions, validation and submission transitions are unchanged. See `DESIGN.md` and `docs/design-reference.md`. CSS production build and Blade compilation passed; the updated catalog was visually checked in Chrome. Detailed editor/mobile interaction checks remain outstanding.
+
 ## October 26 entry selection prerequisite
 
 The **Elective options** section also has its own **Add elective option** button below the group cards, available while individual groups are collapsed. It opens a new option through the existing editor and selection guards. **Add option to this group** remains inside each group for adding a choice with that group's specialization and elective group already filled in.

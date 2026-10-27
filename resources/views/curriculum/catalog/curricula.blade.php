@@ -3,7 +3,7 @@
         type="button"
         data-action="clear"
         data-field="curriculum"
-        class="hover:text-cobra-green focus-visible:outline-cobra-green mb-4 inline-flex items-center gap-2 rounded-lg py-2 text-sm font-medium text-slate-500 transition focus-visible:outline-2"
+        class="hover:text-cobra-green focus-visible:outline-cobra-green mb-4 inline-flex items-center gap-2 rounded-lg py-2 text-sm font-medium text-muted transition focus-visible:outline-2"
     >
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 5-7 7 7 7M5 12h14" /></svg>
         All curricula
@@ -13,12 +13,12 @@
         aria-labelledby="curriculum-detail-title"
     >
         <div class="p-5 sm:p-7">
-            <p class="eyebrow">{{ $selectedCurriculum['college_name'] }}</p>
+            <p class="context-label">{{ $selectedCurriculum['college_name'] }}</p>
             <div class="mt-3 flex flex-wrap items-start justify-between gap-6">
                 <div class="min-w-0 flex-1 basis-80">
                     <h2
                         id="curriculum-detail-title"
-                        class="text-2xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-3xl"
+                        class="text-2xl leading-tight font-semibold tracking-tight text-ink sm:text-3xl"
                     >
                         {{ $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] }}
                     </h2>
@@ -34,11 +34,11 @@
                             >{{ ($selectedCurriculum['is_proposal'] ?? false) ? 'Proposal' : ($selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version']) }}</span
                         >
                         <span
-                            class="rounded-full bg-stone-100 px-3 py-1.5 text-slate-600"
+                            class="rounded-full bg-stone-100 px-3 py-1.5 text-muted"
                             >{{ $selectedCurriculum['subject_count'] }} subjects</span
                         >
                         <span
-                            class="px-1 py-1.5 text-slate-500"
+                            class="px-1 py-1.5 text-muted"
                             >{{ $selectedCurriculum['effective_year'] ? 'Effective year '.$selectedCurriculum['effective_year'] : 'Effective year not set' }}</span
                         >
                     </div>
@@ -81,13 +81,13 @@
         </h3>
         <dl class="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
-                <dt class="text-sm text-slate-500">Curriculum total units</dt>
+                <dt class="text-sm text-muted">Curriculum total units</dt>
                 <dd class="text-cobra-green mt-1 text-2xl font-semibold">
                     {{ $selectedCurriculum['total_units'] }}
                 </dd>
             </div>
             <div>
-                <dt class="text-sm text-slate-500">
+                <dt class="text-sm text-muted">
                     Counted checklist entries
                 </dt>
                 <dd class="mt-1 text-2xl font-semibold">
@@ -95,7 +95,7 @@
                 </dd>
             </div>
             <div>
-                <dt class="text-sm text-slate-500">
+                <dt class="text-sm text-muted">
                     Elective options (not counted)
                 </dt>
                 <dd class="mt-1 text-2xl font-semibold">
@@ -103,7 +103,7 @@
                 </dd>
             </div>
         </dl>
-        <p class="mt-4 text-sm text-slate-500">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
+        <p class="mt-4 text-sm text-muted">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
     </section>
     @include ('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
     @if ($selectedCurriculum['is_active'] ?? false)
@@ -115,10 +115,10 @@
                 {{ $selectedCurriculum['label'] }}
             </h3>
             <p class="mt-2">{{ $selectedCurriculum['source_note'] }}</p>
-            <p class="mt-2 text-slate-500">{{ $selectedCurriculum['metadata_note'] }}</p>
-            <p class="mt-2 text-slate-500">{{ $selectedCurriculum['program_department'] ?? 'Subject department ownership is unassigned.' }}</p>
+            <p class="mt-2 text-muted">{{ $selectedCurriculum['metadata_note'] }}</p>
+            <p class="mt-2 text-muted">{{ $selectedCurriculum['program_department'] ?? 'Subject department ownership is unassigned.' }}</p>
             <p class="mt-3 font-semibold">{{ $selectedCurriculum['total_units'] }} checklist units - {{ $electiveOptionCount }} elective options listed separately</p>
-            <p class="mt-2 text-xs break-words text-slate-500">Source: {{ $selectedCurriculum['source_name'] }}. "(blank)" denotes an empty printed cell; a dash is retained as printed.</p>
+            <p class="mt-2 text-xs break-words text-muted">Source: {{ $selectedCurriculum['source_name'] }}. "(blank)" denotes an empty printed cell; a dash is retained as printed.</p>
             @if ($selectedCurriculum['review_notes'])
                 <details class="bg-clsu-yellow/10 mt-4 rounded-lg p-3">
                     <summary
@@ -171,7 +171,7 @@
             >
                 <h3 class="text-cobra-green font-semibold">{{ $placement }}</h3>
                 <div class="semester-metrics">
-                    <span class="text-xs text-slate-500"
+                    <span class="text-xs text-muted"
                         >{{ $semesterSummaries[$placement]['count'] }} subjects{{ $semesterSummaries[$placement]['has_missing_units'] ? ' ? Some units missing' : '' }}</span
                     >
                 </div>
@@ -192,7 +192,7 @@
         <h3 class="text-cobra-green mt-8 mb-2 text-xl font-semibold">
             Elective options
         </h3>
-        <p class="mb-5 text-sm text-slate-500">Options for elective slots; these rows are excluded from checklist unit totals. Group membership and printed values are retained.</p>
+        <p class="mb-5 text-sm text-muted">Options for elective slots; these rows are excluded from checklist unit totals. Group membership and printed values are retained.</p>
         @foreach ($electiveOptions as $group => $items)
             <section class="panel mb-5">
                 <h4
@@ -206,13 +206,13 @@
     @endif
 @else
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold text-slate-800">
+        <h2 class="text-lg font-semibold text-ink">
             Available curricula
-            <span class="ml-2 text-sm font-normal text-slate-400"
+            <span class="ml-2 text-sm font-normal text-muted"
                 >{{ count($filteredCurricula) }} records</span
             >
         </h2>
-        <p class="text-xs text-slate-500">{{ $scope === 'active' ? 'Explicitly selected active curriculum per program' : ($scope === 'latest' ? 'Latest version within each effective year' : 'Showing current and earlier versions') }}</p>
+        <p class="text-xs text-muted">{{ $scope === 'active' ? 'Explicitly selected active curriculum per program' : ($scope === 'latest' ? 'Latest version within each effective year' : 'Showing current and earlier versions') }}</p>
     </div>
     <div class="grid gap-5 xl:grid-cols-2">
         @forelse ($filteredCurricula as $item)
@@ -223,7 +223,7 @@
                     <x-curriculum-status
                         :status="$item['approval_status'] ?? 'draft'"
                     />
-                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                    <div class="flex items-center gap-2 text-xs text-muted">
                         @if ($item['is_active'] ?? false)
                             <span
                                 class="badge bg-clsu-yellow/40 text-cobra-green"
@@ -236,16 +236,16 @@
                             <span>Latest version</span>
                         @else
                             <span
-                                class="badge bg-stone-100 text-slate-600"
+                                class="badge bg-stone-100 text-muted"
                                 >{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span
                             >
                         @endif
                     </div>
                 </div>
                 <div class="flex flex-1 flex-col p-5">
-                    <p class="text-xs font-medium text-slate-500">{{ $item['college_name'] }}</p>
+                    <p class="text-xs font-medium text-muted">{{ $item['college_name'] }}</p>
                     <h3
-                        class="mt-2 mb-3 text-xl leading-snug font-semibold text-slate-900"
+                        class="mt-2 mb-3 text-xl leading-snug font-semibold text-ink"
                     >
                         {{ $item['base_program_name'] ?? $item['program_name'] }}
                     </h3>
@@ -262,7 +262,7 @@
                         class="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-stone-50 p-3"
                     >
                         <div>
-                            <dt class="text-xs text-slate-500">
+                            <dt class="text-xs text-muted">
                                 Effective year
                             </dt>
                             <dd class="mt-1 text-sm font-semibold">
@@ -270,20 +270,20 @@
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-slate-500">Version</dt>
+                            <dt class="text-xs text-muted">Version</dt>
                             <dd class="mt-1 text-sm font-semibold">
                                 {{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}
                             </dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-slate-500">Subjects</dt>
+                            <dt class="text-xs text-muted">Subjects</dt>
                             <dd class="mt-1 text-sm font-semibold">
                                 {{ $item['subject_count'] }}
                             </dd>
                         </div>
                     </dl>
                     <div
-                        class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500"
+                        class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
                     >
                         <span
                             >Created: {{ !empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'Not recorded' }}</span
@@ -320,12 +320,12 @@
                     <h3 class="text-cobra-green text-lg font-semibold">
                         Catalog temporarily unavailable
                     </h3>
-                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500">Use Try again above to reload the catalog.</p>
+                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">Use Try again above to reload the catalog.</p>
                 @else
                     <h3 class="text-cobra-green text-lg font-semibold">
                         No curricula to display
                     </h3>
-                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500">{{ $data['subjects'] === [] ? 'Curriculum records will appear here once their checklists have been imported.' : ($scope === 'active' ? 'No active curriculum matches these filters. Select All versions to browse historical or unmapped records.' : 'Try another program or clear the filters to browse the available curricula.') }}</p>
+                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">{{ $data['subjects'] === [] ? 'Curriculum records will appear here once their checklists have been imported.' : ($scope === 'active' ? 'No active curriculum matches these filters. Select All versions to browse historical or unmapped records.' : 'Try another program or clear the filters to browse the available curricula.') }}</p>
                     <button
                         type="button"
                         data-action="resetFilters"

@@ -12,11 +12,11 @@
     >
     <header class="my-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <p class="eyebrow">{{ $tracking ? 'Department Chair' : 'OLOI review' }}</p>
+            <p class="context-label">{{ $tracking ? 'Department Chair' : 'OLOI review' }}</p>
             <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
                 {{ $tracking ? 'Approval status' : 'Curriculum approvals' }}
             </h1>
-            <p class="mt-3 text-sm text-slate-500">{{ $tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.' }}</p>
+            <p class="mt-3 text-sm text-muted">{{ $tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.' }}</p>
         </div>
         <span class="badge"
             >{{ $publications->total() }} {{ $status === 'submitted' ? 'awaiting review' : 'records' }}</span
@@ -73,8 +73,8 @@
                 class="panel flex flex-wrap items-center justify-between gap-5 p-6"
             >
                 <div class="min-w-0 flex-1 basis-80">
-                    <p class="eyebrow">{{ $college['name'] ?? 'College not mapped' }}</p>
-                    <h2 class="mt-2 font-semibold text-slate-800">
+                    <p class="context-label">{{ $college['name'] ?? 'College not mapped' }}</p>
+                    <h2 class="mt-2 font-semibold text-ink">
                         {{ $program['name'] ?? 'Program not mapped' }}
                     </h2>
                     <p class="text-cobra-green mt-2 text-sm">{{ $record['label'] ?? 'Curriculum' }} &middot; {{ ($record['is_proposal'] ?? false) ? 'Proposal — version assigned on approval' : 'Version '.($record['version'] ?? 1) }}</p>
@@ -84,12 +84,12 @@
                         />
                     </div>
                     @if (($record['approval_status'] ?? '') === 'submitted')
-                        <p class="mt-2 text-xs text-slate-500">Awaiting OLOI approval</p>
+                        <p class="mt-2 text-xs text-muted">Awaiting OLOI approval</p>
                     @endif
                     <x-curriculum-remarks
                         :remarks="$publication->review_remarks ?? []"
                     />
-                    <details class="mt-3 text-sm text-slate-500">
+                    <details class="mt-3 text-sm text-muted">
                         <summary class="text-cobra-green cursor-pointer">
                             Approval history and remarks
                         </summary>
@@ -121,7 +121,7 @@
                 <h2 class="text-cobra-green font-semibold">
                     {{ $status === 'submitted' ? 'No curricula awaiting approval' : 'No curricula match these filters' }}
                 </h2>
-                <p class="mt-3 text-sm text-slate-500">Try another status or reset the filters. Only curricula you have permission to view appear here.</p>
+                <p class="mt-3 text-sm text-muted">Try another status or reset the filters. Only curricula you have permission to view appear here.</p>
             </div>
         @endforelse
     </section>

@@ -30,7 +30,7 @@
                             >{{ $item['title'] ?: 'No title' }}</span
                         >
                         @if (($item['entry_type'] ?? '') === 'Elective slot')
-                            <span class="mt-1 block text-xs text-slate-500"
+                            <span class="mt-1 block text-xs text-muted"
                                 >Elective slot</span
                             >
                         @endif
@@ -45,7 +45,7 @@
                         >
                     </td>
                     @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
-                        <td class="text-xs text-slate-500">
+                        <td class="text-xs text-muted">
                             {{ ($selectedCurriculum['fictional'] ?? false) ? 'Fictional test data' : (($selectedCurriculum['source_kind'] ?? '') === 'manual' ? 'Manual entry' : ($item['source_page'] ? 'PDF p. '.$item['source_page'] : 'Added in revision')) }}
                         </td>
                     @endif

@@ -45,7 +45,7 @@
                             </label>
                         </div>
                         <input type="hidden" data-row-field="code" />
-                        <p data-code-format-note class="mt-2 text-xs text-slate-500"></p>
+                        <p data-code-format-note class="mt-2 text-xs text-muted"></p>
                         <p data-code-error class="text-brand-brown mt-2 text-sm font-semibold" role="alert" hidden></p>
                     @else
                         <label
@@ -100,12 +100,12 @@
                                 @endif
                             />
                             @if ($field === 'elective_group')
-                                <p class="mt-2 text-xs text-slate-500">Use the same group on the elective slot and its choices, for example Professional Elective 1. Leave blank for a regular subject.</p>
+                                <p class="mt-2 text-xs text-muted">Use the same group on the elective slot and its choices, for example Professional Elective 1. Leave blank for a regular subject.</p>
                             @elseif ($field === 'specialization')
-                                <p class="mt-2 text-xs text-slate-500">For a shared checklist, enter the major or specialization this elective choice belongs to. This does not create a separate curriculum.</p>
+                                <p class="mt-2 text-xs text-muted">For a shared checklist, enter the major or specialization this elective choice belongs to. This does not create a separate curriculum.</p>
                             @endif
                             @if ($mode === 'manual' && $field === 'units')
-                                <p class="mt-2 text-xs text-slate-500">Lecture + laboratory units. Maximum total: 12 units.</p>
+                                <p class="mt-2 text-xs text-muted">Lecture + laboratory units. Maximum total: 12 units.</p>
                             @endif
                             @if ($field === 'units')
                                 <p data-unit-limit-error class="text-brand-brown mt-2 text-sm font-semibold" role="alert" hidden></p>

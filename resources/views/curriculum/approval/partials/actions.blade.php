@@ -7,18 +7,18 @@
     @if (!empty($record['proposal_id']) && !($record['is_proposal'] ?? false))
         <div class="panel mb-4 space-y-3 p-5">
             <h3 class="font-semibold text-cobra-green">A proposal is in progress</h3>
-            <p class="text-slate-600">Open the saved proposal to view its status and continue the review.</p>
+            <p class="text-muted">Open the saved proposal to view its status and continue the review.</p>
             <a class="button-secondary" href="{{ route('curricula.index', ['curriculum' => $record['proposal_id'], 'scope' => 'all']) }}">Open proposal</a>
         </div>
     @endif
     @if ($record['newer_version_id'] ?? null)
         <div class="panel mb-4 space-y-3 border border-clsu-green/30 p-5 text-base">
             <h3 class="text-lg font-semibold text-cobra-green">Viewing an earlier version</h3>
-            <p class="leading-relaxed text-slate-600">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ \App\Services\Curriculum\Catalog\CurriculumListService::STATUSES[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
+            <p class="leading-relaxed text-muted">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ \App\Services\Curriculum\Catalog\CurriculumListService::STATUSES[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
             @if ($record['newer_version_status'] === 'submitted')
-                <p class="leading-relaxed text-slate-600">Corrections have been saved and submitted to OLOI. Approval and return actions are available to OLOI on Version {{ $record['newer_version_number'] }}.</p>
+                <p class="leading-relaxed text-muted">Corrections have been saved and submitted to OLOI. Approval and return actions are available to OLOI on Version {{ $record['newer_version_number'] }}.</p>
             @elseif ($record['newer_version_status'] === 'draft')
-                <p class="leading-relaxed text-slate-600">A newer draft has been saved. Open it to continue editing or submit it for approval.</p>
+                <p class="leading-relaxed text-muted">A newer draft has been saved. Open it to continue editing or submit it for approval.</p>
             @endif
             <a class="button-primary" href="{{ route('curricula.index', ['curriculum' => $record['newer_version_id'], 'scope' => 'all']) }}">{{ $record['newer_version_status'] === 'draft' ? 'Open saved corrections' : (auth()->user()?->can('curricula.approve') && $record['newer_version_status'] === 'submitted' ? 'Review Version '.$record['newer_version_number'] : 'Open Version '.$record['newer_version_number']) }}</a>
         </div>
@@ -26,7 +26,7 @@
     @if ($approvalStatus === 'returned' && empty($record['newer_version_id']))
         <div class="panel mb-4 space-y-3 p-5 text-base">
             <h3 class="font-semibold text-brand-brown">Corrections must be saved before resubmission</h3>
-            <p class="leading-relaxed text-slate-600">Review OLOI's remarks, edit the checklist, and save your corrections in the proposal before submitting it again.</p>
+            <p class="leading-relaxed text-muted">Review OLOI's remarks, edit the checklist, and save your corrections in the proposal before submitting it again.</p>
             @can('edit-curriculum', [$record])
                 <a class="button-primary" href="{{ route('curricula.edit', $record['id']) }}">Edit corrections</a>
             @endcan
@@ -57,7 +57,7 @@
                     <label for="approval-remarks" class="text-base font-semibold text-brand-brown">OLOI review remarks</label>
                     <textarea id="approval-remarks" name="remarks" maxlength="2000" class="control mt-2 text-base leading-relaxed" rows="5" aria-describedby="approval-remarks-error" aria-invalid="{{ $errors->has('remarks') ? 'true' : 'false' }}">{{ old('remarks') }}</textarea>
                     <p id="approval-remarks-error" data-approval-remarks-error class="text-base font-semibold text-brand-brown" role="alert" @if(!$errors->has('remarks')) hidden @endif>{{ $errors->first('remarks') }}</p>
-                    <p class="text-sm text-slate-500">Required when requesting corrections. Optional when approving. Saved remarks are visible to the Department Chair.</p>
+                    <p class="text-sm text-muted">Required when requesting corrections. Optional when approving. Saved remarks are visible to the Department Chair.</p>
                     <noscript>
                         <label class="mb-4 flex items-start gap-3">
                             <input type="checkbox" name="confirmed" value="1" required>

@@ -12,11 +12,10 @@
         >&larr; Back to curriculum explorer</a
     >
     <header class="mt-6 mb-7">
-        <p class="eyebrow">CLSU &middot; Curriculum</p>
         <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
             Import a curriculum
         </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. OLOI approval creates official Version 1.</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. OLOI approval creates official Version 1.</p>
         <a
             href="{{ route('curricula.create') }}"
             class="text-cobra-green mt-4 inline-block text-sm font-semibold hover:underline"
@@ -74,7 +73,7 @@
                     placeholder="Enter only if confirmed"
                     aria-describedby="year-help effectiveYear-error"
                 />
-                <p id="year-help" class="mt-2 text-xs text-slate-500">Leave blank if unconfirmed. The document date is not automatically its effective year.</p>
+                <p id="year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. The document date is not automatically its effective year.</p>
                 <x-field-error field="effectiveYear" />
             </div>
             <div>
@@ -90,13 +89,13 @@
                     aria-describedby="pdf-help pdf-naming-help pdf-name-example pdf-error"
                     aria-invalid="{{ $errors->has('pdf') ? 'true' : 'false' }}"
                 />
-                <p id="pdf-help" class="mt-2 text-xs text-slate-500">PDF with selectable text, up to 2 MB and 150 pages. The full document is retained privately.</p>
+                <p id="pdf-help" class="mt-2 text-xs text-muted">PDF with selectable text, up to 2 MB and 150 pages. The full document is retained privately.</p>
                 <div
                     class="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm"
                 >
                     <p id="pdf-naming-help"><strong>Before uploading:</strong> Include the full selected program name in the filename. If you select a major, also include “major in” and its name. Capitalization does not matter; spaces, underscores and hyphens are interchangeable. You may add a year or revision label.</p>
                     <p id="pdf-name-example" data-filename-example class="text-cobra-green mt-2 font-semibold break-words" role="status">Select a program to see its filename example.</p>
-                    <p class="mt-2 text-xs text-slate-500">A matching filename does not verify the document’s contents. Review the extracted checklist before saving.</p>
+                    <p class="mt-2 text-xs text-muted">A matching filename does not verify the document’s contents. Review the extracted checklist before saving.</p>
                 </div>
 
                 <x-field-error field="pdf" />
@@ -110,7 +109,7 @@
                 >
                     Optional: specify Program of Study pages
                 </summary>
-                <p class="mt-3 mb-3 text-xs text-slate-500">Leave both blank for automatic detection. Use the PDF viewer's page numbers and include continuation pages and elective lists.</p>
+                <p class="mt-3 mb-3 text-xs text-muted">Leave both blank for automatic detection. Use the PDF viewer's page numbers and include continuation pages and elective lists.</p>
                 <div class="grid max-w-md grid-cols-2 gap-4">
                     <div>
                         <label for="start-page" class="field-label"
@@ -149,7 +148,7 @@
             <button type="submit" class="button-primary">
                 Extract Program of Study
             </button>
-            <span hidden class="text-sm text-slate-500" role="status"
+            <span hidden class="text-sm text-muted" role="status"
                 >Reading the checklist. This may take up to a
                 minute&hellip;</span
             >
@@ -176,15 +175,15 @@
                     >
                         2. Review the extracted checklist
                     </h2>
-                    <p data-preview-pages class="mt-3 text-sm text-slate-600"></p>
+                    <p data-preview-pages class="mt-3 text-sm text-muted"></p>
                     <p data-totals class="text-cobra-green mt-2 font-semibold" role="status"></p>
                     <div
                         data-semester-totals
                         class="mt-3 grid gap-3 sm:grid-cols-2"
                     ></div>
-                    <p class="mt-3 text-sm leading-relaxed text-slate-500">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
+                    <p class="mt-3 text-sm leading-relaxed text-muted">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
                     @include ('curriculum.entry.partials.subject-toolbar')
-                    <p class="mt-3 text-sm text-slate-500">Open a year and semester to review its subjects. Change Year level and Semester in a subject editor to move it.</p>
+                    <p class="mt-3 text-sm text-muted">Open a year and semester to review its subjects. Change Year level and Semester in a subject editor to move it.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
                             <label for="editor-search" class="field-label"
@@ -206,13 +205,13 @@
                             Collapse all sections
                         </button>
                     </div>
-                    <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
-                    <details class="mt-3 text-sm text-slate-500">
+                    <p data-editor-results class="mt-2 text-xs text-muted" role="status"></p>
+                    <details class="mt-3 text-sm text-muted">
                         <summary class="cursor-pointer underline">
                             Help with source values and prerequisites
                         </summary>
                         <p class="mt-2">Retain spelling as printed. Before saving, correct unit values to whole numbers from 0 to 12, with at most two digits. Decimal values, dashes, and special characters are not accepted as units. Summer / midyear uses semester 3.</p>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-500">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
+                        <p class="mt-2 text-sm leading-relaxed text-muted">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
                     </details>
                     <ul
                         data-review-notes
@@ -234,9 +233,9 @@
                     >
                         3. Save draft proposal
                     </h2>
-                    <p class="mt-2 text-sm text-slate-500">This creates a new curriculum for the selected program. It does not replace, approve, or activate an existing curriculum.</p>
+                    <p class="mt-2 text-sm text-muted">This creates a new curriculum for the selected program. It does not replace, approve, or activate an existing curriculum.</p>
                     <label
-                        class="mt-5 flex items-start gap-3 text-sm text-slate-700"
+                        class="mt-5 flex items-start gap-3 text-sm text-ink"
                     >
                         <input
                             type="checkbox"
@@ -264,7 +263,7 @@
                         </button>
                         <span
                             hidden
-                            class="text-sm text-slate-500"
+                            class="text-sm text-muted"
                             role="status"
                             >Saving curriculum&hellip;</span
                         >

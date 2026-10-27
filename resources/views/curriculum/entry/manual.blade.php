@@ -23,12 +23,11 @@
         >&larr; Back to curriculum explorer</a
     >
     <header class="mt-6 mb-7">
-        <p class="eyebrow">CLSU &middot; Curriculum</p>
         <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
             {{ isset($revision) ? 'Edit draft proposal' : 'Enter a curriculum manually' }}
         </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">Save your work as a draft proposal and submit it when ready. OLOI approval creates the official curriculum version.</p>
-        <p class="mt-2 text-xs text-slate-500">Keep this page open until you save. Unsaved entries are not retained after leaving or refreshing the page.</p>
+        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">Save your work as a draft proposal and submit it when ready. OLOI approval creates the official curriculum version.</p>
+        <p class="mt-2 text-xs text-muted">Keep this page open until you save. Unsaved entries are not retained after leaving or refreshing the page.</p>
         <a
             href="{{ route('curricula.import') }}"
             class="text-cobra-green mt-4 inline-block text-sm font-semibold hover:underline"
@@ -112,7 +111,7 @@
                             aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
                             aria-describedby="manual-year-help effectiveYear-error"
                         />
-                        <p id="manual-year-help" class="mt-2 text-xs text-slate-500">Leave blank if unconfirmed. Do not use the document date as an assumed effective year.</p>
+                        <p id="manual-year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. Do not use the document date as an assumed effective year.</p>
                         <x-field-error field="effectiveYear" />
                     </div>
                     <div>
@@ -148,11 +147,11 @@
                 <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">Select a college and program in Curriculum details before building the checklist.</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 @isset ($revision)
-                    <p class="mt-3 text-sm text-slate-600">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>
+                    <p class="mt-3 text-sm text-muted">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>
                 @else
-                    <p class="mt-3 text-sm text-slate-600">Start with Year 1 below. Add subjects inside its semester, then use Add semester or Add year to continue.</p>
+                    <p class="mt-3 text-sm text-muted">Start with Year 1 below. Add subjects inside its semester, then use Add semester or Add year to continue.</p>
                 @endisset
-                <p class="mt-2 text-sm text-slate-500">Open a year and semester to review its subjects. Completed sections collapse when you move elsewhere. To move a subject, change Year level and Semester in its editor.</p>
+                <p class="mt-2 text-sm text-muted">Open a year and semester to review its subjects. Completed sections collapse when you move elsewhere. To move a subject, change Year level and Semester in its editor.</p>
                 @include ('curriculum.entry.partials.subject-toolbar')
                 <div class="mt-4 flex flex-wrap items-center gap-3">
                     <div class="flex-1">
@@ -175,14 +174,14 @@
                         Collapse all sections
                     </button>
                 </div>
-                <p data-editor-results class="mt-2 text-xs text-slate-500" role="status"></p>
-                <details class="mt-3 text-sm text-slate-500">
+                <p data-editor-results class="mt-2 text-xs text-muted" role="status"></p>
+                <details class="mt-3 text-sm text-muted">
                     <summary class="cursor-pointer underline">
                         Help with units, electives and prerequisites
                     </summary>
-                    <p class="mt-3 text-sm leading-relaxed text-slate-600">Enter codes, titles, and prerequisites as written. Units must be whole numbers from 0 to 12, using at most two digits. Total units are calculated from lecture + laboratory units and cannot exceed 12. Enter both components explicitly, using 0 when there are no units. Blank unit fields cannot be saved. Check zero values before saving.</p>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-500">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
+                    <p class="mt-3 text-sm leading-relaxed text-muted">Enter codes, titles, and prerequisites as written. Units must be whole numbers from 0 to 12, using at most two digits. Total units are calculated from lecture + laboratory units and cannot exceed 12. Enter both components explicitly, using 0 when there are no units. Blank unit fields cannot be saved. Check zero values before saving.</p>
+                    <p class="mt-2 text-sm leading-relaxed text-muted">Checklist courses and elective slots need a year level and semester. Use semester 3 for summer / midyear. List elective choices as <strong>Elective option</strong> with their group name; these choices do not add to checklist totals.</p>
+                    <p class="mt-2 text-sm leading-relaxed text-muted">Choose prerequisite subjects from earlier semesters in this checklist. Select multiple subjects when required, and use the text field for specific requirements such as year standing or instructor consent.</p>
                 </details>
                 @if ($errors->any())
                     <p class="text-brand-brown mt-4 text-sm font-semibold" role="alert">Check the highlighted fields. Rows with errors are opened below.</p>
@@ -208,9 +207,9 @@
                     data-semester-totals
                     class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 ></dl>
-                <p class="mt-4 text-sm text-slate-500">Compare the completed totals with the document. Draft saves do not assign a version number. Submit the reviewed proposal to OLOI to request approval.</p>
+                <p class="mt-4 text-sm text-muted">Compare the completed totals with the document. Draft saves do not assign a version number. Submit the reviewed proposal to OLOI to request approval.</p>
                 <label
-                    class="mt-5 flex items-start gap-3 text-sm text-slate-700"
+                    class="mt-5 flex items-start gap-3 text-sm text-ink"
                 >
                     <input
                         type="checkbox"
@@ -236,7 +235,7 @@
                     <button type="submit" class="button-primary">
                         Save reviewed proposal
                     </button>
-                    <span hidden class="text-sm text-slate-500" role="status"
+                    <span hidden class="text-sm text-muted" role="status"
                         >Saving curriculum&hellip;</span
                     >
                 </div>

@@ -1,5 +1,11 @@
 # CLSU design reference
 
+## October 27 interface refinement
+
+`DESIGN.md` records the shared interface rules. The supplied brand swatches remain unchanged. `resources/css/app.css` adds semantic ink, muted text and control-border tokens for readable content, supporting text and field boundaries. Shared labels are 14px, controls/buttons are at least 44px tall, and panels use a border without a shadow. Read-only, disabled, invalid and keyboard-focus states are explicit. Year groups and subject rows use less nested framing; semester surfaces and bottom-right totals remain intact. Redundant decorative heading labels and the page entrance animation were removed. Blade and JavaScript-generated UI use the same semantic text tokens.
+
+Validation: production CSS build and Blade compilation passed. Chrome rendered the updated local role-preview form and catalog at the available approximately 960px-wide window. Full editor interaction and phone-width visual verification remain pending; this is not a full accessibility audit.
+
 The user supplied the CLSU colors reference image on October 6, 2026 and requested that it guide all future design work in this project. The values below are transcribed from the HEX labels in that image.
 
 ## Main colors

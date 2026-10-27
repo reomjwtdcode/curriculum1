@@ -9,7 +9,6 @@
             class="flex items-start justify-between gap-4 border-b border-stone-100 px-5 py-4"
         >
             <div>
-                <p class="eyebrow">Across the catalog</p>
                 <h2
                     id="history-title"
                     class="text-cobra-green mt-1 text-xl font-semibold"
@@ -17,7 +16,7 @@
                     {{ $historyData['records'][0]['code'] ?: 'Uncoded subject' }} ·
                     Subject history
                 </h2>
-                <p class="mt-2 text-xs leading-relaxed text-slate-500">{{ count($historyData['records']) }} occurrences across all programs, effective years, and versions. Highlighted fields have different recorded values.</p>
+                <p class="mt-2 text-xs leading-relaxed text-muted">{{ count($historyData['records']) }} occurrences across all programs, effective years, and versions. Highlighted fields have different recorded values.</p>
             </div>
             <button
                 type="button"
@@ -29,7 +28,7 @@
                 ✕
             </button>
         </div>
-        <div class="border-b border-stone-100 px-5 py-3 text-xs text-slate-600">
+        <div class="border-b border-stone-100 px-5 py-3 text-xs text-muted">
             @if ($historyData['differences'])
                 <span class="text-brand-brown font-semibold">Differences: </span
                 >{{ implode(', ', $historyData['differences']) }}. Changes may be intentional and need review.
@@ -55,7 +54,7 @@
                                 @if (isset($subject['provenance']))
                                     <p class="text-brand-brown mt-1 text-xs font-semibold">{{ $subject['provenance'] }}</p>
                                 @endif
-                                <p class="mt-1 text-xs text-slate-500">{{ $subject['effective_year'] ?? 'Year not mapped' }} · {{ $subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version'] }}</p>
+                                <p class="mt-1 text-xs text-muted">{{ $subject['effective_year'] ?? 'Year not mapped' }} · {{ $subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version'] }}</p>
                                 <button
                                     type="button"
                                     data-action="openCurriculum"

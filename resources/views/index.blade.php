@@ -10,12 +10,12 @@
     <x-curriculum-scripts />
 </head>
 <body
-    class="bg-stone-50 font-sans text-slate-800 antialiased"
+    class="bg-stone-50 font-sans text-ink antialiased"
     data-curriculum-page="{{ str_starts_with($screen, 'curriculum.programs.') ? 'programs' : ($screen === 'curriculum.access.index' ? 'access' : ($screen === 'curriculum.approval.index' ? 'approval' : (isset($mode) ? 'entry' : 'explorer'))) }}"
 >
     @if (app()->environment('local') && config('curriculum_access.local_preview'))
         <div
-            class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-slate-500"
+            class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-muted"
         >
             <span
                 >Local role preview: {{ auth()->user()?->name ?? 'Not signed in' }}</span
@@ -53,8 +53,8 @@
     >
         <div class="loading-card">
             <span class="loading-spinner" aria-hidden="true"></span>
-            <p id="request-loading-message" class="mt-5 text-sm font-semibold text-slate-800">Loading...</p>
-            <p class="mt-2 text-xs text-slate-500">Please wait a moment.</p>
+            <p id="request-loading-message" class="mt-5 text-sm font-semibold text-ink">Loading...</p>
+            <p class="mt-2 text-xs text-muted">Please wait a moment.</p>
         </div>
     </div>
     <noscript

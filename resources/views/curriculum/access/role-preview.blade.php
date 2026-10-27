@@ -1,7 +1,7 @@
 <main class="mx-auto max-w-2xl px-5 py-12">
-    <p class="eyebrow">Local development only</p>
+    <p class="context-label">Local development only</p>
     <h1 class="mt-3 text-3xl font-semibold">Preview curriculum roles</h1>
-    <p class="mt-4 text-sm text-slate-600">These test identities are separate from CAIS credentials. A Department Chair has no program access until ADMIN assigns it.</p>
+    <p class="mt-4 text-sm text-muted">These test identities are separate from CAIS credentials. A Department Chair has no program access until ADMIN assigns it.</p>
     <form
         method="POST"
         action="{{ route('curricula.preview.store') }}"

@@ -11,20 +11,19 @@
         @can ('curricula.view-assigned')
             <a
                 href="{{ route('curricula.approval-status') }}"
-                class="hover:text-cobra-green text-slate-500"
+                class="hover:text-cobra-green text-muted"
                 >Approval status &rarr;</a
             >
         @endcan
     </nav>
     <header class="my-8 flex flex-wrap items-end justify-between gap-5">
         <div>
-            <p class="eyebrow">Your workspace</p>
             <h1
                 class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight"
             >
                 {{ auth()->user()->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts' }}
             </h1>
-            <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-500">{{ auth()->user()->can('curricula.revise-approved') ? 'Continue your proposed changes to approved curricula. Revisions receive an official version only after OLOI approval.' : 'Continue your saved work. Draft proposals receive an official version only after OLOI approval.' }}</p>
+            <p class="mt-3 max-w-xl text-sm leading-relaxed text-muted">{{ auth()->user()->can('curricula.revise-approved') ? 'Continue your proposed changes to approved curricula. Revisions receive an official version only after OLOI approval.' : 'Continue your saved work. Draft proposals receive an official version only after OLOI approval.' }}</p>
         </div>
         @if ($drafts->isNotEmpty() && auth()->user()->can('curricula.create'))
             <a class="button-primary" href="{{ route('curricula.create') }}"
@@ -42,11 +41,11 @@
                     <x-curriculum-status
                         :status="$proposal->source_record['approval_status']"
                     />
-                    <h2 class="mt-4 text-lg font-semibold text-slate-800">
+                    <h2 class="mt-4 text-lg font-semibold text-ink">
                         {{ $proposal->source_record['label'] ?: 'Untitled proposal' }}
                     </h2>
-                    <p class="mt-2 text-sm text-slate-500">{{ $programs->get($proposal->source_record['program_id'])['name'] ?? 'Program not mapped' }}</p>
-                    <p class="mt-2 text-xs text-slate-500">Draft proposal · Saved {{ $proposal->updated_at->diffForHumans() }}</p>
+                    <p class="mt-2 text-sm text-muted">{{ $programs->get($proposal->source_record['program_id'])['name'] ?? 'Program not mapped' }}</p>
+                    <p class="mt-2 text-xs text-muted">Draft proposal · Saved {{ $proposal->updated_at->diffForHumans() }}</p>
                     <div class="mt-5 flex flex-wrap gap-3">
                         <a
                             class="button-secondary"
@@ -73,12 +72,12 @@
             >
                 <h2
                     id="saved-drafts-heading"
-                    class="font-semibold text-slate-800"
+                    class="font-semibold text-ink"
                 >
                     Saved progress
                     <span class="badge ml-2">{{ $drafts->count() }}</span>
                 </h2>
-                <span class="text-xs text-slate-500">Not yet submitted</span>
+                <span class="text-xs text-muted">Not yet submitted</span>
             </div>
             @if ($drafts->isEmpty())
                 <div class="px-6 py-16 text-center">
@@ -91,16 +90,16 @@
                             <path d="M14 3v6h6M8 13h8M8 17h5" />
                         </svg>
                     </div>
-                    <h3 class="mt-6 text-xl font-semibold text-slate-800">
+                    <h3 class="mt-6 text-xl font-semibold text-ink">
                         A place for your work in progress
                     </h3>
-                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500">No unfinished drafts yet. Start entering a curriculum and choose <strong>Save unfinished draft</strong> whenever you need to pause.</p>
+                    <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">No unfinished drafts yet. Start entering a curriculum and choose <strong>Save unfinished draft</strong> whenever you need to pause.</p>
                     <a
                         href="{{ route('curricula.create') }}"
                         class="button-primary mt-6"
                         >+ Start a curriculum</a
                     >
-                    <p class="mt-4 text-xs text-slate-500">You can save progress even when subject details are incomplete.</p>
+                    <p class="mt-4 text-xs text-muted">You can save progress even when subject details are incomplete.</p>
                 </div>
             @else
                 <div class="grid gap-4 p-5 md:grid-cols-2">
@@ -116,18 +115,18 @@
                                     >In progress</span
                                 >
                                 <time
-                                    class="text-xs text-slate-500"
+                                    class="text-xs text-muted"
                                     datetime="{{ $draft->updated_at->toIso8601String() }}"
                                     title="{{ $draft->updated_at->format('M j, Y g:i A T') }}"
                                     >Saved {{ $draft->updated_at->diffForHumans() }}</time
                                 >
                             </div>
                             <h3
-                                class="mt-4 text-lg font-semibold break-words text-slate-800"
+                                class="mt-4 text-lg font-semibold break-words text-ink"
                             >
                                 {{ ($draft->payload['title'] ?? '') ?: 'Untitled curriculum' }}
                             </h3>
-                            <p class="mt-2 text-sm leading-relaxed text-slate-500">{{ $programs->get($draft->program_key)['name'] ?? 'Program not mapped' }}</p>
+                            <p class="mt-2 text-sm leading-relaxed text-muted">{{ $programs->get($draft->program_key)['name'] ?? 'Program not mapped' }}</p>
                             <div class="mt-auto pt-5">
                                 <a
                                     class="button-secondary w-full justify-center"
@@ -143,6 +142,6 @@
                 </div>
             @endif
         </section>
-        <p class="mt-5 text-sm leading-relaxed text-slate-500">Already submitted a curriculum? Visit <a class="text-cobra-green underline" href="{{ route('curricula.approval-status') }}">Approval status</a> to see OLOI decisions and remarks.</p>
+        <p class="mt-5 text-sm leading-relaxed text-muted">Already submitted a curriculum? Visit <a class="text-cobra-green underline" href="{{ route('curricula.approval-status') }}">Approval status</a> to see OLOI decisions and remarks.</p>
     @endcan
 </main>

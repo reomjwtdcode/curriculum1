@@ -1,8 +1,8 @@
 <section class="panel mb-6 p-5" aria-labelledby="compare-title">
-    <h2 id="compare-title" class="text-lg font-semibold text-slate-800">
+    <h2 id="compare-title" class="text-lg font-semibold text-ink">
         Compare two curricula
     </h2>
-    <p class="mt-2 text-sm leading-relaxed text-slate-500">Compare versions within an effective year, across effective years, or across programs.</p>
+    <p class="mt-2 text-sm leading-relaxed text-muted">Compare versions within an effective year, across effective years, or across programs.</p>
     <div class="mt-5 grid gap-5 md:grid-cols-2">
         @foreach (['left' => 'Reference curriculum', 'right' => 'Comparison curriculum'] as $side => $label)
             @if (auth()->user()->hasAnyRole(['ADMIN', 'OLOI']))
@@ -65,15 +65,15 @@
         @foreach (['changed' => 'Changed', 'added' => 'Added', 'removed' => 'Removed', 'same' => 'Matching', 'ambiguous' => 'Needs matching'] as $state => $label)
             <div class="panel px-4 py-4">
                 <p class="text-cobra-green text-2xl font-semibold">{{ $comparison['counts'][$state] }}</p>
-                <p class="mt-1 text-xs text-slate-500">{{ $label }}</p>
+                <p class="mt-1 text-xs text-muted">{{ $label }}</p>
             </div>
         @endforeach
     </div>
     <div
-        class="mb-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"
+        class="mb-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted"
     >
         <p>Added and removed are relative to the reference curriculum. Text differences include spelling, case, and whitespace.</p>
-        <label class="flex items-center gap-2 text-slate-700"
+        <label class="flex items-center gap-2 text-ink"
             ><input
                 type="checkbox"
                 name="differencesOnly"
@@ -113,13 +113,13 @@
                     class="button-secondary text-xs"
                     href="#comparison-term-{{ $groupKey }}"
                     >{{ $groupKey === '99-99' ? 'Needs matching' : $termLabel($groupRows->first()['left'][0] ?? $groupRows->first()['right'][0]) }}
-                    <span class="text-slate-400"
+                    <span class="text-muted"
                         >({{ $groupRows->count() }})</span
                     ></a
                 >
             @endforeach
         </nav>
-        <p class="mb-4 text-xs text-slate-500">Grouped by the reference subject's year and semester; added subjects use the comparison placement. Open a subject for all field values.</p>
+        <p class="mb-4 text-xs text-muted">Grouped by the reference subject's year and semester; added subjects use the comparison placement. Open a subject for all field values.</p>
     @endif
     @forelse ($comparisonGroups as $groupKey => $groupRows)
         <section
@@ -150,20 +150,20 @@
                             @foreach (['left' => 'Reference', 'right' => 'Comparison'] as $side => $label)
                                 <span class="min-w-0 text-sm">
                                     <span
-                                        class="block text-xs text-slate-400"
+                                        class="block text-xs text-muted"
                                         >{{ $label }}</span
                                     >
                                     @forelse ($row[$side] as $subject)
                                         <span
-                                            class="block font-medium text-slate-800"
+                                            class="block font-medium text-ink"
                                             >{{ $subject['title'] ?: 'No title' }}</span
                                         >
                                         <span
-                                            @class (['block text-xs mt-1', 'text-brand-brown font-semibold' => isset($row['differences']['year_level']) || isset($row['differences']['semester']), 'text-slate-500' => !isset($row['differences']['year_level']) && !isset($row['differences']['semester'])])
+                                            @class (['block text-xs mt-1', 'text-brand-brown font-semibold' => isset($row['differences']['year_level']) || isset($row['differences']['semester']), 'text-muted' => !isset($row['differences']['year_level']) && !isset($row['differences']['semester'])])
                                             >{{ $termLabel($subject) }} &middot; {{ $subject['display_fields']['units'] }} units</span
                                         >
                                     @empty
-                                        <span class="block text-slate-400"
+                                        <span class="block text-muted"
                                             >Subject absent from this
                                             curriculum.</span
                                         >
@@ -199,7 +199,7 @@
                     >
                         @foreach (['left' => 'Reference', 'right' => 'Comparison'] as $side => $label)
                             <div class="min-w-0 p-5">
-                                <p class="eyebrow mb-3">{{ $label }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['effective_year'] ?? 'Year not mapped' }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['version'] === null ? 'Unversioned' : 'V'.($side === 'left' ? $leftCurriculum : $rightCurriculum)['version'] }}</p>
+                                <p class="context-label mb-3">{{ $label }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['effective_year'] ?? 'Year not mapped' }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['version'] === null ? 'Unversioned' : 'V'.($side === 'left' ? $leftCurriculum : $rightCurriculum)['version'] }}</p>
                                 @if (isset(($side === 'left' ? $leftCurriculum : $rightCurriculum)['testing']))
                                     <p class="text-brand-brown mb-3 text-xs font-semibold">{{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['label'] }}</p>
                                 @endif
@@ -220,7 +220,7 @@
                                                 @if ($field !== 'title')
                                                     <div>
                                                         <dt
-                                                            class="text-xs text-slate-400"
+                                                            class="text-xs text-muted"
                                                         >
                                                             {{ $fieldLabel }}
                                                         </dt>
@@ -238,7 +238,7 @@
                                         </dl>
                                     </div>
                                 @empty
-                                    <p class="rounded-lg border border-dashed border-stone-200 p-5 text-sm text-slate-400">Subject absent from this curriculum.</p>
+                                    <p class="rounded-lg border border-dashed border-stone-200 p-5 text-sm text-muted">Subject absent from this curriculum.</p>
                                 @endforelse
                             </div>
                         @endforeach
@@ -254,10 +254,10 @@
     @empty
         <div class="panel p-12 text-center">
             <h3 class="text-cobra-green font-semibold">No differences found</h3>
-            <p class="mt-2 text-sm text-slate-500">The compared subject fields match. Turn off “Show differences only” to view them.</p>
+            <p class="mt-2 text-sm text-muted">The compared subject fields match. Turn off “Show differences only” to view them.</p>
         </div>
     @endforelse
-    <p class="mt-5 text-xs leading-relaxed text-slate-500">Subjects are paired by a supplied stable identity, when available, or matching catalog codes. A changed code appears as added/removed until its identity is confirmed. Differences are recorded variations for review.</p>
+    <p class="mt-5 text-xs leading-relaxed text-muted">Subjects are paired by a supplied stable identity, when available, or matching catalog codes. A changed code appears as added/removed until its identity is confirmed. Differences are recorded variations for review.</p>
 @else
     <div class="panel p-12 text-center">
         <div
@@ -269,6 +269,6 @@
         <h3 class="text-cobra-green text-lg font-semibold">
             {{ $left !== '' && $left === $right ? 'Choose two different curricula' : 'Choose a reference and a comparison' }}
         </h3>
-        <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-500">Review subject additions, removals, and field differences together. Choose any two available curriculum records from the catalog.</p>
+        <p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">Review subject additions, removals, and field differences together. Choose any two available curriculum records from the catalog.</p>
     </div>
 @endif

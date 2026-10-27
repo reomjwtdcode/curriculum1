@@ -4,11 +4,11 @@
     >
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <p class="eyebrow">{{ $programRequest ? 'Program request' : 'Department Chair' }}</p>
+            <p class="context-label">{{ $programRequest ? 'Program request' : 'Department Chair' }}</p>
             <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
                 {{ $programRequest?->name ?? 'Propose a new program' }}
             </h1>
-            <p class="mt-3 text-sm leading-relaxed text-slate-500">Save a draft, then submit it to OLOI. Program approval comes before curriculum creation and its separate review.</p>
+            <p class="mt-3 text-sm leading-relaxed text-muted">Save a draft, then submit it to OLOI. Program approval comes before curriculum creation and its separate review.</p>
         </div>
         @if ($programRequest)
             <x-curriculum-status :status="$programRequest->status" />
@@ -85,7 +85,7 @@
                     value="{{ old('name', $programRequest?->name) }}"
                     placeholder="e.g. Bachelor of Science in Data Science"
                 />
-                <p class="mt-2 text-xs text-slate-500">Letters and spaces only. No numbers or special characters.</p>
+                <p class="mt-2 text-xs text-muted">Letters and spaces only. No numbers or special characters.</p>
                 <x-field-error field="name" />
             </div>
             <div>
@@ -111,7 +111,7 @@
                         Shared checklist with specialization choices
                     </option>
                 </select>
-                <p class="mt-2 text-sm text-slate-500">Separate: each major has its own subjects, approval and versions. Shared: one checklist contains common subjects and elective slots, with choices grouped by major or specialization.</p>
+                <p class="mt-2 text-sm text-muted">Separate: each major has its own subjects, approval and versions. Shared: one checklist contains common subjects and elective slots, with choices grouped by major or specialization.</p>
                 <x-field-error field="checklist_structure" />
             </div>
             @include ('curriculum.programs.partials.majors')
@@ -134,7 +134,7 @@
                             {{ $major->name }}
                         </li>
                     @empty
-                        <li class="text-sm text-slate-500">
+                        <li class="text-sm text-muted">
                             No majors specified
                         </li>
                     @endforelse
@@ -170,7 +170,7 @@
                     >
                         <x-curriculum-status :status="$decision['to']" />
                         <time
-                            class="text-xs text-slate-500"
+                            class="text-xs text-muted"
                             >{{ \Carbon\Carbon::parse($decision['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</time
                         >
                     </div>
@@ -179,7 +179,7 @@
                     @endif
                 </article>
             @empty
-                <p class="text-sm text-slate-500">No submission or review decisions yet.</p>
+                <p class="text-sm text-muted">No submission or review decisions yet.</p>
             @endforelse
         </section>
     @endif

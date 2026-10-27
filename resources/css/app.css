@@ -16,6 +16,20 @@
     --color-brand-olive: #567f13;
     --color-brand-lime: #e0da0d;
     --color-brand-gray: #6a6a6a;
+    --color-ink: #26352d;
+    --color-muted: #59645d;
+    --color-control-border: #87958b;
+}
+
+@layer base {
+    html { color-scheme: light; }
+    body { line-height: 1.6; }
+    ::selection { background: var(--color-clsu-yellow); color: var(--color-ink); }
+    input, textarea { caret-color: var(--color-cobra-green); }
+    a { text-underline-offset: 0.2em; }
+    :focus-visible { outline: 2px solid var(--color-cobra-green); outline-offset: 3px; }
+    button:not(:disabled), summary { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
 }
 
 [hidden] { display: none !important; }
@@ -54,6 +68,18 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     scroll-margin-top: 9rem;
 }
 .editor-year > .disclosure-summary { background: var(--color-stone-50); }
+/* Years organize the page; semesters own the bordered work surface. */
+.editor-year { border: 0; border-radius: 0; background: transparent; }
+.editor-year > .disclosure-summary { border-bottom: 1px solid var(--color-stone-200); border-radius: 0; }
+.editor-semester > .disclosure-summary { padding: 1rem 1.25rem; }
+[data-rows] [data-row] { border-radius: 0; border-width: 0 0 1px; }
+[data-rows] [data-row][open] { background: var(--color-stone-50); }
+[data-row-summary] { min-height: 2.25rem; line-height: 1.6; }
+@media (max-width: 40rem) {
+    .subject-toolbar { position: static; }
+    .subject-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
+    .catalog-table th, .catalog-table td { padding: 0.75rem; }
+}
 .subject-toolbar {
     position: sticky;
     top: 0.5rem;
@@ -151,14 +177,6 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     border-color: var(--color-clsu-green);
 }
 
-/* Animate the content, keeping navigation and the sidebar steady. */
-#page-content main {
-    animation: page-arrive 240ms ease-out;
-}
-@keyframes page-arrive {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
 @keyframes loading-arrive {
     from { opacity: 0; transform: translateY(4px) scale(0.98); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -236,20 +254,25 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .semester-total-value { @apply text-base font-semibold leading-tight tabular-nums; }
     .semester-total-label { @apply text-xs font-semibold; }
 
-    .panel { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }
-    .eyebrow { @apply text-[10px] font-bold uppercase tracking-[0.16em] text-cobra-green/70; }
-    .college-link { @apply flex w-full items-center justify-between gap-3 rounded-lg border-l-2 border-transparent px-3 py-2.5 text-left text-[13px] leading-snug text-slate-600 transition hover:bg-stone-50 hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-clsu-green; }
+    .panel { @apply rounded-xl border border-stone-200 bg-white; }
+    .context-label { @apply text-sm font-medium text-muted; }
+    .college-link { @apply flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left text-sm leading-snug text-muted transition-colors hover:bg-stone-50 hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
     .college-link-active { @apply border-clsu-green bg-clsu-green/5 font-semibold text-cobra-green; }
-    .view-tab { @apply whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-medium text-slate-500 transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
+    .view-tab { @apply whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-medium text-muted transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
     .view-tab-active { @apply border-clsu-green text-cobra-green; }
-    .field-label { @apply mb-2 block text-xs font-medium text-slate-600; }
-    .control { @apply w-full min-w-0 truncate rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-clsu-green focus:ring-2 focus:ring-clsu-green/15; }
-    .button-primary { @apply inline-flex items-center justify-center gap-3 rounded-lg bg-cobra-green px-4 py-2.5 text-sm font-medium text-white transition hover:bg-cobra-green/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:opacity-50; }
-    .button-secondary { @apply inline-flex items-center justify-center rounded-lg border border-stone-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-cobra-green; }
-    .badge { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold; }
+    .field-label { @apply mb-2 block text-sm font-medium text-ink; }
+    .control { @apply min-h-11 w-full min-w-0 rounded-lg border border-control-border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-cobra-green focus:outline-2 focus:outline-offset-2 focus:outline-cobra-green; }
+    .control:disabled, .control[readonly] { @apply border-stone-300 bg-stone-100 text-muted; }
+    .control:disabled { cursor: not-allowed; }
+    .control[aria-invalid="true"] { @apply border-brand-brown bg-brand-orange/5; }
+    textarea.control { @apply resize-y whitespace-pre-wrap; }
+    .button-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-cobra-green px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobra-green/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:cursor-not-allowed disabled:opacity-50; }
+    .button-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-control-border bg-white px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:cursor-not-allowed disabled:opacity-50; }
+    .button-primary:active:not(:disabled), .button-secondary:active:not(:disabled) { transform: translateY(1px); }
+    .badge { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold; }
     .badge-latest { @apply bg-cobra-green/10 text-cobra-green; }
     .catalog-table { @apply w-full text-left text-sm; }
-    .catalog-table th { @apply whitespace-nowrap bg-stone-50/80 px-5 py-3 text-[10px] font-semibold uppercase tracking-wide text-slate-500; }
+    .catalog-table th { @apply whitespace-nowrap bg-stone-50 px-5 py-3 text-xs font-semibold text-muted; }
     .catalog-table td { @apply border-t border-stone-100 px-5 py-4; }
     .catalog-table tbody tr { @apply hover:bg-stone-50/50; }
     .catalog-table tbody tr:target {
@@ -258,5 +281,5 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
         outline-offset: -2px;
         scroll-margin-top: 6rem;
     }
-    .diff-value { @apply rounded bg-clsu-yellow/30 px-1 py-0.5 text-slate-900; }
+    .diff-value { @apply rounded bg-clsu-yellow/30 px-1 py-0.5 text-ink; }
 }

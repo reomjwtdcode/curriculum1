@@ -115,12 +115,12 @@ export function initializeEntry() {
         subjectDialog.setAttribute("aria-labelledby", "subject-dialog-title");
         subjectDialog.innerHTML = `
             <div class="flex items-center justify-between gap-4 border-b border-stone-200 p-5">
-                <h2 id="subject-dialog-title" class="text-lg font-semibold text-slate-900">Edit subject</h2>
+                <h2 id="subject-dialog-title" class="text-lg font-semibold text-ink">Edit subject</h2>
                 <button type="button" data-subject-cancel class="button-secondary" aria-label="Close subject editor">Close</button>
             </div>
             <div data-subject-body class="p-5"></div>
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-stone-200 p-5">
-                <p class="mr-auto text-xs text-slate-500">Apply here, then save the draft proposal.</p>
+                <p class="mr-auto text-xs text-muted">Apply here, then save the draft proposal.</p>
                 <button type="button" data-subject-cancel class="button-secondary">Cancel</button>
                 <button type="button" data-subject-apply class="button-primary">Apply changes</button>
             </div>`;
@@ -368,7 +368,7 @@ export function initializeEntry() {
             for (const [value, className] of [
                 [row.code || "New subject", "font-semibold"],
                 [row.title || "Enter a descriptive title", "flex-1"],
-                [`${row.units ?? ""} units${row.entry_type === "Elective option" ? " / Not counted" : row.entry_type === "Elective slot" ? " / Elective slot" : ""}`, "text-slate-500"],
+                [`${row.units ?? ""} units${row.entry_type === "Elective option" ? " / Not counted" : row.entry_type === "Elective slot" ? " / Elective slot" : ""}`, "text-muted"],
                 ["Edit", "font-semibold underline"],
             ]) {
                 const span = document.createElement("span");

@@ -4,7 +4,7 @@
         <input type="hidden" name="action" value="submit">
         <input type="hidden" name="revision" value="{{ $programRequest->edit_count }}">
         <h2 class="text-lg font-semibold">Ready for review?</h2>
-        <p class="text-sm text-slate-500">Submit the saved program details above. Save any changes before submitting.</p>
+        <p class="text-sm text-muted">Submit the saved program details above. Save any changes before submitting.</p>
         <noscript><label><input type="checkbox" name="confirmed" value="1" required> I confirm submitting this program to OLOI.</label></noscript>
         <button type="submit" class="button-primary">Submit program to OLOI</button>
     </form>
@@ -15,7 +15,7 @@
         @csrf
         <input type="hidden" name="revision" value="{{ $programRequest->edit_count }}">
         <h2 class="text-lg font-semibold text-cobra-green">OLOI program review</h2>
-        <p class="text-sm leading-relaxed text-slate-500">To approve, confirm the matching CAIS program below. If it is not listed, it must first be registered in CAIS and mapped to this college. You can still return this request with remarks.</p>
+        <p class="text-sm leading-relaxed text-muted">To approve, confirm the matching CAIS program below. If it is not listed, it must first be registered in CAIS and mapped to this college. You can still return this request with remarks.</p>
         <div>
             <label for="program-course" class="field-label">Matching CAIS program (required for approval)</label>
             <select id="program-course" name="course_id" class="control">
@@ -46,7 +46,7 @@
             <label for="program-remarks" class="field-label">OLOI remarks</label>
             <textarea id="program-remarks" name="remarks" maxlength="2000" rows="5" class="control text-base" aria-describedby="program-remarks-error">{{ old('remarks') }}</textarea>
             <p id="program-remarks-error" data-approval-remarks-error role="alert" class="mt-2 text-sm text-brand-brown" @if (!$errors->has('remarks')) hidden @endif>{{ $errors->first('remarks') }}</p>
-            <p class="mt-2 text-xs text-slate-500">Required for corrections. Saved remarks are visible to the Chair.</p>
+            <p class="mt-2 text-xs text-muted">Required for corrections. Saved remarks are visible to the Chair.</p>
         </div>
         <noscript><label><input type="checkbox" name="confirmed" value="1" required> I confirm the approval or return action selected below.</label></noscript>
         <div class="flex flex-wrap gap-3">

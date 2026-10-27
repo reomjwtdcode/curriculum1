@@ -13,7 +13,7 @@
     <aside
         id="college-sidebar"
         data-sidebar
-        class="curriculum-sidebar min-h-screen border-r border-stone-200 bg-white text-slate-700"
+        class="curriculum-sidebar min-h-screen border-r border-stone-200 bg-white text-ink"
         aria-label="College menu"
     >
         <div
@@ -28,7 +28,7 @@
             </button>
             <a
                 href="{{ url('/') }}"
-                class="flex items-center gap-3 text-slate-800"
+                class="flex items-center gap-3 text-ink"
             >
                 <img
                     src="{{ asset('images/clsu-logo-green.png') }}"
@@ -38,7 +38,7 @@
                     class="h-14 w-14 shrink-0 object-contain"
                 />
                 <span class="text-sm leading-snug"
-                    >Comprehensive Academic<br /><span class="text-slate-500"
+                    >Comprehensive Academic<br /><span class="text-muted"
                         >Information System</span
                     ></span
                 >
@@ -99,7 +99,7 @@
                     @endforeach
                 </nav>
             </details>
-            <div class="mt-auto pt-10 text-xs leading-relaxed text-slate-500">
+            <div class="mt-auto pt-10 text-xs leading-relaxed text-muted">
                 <div class="bg-clsu-yellow mb-3 h-1 w-10 rounded"></div>
                 Central Luzon State University<br />Curriculum Module
             </div>
@@ -121,7 +121,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
                 Menu
             </button>
-            <p class="text-sm text-slate-500"><span class="text-cobra-green font-semibold">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-slate-800">Curriculum</span></p>
+            <p class="text-sm text-muted"><span class="text-cobra-green font-semibold">CAIS</span><span class="mx-2 text-stone-300">/</span>Academics<span class="mx-2 text-stone-300">/</span><span class="text-ink">Curriculum</span></p>
             <div class="flex flex-wrap items-center gap-3">
                 @canany (['curricula.create', 'curricula.approve'])
                     <a
@@ -151,7 +151,7 @@
                         >
                     @endcan
                 @endcan
-                <span hidden class="text-xs text-slate-500" role="status"
+                <span hidden class="text-xs text-muted" role="status"
                     >Updating…</span
                 >
                 <span
@@ -170,29 +170,28 @@
             @endif
             <div class="flex flex-wrap items-end justify-between gap-5">
                 <div>
-                    <p class="eyebrow">Academic catalog</p>
                     <h1
                         class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight sm:text-4xl"
                     >
                         Curriculum explorer
                     </h1>
-                    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">Find a curriculum, trace a subject through its history, and review what changed.</p>
+                    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Find a curriculum, trace a subject through its history, and review what changed.</p>
                 </div>
                 <div class="flex gap-6 text-right">
                     <div>
                         <p class="text-cobra-green text-2xl font-semibold">{{ count($data['programs']) }}</p>
-                        <p class="mt-1 text-xs text-slate-500">Program entries</p>
+                        <p class="mt-1 text-xs text-muted">Program entries</p>
                     </div>
                     <div>
                         <p class="text-cobra-green text-2xl font-semibold">{{ count($data['curricula']) }}</p>
-                        <p class="mt-1 text-xs text-slate-500">Curriculum records</p>
+                        <p class="mt-1 text-xs text-muted">Curriculum records</p>
                     </div>
                 </div>
             </div>
 
             @if ($data['message'])
                 <div
-                    class="border-clsu-gold/30 bg-clsu-yellow/10 mt-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed text-slate-700"
+                    class="border-clsu-gold/30 bg-clsu-yellow/10 mt-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed text-ink"
                     role="status"
                 >
                     <span
@@ -263,7 +262,7 @@
             @endif
 
             <footer
-                class="mt-10 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-slate-500"
+                class="mt-10 flex flex-wrap justify-between gap-2 border-t border-stone-200 pt-5 text-xs text-muted"
             >
                 <p>Central Luzon State University · Curriculum</p>
                 <p>{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'BSIT checklist + fictional revision - Testing only' : 'Academic catalog' }}</p>

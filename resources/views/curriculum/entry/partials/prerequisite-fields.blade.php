@@ -22,10 +22,10 @@
             data-prerequisite-choices
             class="mt-2 max-h-48 overflow-y-auto overscroll-contain"
         ></div>
-        <p data-prerequisite-empty class="mt-2 text-xs text-slate-500">No matching subjects from earlier semesters.</p>
+        <p data-prerequisite-empty class="mt-2 text-xs text-muted">No matching subjects from earlier semesters.</p>
         <template data-prerequisite-choice-template>
             <label
-                class="flex cursor-pointer items-start gap-2 py-2 text-sm text-slate-700"
+                class="flex cursor-pointer items-start gap-2 py-2 text-sm text-ink"
             >
                 <input
                     type="checkbox"
@@ -36,7 +36,7 @@
             </label>
         </template>
     </details>
-    <p data-prerequisite-help class="mt-2 text-xs text-slate-500"></p>
+    <p data-prerequisite-help class="mt-2 text-xs text-muted"></p>
     <p data-prerequisite-warning class="text-brand-brown mt-2 text-xs" role="alert" hidden>A selected subject is missing or no longer in an earlier semester. Remove it or correct the placement before saving.</p>
     <p data-error class="text-brand-brown mt-2 text-xs" role="alert" hidden></p>
     <label data-row-label="prerequisite_text" class="field-label mt-3"

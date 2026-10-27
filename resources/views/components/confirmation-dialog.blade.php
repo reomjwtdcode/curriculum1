@@ -20,14 +20,13 @@
                 <path d="m8.5 12 2.5 2.5 4.5-5" />
             </svg>
         </div>
-        <p class="eyebrow mt-5">Confirm your action</p>
         <h2
             id="confirmation-title"
-            class="mt-2 text-2xl font-semibold tracking-tight text-slate-900"
+            class="mt-2 text-2xl font-semibold tracking-tight text-ink"
         ></h2>
-        <p id="confirmation-message" class="mt-3 text-sm leading-relaxed text-slate-600"></p>
+        <p id="confirmation-message" class="mt-3 text-sm leading-relaxed text-muted"></p>
         <div class="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-4">
-            <p class="text-xs font-medium text-slate-500">Curriculum</p>
+            <p class="text-xs font-medium text-muted">Curriculum</p>
             <p data-confirm-curriculum class="text-cobra-green mt-1 text-sm font-semibold break-words"></p>
         </div>
     </div>

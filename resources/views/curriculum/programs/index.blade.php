@@ -4,11 +4,10 @@
     >
     <header class="my-8 flex flex-wrap items-end justify-between gap-5">
         <div>
-            <p class="eyebrow">Academic programs</p>
             <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
                 Program requests
             </h1>
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-slate-500">Propose a new program and track OLOI's review. Approved programs become available for curriculum entry.</p>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Propose a new program and track OLOI's review. Approved programs become available for curriculum entry.</p>
         </div>
         @can ('curricula.create')
             <a
@@ -24,12 +23,12 @@
                 class="panel flex flex-wrap items-center justify-between gap-5 p-6"
             >
                 <div class="min-w-0 flex-1">
-                    <p class="eyebrow">{{ $colleges->get($programRequest->college_key)['name'] ?? '' }}</p>
+                    <p class="context-label">{{ $colleges->get($programRequest->college_key)['name'] ?? '' }}</p>
                     <h2 class="mt-3 text-lg font-semibold">
                         {{ $programRequest->name }}
                     </h2>
-                    <p class="mt-1 text-sm text-slate-500">{{ $programRequest->majors->isNotEmpty() ? 'Majors / Tracks: '.$programRequest->majors->pluck('name')->implode(', ') : 'No majors specified' }}</p>
-                    <p class="mt-3 text-xs text-slate-500">Requested by {{ $programRequest->author->name }} &middot; Updated {{ $programRequest->updated_at->format('M j, Y') }}</p>
+                    <p class="mt-1 text-sm text-muted">{{ $programRequest->majors->isNotEmpty() ? 'Majors / Tracks: '.$programRequest->majors->pluck('name')->implode(', ') : 'No majors specified' }}</p>
+                    <p class="mt-3 text-xs text-muted">Requested by {{ $programRequest->author->name }} &middot; Updated {{ $programRequest->updated_at->format('M j, Y') }}</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-4">
                     <x-curriculum-status :status="$programRequest->status" />
@@ -45,7 +44,7 @@
                 <h2 class="text-cobra-green text-lg font-semibold">
                     No program requests yet
                 </h2>
-                <p class="mt-3 text-sm text-slate-500">Existing programs are already available in curriculum entry. New requests within your scope will appear here.</p>
+                <p class="mt-3 text-sm text-muted">Existing programs are already available in curriculum entry. New requests within your scope will appear here.</p>
             </section>
         @endforelse
     </div>

@@ -53,7 +53,7 @@ function summary(label, info) {
     title.className = 'font-semibold text-cobra-green';
     title.textContent = label;
     const meta = document.createElement('span');
-    meta.className = 'ml-auto text-xs font-normal text-slate-500';
+    meta.className = 'ml-auto text-xs font-normal text-muted';
     meta.textContent = info;
     heading.append(title, meta);
     return {heading, meta};
@@ -62,9 +62,9 @@ function summary(label, info) {
 function updateGroupInfo(meta, group, footer) {
     const option = group.yearKey === 'options';
     const units = group.entries.reduce((total, {row}) => total + (unitLimitError(row) ? 0 : Number(row.units)), 0);
-    meta.className = 'ml-auto text-xs font-normal text-slate-500';
+    meta.className = 'ml-auto text-xs font-normal text-muted';
     const count = document.createElement('span');
-    count.className = 'text-xs text-slate-500';
+    count.className = 'text-xs text-muted';
     count.textContent = `${group.entries.length} ${option ? 'elective options' : 'subjects'}`
         + (group.incomplete ? ` ? ${group.incomplete} unfinished` : '');
     const total = document.createElement('span');
@@ -188,7 +188,7 @@ export class EditorSections {
             for (const {row} of group.entries) body.append(fragments.get(row.row_key));
             if (!group.entries.length) {
                 const empty = document.createElement('p');
-                empty.className = 'py-3 text-sm text-slate-500';
+                empty.className = 'py-3 text-sm text-muted';
                 empty.textContent = 'Add the first subject for this semester.';
                 body.append(empty);
             }
@@ -237,7 +237,7 @@ export class EditorSections {
         const available = remainingSemesters(this.layout, year);
         if (!available.length) {
             const note = document.createElement('p');
-            note.className = 'text-xs text-slate-500';
+            note.className = 'text-xs text-muted';
             note.textContent = 'All three semesters have been added.';
             wrapper.append(note);
             return wrapper;

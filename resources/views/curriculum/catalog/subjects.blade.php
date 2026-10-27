@@ -1,11 +1,11 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-lg font-semibold text-slate-800">
+    <h2 class="text-lg font-semibold text-ink">
         Subject catalog
-        <span class="ml-2 text-sm font-normal text-slate-400"
+        <span class="ml-2 text-sm font-normal text-muted"
             >{{ $subjects->total() }} occurrences</span
         >
     </h2>
-    <p class="text-xs text-slate-500">Grouped by department · Each row is a curriculum occurrence</p>
+    <p class="text-xs text-muted">Grouped by department · Each row is a curriculum occurrence</p>
 </div>
 @forelse ($catalogGroups as $name => $items)
     <section class="panel mb-5">
@@ -13,7 +13,7 @@
             class="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-4"
         >
             <h3 class="text-cobra-green font-semibold">{{ $name }}</h3>
-            <span class="text-xs text-slate-400"
+            <span class="text-xs text-muted"
                 >{{ $items->count() }} on this page</span
             >
         </div>
@@ -40,7 +40,7 @@
                                 >
                                     {{ $subject['code'] ?: 'No code' }}
                                 </button>
-                                <p class="mt-1 whitespace-pre-wrap text-slate-700">{{ $subject['title'] ?: 'No title' }}</p>
+                                <p class="mt-1 whitespace-pre-wrap text-ink">{{ $subject['title'] ?: 'No title' }}</p>
                                 @if ($subject['similar_match'])
                                     <span
                                         class="text-brand-brown mt-2 inline-block text-xs"
@@ -49,7 +49,7 @@
                                 @endif
                             </td>
                             <td
-                                class="max-w-[250px] min-w-[190px] text-xs leading-relaxed text-slate-500"
+                                class="max-w-[250px] min-w-[190px] text-xs leading-relaxed text-muted"
                             >
                                 {{ $subject['program_name'] }}
                                 @if (isset($subject['provenance']))
@@ -61,7 +61,7 @@
                             </td>
                             <td class="whitespace-nowrap">
                                 <p class="font-medium">{{ $subject['effective_year'] ?? 'Not mapped' }}</p>
-                                <p class="mt-1 text-xs text-slate-500">
+                                <p class="mt-1 text-xs text-muted">
                                     {{ $subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version'] }}
                                     @if ($subject['is_latest'])
                                         <span class="text-cobra-green ml-1"
@@ -92,7 +92,7 @@
         <h3 class="text-cobra-green text-lg font-semibold">
             No matching subjects
         </h3>
-        <p class="mt-3 text-sm text-slate-500">Try a shorter code or title, include close spellings, or clear the filters.</p>
+        <p class="mt-3 text-sm text-muted">Try a shorter code or title, include close spellings, or clear the filters.</p>
         <button
             type="button"
             data-action="resetFilters"
