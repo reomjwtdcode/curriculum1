@@ -47,6 +47,8 @@
                     $assigned = $person->curriculumPrograms->pluck('program_key')->all();
                     $assignedColleges = collect($programs)->whereIn('id', $assigned)->pluck('college_id')->unique();
                     $selectedCollege = $assignedColleges->count() === 1 ? $assignedColleges->first() : null;
+                    $selectedDepartment = $person->curriculum_department_key;
+                    $selectedCollege = collect($departments)->firstWhere('id', $selectedDepartment)['college_id'] ?? $selectedCollege;
                 @endphp
                 <details
                     class="access-user border-b border-stone-100 last:border-b-0"
@@ -117,7 +119,7 @@
                             class="rounded-xl border border-stone-200 bg-white p-4"
                         >
                             <legend class="field-label px-1">
-                                College access
+                                Department access
                             </legend>
                             <label
                                 for="college-{{ $person->id }}"
@@ -140,13 +142,24 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="mt-3 text-sm text-muted">Chairs from any department in this college can access all its programs and majors. Saving replaces previous program assignments.</p>
+                            <label for="department-{{ $person->id }}" class="field-label mt-4">Assigned department</label>
+                            <select id="department-{{ $person->id }}" name="department" data-department-select class="control">
+                                <option value="">Choose a department</option>
+                                @foreach ($departments as $department)
+                                    <option value="{{ $department['id'] }}" data-college="{{ $department['college_id'] }}" @selected ($selectedDepartment === $department['id']) @disabled ($selectedCollege !== $department['college_id']) @if ($selectedCollege !== $department['college_id']) hidden @endif>{{ $department['name'] }}</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-3 text-sm text-muted">Access includes primary and supporting programs and their majors. Saving replaces previous program assignments.</p>
+                            @if ($moduleRole === 'Department Chair' && !$selectedDepartment)
+                                <p class="mt-3 text-sm text-muted">Existing program access is retained until you select a department and save.</p>
+                            @endif
+                            <p data-no-programs class="mt-3 text-sm text-muted" hidden>No programs are linked to this department. Saving grants no program access.</p>
                             <div
                                 class="mt-3 max-h-64 overflow-y-auto"
                                 data-college-programs
                             >
                                 @foreach ($programs as $program)
-                                    <p data-program-college="{{ $program['college_id'] }}" @if ($selectedCollege !== $program['college_id']) hidden @endif class="py-2 text-sm text-muted">{{ $program['name'] }}</p>
+                                    <p data-program-departments="{{ json_encode(array_column($program['departments'] ?? [], 'id')) }}" @if (!in_array($selectedDepartment, array_column($program['departments'] ?? [], 'id'), true)) hidden @endif class="py-2 text-sm text-muted">{{ $program['name'] }}</p>
                                 @endforeach
                             </div>
                         </fieldset>
@@ -184,8 +197,8 @@
                         Department Chair
                     </dt>
                     <dd class="mt-1.5 leading-relaxed text-muted">
-                        Creates and submits curricula for all programs and
-                        majors within their assigned college.
+                        Creates and submits curricula for primary and supporting
+                        programs and majors linked to their assigned department.
                     </dd>
                 </div>
                 <div class="border-t border-stone-100 pt-4">

@@ -35,6 +35,12 @@
         >
     </header>
 
+    <nav class="entry-steps" aria-label="Curriculum entry sections">
+        <a href="#manual-program-heading"><span>1</span> Curriculum details</a>
+        <a href="#manual-rows-heading"><span>2</span> Subjects and electives</a>
+        <a href="#manual-save-heading"><span>3</span> Review and save</a>
+    </nav>
+
     <form
         data-save-form
         action="{{ isset($revision) ? route('curricula.revisions.store', $revision['id']) : route('curricula.manual.store') }}"

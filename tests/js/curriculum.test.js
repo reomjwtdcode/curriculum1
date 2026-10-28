@@ -142,6 +142,42 @@ test('bootstrap reports a module loading failure without exposing internal error
     }
 });
 
+test('non-catalog bootstrap initializes shared mobile navigation before the page module', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const events = [];
+    const requested = [];
+    const workspace = {querySelector: () => null};
+    const hooks = registerHooks({
+        resolve(specifier, context, nextResolve) {
+            if (/\/(shared\/sidebar|entry\/entry-page)\.js$/.test(specifier)) {
+                requested.push(specifier);
+                return nextResolve(new URL(`../../public/js/${specifier.split('/').slice(-2).join('/')}`, import.meta.url).href, context);
+            }
+            return nextResolve(specifier, context);
+        },
+    });
+    try {
+        globalThis.window = {location: {href: 'https://example.test/cais/curricula/create'},
+            matchMedia: () => ({matches: false, addEventListener() {}})};
+        globalThis.document = {
+            body: {dataset: {curriculumPage: 'entry', workspaceNavigation: 'true'}},
+            querySelector: selector => selector.startsWith('meta') ? {content: '/cais/js'}
+                : selector === '[data-workspace]' ? workspace : null,
+            addEventListener: type => events.push(type),
+            getElementById: () => assert.fail('Navigation should initialize without a script error'),
+        };
+        await import('../../public/js/app.js?bootstrap=workspace');
+        assert.deepEqual(requested, ['https://example.test/cais/js/shared/sidebar.js', 'https://example.test/cais/js/entry/entry-page.js']);
+        assert.ok(events.includes('click'));
+        assert.ok(events.includes('keydown'));
+    } finally {
+        hooks.deregister();
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+    }
+});
+
 test('dependent college/program filters clear stale choices and pagination', () => {
     const state = {...defaultState('catalog'), program: 'bsit', department: 'it', effectiveYear: '2024', history: 'subject', page: 12};
     const next = filterState(state, 'college', 'agriculture');

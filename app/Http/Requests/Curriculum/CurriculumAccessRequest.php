@@ -18,6 +18,7 @@ class CurriculumAccessRequest extends FormRequest
         return [
             'role' => ['required', Rule::in(array_keys(CurriculumRoles::PERMISSIONS))],
             'college' => ['nullable', 'string'],
+            'department' => ['nullable', 'string'],
         ];
     }
 }

@@ -1,3 +1,14 @@
+@php
+    $useWorkspace = ! in_array($screen, ['curriculum.catalog.index', 'curriculum.access.role-preview'], true);
+    $workspacePage = match ($screen) {
+        'curriculum.entry.manual' => [isset($revision) ? 'drafts' : 'manual', isset($revision) ? 'Edit draft proposal' : 'Manual entry'],
+        'curriculum.entry.import' => ['import', 'Import curriculum'],
+        'curriculum.drafts.index' => ['drafts', auth()->user()?->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts'],
+        'curriculum.approval.index' => ($tracking ?? false) ? ['tracking', 'Approval status'] : ['approvals', 'Curriculum approvals'],
+        'curriculum.access.index' => ['access', 'Curriculum access'],
+        default => ['programs', 'Program requests'],
+    };
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,8 +21,9 @@
     <x-curriculum-scripts />
 </head>
 <body
-    class="bg-stone-50 font-sans text-ink antialiased"
+    class="bg-workspace-ground font-sans text-ink antialiased"
     data-curriculum-page="{{ str_starts_with($screen, 'curriculum.programs.') ? 'programs' : ($screen === 'curriculum.access.index' ? 'access' : ($screen === 'curriculum.approval.index' ? 'approval' : (isset($mode) ? 'entry' : 'explorer'))) }}"
+    data-workspace-navigation="{{ $useWorkspace ? 'true' : 'false' }}"
 >
     @if (app()->environment('local') && config('curriculum_access.local_preview'))
         <div
@@ -41,7 +53,13 @@
         hidden
     ></div>
     <div id="page-content">
-        @include ($screen)
+        @if ($useWorkspace)
+            <x-curriculum-workspace :active="$workspacePage[0]" :title="$workspacePage[1]">
+                @include ($screen)
+            </x-curriculum-workspace>
+        @else
+            @include ($screen)
+        @endif
     </div>
     <x-confirmation-dialog />
     <div

@@ -31,7 +31,7 @@
         class="panel p-5 sm:p-7"
     >
         @csrf
-        <h2 class="text-cobra-green text-lg font-semibold">
+        <h2 id="import-program-heading" class="text-cobra-green text-lg font-semibold">
             1. Choose the program and document
         </h2>
         <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">Select a college and program before extracting the checklist.</p>
@@ -164,6 +164,11 @@
             class="mt-7"
         >
             @csrf
+            <nav class="entry-steps" aria-label="Curriculum import sections">
+                <a href="#import-program-heading"><span>1</span> Program and document</a>
+                <a href="#review-heading"><span>2</span> Review subjects</a>
+                <a href="#save-heading"><span>3</span> Review and save</a>
+            </nav>
             <fieldset class="min-w-0">
                 <section
                     class="panel p-5 sm:p-7"

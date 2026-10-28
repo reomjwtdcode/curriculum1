@@ -47,7 +47,9 @@ class ProgramRequestService
         abort_unless(in_array($input->college, $this->colleges($actor), true), 403);
         $normalize = static fn ($name) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)));
         foreach (app(ProgramManifest::class)->inventoryPrograms() as $entry) {
-            if ($normalize($entry['base_program_name']) === $normalize($input->name)) {
+            if (in_array($normalize($input->name), array_map($normalize, [
+                $entry['base_program_name'], $entry['source_base_program_name'] ?? $entry['base_program_name'],
+            ]), true)) {
                 throw ValidationException::withMessages(['name' => 'This program already exists. Choose it in curriculum entry.']);
             }
         }

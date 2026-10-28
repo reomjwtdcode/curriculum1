@@ -51,6 +51,7 @@ class CurriculumPageFactory
             'users' => User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
             'roles' => array_keys(CurriculumRoles::PERMISSIONS),
             'colleges' => $this->manifest->reference()['colleges'],
+            'departments' => $this->manifest->reference()['departments'],
             'programs' => $this->manifest->reference()['programs'],
         ]);
     }

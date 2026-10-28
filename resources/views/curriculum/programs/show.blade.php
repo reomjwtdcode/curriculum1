@@ -4,7 +4,6 @@
     >
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <p class="context-label">{{ $programRequest ? 'Program request' : 'Department Chair' }}</p>
             <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
                 {{ $programRequest?->name ?? 'Propose a new program' }}
             </h1>

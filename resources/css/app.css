@@ -19,11 +19,27 @@
     --color-ink: #26352d;
     --color-muted: #59645d;
     --color-control-border: #87958b;
+    --color-workspace-ground: #f1f5f2;
+    --color-workspace-rail: #f8faf8;
+    --color-workspace-line: #dce5de;
+    --color-workspace-soft: #e8f1eb;
+    --color-action-deep: #144b2c;
+}
+
+:root {
+    --workspace-panel-radius: 1rem;
+    --workspace-control-radius: 0.75rem;
+    --workspace-motion: 180ms;
+    --workspace-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --workspace-action-fill: linear-gradient(115deg, var(--color-cobra-green), color-mix(in srgb, var(--color-cobra-green) 92%, var(--color-clsu-green)));
+    --workspace-summary-fill: linear-gradient(115deg, color-mix(in srgb, var(--color-clsu-green) 7%, white), color-mix(in srgb, var(--color-clsu-green) 3%, white));
+    --workspace-highlight-fill: color-mix(in srgb, var(--color-clsu-yellow) 16%, white);
+    --workspace-highlight-line: color-mix(in srgb, var(--color-clsu-gold) 55%, var(--color-workspace-line));
 }
 
 @layer base {
     html { color-scheme: light; }
-    body { line-height: 1.6; }
+    body { line-height: 1.6; background: var(--color-workspace-ground); }
     ::selection { background: var(--color-clsu-yellow); color: var(--color-ink); }
     input, textarea { caret-color: var(--color-cobra-green); }
     a { text-underline-offset: 0.2em; }
@@ -236,7 +252,8 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
 @media (min-width: 64rem) {
     .curriculum-sidebar, .curriculum-sidebar[data-open="true"] {
         display: block;
-        position: static;
+        position: sticky;
+        top: 1rem;
         width: auto;
         z-index: auto;
     }
@@ -248,26 +265,48 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
 }
 
 @layer components {
+    .curriculum-records { @apply overflow-hidden rounded-2xl border border-workspace-line bg-white; }
+    .curriculum-record { @apply grid gap-4 border-b border-stone-200 p-5 last:border-b-0; }
+    .curriculum-record-status { @apply flex flex-wrap items-start justify-between gap-3; }
+    .curriculum-record-body { @apply min-w-0; }
+    .curriculum-record-body h3 { @apply text-lg; }
+    .curriculum-record-facts { @apply my-4 grid grid-cols-3 gap-4 border-y border-stone-100 py-3; }
+    .curriculum-record-actions { @apply flex flex-wrap items-center gap-4; }
+    .entry-steps { @apply mb-6 grid gap-2 rounded-xl border border-stone-200 bg-white p-2 sm:grid-cols-3; }
+    .entry-steps a { @apply flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-cobra-green hover:bg-stone-50; }
+    .entry-steps span { @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cobra-green/10 text-xs; }
+    [data-entry] h2[id] { scroll-margin-top: 1.5rem; }
+    .review-workspace [aria-label="OLOI remarks"] { @apply m-0 rounded-none border-0 bg-transparent p-0; }
+    .review-workspace [aria-label="OLOI remarks"] > div > div { @apply rounded-none border-0 border-b border-stone-200 bg-transparent px-0; }
+    .review-next-action > .panel { @apply rounded-none border-0 bg-transparent p-0; }
+    @media (min-width: 64rem) {
+        .curriculum-record { grid-template-columns: 10rem minmax(0, 1fr); gap: 1.5rem; }
+        .curriculum-record-status { @apply flex-col justify-start; }
+        .curriculum-record-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 2rem; }
+        .curriculum-record-body > * { grid-column: 1; }
+        .curriculum-record-actions { grid-column: 2; grid-row: 1 / span 5; align-content: center; flex-direction: column; justify-content: center; }
+        .curriculum-record-facts { @apply border-0 py-0; }
+    }
     .semester-metrics { @apply ml-auto flex flex-wrap items-center justify-end gap-3; }
     .semester-total-footer { @apply flex justify-end border-t border-stone-100 px-4 py-3; }
-    .semester-total { @apply inline-flex flex-row-reverse items-center gap-2 rounded-md bg-cobra-green/10 px-3 py-1.5 text-cobra-green; }
+    .semester-total { @apply inline-flex flex-row-reverse items-center gap-2 rounded-md bg-clsu-yellow/20 px-3 py-1.5 text-cobra-green; }
     .semester-total-value { @apply text-base font-semibold leading-tight tabular-nums; }
     .semester-total-label { @apply text-xs font-semibold; }
 
-    .panel { @apply rounded-xl border border-stone-200 bg-white; }
+    .panel { @apply rounded-2xl border border-workspace-line bg-white; }
     .context-label { @apply text-sm font-medium text-muted; }
     .college-link { @apply flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left text-sm leading-snug text-muted transition-colors hover:bg-stone-50 hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
     .college-link-active { @apply border-clsu-green bg-clsu-green/5 font-semibold text-cobra-green; }
-    .view-tab { @apply whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-medium text-muted transition hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; }
-    .view-tab-active { @apply border-clsu-green text-cobra-green; }
+    .view-tab { @apply min-h-11 whitespace-nowrap rounded-xl border border-transparent px-4 py-2.5 text-sm font-medium text-muted hover:text-cobra-green focus-visible:outline-2 focus-visible:outline-cobra-green; transition: background-color var(--workspace-motion), color var(--workspace-motion); }
+    .view-tab-active { @apply font-semibold text-cobra-green; border-color: var(--workspace-highlight-line); background: var(--workspace-highlight-fill); }
     .field-label { @apply mb-2 block text-sm font-medium text-ink; }
-    .control { @apply min-h-11 w-full min-w-0 rounded-lg border border-control-border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-cobra-green focus:outline-2 focus:outline-offset-2 focus:outline-cobra-green; }
+    .control { @apply min-h-11 w-full min-w-0 rounded-xl border border-control-border bg-white px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-cobra-green focus:outline-2 focus:outline-offset-2 focus:outline-cobra-green; }
     .control:disabled, .control[readonly] { @apply border-stone-300 bg-stone-100 text-muted; }
     .control:disabled { cursor: not-allowed; }
     .control[aria-invalid="true"] { @apply border-brand-brown bg-brand-orange/5; }
     textarea.control { @apply resize-y whitespace-pre-wrap; }
-    .button-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-cobra-green px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cobra-green/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:cursor-not-allowed disabled:opacity-50; }
-    .button-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-control-border bg-white px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:cursor-not-allowed disabled:opacity-50; }
+    .button-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-cobra-green px-5 py-2.5 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:cursor-not-allowed disabled:opacity-50; background-image: var(--workspace-action-fill); }
+    .button-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-control-border bg-white px-5 py-2.5 text-sm font-medium text-ink hover:bg-workspace-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green disabled:cursor-not-allowed disabled:opacity-50; }
     .button-primary:active:not(:disabled), .button-secondary:active:not(:disabled) { transform: translateY(1px); }
     .badge { @apply inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold; }
     .badge-latest { @apply bg-cobra-green/10 text-cobra-green; }
@@ -282,4 +321,87 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
         scroll-margin-top: 6rem;
     }
     .diff-value { @apply rounded bg-clsu-yellow/30 px-1 py-0.5 text-ink; }
+}
+
+/* Shared academic workspace: one navigation shell across all module pages. */
+@layer components {
+    .workspace { min-height: 100dvh; padding: 0.75rem; }
+    .workspace-content { min-width: 0; }
+    .workspace-sidebar { background: var(--color-workspace-rail); color: var(--color-ink); }
+    .workspace-sidebar-inner { display: flex; height: 100dvh; flex-direction: column; gap: 0.5rem; padding: 1.5rem 1rem; overflow-y: auto; }
+    .workspace-close { align-self: end; margin-bottom: 0.5rem; }
+    .workspace-brand { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.5rem 1.5rem; }
+    .workspace-brand img { width: 3rem; height: 3rem; flex-shrink: 0; object-fit: contain; }
+    .workspace-brand strong { display: block; font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.025em; }
+    .workspace-brand span span { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--color-muted); }
+    .workspace-nav { display: grid; gap: 0.35rem; }
+    .workspace-nav-secondary { margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--color-workspace-line); }
+    .workspace-nav-link { display: flex; min-height: 2.75rem; align-items: center; gap: 0.75rem; border-radius: var(--workspace-control-radius); padding: 0.7rem 0.8rem; font-size: 0.875rem; line-height: 1.45; color: var(--color-muted); transition: background-color var(--workspace-motion), color var(--workspace-motion); }
+    .workspace-nav-link svg { flex-shrink: 0; }
+    .workspace-nav-link:hover { background: var(--color-workspace-soft); color: var(--color-cobra-green); }
+    .workspace-nav-link.is-current { background: var(--workspace-highlight-fill); color: var(--color-cobra-green); font-weight: 650; }
+    .workspace-sidebar [data-college-disclosure] { margin-top: 1rem; border: 0; background: transparent; }
+    .workspace-sidebar [data-college-disclosure] > summary { padding: 0.85rem; }
+    .workspace-sidebar-bottom { margin-top: auto; padding-top: 2rem; }
+    .workspace-sidebar-bottom p { padding: 1rem 0.8rem 0; color: var(--color-muted); font-size: 0.75rem; line-height: 1.7; }
+    .workspace-sidebar-bottom p span { display: block; }
+    .workspace-topbar { display: flex; min-height: 4.5rem; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; border-radius: var(--workspace-panel-radius); background: white; padding: 0.9rem 1.25rem; }
+    .workspace-location { display: flex; min-width: 0; align-items: center; gap: 0.75rem; }
+    .workspace-location p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: 0.875rem; }
+    .workspace-location p > span, .workspace-location p > svg { color: var(--color-muted); }
+    .workspace-location strong { font-weight: 500; }
+    .workspace-account { display: flex; min-width: 0; align-items: center; gap: 0.65rem; }
+    .workspace-avatar { display: grid; width: 2.5rem; height: 2.5rem; flex-shrink: 0; place-items: center; border: 1px solid var(--color-workspace-line); border-radius: 50%; background: var(--color-workspace-soft); color: var(--color-cobra-green); font-size: 0.875rem; font-weight: 650; }
+    .workspace-account-name { max-width: 16rem; overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 500; }
+    .workspace-content main { width: 100%; max-width: 90rem; margin-inline: auto; padding: 1.75rem 0.5rem; }
+    .workspace-content h1 { margin-top: 0; color: var(--color-ink); font-size: 1.875rem; font-weight: 650; line-height: 1.25; letter-spacing: -0.025em; }
+    .workspace-content main > header p, .workspace-page-heading p { max-width: 72ch; }
+    .workspace-page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem; }
+    .workspace-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+    .workspace-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 1.75rem; }
+    .workspace-overview > div { border: 1px solid var(--color-workspace-line); border-radius: var(--workspace-panel-radius); background: white; padding: 1rem 1.25rem; }
+    .workspace-overview dt { font-size: 0.875rem; font-weight: 500; }
+    .workspace-overview dd { margin-block: 0.5rem 0.25rem; font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+    .workspace-overview p { margin-top: 0.5rem; font-size: 0.75rem; font-weight: 400; line-height: 1.6; letter-spacing: normal; color: var(--color-muted); }
+    .workspace-overview .overview-primary { border-color: var(--workspace-highlight-line); background: var(--workspace-summary-fill); color: var(--color-cobra-green); }
+    .workspace-overview .overview-primary p { color: var(--color-cobra-green); }
+    .catalog-tabs { display: flex; gap: 0.35rem; max-width: 100%; margin-block: 1.75rem 1.25rem; padding: 0.35rem; overflow-x: auto; border-radius: var(--workspace-panel-radius); background: var(--color-workspace-soft); }
+    .button-primary, .button-secondary { transition: background-color var(--workspace-motion), transform var(--workspace-motion) var(--workspace-ease); }
+    .button-primary:hover:not(:disabled) { background-image: none; }
+    .catalog-table :is(th, td) { font-variant-numeric: tabular-nums; }
+    .entry-steps { border-radius: var(--workspace-panel-radius); border-color: var(--color-workspace-line); }
+    .entry-steps span { background: var(--color-clsu-yellow); color: var(--color-cobra-green); }
+    .subject-toolbar, .editor-semester, .editor-year > .disclosure-summary { border-color: var(--color-workspace-line); }
+    .subject-toolbar, .editor-semester { border-radius: var(--workspace-panel-radius); }
+    .editor-year > .disclosure-summary { background: var(--color-workspace-rail); }
+    .disclosure-summary::before { transition: transform var(--workspace-motion) var(--workspace-ease); }
+    .skip-link { position: fixed; top: 0.75rem; left: 0.75rem; z-index: 90; border-radius: var(--workspace-control-radius); background: var(--color-action-deep); color: white; padding: 0.75rem 1rem; transform: translateY(-200%); }
+    .skip-link:focus { transform: translateY(0); }
+    @media (min-width: 48rem) {
+        .workspace-overview { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .workspace-content main { padding: 2rem 1.25rem; }
+    }
+    @media (min-width: 64rem) {
+        .workspace { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; gap: 1rem; padding: 1rem; }
+        .workspace-sidebar { border-radius: var(--workspace-panel-radius); }
+        .workspace-sidebar-inner { height: calc(100dvh - 2rem); }
+    }
+    @media (max-width: 47.999rem) {
+        .workspace-topbar { gap: 0.75rem; padding: 0.75rem; }
+        .workspace-location p > span, .workspace-location p > svg { display: none; }
+        .workspace-account-name { display: none; }
+        .workspace-overview { gap: 0.5rem; }
+        .workspace-overview > div { padding: 1rem; }
+        .workspace-content h1 { font-size: 1.625rem; }
+        .workspace-content main > header { margin-top: 1.5rem; }
+    }
+    @media (max-width: 39.999rem) {
+        .subject-toolbar { position: static; }
+        .workspace-page-actions { width: 100%; }
+        .workspace-page-actions > a { flex: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .workspace *, .button-primary, .button-secondary, .disclosure-summary::before { transition: none; }
+        .button-primary:active:not(:disabled), .button-secondary:active:not(:disabled) { transform: none; }
+    }
 }

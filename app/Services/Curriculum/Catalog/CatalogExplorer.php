@@ -19,6 +19,8 @@ class CatalogExplorer
             $latest[$key] = max($latest[$key] ?? 0, $curriculum['version'] ?? 0);
         }
         foreach ($data['curricula'] as &$curriculum) {
+            $curriculum['program_departments'] = $programs->get($curriculum['program_id'])['departments'] ?? [];
+            $curriculum['base_program_name'] = $programs->get($curriculum['program_id'])['base_program_name'] ?? $curriculum['base_program_name'] ?? null;
             $curriculum['program_name'] = $programs->get($curriculum['program_id'])['name'] ?? 'Unassigned program';
             $curriculum['college_name'] = $colleges->get($curriculum['college_id'])['name'] ?? 'Unassigned college';
             $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
@@ -29,6 +31,7 @@ class CatalogExplorer
         unset($curriculum);
         $curricula = collect($data['curricula'])->keyBy('id');
         foreach ($data['subjects'] as &$subject) {
+            $subject['program_department_ids'] = array_column($programs->get($subject['program_id'])['departments'] ?? [], 'id');
             $subject['approval_status'] = $curricula->get($subject['curriculum_id'])['approval_status'] ?? 'draft';
             $subject['program_name'] = $programs->get($subject['program_id'])['name'] ?? 'Unassigned program';
             $subject['department_name'] = $departments->get($subject['department_id'])['name'] ?? 'Unassigned department';
@@ -56,6 +59,12 @@ class CatalogExplorer
                 continue;
             }
             foreach (['college' => 'college_id', 'department' => 'department_id', 'program' => 'program_id', 'effectiveYear' => 'effective_year'] as $filter => $field) {
+                if ($filter === 'department' && ($filters['departmentScope'] ?? 'subject') === 'program') {
+                    if (($filters['department'] ?? '') !== '' && ! in_array($filters['department'], $subject['program_department_ids'] ?? [], true)) {
+                        continue 2;
+                    }
+                    continue;
+                }
                 if (($filters[$filter] ?? '') !== '' && (string) $subject[$field] !== (string) $filters[$filter]) {
                     continue 2;
                 }

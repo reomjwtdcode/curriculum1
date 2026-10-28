@@ -53,6 +53,7 @@ class CatalogPageFactory
         $criteria = [
             'college' => $query->college,
             'department' => $query->department,
+            'departmentScope' => $query->tab === 'curricula' ? 'program' : 'subject',
             'program' => $query->program,
             'effectiveYear' => $query->effectiveYear,
             'scope' => $query->scope,

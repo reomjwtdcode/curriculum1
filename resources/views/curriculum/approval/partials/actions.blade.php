@@ -1,9 +1,25 @@
 @php($approvalStatus = $record['approval_status'] ?? 'draft')
-<section class="mb-5 text-sm">
+<section class="review-workspace panel mb-6 p-5 text-sm sm:p-6" aria-labelledby="review-workspace-heading">
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h3 id="review-workspace-heading" class="text-lg font-semibold text-cobra-green">Review and approval</h3>
+        <x-curriculum-status :status="$approvalStatus" />
+    </header>
     @can('curricula.approve')
         <a href="{{ route('curricula.approvals') }}" class="mb-4 inline-block text-cobra-green underline">Back to curriculum approvals</a>
     @endcan
-    <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" />
+    <div class="grid items-start gap-6 xl:grid-cols-2">
+    <div>
+        <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" />
+    </div>
+    <div class="review-next-action">
+    @if ($approvalStatus === 'approved')
+        <h4 class="font-semibold text-cobra-green">Approved curriculum</h4>
+        <p class="mt-2 text-muted">This official version is preserved. Any permitted edits are saved as a separate proposal for review.</p>
+    @elseif ($approvalStatus === 'submitted')
+        <p class="mb-4 text-muted">Submitted to OLOI. Editing is locked while this curriculum awaits a review decision.</p>
+    @elseif ($approvalStatus === 'draft')
+        <p class="mb-4 text-muted">Prepare and review the checklist before submitting it to OLOI.</p>
+    @endif
     @if (!empty($record['proposal_id']) && !($record['is_proposal'] ?? false))
         <div class="panel mb-4 space-y-3 p-5">
             <h3 class="font-semibold text-cobra-green">A proposal is in progress</h3>
@@ -73,4 +89,6 @@
             </div>
         @endcan
     @endif
+    </div>
+    </div>
 </section>

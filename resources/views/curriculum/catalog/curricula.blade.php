@@ -103,6 +103,17 @@
                 </dd>
             </div>
         </dl>
+            <dl class="mt-2 space-y-2 text-sm">
+                @forelse ($selectedCurriculum['program_departments'] ?? [] as $programDepartment)
+                    <div>
+                        <dt class="font-medium">{{ $programDepartment['role'] === 'primary' ? 'Primary department' : 'Supporting department' }}</dt>
+                        <dd class="text-muted">{{ $programDepartment['name'] }}</dd>
+                    </div>
+                @empty
+                    <div><dt class="font-medium">Program departments</dt><dd class="text-muted">Not yet mapped.</dd></div>
+                @endforelse
+            </dl>
+            <p class="mt-2 text-sm text-muted">Program departments do not determine individual subject ownership.</p>
         <p class="mt-4 text-sm text-muted">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
     </section>
     @include ('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
@@ -116,7 +127,6 @@
             </h3>
             <p class="mt-2">{{ $selectedCurriculum['source_note'] }}</p>
             <p class="mt-2 text-muted">{{ $selectedCurriculum['metadata_note'] }}</p>
-            <p class="mt-2 text-muted">{{ $selectedCurriculum['program_department'] ?? 'Subject department ownership is unassigned.' }}</p>
             <p class="mt-3 font-semibold">{{ $selectedCurriculum['total_units'] }} checklist units - {{ $electiveOptionCount }} elective options listed separately</p>
             <p class="mt-2 text-xs break-words text-muted">Source: {{ $selectedCurriculum['source_name'] }}. "(blank)" denotes an empty printed cell; a dash is retained as printed.</p>
             @if ($selectedCurriculum['review_notes'])
@@ -214,11 +224,11 @@
         </h2>
         <p class="text-xs text-muted">{{ $scope === 'active' ? 'Explicitly selected active curriculum per program' : ($scope === 'latest' ? 'Latest version within each effective year' : 'Showing current and earlier versions') }}</p>
     </div>
-    <div class="grid gap-5 xl:grid-cols-2">
+    <div class="curriculum-records">
         @forelse ($filteredCurricula as $item)
-            <article class="panel flex flex-col overflow-hidden">
+            <article class="curriculum-record">
                 <div
-                    class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 bg-stone-50 px-5 py-3"
+                    class="curriculum-record-status"
                 >
                     <x-curriculum-status
                         :status="$item['approval_status'] ?? 'draft'"
@@ -242,7 +252,7 @@
                         @endif
                     </div>
                 </div>
-                <div class="flex flex-1 flex-col p-5">
+                <div class="curriculum-record-body">
                     <p class="text-xs font-medium text-muted">{{ $item['college_name'] }}</p>
                     <h3
                         class="mt-2 mb-3 text-xl leading-snug font-semibold text-ink"
@@ -259,7 +269,7 @@
                         <p class="text-cobra-green mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
                     @endif
                     <dl
-                        class="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-stone-50 p-3"
+                        class="curriculum-record-facts"
                     >
                         <div>
                             <dt class="text-xs text-muted">
@@ -293,7 +303,7 @@
                         >
                     </div>
                     <div
-                        class="mt-auto flex items-center justify-between gap-3"
+                        class="curriculum-record-actions"
                     >
                         <button
                             type="button"

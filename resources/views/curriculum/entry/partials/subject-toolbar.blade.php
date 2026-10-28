@@ -1,7 +1,7 @@
 <div class="subject-toolbar" aria-label="Curriculum structure">
     <div>
-        <h3 class="text-cobra-green font-semibold">Build your curriculum</h3>
-        <p class="mt-1 text-sm text-muted">Add a year, add its semesters, then add subjects inside each semester.</p>
+        <h3 class="text-cobra-green font-semibold">Checklist structure</h3>
+        <p class="mt-1 text-sm text-muted">Add subjects inside a semester. Add another year when needed.</p>
     </div>
     <div class="flex flex-wrap gap-2">
         <button type="button" data-add-option class="button-secondary">
@@ -12,7 +12,10 @@
         </button>
     </div>
 </div>
-<p class="mt-3 text-sm text-muted">Elective slots belong in a semester and count toward total units. Elective options are the available choices, grouped by specialization, and are not counted again.</p>
+<details class="mt-3 text-sm text-muted">
+    <summary class="cursor-pointer py-2 font-medium text-cobra-green">How elective slots and options work</summary>
+    <p class="mt-2 max-w-3xl">Elective slots belong in a semester and count toward total units. Elective options are the available choices, grouped by specialization, and are not counted again.</p>
+</details>
 <details
     data-review-warnings
     class="border-clsu-gold/40 bg-clsu-yellow/10 text-brand-brown mt-4 rounded-lg border p-4 text-sm"

@@ -8,17 +8,18 @@ class CurriculumFilename
 {
     public function validate(string $filename, array $program): void
     {
-        $expected = $program['base_program_name'];
-        if ($program['major_name'] !== null) {
-            $expected .= ' major in '.$program['major_name'];
-        }
+        $suffix = $program['major_name'] !== null ? ' major in '.$program['major_name'] : '';
+        $expected = $program['base_program_name'].$suffix;
         $normalize = static fn (string $text): string => mb_strtolower(trim(preg_replace('/[\s_-]+/u', ' ', $text)));
         $actual = $normalize(pathinfo($filename, PATHINFO_FILENAME));
-        $pattern = '/(?<![\pL\pN])'.preg_quote($normalize($expected), '/').'(?![\pL\pN])/u';
-        if (! preg_match($pattern, $actual)) {
-            throw ValidationException::withMessages([
-                'pdf' => 'The filename must include “'.$expected.'”. Example: '.preg_replace('/\s+/u', '_', $expected).'.pdf. Capitalization, spaces, underscores and hyphens may differ.',
-            ]);
+        foreach (array_unique([$program['base_program_name'], $program['source_base_program_name'] ?? $program['base_program_name']]) as $name) {
+            $pattern = '/(?<![\pL\pN])'.preg_quote($normalize($name.$suffix), '/').'(?![\pL\pN])/u';
+            if (preg_match($pattern, $actual)) {
+                return;
+            }
         }
+        throw ValidationException::withMessages([
+            'pdf' => 'The filename must include “'.$expected.'”. Example: '.preg_replace('/\s+/u', '_', $expected).'.pdf. Capitalization, spaces, underscores and hyphens may differ.',
+        ]);
     }
 }

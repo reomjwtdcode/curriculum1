@@ -18,6 +18,12 @@ class CurriculumAccess
 
     public function assigned(User $user, string $program): bool
     {
+        if ($user->curriculum_department_key !== null) {
+            $inventory = collect(app(ProgramManifest::class)->inventoryPrograms());
+            $entry = $inventory->firstWhere('id', $program) ?? $inventory->firstWhere('base_program_id', $program);
+
+            return in_array($user->curriculum_department_key, array_column($entry['departments'] ?? [], 'id'), true);
+        }
         $assignments = CurriculumProgramAssignment::where('user_id', $user->getKey())->pluck('program_key');
         if ($assignments->contains($program)) {
             return true;

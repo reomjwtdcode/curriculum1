@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "User-provided CLSU college, department, and program inventory",
-  "department_program_mapping": "pending_confirmation",
+  "department_program_mapping": "confirmed_local_reference_cais_ids_pending",
   "program_specialization_grouping": "confirmed_for_entry_ui_cais_mapping_pending",
   "colleges": [
     {
@@ -14,7 +14,8 @@
         },
         {
           "key": "agricultural-extension-education",
-          "name": "Department of Agricultural Extension Education"
+          "name": "Department of Agricultural Extension Education",
+          "display_name": "Department of Agricultural Extension"
         },
         {
           "key": "animal-science",
@@ -37,16 +38,51 @@
         {
           "key": "bachelor-of-science-in-agriculture",
           "name": "Bachelor of Science in Agriculture",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-agribusiness",
           "name": "Bachelor of Science in Agribusiness",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-agriculture",
+          "department_key": "agricultural-extension-education",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-agriculture",
+          "department_key": "animal-science",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-science-in-agriculture",
+          "department_key": "agri-management",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-science-in-agriculture",
+          "department_key": "crop-science",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-science-in-agriculture",
+          "department_key": "crop-protection",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-science-in-agriculture",
+          "department_key": "soil-science",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-science-in-agribusiness",
+          "department_key": "agri-management",
+          "role": "primary"
         }
       ]
     },
@@ -64,50 +100,52 @@
         },
         {
           "key": "social-science",
-          "name": "Department of Social Science"
+          "name": "Department of Social Science",
+          "display_name": "Department of Social Sciences"
         },
         {
           "key": "communication-and-development-studies",
-          "name": "Department of Communication and Development Studies"
+          "name": "Department of Communication and Development Studies",
+          "display_name": "Department of Communication & Development Studies"
         },
         {
           "key": "psychology",
           "name": "Department of Psychology"
+        },
+        {
+          "key": "global-studies",
+          "name": "Department of Global Studies"
         }
       ],
       "programs": [
         {
           "key": "bachelor-of-science-in-development-communication",
           "name": "Bachelor of Science in Development Communication",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-psychology",
           "name": "Bachelor of Science in Psychology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-arts-in-literature",
           "name": "Bachelor of Arts in Literature",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-arts-in-social-sciences",
           "name": "Bachelor of Arts in Social Sciences",
-          "department_keys": [],
           "legacy_course_id": null,
-          "legacy_major_id": null
+          "legacy_major_id": null,
+          "display_name": "Bachelor of Arts in Social Science"
         },
         {
           "key": "bachelor-of-arts-in-filipino",
           "name": "Bachelor of Arts in Filipino",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -116,9 +154,40 @@
           "name": "Bachelor of Arts in International Studies - Global Sustainable Development",
           "base_program_name": "Bachelor of Arts in International Studies",
           "specialization_name": "Global Sustainable Development",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-development-communication",
+          "department_key": "communication-and-development-studies",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-psychology",
+          "department_key": "psychology",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-arts-in-literature",
+          "department_key": "english-and-humanities",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-arts-in-social-sciences",
+          "department_key": "social-science",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-arts-in-filipino",
+          "department_key": "filipino",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-arts-in-international-studies",
+          "department_key": "global-studies",
+          "role": "primary"
         }
       ]
     },
@@ -139,7 +208,6 @@
         {
           "key": "bachelor-of-science-in-accountancy",
           "name": "Bachelor of Science in Accountancy",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -148,7 +216,6 @@
           "name": "Bachelor of Science in Business Administration - Marketing Mngt",
           "base_program_name": "Bachelor of Science in Business Administration",
           "specialization_name": "Marketing Mngt",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -157,7 +224,6 @@
           "name": "Bachelor of Science in Business Administration - Business Economics",
           "base_program_name": "Bachelor of Science in Business Administration",
           "specialization_name": "Business Economics",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -166,23 +232,42 @@
           "name": "Bachelor of Science in Business Administration - Human Resource Mngt",
           "base_program_name": "Bachelor of Science in Business Administration",
           "specialization_name": "Human Resource Mngt",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-entrepreneurship",
           "name": "Bachelor of Science in Entrepreneurship",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-management-accounting",
           "name": "Bachelor of Science in Management Accounting",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-accountancy",
+          "department_key": "accountancy",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-business-administration",
+          "department_key": "business",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-entrepreneurship",
+          "department_key": "business",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-management-accounting",
+          "department_key": "accountancy",
+          "role": "primary"
         }
       ]
     },
@@ -192,7 +277,8 @@
       "departments": [
         {
           "key": "childhood-and-elementary-education",
-          "name": "Department of Childhood and Elementary Education"
+          "name": "Department of Childhood and Elementary Education",
+          "display_name": "Department of Early Childhood and Elementary Education"
         },
         {
           "key": "education-policy-and-practice",
@@ -200,11 +286,13 @@
         },
         {
           "key": "culture-and-arts-education",
-          "name": "Department of Culture and Arts Education"
+          "name": "Department of Culture and Arts Education",
+          "display_name": "Department of Language, Culture & Arts Education"
         },
         {
           "key": "technology-livelihood-and-life-skills-education",
-          "name": "Department of Technology, Livelihood, and Life Skills Education"
+          "name": "Department of Technology, Livelihood, and Life Skills Education",
+          "display_name": "Department of Technology, Livelihood & Life Skills Education"
         },
         {
           "key": "science-education",
@@ -217,13 +305,16 @@
         {
           "key": "institute-for-sports-and-leisure-studies",
           "name": "Department of Institute for Sports and Leisure Studies"
+        },
+        {
+          "key": "sports-and-physical-education",
+          "name": "Department of Sports and Physical Education"
         }
       ],
       "programs": [
         {
           "key": "bachelor-of-physical-education",
           "name": "Bachelor of Physical Education",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -232,7 +323,6 @@
           "name": "Bachelor of Secondary Education - Math",
           "base_program_name": "Bachelor of Secondary Education",
           "specialization_name": "Math",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -241,7 +331,6 @@
           "name": "Bachelor of Secondary Education - Filipino",
           "base_program_name": "Bachelor of Secondary Education",
           "specialization_name": "Filipino",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -250,7 +339,6 @@
           "name": "Bachelor of Secondary Education - Values Education",
           "base_program_name": "Bachelor of Secondary Education",
           "specialization_name": "Values Education",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -259,7 +347,6 @@
           "name": "Bachelor of Secondary Education - English",
           "base_program_name": "Bachelor of Secondary Education",
           "specialization_name": "English",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -268,28 +355,24 @@
           "name": "Bachelor of Secondary Education - Science",
           "base_program_name": "Bachelor of Secondary Education",
           "specialization_name": "Science",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-elementary-education",
           "name": "Bachelor of Elementary Education",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-culture-and-arts-education",
           "name": "Bachelor of Culture and Arts Education",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-early-childhood-education",
           "name": "Bachelor of Early Childhood Education",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -298,7 +381,6 @@
           "name": "Bachelor of Technology and Livelihood Education - HE",
           "base_program_name": "Bachelor of Technology and Livelihood Education",
           "specialization_name": "HE",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -307,7 +389,6 @@
           "name": "Bachelor of Technology and Livelihood Education - IA",
           "base_program_name": "Bachelor of Technology and Livelihood Education",
           "specialization_name": "IA",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -316,9 +397,50 @@
           "name": "Bachelor of Technology and Livelihood Education - AFA",
           "base_program_name": "Bachelor of Technology and Livelihood Education",
           "specialization_name": "AFA",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-physical-education",
+          "department_key": "sports-and-physical-education",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-secondary-education",
+          "department_key": "education-policy-and-practice",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-secondary-education",
+          "department_key": "culture-and-arts-education",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-secondary-education",
+          "department_key": "science-education",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-elementary-education",
+          "department_key": "childhood-and-elementary-education",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-culture-and-arts-education",
+          "department_key": "culture-and-arts-education",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-early-childhood-education",
+          "department_key": "childhood-and-elementary-education",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-technology-and-livelihood-education",
+          "department_key": "technology-livelihood-and-life-skills-education",
+          "role": "primary"
         }
       ]
     },
@@ -337,33 +459,43 @@
         {
           "key": "civil-engineering",
           "name": "Department of Civil Engineering"
-        },
-        {
-          "key": "engineering-science",
-          "name": "Department of Engineering Science"
         }
       ],
       "programs": [
         {
           "key": "bachelor-of-science-in-agricultural-and-biosystems-engineering",
           "name": "Bachelor of Science in Agricultural and Biosystems Engineering",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-civil-engineering",
           "name": "Bachelor of Science in Civil Engineering",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-information-technology",
           "name": "Bachelor of Science in Information Technology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-agricultural-and-biosystems-engineering",
+          "department_key": "agricultural-and-biosystems-engineering",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-civil-engineering",
+          "department_key": "civil-engineering",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-information-technology",
+          "department_key": "information-technology",
+          "role": "primary"
         }
       ]
     },
@@ -377,20 +509,38 @@
         },
         {
           "key": "post-harvest",
-          "name": "Department of Post Harvest"
+          "name": "Department of Post Harvest",
+          "display_name": "Department of Aquatic Post-Harvest"
         },
         {
           "key": "aquatic-resources-ecology-and-management",
-          "name": "Department of Aquatic Resources, Ecology and Management"
+          "name": "Department of Aquatic Resources, Ecology and Management",
+          "display_name": "Department of Aquatic Resources, Ecology & Management"
         }
       ],
       "programs": [
         {
           "key": "bachelor-of-science-in-fisheries",
           "name": "Bachelor of Science in Fisheries",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-fisheries",
+          "department_key": "aquaculture",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-fisheries",
+          "department_key": "aquatic-resources-ecology-and-management",
+          "role": "supporting"
+        },
+        {
+          "program_key": "bachelor-of-science-in-fisheries",
+          "department_key": "post-harvest",
+          "role": "supporting"
         }
       ]
     },
@@ -404,7 +554,8 @@
         },
         {
           "key": "hospitality-and-tourism",
-          "name": "Department of Hospitality and Tourism"
+          "name": "Department of Hospitality and Tourism",
+          "display_name": "Department of Hospitality & Tourism Management"
         },
         {
           "key": "food-science-and-technology",
@@ -415,21 +566,18 @@
         {
           "key": "bachelor-of-science-in-food-technology",
           "name": "Bachelor of Science in Food Technology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-hospitality-management",
           "name": "Bachelor of Science in Hospitality Management",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-tourism-management",
           "name": "Bachelor of Science in Tourism Management",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -438,18 +586,42 @@
           "name": "Bachelor of Science in Textile and Fashion Technology - Fashion Designing",
           "base_program_name": "Bachelor of Science in Textile and Fashion Technology",
           "specialization_name": "Fashion Designing",
-          "department_keys": [],
           "legacy_course_id": null,
-          "legacy_major_id": null
+          "legacy_major_id": null,
+          "base_program_display_name": "Bachelor of Science in Fashion and Textile Technology",
+          "display_name": "Bachelor of Science in Fashion and Textile Technology - Fashion Designing"
         },
         {
           "key": "bachelor-of-science-in-textile-and-fashion-technology-major-in-fashion-merchandising",
           "name": "Bachelor of Science in Textile and Fashion Technology - Fashion Merchandising",
           "base_program_name": "Bachelor of Science in Textile and Fashion Technology",
           "specialization_name": "Fashion Merchandising",
-          "department_keys": [],
           "legacy_course_id": null,
-          "legacy_major_id": null
+          "legacy_major_id": null,
+          "base_program_display_name": "Bachelor of Science in Fashion and Textile Technology",
+          "display_name": "Bachelor of Science in Fashion and Textile Technology - Fashion Merchandising"
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-food-technology",
+          "department_key": "food-science-and-technology",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-hospitality-management",
+          "department_key": "hospitality-and-tourism",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-tourism-management",
+          "department_key": "hospitality-and-tourism",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-textile-and-fashion-technology",
+          "department_key": "textile-and-garment-technology",
+          "role": "primary"
         }
       ]
     },
@@ -474,9 +646,25 @@
         {
           "key": "doctor-of-veterinary-medicine",
           "name": "Doctor of Veterinary Medicine",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "doctor-of-veterinary-medicine",
+          "department_key": "basic-veterinary-sciences",
+          "role": "primary"
+        },
+        {
+          "program_key": "doctor-of-veterinary-medicine",
+          "department_key": "veterinary-paraclinical-sciences",
+          "role": "supporting"
+        },
+        {
+          "program_key": "doctor-of-veterinary-medicine",
+          "department_key": "veterinary-clinical-sciences",
+          "role": "supporting"
         }
       ]
     },
@@ -513,14 +701,12 @@
         {
           "key": "bachelor-of-science-in-chemistry",
           "name": "Bachelor of Science in Chemistry",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-meteorology",
           "name": "Bachelor of Science in Meteorology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -529,7 +715,6 @@
           "name": "Bachelor of Science in Biology - Biotechnology",
           "base_program_name": "Bachelor of Science in Biology",
           "specialization_name": "Biotechnology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -538,7 +723,6 @@
           "name": "Bachelor of Science in Biology - Zoology",
           "base_program_name": "Bachelor of Science in Biology",
           "specialization_name": "Zoology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -547,7 +731,6 @@
           "name": "Bachelor of Science in Biology - Botany",
           "base_program_name": "Bachelor of Science in Biology",
           "specialization_name": "Botany",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -556,7 +739,6 @@
           "name": "Bachelor of Science in Biology - Microbiology",
           "base_program_name": "Bachelor of Science in Biology",
           "specialization_name": "Microbiology",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -565,7 +747,6 @@
           "name": "Bachelor of Science in Mathematics ( COMPUTER APPLICATION TRACK)",
           "base_program_name": "Bachelor of Science in Mathematics",
           "specialization_name": "COMPUTER APPLICATION TRACK",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
@@ -574,23 +755,52 @@
           "name": "Bachelor of Science in Mathematics (BIOMATHEMATICS)",
           "base_program_name": "Bachelor of Science in Mathematics",
           "specialization_name": "BIOMATHEMATICS",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-statistics",
           "name": "Bachelor of Science in Statistics",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
         },
         {
           "key": "bachelor-of-science-in-environmental-science",
           "name": "Bachelor of Science in Environmental Science",
-          "department_keys": [],
           "legacy_course_id": null,
           "legacy_major_id": null
+        }
+      ],
+      "program_departments": [
+        {
+          "program_key": "bachelor-of-science-in-chemistry",
+          "department_key": "chemistry",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-meteorology",
+          "department_key": "environmental-science-and-meteorology",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-biology",
+          "department_key": "biological-sciences",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-mathematics",
+          "department_key": "mathematics-and-physics",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-statistics",
+          "department_key": "statistics",
+          "role": "primary"
+        },
+        {
+          "program_key": "bachelor-of-science-in-environmental-science",
+          "department_key": "environmental-science-and-meteorology",
+          "role": "primary"
         }
       ]
     }

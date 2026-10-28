@@ -6,6 +6,20 @@ use Tests\TestCase;
 
 class CurriculumScriptsTest extends TestCase
 {
+    public function test_chair_workspaces_share_scoped_navigation_and_a_single_mobile_menu(): void
+    {
+        foreach (['/curricula/create', '/curricula/import', '/curricula/drafts', '/curricula/approval-status', '/curricula/programs'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'data-sidebar-toggle'));
+            $this->assertSame(1, substr_count($html, 'data-workspace>'));
+            $this->assertStringContainsString('data-workspace-navigation="true"', $html);
+            $this->assertStringContainsString('aria-label="Module pages"', $html);
+            $this->assertStringContainsString('href="'.url($url).'" class="workspace-nav-link is-current"', $html);
+            $this->assertStringNotContainsString('>Manage access<', $html);
+            $this->assertStringNotContainsString('>Curriculum approvals<', $html);
+        }
+    }
+
     public function test_import_page_versions_entry_and_transitive_module_urls(): void
     {
         $html = $this->get('/curricula/import')->assertOk()->getContent();

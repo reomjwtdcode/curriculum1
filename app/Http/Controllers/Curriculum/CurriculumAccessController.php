@@ -20,7 +20,7 @@ class CurriculumAccessController extends Controller
     public function update(CurriculumAccessRequest $request, User $user, CurriculumAccessManager $manager): RedirectResponse
     {
         $input = $request->validated();
-        $manager->assignCollege($request->user(), $user, $input['role'], $input['college'] ?? null);
+        $manager->assignDepartment($request->user(), $user, $input['role'], $input['college'] ?? null, $input['department'] ?? null);
 
         return redirect()->route('curricula.access')->with('access-saved', 'Role and program access updated.');
     }

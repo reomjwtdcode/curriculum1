@@ -12,7 +12,6 @@
     >
     <header class="my-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <p class="context-label">{{ $tracking ? 'Department Chair' : 'OLOI review' }}</p>
             <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
                 {{ $tracking ? 'Approval status' : 'Curriculum approvals' }}
             </h1>

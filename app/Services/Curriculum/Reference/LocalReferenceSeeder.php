@@ -60,13 +60,15 @@ class LocalReferenceSeeder
             $courses = [];
             foreach ($programs as $program) {
                 $collegeId = $colleges[$program['college_id']];
-                $matches = $db->table('tbl_course')->where('college_id', $collegeId)->where('course_desc', $program['base_program_name'])->get();
+                // Display-only corrections must not create another legacy course on retry.
+                $sourceName = $program['source_base_program_name'] ?? $program['base_program_name'];
+                $matches = $db->table('tbl_course')->where('college_id', $collegeId)->where('course_desc', $sourceName)->get();
                 $this->unique($matches->count(), $program['base_program_name']);
                 $id = $matches->first()?->course_id;
                 if ($id === null) {
                     $id = $db->table('tbl_course')->insertGetId([
-                        'college_id' => $collegeId, 'course_name' => $program['base_program_name'],
-                        'course_desc' => $program['base_program_name'],
+                        'college_id' => $collegeId, 'course_name' => $sourceName,
+                        'course_desc' => $sourceName,
                         'course_type' => $policy['course_types'][$program['base_program_id']],
                         'course_status' => $policy['course_status'],
                         // course_variant deliberately uses the schema default.

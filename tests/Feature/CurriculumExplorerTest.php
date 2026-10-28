@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
-use Tests\Fixtures\DemoCatalog;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\Storage;
+use Tests\Fixtures\DemoCatalog;
 use Tests\TestCase;
 
 class CurriculumExplorerTest extends TestCase
@@ -59,12 +59,12 @@ class CurriculumExplorerTest extends TestCase
         $reference = app(ProgramManifest::class)->reference();
         $this->assertCount(46, app(ProgramManifest::class)->inventoryPrograms());
         $this->assertCount(9, $reference['colleges']);
-        $this->assertCount(39, $reference['departments']);
+        $this->assertCount(40, $reference['departments']);
         $this->assertCount(53, $reference['programs']);
         $this->assertCount(53, array_unique(array_column($reference['programs'], 'id')));
         foreach (app(ProgramManifest::class)->data()['colleges'] as $college) {
             foreach ($college['programs'] as $program) {
-                $this->assertSame([], $program['department_keys']);
+                $this->assertArrayNotHasKey('department_keys', $program);
                 $this->assertNull($program['legacy_course_id']);
             }
         }

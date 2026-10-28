@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProgramManifest
 {
@@ -23,14 +24,56 @@ class ProgramManifest
             'colleges.*.departments' => ['present', 'array'],
             'colleges.*.departments.*.key' => ['required', 'string'],
             'colleges.*.departments.*.name' => ['required', 'string'],
+            'colleges.*.departments.*.display_name' => ['sometimes', 'required', 'string'],
             'colleges.*.programs' => ['present', 'array'],
             'colleges.*.programs.*.key' => ['required', 'string', 'distinct'],
             'colleges.*.programs.*.name' => ['required', 'string'],
+            'colleges.*.programs.*.display_name' => ['sometimes', 'required', 'string'],
+            'colleges.*.programs.*.base_program_display_name' => ['sometimes', 'required', 'string'],
             'colleges.*.programs.*.base_program_name' => ['required_with:colleges.*.programs.*.specialization_name', 'string'],
             'colleges.*.programs.*.specialization_name' => ['required_with:colleges.*.programs.*.base_program_name', 'string'],
+            'colleges.*.program_departments' => ['required', 'array'],
+            'colleges.*.program_departments.*.program_key' => ['required', 'string'],
+            'colleges.*.program_departments.*.department_key' => ['required', 'string'],
+            'colleges.*.program_departments.*.role' => ['required', Rule::in(['primary', 'supporting'])],
         ])->validate();
+        foreach ($manifest['colleges'] as $college) {
+            $this->validateRelationships($college);
+        }
 
         return $manifest;
+    }
+
+    private function validateRelationships(array $college): void
+    {
+        $departmentKeys = array_column($college['departments'], 'key');
+        $programKeys = array_unique(array_map(fn ($program) => $this->baseKey($program), $college['programs']));
+        $pairs = $primary = [];
+        foreach ($college['program_departments'] as $link) {
+            $pair = $link['program_key'].'|'.$link['department_key'];
+            if (! in_array($link['program_key'], $programKeys, true)
+                || ! in_array($link['department_key'], $departmentKeys, true) || isset($pairs[$pair])) {
+                throw ValidationException::withMessages(['program_departments' => 'Relationships must use unique program/department pairs within their college.']);
+            }
+            $pairs[$pair] = true;
+            if ($link['role'] === 'primary') {
+                $primary[$link['program_key']] = ($primary[$link['program_key']] ?? 0) + 1;
+            }
+        }
+        foreach ($programKeys as $key) {
+            if (($primary[$key] ?? 0) !== 1) {
+                throw ValidationException::withMessages(['program_departments' => 'Each inventory program must have exactly one primary department.']);
+            }
+        }
+        if (count($departmentKeys) !== count(array_unique($departmentKeys))) {
+            throw ValidationException::withMessages(['departments' => 'Department keys must be unique within a college.']);
+        }
+    }
+
+    private function baseKey(array $program): string
+    {
+        // Display-name corrections must never change saved program or major identities.
+        return isset($program['base_program_name']) ? Str::slug($program['base_program_name']) : $program['key'];
     }
 
     private function inventoryReference(): array
@@ -42,14 +85,22 @@ class ProgramManifest
 
         foreach ($this->data()['colleges'] as $college) {
             $colleges[] = ['id' => $college['key'], 'name' => $college['name']];
+            $collegeDepartments = [];
             foreach ($college['departments'] as $department) {
-                $departments[] = ['id' => $college['key'].':'.$department['key'], 'college_id' => $college['key'], 'name' => $department['name']];
+                $collegeDepartments[$department['key']] = ['id' => $college['key'].':'.$department['key'], 'college_id' => $college['key'], 'name' => $department['display_name'] ?? $department['name']];
+            }
+            array_push($departments, ...array_values($collegeDepartments));
+            $relationships = [];
+            foreach ($college['program_departments'] as $link) {
+                $relationships[$link['program_key']][] = [...$collegeDepartments[$link['department_key']], 'role' => $link['role']];
             }
             foreach ($college['programs'] as $program) {
                 $programs[] = [
-                    'id' => $program['key'], 'college_id' => $college['key'], 'name' => $program['name'],
-                    'base_program_id' => isset($program['base_program_name']) ? Str::slug($program['base_program_name']) : $program['key'],
-                    'base_program_name' => $program['base_program_name'] ?? $program['name'],
+                    'id' => $program['key'], 'college_id' => $college['key'], 'name' => $program['display_name'] ?? $program['name'],
+                    'base_program_id' => $this->baseKey($program),
+                    'base_program_name' => $program['base_program_display_name'] ?? $program['base_program_name'] ?? $program['display_name'] ?? $program['name'],
+                    'source_base_program_name' => $program['base_program_name'] ?? $program['name'],
+                    'departments' => $relationships[$this->baseKey($program)],
                     'major_name' => $program['specialization_name'] ?? null,
                     'checklist_structure' => $program['key'] === 'bachelor-of-science-in-information-technology' ? 'shared' : 'separate',
                     'specialization_names' => [],

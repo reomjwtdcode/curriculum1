@@ -5,6 +5,11 @@ const moduleBase = new URL(
 ).href.replace(/\/$/, "");
 
 try {
+    if (document.body.dataset.workspaceNavigation === "true") {
+        const { initializeSidebar } = await import(`${moduleBase}/shared/sidebar.js`);
+        const workspace = document.querySelector('[data-workspace]');
+        if (workspace) initializeSidebar(() => workspace);
+    }
     const screen = document.body.dataset.curriculumPage;
     if (screen === "explorer") {
         const { initializeExplorer } = await import(

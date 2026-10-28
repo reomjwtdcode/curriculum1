@@ -23,6 +23,7 @@ abstract class TestCase extends BaseTestCase
         \Illuminate\Support\Facades\DB::purge('role_fixture');
         foreach ([
             '2014_10_12_000000_create_users_table.php',
+            '2026_10_28_000001_add_curriculum_department_to_users.php',
             '2026_10_21_000001_create_permission_tables.php',
             '2026_10_21_000002_create_curriculum_program_assignments.php',
             '2026_10_21_000003_create_curriculum_working_drafts.php',
