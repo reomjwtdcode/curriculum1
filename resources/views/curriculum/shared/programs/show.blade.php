@@ -113,7 +113,7 @@
                 <p class="mt-2 text-sm text-muted">Separate: each major has its own subjects, approval and versions. Shared: one checklist contains common subjects and elective slots, with choices grouped by major or specialization.</p>
                 <x-field-error field="checklist_structure" />
             </div>
-            @include ('curriculum.programs.partials.majors')
+            @include ('curriculum.shared.programs.partials.majors')
             <button type="submit" class="button-primary">
                 Save program draft
             </button>
@@ -154,7 +154,7 @@
         </section>
     @endif
     @if ($programRequest)
-        @include ('curriculum.programs.partials.review')
+        @include ('curriculum.shared.programs.partials.review')
         <section
             class="panel space-y-4 p-6"
             aria-label="Review history and remarks"

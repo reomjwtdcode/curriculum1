@@ -1,11 +1,12 @@
 @php
-    $useWorkspace = ! in_array($screen, ['curriculum.catalog.index', 'curriculum.access.role-preview'], true);
+    $useWorkspace = ! in_array($screen, ['curriculum.shared.catalog.index', 'curriculum.shared.access.role-preview'], true);
     $workspacePage = match ($screen) {
-        'curriculum.entry.manual' => [isset($revision) ? 'drafts' : 'manual', isset($revision) ? 'Edit draft proposal' : 'Manual entry'],
-        'curriculum.entry.import' => ['import', 'Import curriculum'],
-        'curriculum.drafts.index' => ['drafts', auth()->user()?->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts'],
-        'curriculum.approval.index' => ($tracking ?? false) ? ['tracking', 'Approval status'] : ['approvals', 'Curriculum approvals'],
-        'curriculum.access.index' => ['access', 'Curriculum access'],
+        'curriculum.shared.entry.manual' => [isset($revision) ? 'drafts' : 'manual', isset($revision) ? 'Edit draft proposal' : 'Manual entry'],
+        'curriculum.chair.entry.import' => ['import', 'Import curriculum'],
+        'curriculum.shared.drafts.index' => ['drafts', auth()->user()?->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts'],
+        'curriculum.chair.approval-status.index' => ['tracking', 'Approval status'],
+        'curriculum.oloi.approval.index' => ['approvals', 'Curriculum approvals'],
+        'curriculum.admin.access.index' => ['access', 'Curriculum access'],
         default => ['programs', 'Program requests'],
     };
 @endphp
@@ -22,7 +23,7 @@
 </head>
 <body
     class="bg-workspace-ground font-sans text-ink antialiased"
-    data-curriculum-page="{{ str_starts_with($screen, 'curriculum.programs.') ? 'programs' : ($screen === 'curriculum.access.index' ? 'access' : ($screen === 'curriculum.approval.index' ? 'approval' : (isset($mode) ? 'entry' : 'explorer'))) }}"
+    data-curriculum-page="{{ str_starts_with($screen, 'curriculum.shared.programs.') ? 'programs' : ($screen === 'curriculum.admin.access.index' ? 'access' : (in_array($screen, ['curriculum.chair.approval-status.index', 'curriculum.oloi.approval.index'], true) ? 'approval' : (isset($mode) ? 'entry' : 'explorer'))) }}"
     data-workspace-navigation="{{ $useWorkspace ? 'true' : 'false' }}"
 >
     @if (app()->environment('local') && config('curriculum_access.local_preview'))

@@ -27,7 +27,7 @@ class PageFactory
 
     public function approvalStatus(User $user, array $query = []): PageData
     {
-        return new PageData('curriculum.approval.index', [
+        return new PageData('curriculum.chair.approval-status.index', [
             'tracking' => true,
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
@@ -37,7 +37,7 @@ class PageFactory
 
     public function approvals(User $user, array $query = []): PageData
     {
-        return new PageData('curriculum.approval.index', [
+        return new PageData('curriculum.oloi.approval.index', [
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
             ...$this->approvalLists->listing($user, $query, 'submitted'),
@@ -46,7 +46,7 @@ class PageFactory
 
     public function access(): PageData
     {
-        return new PageData('curriculum.access.index', [
+        return new PageData('curriculum.admin.access.index', [
             'mode' => 'manual',
             'users' => User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
             'roles' => array_keys(Roles::PERMISSIONS),
@@ -60,7 +60,7 @@ class PageFactory
     {
         $assigned = collect($this->manifest->reference()['programs'])
             ->filter(fn ($program) => $this->accessRules->assigned($user, $program['id']))->pluck('id');
-        return new PageData('curriculum.drafts.index', [
+        return new PageData('curriculum.shared.drafts.index', [
             'mode' => 'manual',
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'drafts' => WorkingDraft::ownedBy($user)
@@ -77,7 +77,7 @@ class PageFactory
 
     public function manual(string $owner): PageData
     {
-        return new PageData('curriculum.entry.manual', [
+        return new PageData('curriculum.shared.entry.manual', [
             ...$this->collegeOptions(),
             ...$this->manifest->entryOptions(), 'program' => '',
             'draftToken' => $this->identity->create($owner), 'mode' => 'manual',
@@ -86,7 +86,7 @@ class PageFactory
 
     public function pdf(): PageData
     {
-        return new PageData('curriculum.entry.import', [
+        return new PageData('curriculum.chair.entry.import', [
             ...$this->collegeOptions(),
             ...$this->manifest->entryOptions(), 'program' => '', 'draftToken' => '', 'mode' => 'pdf',
         ]);
@@ -103,7 +103,7 @@ class PageFactory
         }
         unset($row);
 
-        return new PageData('curriculum.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
+        return new PageData('curriculum.shared.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
     }
 
     private function collegeOptions(): array

@@ -1,5 +1,13 @@
 # Curriculum module
 
+## November 2 role-based controller and view organization
+
+Curriculum controllers are grouped under `Admin`, `Chair`, `Oloi` and `Shared`, with corresponding lowercase Blade view folders. Admin owns access management; Chair owns initial entry/import and approval tracking; OLOI owns the approval queue. Catalog, draft/revision workflows, program requests, removal and submission/review transitions remain shared. The manual editor is shared with Admin revision editing, and the two role-specific approval pages reuse a single shared listing. Local role preview remains shared and local-only.
+
+Page factories, Blade includes, shell navigation/module selection and route controller references use the new paths. Existing URLs, route names, Gates, service checks, import route-group boundaries, storage, and browser module identifiers are preserved. Requests, services and models remain organized by responsibility rather than duplicated per role. See [the codebase guide](../MD/Codebase_Explained.md) for folder responsibilities.
+
+Verification: 136 PHP tests passed, with 2 external-fixture tests skipped (2,974 assertions). Composer autoload generation, Blade compilation, controller/route formatting, route resolution and whitespace checks passed. This structural change does not constitute a new browser visual acceptance review.
+
 ## November 2 PHP naming cleanup
 
 The follow-up model cleanup groups `ProgramAssignment`, `ProgramRequest`, `ProgramMajor` and `WorkingDraft` under `app/Models/Curriculum/`. Explicit table mappings preserve the existing `curriculum_program_assignments`, `curriculum_program_requests`, `curriculum_program_majors` and `curriculum_working_drafts` tables. Relationships and imports use the new namespace, with `User` remaining the shared authentication model. No schema migration or data conversion is needed. CAIS integration models remain in `app/Models/Cais/`.

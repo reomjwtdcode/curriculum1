@@ -85,7 +85,7 @@
                                 placeholder="Choose a college"
                             />
                         </div>
-                        @include ('curriculum.entry.partials.program-major-fields', ['selectorPrefix' => 'manual'])
+                        @include ('curriculum.shared.entry.partials.program-major-fields', ['selectorPrefix' => 'manual'])
                     @endisset
                     <div>
                         <label for="manual-title" class="field-label"
@@ -158,7 +158,7 @@
                     <p class="mt-3 text-sm text-muted">Start with Year 1 below. Add subjects inside its semester, then use Add semester or Add year to continue.</p>
                 @endisset
                 <p class="mt-2 text-sm text-muted">Open a year and semester to review its subjects. Completed sections collapse when you move elsewhere. To move a subject, change Year level and Semester in its editor.</p>
-                @include ('curriculum.entry.partials.subject-toolbar')
+                @include ('curriculum.shared.entry.partials.subject-toolbar')
                 <div class="mt-4 flex flex-wrap items-center gap-3">
                     <div class="flex-1">
                         <label for="editor-search" class="field-label"
@@ -249,5 +249,5 @@
             </section>
         </fieldset>
     </form>
-    @include ('curriculum.entry.partials.subject-row')
+    @include ('curriculum.shared.entry.partials.subject-row')
 </main>

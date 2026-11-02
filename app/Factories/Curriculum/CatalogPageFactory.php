@@ -42,7 +42,7 @@ class CatalogPageFactory
         $messages->merge($query->errors);
         $values['errors'] = (clone $errors)->put('default', $messages);
 
-        return new PageData('curriculum.catalog.index', $values, $query->state());
+        return new PageData('curriculum.shared.catalog.index', $values, $query->state());
     }
 
     private function viewData(CatalogPageQuery $query, array $data, array $comparisonCurricula): array

@@ -27,7 +27,7 @@ class ProgramPageFactory
             }
         }
 
-        return new PageData('curriculum.programs.index', [
+        return new PageData('curriculum.shared.programs.index', [
             'programRequests' => $query->paginate(15),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
         ]);
@@ -53,7 +53,7 @@ class ProgramPageFactory
             }
         }
 
-        return new PageData('curriculum.programs.show', [
+        return new PageData('curriculum.shared.programs.show', [
             'programRequest' => $program, 'colleges' => $colleges->keyBy('id'), 'collegeChoices' => $choices,
             'canEditProgram' => ! $program || $this->programs->canEdit($actor, $program), 'courses' => $courses,
         ]);

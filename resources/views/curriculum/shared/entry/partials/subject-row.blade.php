@@ -9,7 +9,7 @@
                 @continue ($mode === 'manual' && $field === 'source_page')
                 <div>
                     @if ($field === 'prerequisites')
-                        @include ('curriculum.entry.partials.prerequisite-fields')
+                        @include ('curriculum.shared.entry.partials.prerequisite-fields')
                     @elseif ($field === 'code')
                         <div class="grid grid-cols-2 gap-3">
                             <label class="field-label"

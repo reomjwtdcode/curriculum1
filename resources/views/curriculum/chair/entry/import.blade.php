@@ -45,7 +45,7 @@
                     placeholder="Choose a college"
                 />
             </div>
-            @include ('curriculum.entry.partials.program-major-fields', ['selectorPrefix' => 'import'])
+            @include ('curriculum.shared.entry.partials.program-major-fields', ['selectorPrefix' => 'import'])
             <div>
                 <label for="import-title" class="field-label"
                     >Curriculum name (required)</label
@@ -187,7 +187,7 @@
                         class="mt-3 grid gap-3 sm:grid-cols-2"
                     ></div>
                     <p class="mt-3 text-sm leading-relaxed text-muted">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
-                    @include ('curriculum.entry.partials.subject-toolbar')
+                    @include ('curriculum.shared.entry.partials.subject-toolbar')
                     <p class="mt-3 text-sm text-muted">Open a year and semester to review its subjects. Change Year level and Semester in a subject editor to move it.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
@@ -277,5 +277,5 @@
             </fieldset>
         </form>
     </div>
-    @include ('curriculum.entry.partials.subject-row')
+    @include ('curriculum.shared.entry.partials.subject-row')
 </main>

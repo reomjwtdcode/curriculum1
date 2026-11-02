@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum;
+namespace App\Http\Controllers\Curriculum\Shared;
 
 use App\Factories\Curriculum\PageFactory;
 use App\Http\Controllers\Controller;

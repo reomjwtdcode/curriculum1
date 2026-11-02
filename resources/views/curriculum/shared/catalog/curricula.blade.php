@@ -70,7 +70,7 @@
         @can ('import-curricula')
             @if (config('curriculum.temporary_removal_enabled') && ($selectedCurriculum['imported'] ?? false))
                 <div class="border-t border-stone-100 px-5 py-3 sm:px-7">
-                    @include ('curriculum.catalog.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
+                    @include ('curriculum.shared.catalog.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
                 </div>
             @endif
         @endcan
@@ -116,7 +116,7 @@
             <p class="mt-2 text-sm text-muted">Program departments do not determine individual subject ownership.</p>
         <p class="mt-4 text-sm text-muted">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
     </section>
-    @include ('curriculum.approval.partials.actions', ['record' => $selectedCurriculum])
+    @include ('curriculum.shared.approval.partials.actions', ['record' => $selectedCurriculum])
     @if ($selectedCurriculum['is_active'] ?? false)
         <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>
     @endif
@@ -186,7 +186,7 @@
                     >
                 </div>
             </div>
-            @include ('curriculum.catalog.checklist-table')
+            @include ('curriculum.shared.catalog.checklist-table')
             <div class="semester-total-footer">
                 <span class="semester-total">
                     <strong
@@ -210,7 +210,7 @@
                 >
                     {{ $group }}
                 </h4>
-                @include ('curriculum.catalog.checklist-table')
+                @include ('curriculum.shared.catalog.checklist-table')
             </section>
         @endforeach
     @endif
@@ -321,7 +321,7 @@
                             Compare
                         </button>
                     </div>
-                    @include ('curriculum.catalog.partials.remove-button', ['record' => $item])
+                    @include ('curriculum.shared.catalog.partials.remove-button', ['record' => $item])
                 </div>
             </article>
         @empty

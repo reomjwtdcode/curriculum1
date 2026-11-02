@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum;
+namespace App\Http\Controllers\Curriculum\Shared;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -16,7 +16,7 @@ class LocalRolePreviewController extends Controller
     {
         $this->ensureLocal();
 
-        return view('index', ['screen' => 'curriculum.access.role-preview', 'mode' => 'manual']);
+        return view('index', ['screen' => 'curriculum.shared.access.role-preview', 'mode' => 'manual']);
     }
 
     public function store(Request $request): RedirectResponse

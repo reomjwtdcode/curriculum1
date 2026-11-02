@@ -22,7 +22,7 @@ class CurriculumRemovalTest extends TestCase
         $id = 'manual-'.str_repeat('c', 64);
         $path = 'curriculum-imports/records/'.$id.'.json';
         Storage::disk('local')->put($path, json_encode(['id' => $id, 'subjects' => []]));
-        $markup = view('curriculum.catalog.partials.remove-button', ['record' => [
+        $markup = view('curriculum.shared.catalog.partials.remove-button', ['record' => [
             'id' => $id, 'imported' => true, 'version' => 1, 'label' => 'Review <title>',
         ]])->render();
         $this->assertStringContainsString('data-removal-confirmation', $markup);

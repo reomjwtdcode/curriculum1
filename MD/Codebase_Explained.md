@@ -59,6 +59,12 @@ You can remember the main distinction as: **controller coordinates, service work
 
 ## 2. The folders
 
+### Role-based HTTP and view folders (November 2, 2026)
+
+Controllers under `Http/Controllers/Curriculum/` now use `Admin/`, `Chair/`, `Oloi/` and `Shared/`. Admin contains access management; Chair contains entry/import and approval-status pages; Oloi contains the approval queue. Shared contains the catalog, drafts, revisions, removal, program requests, approval transitions and local role preview. Approval transitions remain shared because submission and review are actions by different roles. Route Gates and service authorization remain the access boundaries; directory placement grants no permissions.
+
+Views under `resources/views/curriculum/` use matching lowercase `admin/`, `chair/`, `oloi/` and `shared/` folders. The approval queue and status pages include one shared listing. Manual entry and its editor partials stay shared because Admin revision editing reuses them; PDF import belongs to Chair. Catalog, program requests, drafts, review actions and the local role preview are shared. Services, models, requests and factories retain their responsibility-based organization. URLs, route names, payloads and browser module names are unchanged.
+
 ### Naming update (November 2, 2026)
 
 Keep `Curriculum` as the module folder within Laravel's controller, request, service, factory, DTO and resource layers. Inside that namespace, name classes by their responsibility: `AccessRequest`, `ApprovalController`, `EntryService`, `PageFactory` and `PageData`. The catalog entry controller is `CatalogController`; permission scoping is `AccessScope`; the shared JSON envelope is `ModuleResponse`. This removes the repeated `Curriculum` prefix from 35 filenames and their class references.
@@ -204,7 +210,7 @@ The actual CAIS permissions and role/session identifiers still need to be connec
 
 ## 5. The controller and why pages return `index`
 
-The catalog controller is [CatalogController.php](../app/Http/Controllers/Curriculum/CatalogController.php). Entry/import actions are in `EntryController`, revision actions in `RevisionController`, and removal in `RemovalController`. Drafts, access management, program requests, and approval retain their dedicated controllers.
+The catalog controller is [CatalogController.php](../app/Http/Controllers/Curriculum/Shared/CatalogController.php). Entry/import actions are in `EntryController`, revision actions in `RevisionController`, and removal in `RemovalController`. Drafts, access management, program requests, and approval retain their dedicated controllers.
 
 It has three broad responsibilities:
 
@@ -237,7 +243,7 @@ This line inserts the actual screen:
 ```text
 curriculum.import
     means
-resources/views/curriculum/entry/import.blade.php
+resources/views/curriculum/chair/entry/import.blade.php
 ```
 
 Returning `index` does **not** mean every route displays the same page. It means the routes reuse the same outer document.
@@ -869,10 +875,10 @@ Some classes, especially the import store and entry JavaScript, still handle man
 Read these in order:
 
 1. [routes/web.php](../routes/web.php)
-2. [EntryController.php](../app/Http/Controllers/Curriculum/EntryController.php), only `import()`
+2. [EntryController.php](../app/Http/Controllers/Curriculum/Chair/EntryController.php), only `import()`
 3. [PageFactory.php](../app/Factories/Curriculum/PageFactory.php), only `pdf()`
 4. [index.blade.php](../resources/views/index.blade.php)
-5. [import.blade.php](../resources/views/curriculum/entry/import.blade.php)
+5. [import.blade.php](../resources/views/curriculum/chair/entry/import.blade.php)
 6. [app.js](../public/js/app.js)
 
 At this point, try explaining aloud: “This URL prepares this screen, puts it inside the shell, and loads this JavaScript.”
@@ -945,10 +951,10 @@ The October 22 refactor keeps each responsibility in a predictable folder:
 | What you need to change | Where to start |
 |---|---|
 | Which URL handles an action | `routes/web.php` |
-| Open the curriculum catalog | `Http/Controllers/Curriculum/CatalogController.php` |
-| Create manually or import a PDF | `Http/Controllers/Curriculum/EntryController.php` |
-| Edit an approved curriculum or existing proposal | `Http/Controllers/Curriculum/RevisionController.php` |
-| Remove saved records | `Http/Controllers/Curriculum/RemovalController.php` |
+| Open the curriculum catalog | `Http/Controllers/Curriculum/Shared/CatalogController.php` |
+| Create manually or import a PDF | `Http/Controllers/Curriculum/Chair/EntryController.php` |
+| Edit an approved curriculum or existing proposal | `Http/Controllers/Curriculum/Shared/RevisionController.php` |
+| Remove saved records | `Http/Controllers/Curriculum/Shared/RemovalController.php` |
 | Allowed access-management fields | `Http/Requests/Curriculum/AccessRequest.php` |
 | Required confirmation and review remarks | `Http/Requests/Curriculum/ApprovalRequest.php` |
 | Program review fields and mapping inputs | `Http/Requests/Curriculum/ProgramTransitionRequest.php` |
