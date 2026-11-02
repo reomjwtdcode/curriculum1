@@ -3,7 +3,7 @@
 namespace Tests\Fixtures;
 
 use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +26,7 @@ class BsitReferenceCatalog extends CatalogRepository
             $fiction = $this->readDocument('bsit-fictional-revision.json');
             $this->validateDocuments($document, $fiction);
 
-            return app(CurriculumImportStore::class)->appendToCatalog(
+            return app(ImportStore::class)->appendToCatalog(
                 $this->buildCatalog($document, $fiction, $this->manifest->reference()),
             );
         } catch (Throwable $exception) {

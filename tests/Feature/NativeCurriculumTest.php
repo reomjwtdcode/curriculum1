@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Import\ProgramOfStudyExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -333,7 +333,7 @@ class NativeCurriculumTest extends TestCase
     public function test_failed_save_and_extraction_return_safe_retryable_errors(): void
     {
         $form = $this->form();
-        $this->partialMock(CurriculumImportStore::class)->shouldReceive('saveManual')->once()->andThrow(new \RuntimeException('private path'));
+        $this->partialMock(ImportStore::class)->shouldReceive('saveManual')->once()->andThrow(new \RuntimeException('private path'));
         Log::shouldReceive('error')->once()->with('Manual curriculum could not be saved.', ['exception' => 'RuntimeException']);
         $this->postJson('/curricula/manual', $form)->assertStatus(500)->assertJsonValidationErrors('rows')->assertDontSee('private path');
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andThrow(new \RuntimeException('private PDF'));

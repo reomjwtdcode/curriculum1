@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Services\Curriculum\Access\CurriculumRoles;
-use Illuminate\Database\Seeder;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Services\Curriculum\Access\Roles;
+use Illuminate\Database\Seeder;
 use Spatie\Permission\PermissionRegistrar;
 
 class CurriculumRoleSeeder extends Seeder
@@ -13,7 +13,7 @@ class CurriculumRoleSeeder extends Seeder
     public function run(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        foreach (CurriculumRoles::PERMISSIONS as $role => $permissions) {
+        foreach (Roles::PERMISSIONS as $role => $permissions) {
             foreach ($permissions as $permission) {
                 Permission::findOrCreate($permission, 'web');
             }

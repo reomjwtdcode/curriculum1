@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Curriculum\ProgramAssignment;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,7 +25,7 @@ class User extends Authenticatable
 
     public function curriculumPrograms(): HasMany
     {
-        return $this->hasMany(CurriculumProgramAssignment::class);
+        return $this->hasMany(ProgramAssignment::class);
     }
 
     /**

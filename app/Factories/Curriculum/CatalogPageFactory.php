@@ -3,8 +3,8 @@
 namespace App\Factories\Curriculum;
 
 use App\Data\Curriculum\CatalogPageQuery;
-use App\Data\Curriculum\CurriculumPageData;
-use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Data\Curriculum\PageData;
+use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
@@ -20,12 +20,12 @@ class CatalogPageFactory
         private readonly CatalogRepository $catalog,
         private readonly CatalogExplorer $explorer,
         private readonly CatalogComparison $comparison,
-        private readonly CurriculumAccess $access,
+        private readonly AccessScope $access,
         private readonly CatalogQueryValidator $validator,
     ) {
     }
 
-    public function make(array $input, bool $expectsJson): CurriculumPageData
+    public function make(array $input, bool $expectsJson): PageData
     {
         $catalog = $this->explorer->decorate($this->catalog->load());
         $comparisonCurricula = array_values(array_filter(
@@ -42,7 +42,7 @@ class CatalogPageFactory
         $messages->merge($query->errors);
         $values['errors'] = (clone $errors)->put('default', $messages);
 
-        return new CurriculumPageData('curriculum.catalog.index', $values, $query->state());
+        return new PageData('curriculum.catalog.index', $values, $query->state());
     }
 
     private function viewData(CatalogPageQuery $query, array $data, array $comparisonCurricula): array

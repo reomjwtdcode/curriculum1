@@ -2,9 +2,9 @@
 
 namespace App\Factories\Curriculum;
 
-use App\Data\Curriculum\CurriculumPageData;
+use App\Data\Curriculum\PageData;
 use App\Models\Cais\Program;
-use App\Models\CurriculumProgramRequest;
+use App\Models\Curriculum\ProgramRequest;
 use App\Models\User;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Reference\ProgramMappings;
@@ -16,9 +16,9 @@ class ProgramPageFactory
     {
     }
 
-    public function listing(User $actor): CurriculumPageData
+    public function listing(User $actor): PageData
     {
-        $query = CurriculumProgramRequest::query()->with(['author', 'majors'])->latest('updated_at');
+        $query = ProgramRequest::query()->with(['author', 'majors'])->latest('updated_at');
         if (! $actor->hasPermissionTo('curricula.view-all')) {
             if ($actor->hasPermissionTo('curricula.view-assigned')) {
                 $query->whereIn('college_key', $this->programs->colleges($actor));
@@ -27,15 +27,15 @@ class ProgramPageFactory
             }
         }
 
-        return new CurriculumPageData('curriculum.programs.index', [
+        return new PageData('curriculum.programs.index', [
             'programRequests' => $query->paginate(15),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
         ]);
     }
 
-    public function form(User $actor, ?string $id): CurriculumPageData
+    public function form(User $actor, ?string $id): PageData
     {
-        $program = $id ? CurriculumProgramRequest::with(['author', 'majors'])->findOrFail($id) : null;
+        $program = $id ? ProgramRequest::with(['author', 'majors'])->findOrFail($id) : null;
         if ($program) {
             abort_unless($this->programs->canView($actor, $program), 403);
         } else {
@@ -53,7 +53,7 @@ class ProgramPageFactory
             }
         }
 
-        return new CurriculumPageData('curriculum.programs.show', [
+        return new PageData('curriculum.programs.show', [
             'programRequest' => $program, 'colleges' => $colleges->keyBy('id'), 'collegeChoices' => $choices,
             'canEditProgram' => ! $program || $this->programs->canEdit($actor, $program), 'courses' => $courses,
         ]);

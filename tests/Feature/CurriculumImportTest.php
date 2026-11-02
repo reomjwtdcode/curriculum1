@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Import\ProgramOfStudyExtractor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -46,7 +46,7 @@ class CurriculumImportTest extends TestCase
         $this->assertCount(8, $result['semester_totals']);
         $this->assertCount(2, $result['review_notes']);
         $this->assertSame($result, $extractor->extract($path, 1, 6));
-        app(CurriculumImportStore::class)->validateRows($result['subjects'], $result['pages']);
+        app(ImportStore::class)->validateRows($result['subjects'], $result['pages']);
     }
 
     protected function setUp(): void
@@ -82,7 +82,7 @@ class CurriculumImportTest extends TestCase
     public function test_multiple_programs_and_new_uploads_join_one_catalog_as_version_one(): void
     {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn($this->extraction());
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $ids = [];
         foreach ([self::BSIT, self::AGRICULTURE, self::BSIT] as $index => $program) {
             $preview = $store->preview($this->pdf((string) $index, $program), $this->metadata($program), 'owner');
@@ -106,7 +106,7 @@ class CurriculumImportTest extends TestCase
     public function test_save_is_idempotent_and_duplicate_pdf_for_a_program_is_rejected(): void
     {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
         $id = $store->save($preview['token'], 'owner', $preview['subjects']);
         $this->assertSame($id, $store->save($preview['token'], 'owner', $preview['subjects']));
@@ -118,7 +118,7 @@ class CurriculumImportTest extends TestCase
     public function test_draft_owner_and_expiry_are_checked(): void
     {
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
         try {
             $store->save($preview['token'], 'another owner', $preview['subjects']);
@@ -133,7 +133,7 @@ class CurriculumImportTest extends TestCase
 
     public function test_missing_placement_and_elective_groups_are_reported(): void
     {
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $rows = $this->extraction()['subjects'];
         $rows[0]['year_level'] = null;
         try {
@@ -179,7 +179,7 @@ class CurriculumImportTest extends TestCase
         $this->assertSame([12, 13, 14], $result['pages']);
         $this->assertCount(68, $result['subjects']);
         foreach ($baseline['subjects'] as $index => $expected) {
-            foreach (CurriculumImportStore::FIELDS as $field) {
+            foreach (ImportStore::FIELDS as $field) {
                 if ($field === 'specialization') {
                     $this->assertNull($result['subjects'][$index][$field] ?? null);
                     continue;
@@ -238,7 +238,7 @@ class CurriculumImportTest extends TestCase
             $this->assertNotNull($row['units'], $row['code']);
         }
         $this->assertSame($result, app(ProgramOfStudyExtractor::class)->extract($path, 1, 4));
-        app(CurriculumImportStore::class)->validateRows($result['subjects'], $result['pages']);
+        app(ImportStore::class)->validateRows($result['subjects'], $result['pages']);
     }
 
     public function test_standalone_agriculture_checklist_defaults_only_absent_lab_columns(): void
@@ -270,6 +270,6 @@ class CurriculumImportTest extends TestCase
         $this->assertSame([23, 23, 3, 23, 23, 21, 23, 3, 19, 8], array_column($result['semester_totals'], 'units'));
         $this->assertTrue(collect($result['source_rows'])->every(fn ($row) => $row['cells']['laboratory_units'] === ''));
         $this->assertSame($result, app(ProgramOfStudyExtractor::class)->extract($path, 1, 5));
-        app(CurriculumImportStore::class)->validateRows($result['subjects'], $result['pages']);
+        app(ImportStore::class)->validateRows($result['subjects'], $result['pages']);
     }
 }

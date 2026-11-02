@@ -35,9 +35,9 @@ abstract class TestCase extends BaseTestCase
         }
         $this->seed(\Database\Seeders\CurriculumRoleSeeder::class);
         $user = \App\Models\User::create(['name' => 'Test chair', 'email' => 'chair@example.test', 'password' => 'unused-test-password']);
-        $user->assignRole(\App\Services\Curriculum\Access\CurriculumRoles::CHAIR);
+        $user->assignRole(\App\Services\Curriculum\Access\Roles::CHAIR);
         foreach (app(\App\Services\Curriculum\Reference\ProgramManifest::class)->reference()['programs'] as $program) {
-            \App\Models\CurriculumProgramAssignment::create(['user_id' => $user->id, 'program_key' => $program['id']]);
+            \App\Models\Curriculum\ProgramAssignment::create(['user_id' => $user->id, 'program_key' => $program['id']]);
         }
         $this->actingAs($user);
         config(['database.default' => $default]);

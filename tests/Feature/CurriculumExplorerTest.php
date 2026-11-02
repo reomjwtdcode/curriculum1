@@ -158,7 +158,7 @@ class CurriculumExplorerTest extends TestCase
         });
         $chair = auth()->user();
         $chair->curriculumPrograms()->delete();
-        \App\Models\CurriculumProgramAssignment::create([
+        \App\Models\Curriculum\ProgramAssignment::create([
             'user_id' => $chair->id, 'program_key' => 'bachelor-of-science-in-information-technology',
         ]);
         $valid = '/?view=compare&left=demo-it-2024-v1&right=demo-it-2024-v2';
@@ -193,7 +193,7 @@ class CurriculumExplorerTest extends TestCase
             ['id' => 'older', 'program_name' => 'B', 'created_at' => '2026-01-01', 'edited_at' => '2026-03-01'],
             ['id' => 'newer', 'program_name' => 'C', 'created_at' => '2026-02-01', 'edited_at' => '2026-02-01'],
         ];
-        $service = app(\App\Services\Curriculum\Catalog\CurriculumListService::class);
+        $service = app(\App\Services\Curriculum\Catalog\ListService::class);
         foreach (['created_asc' => ['older', 'newer', 'unknown'], 'created_desc' => ['newer', 'older', 'unknown'], 'edited_asc' => ['newer', 'older', 'unknown'], 'edited_desc' => ['older', 'newer', 'unknown']] as $sort => $expected) {
             $this->assertSame($expected, array_column($service->sort($rows, $sort), 'id'));
         }

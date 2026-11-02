@@ -45,19 +45,25 @@ Some requests only open a page. Others extract a PDF or save a curriculum. They 
 |---|---|---|
 | Route | Connects a URL and HTTP method to an action | `/curricula/import` opens the import page |
 | Middleware | Checks a request before it reaches the action | Permission and CSRF checks |
-| Controller | Receives the request and delegates the work | `CurriculumController` |
-| Form Request | Defines acceptable incoming input | `CurriculumEntryRequest` |
-| Factory | Prepares the information needed to build a page | `CurriculumPageFactory` |
+| Controller | Receives the request and delegates the work | `CatalogController` |
+| Form Request | Defines acceptable incoming input | `EntryRequest` |
+| Factory | Prepares the information needed to build a page | `PageFactory` |
 | DTO | Carries a defined set of values between classes | `ChecklistSubmission` |
-| Service | Performs a specific application task | `CurriculumPublisher` |
+| Service | Performs a specific application task | `Publisher` |
 | Model | Represents and queries database records | `Subject` |
 | Repository | Provides a place to obtain catalog data | `CatalogRepository` |
 | View | Describes the HTML shown to the user | `import.blade.php` |
-| Resource | Gives JSON responses a consistent shape | `CurriculumResponse` |
+| Resource | Gives JSON responses a consistent shape | `ModuleResponse` |
 
 You can remember the main distinction as: **controller coordinates, service works, model accesses records, view displays.**
 
 ## 2. The folders
+
+### Naming update (November 2, 2026)
+
+Keep `Curriculum` as the module folder within Laravel's controller, request, service, factory, DTO and resource layers. Inside that namespace, name classes by their responsibility: `AccessRequest`, `ApprovalController`, `EntryService`, `PageFactory` and `PageData`. The catalog entry controller is `CatalogController`; permission scoping is `AccessScope`; the shared JSON envelope is `ModuleResponse`. This removes the repeated `Curriculum` prefix from 35 filenames and their class references.
+
+The four module access/workflow models now live in `Models/Curriculum/`: `ProgramAssignment`, `ProgramRequest`, `ProgramMajor` and `WorkingDraft`. Each explicitly maps to its existing `curriculum_*` table. Their relationships, user references, connection selection, keys and stored values are preserved. `Models/Cais/` continues to hold the integration models; shared authentication models remain in `Models/`. Middleware, commands, Blade components and test classes retain their domain-specific names. Database tables, stored records, route names, URLs and permissions retain their existing identifiers. The tables and examples below use the new PHP class names. The reference archive recorded for the earlier architectural review is `CLSU-CAIS-main`; these naming changes preserve the existing Laravel layers and CAIS technical standard.
 
 Paths below are relative to the project root.
 
@@ -73,9 +79,13 @@ app/
     Requests/Curriculum/       Input validation
     Resources/Curriculum/      JSON response format
   Models/Cais/                 CAIS Eloquent models
+  Models/Curriculum/           Program assignments, requests, majors and working drafts
   Providers/                  Application setup
   Services/Curriculum/
+    Access/                   Roles, program scope and assignments
+    Approval/                 Review decisions and remarks
     Catalog/                  Browsing and comparing curricula
+    Draft/                    Unfinished entries and revision proposals
     Import/                   PDF and manual entry
     Publication/              Writing curricula to CAIS tables
     Reference/                Program and major information
@@ -121,7 +131,7 @@ The source code and installed libraries are different things. Most daily work ha
 Consider this real controller method:
 
 ```php
-public function import(CurriculumPageFactory $pages): View
+public function import(PageFactory $pages): View
 {
     return view('index', $pages->pdf()->viewData());
 }
@@ -130,7 +140,7 @@ public function import(CurriculumPageFactory $pages): View
 Read it in this order:
 
 1. `public function import` means this class has an accessible method named `import`.
-2. `CurriculumPageFactory $pages` means it needs a page factory. Laravel supplies that object.
+2. `PageFactory $pages` means it needs a page factory. Laravel supplies that object.
 3. `: View` means the method returns a Laravel view.
 4. `$pages->pdf()` prepares the PDF import page information.
 5. `->viewData()` turns that information into the array passed to Blade.
@@ -188,13 +198,13 @@ middleware('can:import-curricula')
 
 Laravel's `can` middleware asks the Gate named `import-curricula` whether the request is allowed.
 
-That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). It checks module permissions through `CurriculumAccess`. Endpoint-specific Gates and services also enforce creation, record ownership, assigned scope, and transition permissions. Local role preview is a separate development-only entry point.
+That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). It checks module permissions through `AccessScope`. Endpoint-specific Gates and services also enforce creation, record ownership, assigned scope, and transition permissions. Local role preview is a separate development-only entry point.
 
 The actual CAIS permissions and role/session identifiers still need to be connected.
 
 ## 5. The controller and why pages return `index`
 
-The catalog controller is [CurriculumController.php](../app/Http/Controllers/Curriculum/CurriculumController.php). Entry/import actions are in `CurriculumEntryController`, revision actions in `CurriculumRevisionController`, and removal in `CurriculumRemovalController`. Drafts, access management, program requests, and approval retain their dedicated controllers.
+The catalog controller is [CatalogController.php](../app/Http/Controllers/Curriculum/CatalogController.php). Entry/import actions are in `EntryController`, revision actions in `RevisionController`, and removal in `RemovalController`. Drafts, access management, program requests, and approval retain their dedicated controllers.
 
 It has three broad responsibilities:
 
@@ -234,14 +244,14 @@ Returning `index` does **not** mean every route displays the same page. It means
 
 ### Page factory and page DTO
 
-[CurriculumPageFactory.php](../app/Factories/Curriculum/CurriculumPageFactory.php) prepares:
+[PageFactory.php](../app/Factories/Curriculum/PageFactory.php) prepares:
 
 - `catalog()`: delegates explorer data and filter state to `CatalogPageFactory`.
 - `manual()`: program/college choices and a manual draft token.
 - `pdf()`: import-page choices.
 - `revision()`: an existing curriculum snapshot inside the entry screen.
 
-[CurriculumPageData.php](../app/Data/Curriculum/CurriculumPageData.php) carries the screen name, values, and optional state.
+[PageData.php](../app/Data/Curriculum/PageData.php) carries the screen name, values, and optional state.
 
 This DTO is a container for page information. It is not a database table.
 
@@ -333,10 +343,10 @@ Located in `app/Http/Requests/Curriculum/`:
 
 | Class | Checks |
 |---|---|
-| `CurriculumEntryRequest` | Manual entry or extraction input and selected program/major |
-| `CurriculumImportRequest` | Reviewed PDF submission |
-| `CurriculumMajorsRequest` | Program used to obtain major choices |
-| `CurriculumRevisionRequest` | Changes submitted for another version |
+| `EntryRequest` | Manual entry or extraction input and selected program/major |
+| `ImportRequest` | Reviewed PDF submission |
+| `MajorsRequest` | Program used to obtain major choices |
+| `RevisionRequest` | Changes submitted for another version |
 
 When a controller method asks for one of these classes, Laravel validates it before running the method.
 
@@ -350,14 +360,14 @@ Located in `app/Data/Curriculum/`:
 |---|---|
 | `PdfExtraction` | Uploaded PDF, metadata, and draft owner |
 | `ChecklistSubmission` | Draft token, owner, rows, and metadata |
-| `CurriculumPageData` | Screen name and page data |
+| `PageData` | Screen name and page data |
 | `PublicationPlan` | Prepared information for database publication |
 
 DTO means **Data Transfer Object**. Its purpose is to make the expected information explicit.
 
 ### JSON response
 
-`CurriculumResponse` produces this common shape:
+`ModuleResponse` produces this common shape:
 
 ```json
 {
@@ -384,7 +394,7 @@ Follow this sequence when studying the import:
 3. **Choose metadata.** `entry.js` updates program and major controls.
 4. **Choose a PDF and extract.** JavaScript submits the upload to `/curricula/extract`.
 5. **Check permission and input.** The route Gate, request rules, and domain validation run.
-6. **Check the filename.** `CurriculumFilename` checks the selected program and, when applicable, major.
+6. **Check the filename.** `Filename` checks the selected program and, when applicable, major.
 7. **Check duplicates and limits.** The store checks the file and existing import information.
 8. **Read the PDF.** `ProgramOfStudyExtractor` uses Smalot and the application's parsing rules.
 9. **Create a temporary preview.** The PDF/draft is retained privately and tied to the session owner.
@@ -392,18 +402,18 @@ Follow this sequence when studying the import:
 11. **Review and correct.** The user checks units, prerequisites, semesters, and elective entries.
 12. **Confirm the save.** The browser posts the reviewed rows and draft token to `/curricula/imports`.
 13. **Validate again.** The server verifies the draft and submitted rows.
-14. **Save the source record.** `CurriculumImportStore` writes the private curriculum record.
-15. **Publish when database catalog mode is enabled.** `CurriculumEntryService` calls `CurriculumPublisher`.
+14. **Save the source record.** `ImportStore` writes the private curriculum record.
+15. **Publish when database catalog mode is enabled.** `EntryService` calls `Publisher`.
 16. **Return the destination.** The browser opens the saved curriculum.
 
 ### Important import files
 
 | File | Purpose |
 |---|---|
-| `Import/CurriculumEntryService.php` | Coordinates extraction/save and handles failures |
-| `Import/CurriculumImportStore.php` | Drafts, row validation, private records, duplicates, and catalog loading |
+| `Import/EntryService.php` | Coordinates extraction/save and handles failures |
+| `Import/ImportStore.php` | Drafts, row validation, private records, duplicates, and catalog loading |
 | `Import/ProgramOfStudyExtractor.php` | PDF text/table interpretation |
-| `Validation/CurriculumFilename.php` | Program/major filename matching |
+| `Validation/Filename.php` | Program/major filename matching |
 | `Validation/ChecklistPrerequisites.php` | Structured prerequisite validation |
 
 These paths are under `app/Services/Curriculum/`.
@@ -518,7 +528,7 @@ These identifiers serve different purposes. Mapping explicitly connects them; th
 
 ## 12. What publication actually does
 
-Read [CurriculumPublisher.php](../app/Services/Curriculum/Publication/CurriculumPublisher.php).
+Read [Publisher.php](../app/Services/Curriculum/Publication/Publisher.php).
 
 Its main public operations are:
 
@@ -591,7 +601,7 @@ The catalog classes live in `app/Services/Curriculum/Catalog/`.
 | `CatalogComparison` | Compares subject identities and recorded fields |
 | `CaisCatalogReader` | Prepared reader for the mapped CAIS schema |
 
-The live repository obtains saved catalog data through `CurriculumImportStore`. It does not automatically substitute demonstration curricula when the database fails.
+The live repository obtains saved catalog data through `ImportStore`. It does not automatically substitute demonstration curricula when the database fails.
 
 `CaisCatalogReader` is integration code, not a separate “CAIS mode” button. Do not assume that every visible screen directly queries `tbl_subjects` through this class.
 
@@ -612,7 +622,7 @@ Comparison needs rules for matching subjects. A title difference, unit differenc
 
 ## 15. Editing creates another version
 
-Read [CurriculumRevisionService.php](../app/Services/Curriculum/Revision/CurriculumRevisionService.php).
+Read [RevisionService.php](../app/Services/Curriculum/Revision/RevisionService.php).
 
 The edit route retrieves the saved source snapshot. The factory opens the entry screen with those rows already filled in.
 
@@ -644,7 +654,7 @@ Concurrency and retry checks matter here: two requests should not independently 
 
 ## 16. What “remove” currently means
 
-Read [CurriculumRemovalService.php](../app/Services/Curriculum/Revision/CurriculumRemovalService.php).
+Read [RemovalService.php](../app/Services/Curriculum/Revision/RemovalService.php).
 
 The current database behavior is withdrawal:
 
@@ -817,7 +827,7 @@ Use the PHP executable compatible with the installed dependencies. If the termin
 | Button does nothing | Browser console and Network tab | `app.js`, then the page module |
 | “Page scripts could not be loaded” | Failed module request in Network tab | Asset base URL, imports, script component |
 | Wrong program/major choices | `ProgramManifest` | Inventory and `entry.js` |
-| Filename rejected | `CurriculumFilename` | Selected program and major |
+| Filename rejected | `Filename` | Selected program and major |
 | PDF rows incorrect | `ProgramOfStudyExtractor` | Extracted text and the PDF's actual layout |
 | Units or prerequisites rejected | Form Request and shared validation | Row data sent by `entry.js` |
 | Save fails | Response errors and Laravel log | Entry service, store, publisher |
@@ -859,8 +869,8 @@ Some classes, especially the import store and entry JavaScript, still handle man
 Read these in order:
 
 1. [routes/web.php](../routes/web.php)
-2. [CurriculumEntryController.php](../app/Http/Controllers/Curriculum/CurriculumEntryController.php), only `import()`
-3. [CurriculumPageFactory.php](../app/Factories/Curriculum/CurriculumPageFactory.php), only `pdf()`
+2. [EntryController.php](../app/Http/Controllers/Curriculum/EntryController.php), only `import()`
+3. [PageFactory.php](../app/Factories/Curriculum/PageFactory.php), only `pdf()`
 4. [index.blade.php](../resources/views/index.blade.php)
 5. [import.blade.php](../resources/views/curriculum/entry/import.blade.php)
 6. [app.js](../public/js/app.js)
@@ -872,12 +882,12 @@ At this point, try explaining aloud: “This URL prepares this screen, puts it i
 Read:
 
 1. The submission handling in `public/js/entry/entry-page.js`.
-2. `CurriculumEntryController::storeManual()`.
-3. `CurriculumEntryRequest`.
+2. `EntryController::storeManual()`.
+3. `EntryRequest`.
 4. `ChecklistSubmission`.
-5. `CurriculumEntryService::saveManual()`.
-6. `CurriculumImportStore::saveManual()`.
-7. `CurriculumProposalStore::stage()` saves the unapproved proposal. `CurriculumPublisher::publish()` runs later through approval, not on an ordinary draft save.
+5. `EntryService::saveManual()`.
+6. `ImportStore::saveManual()`.
+7. `ProposalStore::stage()` saves the unapproved proposal. `Publisher::publish()` runs later through approval, not on an ordinary draft save.
 
 Ask one question per step: **What information comes in, and what comes out?**
 
@@ -925,7 +935,7 @@ Views in `resources/views/curriculum/` are grouped by screen responsibility:
 
 Browser modules stay in `public/js/`: `catalog/` handles browsing, `entry/` handles form editing, `access/` handles assignments, and `shared/` contains HTTP and reusable controls. `app.js` remains the lazy-loading entry point. `CurriculumScripts` versions modules recursively so nested imports receive updated assets.
 
-Backend layers retain Laravel's structure: controllers receive requests, factories prepare screens, DTOs carry data, services implement operations, and models access storage. Approval logic is in `Services/Curriculum/Approval/CurriculumApprovalService.php`; unfinished draft storage is in `Services/Curriculum/Draft/`. `Data/Curriculum/CatalogPageQuery.php` represents catalog query parameters and replaces the former `CatalogPage` name.
+Backend layers retain Laravel's structure: controllers receive requests, factories prepare screens, DTOs carry data, services implement operations, and models access storage. Approval logic is in `Services/Curriculum/Approval/ApprovalService.php`; unfinished draft storage is in `Services/Curriculum/Draft/`. `Data/Curriculum/CatalogPageQuery.php` represents catalog query parameters and replaces the former `CatalogPage` name.
 
 
 ## 26. Following the reference project's Laravel conventions
@@ -935,12 +945,12 @@ The October 22 refactor keeps each responsibility in a predictable folder:
 | What you need to change | Where to start |
 |---|---|
 | Which URL handles an action | `routes/web.php` |
-| Open the curriculum catalog | `Http/Controllers/Curriculum/CurriculumController.php` |
-| Create manually or import a PDF | `Http/Controllers/Curriculum/CurriculumEntryController.php` |
-| Edit an approved curriculum or existing proposal | `Http/Controllers/Curriculum/CurriculumRevisionController.php` |
-| Remove saved records | `Http/Controllers/Curriculum/CurriculumRemovalController.php` |
-| Allowed access-management fields | `Http/Requests/Curriculum/CurriculumAccessRequest.php` |
-| Required confirmation and review remarks | `Http/Requests/Curriculum/CurriculumApprovalRequest.php` |
+| Open the curriculum catalog | `Http/Controllers/Curriculum/CatalogController.php` |
+| Create manually or import a PDF | `Http/Controllers/Curriculum/EntryController.php` |
+| Edit an approved curriculum or existing proposal | `Http/Controllers/Curriculum/RevisionController.php` |
+| Remove saved records | `Http/Controllers/Curriculum/RemovalController.php` |
+| Allowed access-management fields | `Http/Requests/Curriculum/AccessRequest.php` |
+| Required confirmation and review remarks | `Http/Requests/Curriculum/ApprovalRequest.php` |
 | Program review fields and mapping inputs | `Http/Requests/Curriculum/ProgramTransitionRequest.php` |
 | Catalog URL validation | `Services/Curriculum/Validation/CatalogQueryValidator.php` |
 | Catalog filter values | `Data/Curriculum/CatalogPageQuery.php` |
@@ -952,15 +962,15 @@ Paths in this table, except routes, are relative to `app/`.
 
 ```text
 routes/web.php
-  -> CurriculumController::index
-  -> CurriculumPageFactory::catalog
+  -> CatalogController::index
+  -> PageFactory::catalog
   -> CatalogPageFactory::make
        -> CatalogRepository loads authorized records
        -> CatalogQueryValidator checks filter input
        -> CatalogPageQuery carries typed values and validation errors
        -> CatalogExplorer filters/groups and CatalogComparison compares
-  -> CurriculumPageData carries the prepared screen and values
-  -> Blade HTML or CurriculumResponse JSON
+  -> PageData carries the prepared screen and values
+  -> Blade HTML or ModuleResponse JSON
 ```
 
 The important correction is that the DTO no longer performs all these tasks itself. You can read `CatalogPageQuery` to see the available filters without needing to understand database loading or HTML preparation. Its `values()` and `state()` methods only expose those values for the view and URL.
@@ -969,9 +979,9 @@ The important correction is that the DTO no longer performs all these tasks itse
 
 ```text
 routes/web.php and permission middleware
-  -> CurriculumApprovalRequest validates action, confirmation, remarks
-  -> CurriculumApprovalController::store
-  -> CurriculumApprovalService::transition
+  -> ApprovalRequest validates action, confirmation, remarks
+  -> ApprovalController::store
+  -> ApprovalService::transition
        -> checks actor, record, current state, and saved corrections
        -> updates the record and audit history within a transaction
        -> publishes an official version only on approval

@@ -2,7 +2,7 @@
 
 namespace App\Services\Curriculum\Reference;
 
-use App\Models\CurriculumProgramRequest;
+use App\Models\Curriculum\ProgramRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,7 +32,7 @@ class ProgramMappings
     public function program(array $entry): ?array
     {
         if (isset($entry['program_request_id'])) {
-            $request = CurriculumProgramRequest::approved()->find($entry['program_request_id']);
+            $request = ProgramRequest::approved()->find($entry['program_request_id']);
             if (! $request || $request->mapping_database !== DB::connection(config('curriculum.connection'))->getDatabaseName()) {
                 return null;
             }

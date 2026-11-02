@@ -33,7 +33,7 @@
             >
             <select id="approval-status-filter" name="status" class="control">
                 <option value="">All permitted statuses</option>
-                @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES as $value => $label)
+                @foreach (\App\Services\Curriculum\Catalog\ListService::STATUSES as $value => $label)
                     <option value="{{ $value }}" @selected ($status === $value)>
                         {{ $label }}
                     </option>
@@ -45,7 +45,7 @@
                 >Sort curricula</label
             >
             <select id="approval-sort" name="sort" class="control">
-                @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::SORTS as $value => $label)
+                @foreach (\App\Services\Curriculum\Catalog\ListService::SORTS as $value => $label)
                     <option value="{{ $value }}" @selected ($sort === $value)>
                         {{ $label }}
                     </option>

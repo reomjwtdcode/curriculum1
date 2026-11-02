@@ -5,9 +5,9 @@ namespace App\Services\Curriculum\Reference;
 use App\Data\Curriculum\ProgramSubmission;
 use App\Models\Cais\Major;
 use App\Models\Cais\Program;
-use App\Models\CurriculumProgramAssignment;
-use App\Models\CurriculumProgramMajor;
-use App\Models\CurriculumProgramRequest;
+use App\Models\Curriculum\ProgramAssignment;
+use App\Models\Curriculum\ProgramMajor;
+use App\Models\Curriculum\ProgramRequest;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,14 +18,14 @@ class ProgramRequestService
 {
     public function colleges(User $actor): array
     {
-        $assigned = CurriculumProgramAssignment::where('user_id', $actor->getKey())->pluck('program_key');
+        $assigned = ProgramAssignment::where('user_id', $actor->getKey())->pluck('program_key');
         // Scope comes from existing assignments, never from a college posted by the browser.
         return collect(app(ProgramManifest::class)->inventoryPrograms())
             ->filter(fn ($entry) => $assigned->contains($entry['id']) || $assigned->contains($entry['base_program_id']))
             ->pluck('college_id')->unique()->values()->all();
     }
 
-    public function canView(User $actor, CurriculumProgramRequest $program): bool
+    public function canView(User $actor, ProgramRequest $program): bool
     {
         return $actor->hasPermissionTo('curricula.view-all')
             || ($program->status === 'approved' && $actor->hasPermissionTo('curricula.view-approved'))
@@ -33,7 +33,7 @@ class ProgramRequestService
                 && in_array($program->college_key, $this->colleges($actor), true));
     }
 
-    public function canEdit(User $actor, CurriculumProgramRequest $program): bool
+    public function canEdit(User $actor, ProgramRequest $program): bool
     {
         return $actor->hasPermissionTo('curricula.create')
             && (string) $program->user_id === (string) $actor->getKey()
@@ -41,7 +41,7 @@ class ProgramRequestService
             && in_array($program->status, ['draft', 'returned'], true);
     }
 
-    public function save(User $actor, ProgramSubmission $input, ?string $id = null): CurriculumProgramRequest
+    public function save(User $actor, ProgramSubmission $input, ?string $id = null): ProgramRequest
     {
         abort_unless($actor->hasPermissionTo('curricula.create'), 403);
         abort_unless(in_array($input->college, $this->colleges($actor), true), 403);
@@ -55,8 +55,8 @@ class ProgramRequestService
         }
         try {
             return $actor->getConnection()->transaction(function () use ($actor, $input, $id, $normalize) {
-                $program = $id ? CurriculumProgramRequest::whereKey($id)->lockForUpdate()->firstOrFail()
-                    : new CurriculumProgramRequest(['id' => (string) Str::uuid(), 'user_id' => $actor->getKey(),
+                $program = $id ? ProgramRequest::whereKey($id)->lockForUpdate()->firstOrFail()
+                    : new ProgramRequest(['id' => (string) Str::uuid(), 'user_id' => $actor->getKey(),
                         'status' => 'draft', 'edit_count' => 1, 'history' => []]);
                 if ($id) {
                     abort_unless($this->canEdit($actor, $program), 403);
@@ -96,7 +96,7 @@ class ProgramRequestService
         array $majorMappings,
     ): void {
         $actor->getConnection()->transaction(function () use ($actor, $id, $action, $revision, $remarks, $courseId, $majorMappings) {
-            $program = CurriculumProgramRequest::whereKey($id)->lockForUpdate()->firstOrFail();
+            $program = ProgramRequest::whereKey($id)->lockForUpdate()->firstOrFail();
             abort_unless($this->canView($actor, $program), 403);
             $this->checkRevision($program, $revision);
             $previous = $program->status;
@@ -135,14 +135,14 @@ class ProgramRequestService
         });
     }
 
-    private function checkRevision(CurriculumProgramRequest $program, ?int $revision): void
+    private function checkRevision(ProgramRequest $program, ?int $revision): void
     {
         if ($program->edit_count !== $revision) {
             throw ValidationException::withMessages(['program' => 'This program has changed. Refresh before continuing.']);
         }
     }
 
-    private function saveMajors(CurriculumProgramRequest $program, array $input): bool
+    private function saveMajors(ProgramRequest $program, array $input): bool
     {
         $existing = $program->majors()->get()->keyBy('id');
         foreach ($input as $index => $major) {
@@ -156,7 +156,7 @@ class ProgramRequestService
         $retained = [];
         foreach ($input as $position => $fields) {
             $id = $fields['id'] ?? $existing->firstWhere('name', $fields['name'])?->id ?? (string) Str::uuid();
-            $major = $existing->get($id) ?? new CurriculumProgramMajor([
+            $major = $existing->get($id) ?? new ProgramMajor([
                 'id' => $id, 'program_request_id' => $program->id,
                 'entry_key' => $program->programKey().'-major-'.$id,
             ]);
@@ -171,7 +171,7 @@ class ProgramRequestService
         return $changed;
     }
 
-    private function validateMapping(CurriculumProgramRequest $program, ?int $courseId, array $majorMappings): void
+    private function validateMapping(ProgramRequest $program, ?int $courseId, array $majorMappings): void
     {
         $collegeId = app(ProgramMappings::class)->college($program->college_key);
         $course = $courseId ? Program::find($courseId) : null;

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\Approval\CurriculumRemarks;
+use App\Services\Curriculum\Approval\Remarks;
 use Tests\TestCase;
 
 class CurriculumRemarksTest extends TestCase
@@ -17,7 +17,7 @@ class CurriculumRemarksTest extends TestCase
             'id' => 'newer', 'version' => 2, 'revision_of' => 'older', 'approval_remarks' => null,
             'approval_history' => [['remarks' => 'Correct <title>.', 'at' => '2026-10-21T01:00:00Z'], ['remarks' => null, 'at' => '2026-10-21T02:00:00Z']],
         ];
-        $service = app(CurriculumRemarks::class);
+        $service = app(Remarks::class);
         $remarks = $service->collect($record, ['older' => $parent]);
         $this->assertSame(['Correct <title>.', 'Check the units.'], array_column($remarks, 'text'));
         $this->assertSame([2, 1], array_column($remarks, 'version'));
@@ -31,6 +31,6 @@ class CurriculumRemarksTest extends TestCase
     public function test_legacy_current_remarks_are_visible_without_history_and_cycles_stop(): void
     {
         $record = ['id' => 'one', 'version' => 1, 'revision_of' => 'one', 'approval_remarks' => 'Legacy remarks.'];
-        $this->assertCount(1, app(CurriculumRemarks::class)->collect($record, ['one' => $record]));
+        $this->assertCount(1, app(Remarks::class)->collect($record, ['one' => $record]));
     }
 }

@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ImportStore;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -47,7 +47,7 @@ class CurriculumManualEntryTest extends TestCase
         $slot = $this->row(['code' => 'ITELEC 4____', 'entry_type' => 'Elective slot', 'title' => 'IT Elective 1']);
         $option = $this->row(['code' => 'ITELEC 4100', 'entry_type' => 'Elective option',
             'year_level' => null, 'semester' => null, 'elective_group' => 'Professional electives', 'specialization' => 'Software']);
-        $id = app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner', $this->metadata(), [
+        $id = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', $this->metadata(), [
             $slot, [...$slot, 'title' => 'IT Elective 2', 'semester' => 2],
             $option, [...$option, 'specialization' => 'Networks'],
         ]);
@@ -66,7 +66,7 @@ class CurriculumManualEntryTest extends TestCase
         foreach (['units', 'lecture_units', 'laboratory_units'] as $field) {
             foreach (['', null, 'abc', '1.5', 1.5, '1.0', '1e1', '+1', '-1', '<>', '-', '001', '100', '13', 13, true, ['3']] as $value) {
                 try {
-                    app(CurriculumImportStore::class)->saveManual(
+                    app(ImportStore::class)->saveManual(
                         (string) Str::uuid(),
                         'owner',
                         $this->metadata(),
@@ -93,7 +93,7 @@ class CurriculumManualEntryTest extends TestCase
 
     public function test_retries_do_not_duplicate_or_overwrite_and_new_forms_remain_independent_version_one(): void
     {
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $token = (string) Str::uuid();
         $id = $store->saveManual($token, 'owner', $this->metadata(), [$this->row()]);
         $this->assertSame($id, $store->saveManual($token, 'owner', $this->metadata(), [$this->row(['units' => '9'])]));
@@ -127,7 +127,7 @@ class CurriculumManualEntryTest extends TestCase
         ];
         foreach ($cases as [$rows, $fields]) {
             try {
-                app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner', $this->metadata(), $rows);
+                app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', $this->metadata(), $rows);
                 $this->fail('Invalid rows must not be saved.');
             } catch (ValidationException $exception) {
                 foreach ($fields as $field) {
@@ -167,7 +167,7 @@ class CurriculumManualEntryTest extends TestCase
             $invalid = $rows;
             $invalid[$index] = array_replace($invalid[$index], $overrides);
             try {
-                app(CurriculumImportStore::class)->validateRows($invalid);
+                app(ImportStore::class)->validateRows($invalid);
                 $this->fail('Invalid prerequisite selection must be rejected.');
             } catch (ValidationException $exception) {
                 $this->assertArrayHasKey("rows.$index.$field", $exception->errors());
@@ -177,12 +177,12 @@ class CurriculumManualEntryTest extends TestCase
         $rows[0]['entry_type'] = 'Elective option';
         $rows[0]['elective_group'] = 'Options';
         $this->expectException(ValidationException::class);
-        app(CurriculumImportStore::class)->validateRows($rows);
+        app(ImportStore::class)->validateRows($rows);
     }
 
     public function test_structured_prerequisite_text_preserves_blank_null_dash_and_length_limits(): void
     {
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         foreach (['', null, '-', '  Consent of instructor  '] as $text) {
             $row = $this->row(['row_key' => (string) Str::uuid(), 'prerequisite_subjects' => [], 'prerequisite_text' => $text]);
             $this->assertSame($text, $store->validateRows([$row])[0]['prerequisites']);
@@ -210,7 +210,7 @@ class CurriculumManualEntryTest extends TestCase
     public function test_manual_service_revalidates_program_and_optional_metadata(): void
     {
         $this->expectException(ValidationException::class);
-        app(CurriculumImportStore::class)->saveManual(
+        app(ImportStore::class)->saveManual(
             (string) Str::uuid(),
             'owner',
             $this->metadata(['program' => 'invented']),
@@ -220,7 +220,7 @@ class CurriculumManualEntryTest extends TestCase
 
     public function test_manual_curricula_support_filtering_history_and_spelling_level_comparison(): void
     {
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $first = $store->saveManual((string) Str::uuid(), 'owner', $this->metadata(), [$this->row()]);
         $second = $store->saveManual(
             (string) Str::uuid(),
@@ -245,7 +245,7 @@ class CurriculumManualEntryTest extends TestCase
 
     public function test_source_text_is_escaped_when_the_saved_curriculum_is_viewed(): void
     {
-        $id = app(CurriculumImportStore::class)->saveManual(
+        $id = app(ImportStore::class)->saveManual(
             (string) Str::uuid(),
             'owner',
             $this->metadata(['sourceReference' => '<script>alert(1)</script>']),

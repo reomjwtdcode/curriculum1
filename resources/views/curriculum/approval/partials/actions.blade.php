@@ -30,7 +30,7 @@
     @if ($record['newer_version_id'] ?? null)
         <div class="panel mb-4 space-y-3 border border-clsu-green/30 p-5 text-base">
             <h3 class="text-lg font-semibold text-cobra-green">Viewing an earlier version</h3>
-            <p class="leading-relaxed text-muted">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ \App\Services\Curriculum\Catalog\CurriculumListService::STATUSES[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
+            <p class="leading-relaxed text-muted">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ \App\Services\Curriculum\Catalog\ListService::STATUSES[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
             @if ($record['newer_version_status'] === 'submitted')
                 <p class="leading-relaxed text-muted">Corrections have been saved and submitted to OLOI. Approval and return actions are available to OLOI on Version {{ $record['newer_version_number'] }}.</p>
             @elseif ($record['newer_version_status'] === 'draft')

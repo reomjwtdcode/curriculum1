@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Http\Resources\Curriculum\CurriculumResponse;
+use App\Http\Resources\Curriculum\ModuleResponse;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
@@ -14,10 +14,10 @@ class CurriculumStandardTest extends TestCase
     {
         $this->assertSame([
             'success' => true, 'message' => 'Saved.', 'data' => ['id' => 'record'], 'errors' => null,
-        ], (new CurriculumResponse(['id' => 'record'], 'Saved.'))->response()->getData(true));
+        ], (new ModuleResponse(['id' => 'record'], 'Saved.'))->response()->getData(true));
         $this->assertSame([
             'success' => false, 'message' => 'Check fields.', 'data' => null, 'errors' => ['rows' => ['Required']],
-        ], (new CurriculumResponse(null, 'Check fields.', false, ['rows' => ['Required']]))
+        ], (new ModuleResponse(null, 'Check fields.', false, ['rows' => ['Required']]))
             ->response()->getData(true));
     }
 

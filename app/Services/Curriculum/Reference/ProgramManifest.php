@@ -2,8 +2,8 @@
 
 namespace App\Services\Curriculum\Reference;
 
-use App\Models\CurriculumProgramRequest;
-use App\Services\Curriculum\Access\CurriculumAccess;
+use App\Models\Curriculum\ProgramRequest;
+use App\Services\Curriculum\Access\AccessScope;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -127,7 +127,7 @@ class ProgramManifest
                 $ids[] = $entry['base_program_id'];
             }
         }
-        $model = new CurriculumProgramRequest();
+        $model = new ProgramRequest();
         if ($model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
             foreach ($model->newQuery()->with('majors')->approved()->orderBy('name')->get() as $program) {
                 array_push($reference['programs'], ...$program->referenceEntries());
@@ -142,7 +142,7 @@ class ProgramManifest
         $programOptions = $majorOptions = [];
         foreach ($this->reference()['programs'] as $entry) {
             if (request()->route() && auth()->user()?->hasPermissionTo('curricula.create')
-                && ! app(CurriculumAccess::class)->assigned(auth()->user(), $entry['id'])) {
+                && ! app(AccessScope::class)->assigned(auth()->user(), $entry['id'])) {
                 continue;
             }
             $programOptions[$entry['base_program_id']] = [

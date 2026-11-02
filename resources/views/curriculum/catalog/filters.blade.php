@@ -30,7 +30,7 @@
                 class="control"
             >
                 <option value="">All permitted statuses</option>
-                @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::STATUSES as $value => $label)
+                @foreach (\App\Services\Curriculum\Catalog\ListService::STATUSES as $value => $label)
                     @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === 'approved')
                         <option
                             value="{{ $value }}"
@@ -54,7 +54,7 @@
                     data-filter
                     class="control"
                 >
-                    @foreach (\App\Services\Curriculum\Catalog\CurriculumListService::SORTS as $value => $label)
+                    @foreach (\App\Services\Curriculum\Catalog\ListService::SORTS as $value => $label)
                         <option
                             value="{{ $value }}"
                             @selected ($sort === $value)

@@ -2,8 +2,8 @@
 
 namespace App\Services\Curriculum\Catalog;
 
-use App\Services\Curriculum\Access\CurriculumAccess;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -21,13 +21,13 @@ class CatalogRepository
             $user = auth()->user();
             if ($user && $user->hasPermissionTo('curricula.view-assigned')
                 && ! $user->hasAnyPermission(['curricula.view-approved', 'curricula.view-all'])) {
-                $access = app(CurriculumAccess::class);
+                $access = app(AccessScope::class);
                 $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => $access->assigned($user, $program['id'])));
                 $colleges = array_column($reference['programs'], 'college_id');
                 $reference['colleges'] = array_values(array_filter($reference['colleges'], fn ($college) => in_array($college['id'], $colleges, true)));
                 $reference['departments'] = array_values(array_filter($reference['departments'], fn ($department) => in_array($department['college_id'], $colleges, true)));
             }
-            return app(CurriculumImportStore::class)->appendToCatalog([
+            return app(ImportStore::class)->appendToCatalog([
                 ...$reference,
                 'curricula' => [],
                 'subjects' => [],

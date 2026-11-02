@@ -2,7 +2,7 @@
 
 namespace App\Exceptions;
 
-use App\Http\Resources\Curriculum\CurriculumResponse;
+use App\Http\Resources\Curriculum\ModuleResponse;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -71,7 +71,7 @@ class Handler extends ExceptionHandler
             $headers = $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
                 ? $exception->getHeaders() : [];
 
-            return (new CurriculumResponse(null, $message, false, $errors))
+            return (new ModuleResponse(null, $message, false, $errors))
                 ->response()->setStatusCode($status)->withHeaders($headers);
         });
         $this->reportable(function (Throwable $e) {

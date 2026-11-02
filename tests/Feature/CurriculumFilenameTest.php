@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Services\Curriculum\Validation\CurriculumFilename;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Import\ProgramOfStudyExtractor;
+use App\Services\Curriculum\Validation\Filename;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -13,7 +13,7 @@ class CurriculumFilenameTest extends TestCase
 {
     public function test_case_separators_and_suffixes_are_allowed(): void
     {
-        $validator = new CurriculumFilename();
+        $validator = new Filename();
         foreach (['Bachelor_of_Science_in_Biology_major_in_biotechnology.pdf', '2024 bachelor-of-science-in-biology-major-in-BIOTECHNOLOGY-revised.pdf'] as $name) {
             $validator->validate($name, ['base_program_name' => 'Bachelor of Science in Biology', 'major_name' => 'Biotechnology']);
         }
@@ -25,7 +25,7 @@ class CurriculumFilenameTest extends TestCase
     {
         foreach (['Bachelor of Science in Biology.pdf', 'Bachelor of Science in Biology major in Botany.pdf', 'Bachelor of Science in Biology major in Biotechnologys.pdf', 'BS Biology major in Biotechnology.pdf'] as $name) {
             try {
-                (new CurriculumFilename())->validate($name, ['base_program_name' => 'Bachelor of Science in Biology', 'major_name' => 'Biotechnology']);
+                (new Filename())->validate($name, ['base_program_name' => 'Bachelor of Science in Biology', 'major_name' => 'Biotechnology']);
                 $this->fail('Filename should be rejected.');
             } catch (ValidationException $exception) {
                 $this->assertArrayHasKey('pdf', $exception->errors());
@@ -37,7 +37,7 @@ class CurriculumFilenameTest extends TestCase
     {
         $this->mock(ProgramOfStudyExtractor::class)->shouldNotReceive('extract');
         $this->expectException(ValidationException::class);
-        app(CurriculumImportStore::class)->preview(
+        app(ImportStore::class)->preview(
             UploadedFile::fake()->createWithContent('wrong-program.pdf', '%PDF-1.4 example'),
             ['program' => 'bachelor-of-science-in-information-technology', 'title' => 'Test'],
             'owner',

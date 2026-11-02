@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Import\CurriculumImportStore;
+use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -55,7 +55,7 @@ class CurriculumMajorSelectionTest extends TestCase
 
     public function test_shared_specialization_options_remain_separate_and_do_not_inflate_units(): void
     {
-        $store = app(CurriculumImportStore::class);
+        $store = app(ImportStore::class);
         $slot = [...$this->row(), 'entry_type' => 'Elective slot', 'elective_group' => 'Professional Elective One'];
         $choices = [
             [...$this->row(), 'entry_type' => 'Elective option', 'elective_group' => 'Professional Elective One', 'specialization' => 'Track Alpha'],
@@ -77,7 +77,7 @@ class CurriculumMajorSelectionTest extends TestCase
     public function test_older_specialized_records_still_load_without_rewriting_them(): void
     {
         $disk = Storage::disk('local');
-        $id = app(CurriculumImportStore::class)->saveManual((string) Str::uuid(), 'owner', [
+        $id = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', [
             'program' => self::BOTANY, 'title' => 'Older Botany curriculum',
         ], [$this->row()]);
         $path = 'curriculum-imports/records/'.$id.'.json';

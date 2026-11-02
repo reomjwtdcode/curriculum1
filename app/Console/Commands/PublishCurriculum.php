@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\Curriculum\Publication\CurriculumPublisher;
+use App\Services\Curriculum\Publication\Publisher;
 use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -13,7 +13,7 @@ class PublishCurriculum extends Command
 
     protected $description = 'Validate saved curriculum publication; writes only with --write and publication enabled';
 
-    public function handle(CurriculumPublisher $publisher): int
+    public function handle(Publisher $publisher): int
     {
         try {
             if ($this->option('write')) {

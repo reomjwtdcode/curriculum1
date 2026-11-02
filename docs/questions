@@ -1,0 +1,23 @@
+OLOI
+Roles: Who can create, review, approve, manage access, and activate curricula?
+Program access: Which programs can each Chair manage, especially shared or supporting programs?
+Required information: What curriculum details, validation rules, and supporting documents are mandatory?
+Approval flow: What are the exact approval stages, including OLOI, BOR, and CHED?
+Approval evidence: Which resolution numbers, references, dates, signatures, and attachments must be recorded?
+Corrections and revisions: When should a submission be returned, rejected, withdrawn, or saved as a new version?
+Activation: When does an approved curriculum become usable, and what happens to previous versions?
+Student applicability: Which curriculum applies to each batch, major, transferee, shifting student, or returning student?
+Outputs: What reports, printable checklists, notifications, and audit history are required?
+Acceptance: Who verifies existing data, tests the workflows, and signs off before deployment?
+
+CAIS
+Login integration: How will the module identify the user signed in through CAIS?
+Roles and permissions: What existing role/session identifiers map to Admin, Department Chair, and OLOI?
+Official mappings: What are the authoritative college, department, program, and major IDs and relationships?
+Curriculum structure: How should separate majors, shared checklists, effective years, and revisions be represented?
+Subject publication: Which fields and values are required when saving approved curricula to tbl_subjects?
+Existing consumers: Which checklist, enrollment, advising, and scheduling queries will use these records?
+Curriculum selection: How does CAIS determine the applicable curriculum for each student, batch, and major?
+Historical integrity: How should new revisions preserve existing subject IDs, grades, and scheduling references?
+Failures and recovery: How should failed publication, retries, duplicate prevention, backups, and restoration work?
+Deployment and testing: What hosting, database access, storage, and staging setup are required, and who approves integration before launch?

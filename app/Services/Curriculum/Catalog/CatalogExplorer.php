@@ -107,7 +107,7 @@ class CatalogExplorer
         $subjects ??= $this->filterSubjects($data['subjects'], $filters);
         $ids = array_unique(array_column($subjects, 'curriculum_id'));
         $curricula = array_values(array_filter($data['curricula'], fn ($c) => in_array($c['id'], $ids, true)));
-        return app(CurriculumListService::class)->sort($curricula, $filters['sort'] ?? 'name_asc');
+        return app(ListService::class)->sort($curricula, $filters['sort'] ?? 'name_asc');
     }
 
     public static function prefix(string $code): string
