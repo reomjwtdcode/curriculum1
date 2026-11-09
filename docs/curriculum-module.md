@@ -1,5 +1,11 @@
 # Curriculum module
 
+## November 9 approved checklist downloads
+
+Download links use the native `download` attribute so the shared navigation loader does not block the page while the browser handles the file. Saving or cancelling the download leaves the catalog interactive.
+
+All existing roles can download an approved curriculum's Program of Study PDF from its detail toolbar, subject to their existing program/record access. Both the button and authenticated download endpoint use the same approval-only Gate. Draft, submitted, returned, removed and proposal records cannot be downloaded; activation is not required. The export uses the saved catalog version, preserves checklist values and lists elective/specialization choices separately from totals. It does not expose the uploaded source PDF. See [download workflow and verification](../MD/23_Approved_Checklist_Downloads.md), including the outstanding broader program-component/resource-requirement export scope.
+
 ## November 9 readability refactor
 
 The main catalog, approval-list, draft-page and entry-save paths now use explicit preparation steps, named dependencies and clearer variables. Unfinished editor saves share request/error handling while preserving distinct manual/PDF/revision payloads and navigation outcomes. Root Blade script selection no longer uses nested ternaries. An unreachable editor branch was removed. No routes, authorization rules, source values, schema, workflow transitions or JSON contracts changed.

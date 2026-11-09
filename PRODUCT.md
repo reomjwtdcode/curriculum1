@@ -45,7 +45,7 @@ The established workflow is: prepare a draft, save or resume it, review it, conf
 - Units use explicit integers from 0 through 12. Lecture and laboratory components must be entered, and their sum must not exceed 12. Zero values need understandable review guidance.
 - Use Laravel 10, Blade, Tailwind CSS and native JavaScript ES modules in public/js. Vite builds CSS only. Follow the CAIS technical standard, with PSR-12, thin controllers, page factories, typed DTOs, services and shared JSON Resources. Server validation and authorization remain authoritative.
 - Host CAIS role/session identifiers, program/major mappings and checklist/scheduling queries remain partly unconfirmed. Do not infer official IDs or ownership from local keys or reference code. Preserve tbl_subjects identities and scheduling references when creating revisions.
-- BOR/CHED fields, required documents and responsible roles remain open decisions. Downloadable curriculum PDFs are planned; the agreed export scope includes program components, checklist, elective/specialization choices and resource requirements, excluding the cover, rationale and revision highlights.
+- BOR/CHED fields, required documents and responsible roles remain open decisions. Admin, OLOI and Department Chairs can download approved, non-proposal curriculum checklists as PDFs within their existing viewing scope. Downloads include semester checklists, totals and elective/specialization choices. Program components and resource requirements remain part of the agreed broader export scope but are not yet captured as structured records; the export does not invent them. Cover, rationale and revision highlights are excluded.
 
 ## Brand Commitments
 

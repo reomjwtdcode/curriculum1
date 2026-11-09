@@ -77,6 +77,13 @@ class AccessScope
             && $this->assigned($user, $record['program_id']);
     }
 
+    public function canDownload(?User $user, array $record): bool
+    {
+        return ($record['approval_status'] ?? '') === 'approved'
+            && ! ($record['is_proposal'] ?? false)
+            && $this->canView($user, $record);
+    }
+
     public function canEdit(?User $user, array $record): bool
     {
         if (! $this->canView($user, $record)) {

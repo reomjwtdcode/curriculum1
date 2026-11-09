@@ -32,6 +32,9 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])->gro
     Route::get('/curricula/access', [AccessController::class, 'index'])->middleware('can:curricula.manage-access')->name('curricula.access');
     Route::put('/curricula/access/{user}', [AccessController::class, 'update'])->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])->name('curricula.access.update');
     Route::get('/', [CatalogController::class, 'index'])->name('curricula.index');
+    Route::get('/curricula/{curriculum}/download', [CatalogController::class, 'download'])
+        ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
+        ->middleware('throttle:20,1')->name('curricula.download');
     Route::get('/curricula/programs', [ProgramController::class, 'index'])->name('curricula.programs');
     Route::get('/curricula/programs/{program}', [ProgramController::class, 'show'])->whereUuid('program')->name('curricula.programs.show');
     Route::post('/curricula/programs/{program}/review', [ProgramController::class, 'transition'])->whereUuid('program')->middleware('throttle:curriculum-save')->name('curricula.programs.review');
