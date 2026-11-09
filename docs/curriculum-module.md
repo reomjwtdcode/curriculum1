@@ -2,6 +2,10 @@
 
 ## November 9 approved checklist downloads
 
+The latest PDF adjustment moves the program/major name above the first table and removes footers, visible page numbers and closing metadata/explanation notes. Semester totals remain in their table rows.
+
+PDF presentation follows the user's supplied checklist screenshots: compact monochrome grids, grouped unit headers, year/semester bands, cell-aligned totals and program/page footers, without yellow highlighting. The original values and approval/access rules are preserved.
+
 Download links use the native `download` attribute so the shared navigation loader does not block the page while the browser handles the file. Saving or cancelling the download leaves the catalog interactive.
 
 All existing roles can download an approved curriculum's Program of Study PDF from its detail toolbar, subject to their existing program/record access. Both the button and authenticated download endpoint use the same approval-only Gate. Draft, submitted, returned, removed and proposal records cannot be downloaded; activation is not required. The export uses the saved catalog version, preserves checklist values and lists elective/specialization choices separately from totals. It does not expose the uploaded source PDF. See [download workflow and verification](../MD/23_Approved_Checklist_Downloads.md), including the outstanding broader program-component/resource-requirement export scope.

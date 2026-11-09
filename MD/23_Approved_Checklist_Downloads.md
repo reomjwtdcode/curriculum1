@@ -1,5 +1,13 @@
 # Approved checklist PDF downloads
 
+Latest presentation adjustment: the program name and recorded major now appear once above the first table. The program footer, page numbers and closing version/approval/effectivity, overall-total and blank-cell explanation notes are removed at the user's request. Semester Total rows and all source values remain unchanged. Natural page breaks remain necessary for long checklists; only visible pagination numbering is removed. This supersedes the footer and closing-note descriptions below.
+
+## User-supplied table format
+
+The November 9 screenshot references supersede the initial styled PDF layout. Exports now use compact monochrome tables, centered ordinal year/semester bands, Catalogue No., Descriptive Title, grouped No. of Units (Lec/Lab), Total Units and Prerequisite columns. Totals occupy the corresponding unit cells. Elective groups follow the checklist. Yellow source highlights are deliberately omitted. Each page carries the program name (and recorded major) at bottom left and its standalone page number at right; numbering starts at 1, not the source document's 12. Saved version/effectivity and overall totals remain in a small closing note. No source data is changed.
+
+The BSIT regression fixture was rendered and visually checked across three pages with this format. Pagination adapts to each curriculum's actual rows; the screenshot's exact page breaks are not hardcoded.
+
 ## Download navigation fix
 
 The PDF anchor declares the native `download` attribute. The existing `initializeNavigationLoading()` handler in `public/js/shared/http.js` excludes these links from its blocking page-navigation overlay. An attachment does not navigate away or trigger a new page load; without this attribute, saving or cancelling the browser download left the page inert behind "Opening page...". The feature test checks the attribute for all three roles. Authorization and server attachment headers are unchanged.

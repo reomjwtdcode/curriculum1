@@ -54,8 +54,14 @@ class CurriculumDownloadTest extends TestCase
             $text = (new Parser())->parseContent($response->getContent())->getText();
             $this->assertStringContainsString('Computing & Society', $text);
             $this->assertStringContainsString('Elective choice', $text);
-            $this->assertStringContainsString('Checklist total: 3 units', $text);
-            $this->assertStringContainsString('Software', $text);
+            $this->assertStringContainsString('Bachelor of Science in Information Technology', $text);
+            $this->assertStringNotContainsString('Checklist total:', $text);
+            $this->assertStringNotContainsString('Effective year:', $text);
+            $this->assertStringNotContainsString('Blank cells and dashes', $text);
+            $this->assertStringContainsString('SOFTWARE', $text);
+            $this->assertStringContainsString('First Year', $text);
+            $this->assertStringContainsString('First Semester', $text);
+            $this->assertStringContainsString('No. of Units', $text);
         }
     }
 
@@ -103,7 +109,7 @@ class CurriculumDownloadTest extends TestCase
         $pdf = (new Parser())->parseContent($response->getContent());
         $this->assertGreaterThan(1, count($pdf->getPages()));
         $this->assertStringContainsString('Course 69 <b>literal text</b>', $pdf->getText());
-        $this->assertStringContainsString('Checklist total: 210 units', $pdf->getText());
+        $this->assertStringContainsString('210', $pdf->getText());
         $html = view('curriculum.shared.catalog.pdf-table', ['items' => collect($rows), 'total' => null])->render();
         $this->assertStringContainsString('&lt;b&gt;literal text&lt;/b&gt;', $html);
         $this->assertStringContainsString('<td class="units"></td>', $html);

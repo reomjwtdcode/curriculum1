@@ -44,7 +44,6 @@ class ChecklistPdf
             ...$values, 'record' => $record,
         ])->render());
         $pdf->render();
-        $pdf->getCanvas()->page_text(42, 810, 'Program of Study | Page {PAGE_NUM} of {PAGE_COUNT}', $pdf->getFontMetrics()->getFont('DejaVu Sans'), 8);
 
         $name = Str::slug($record['base_program_name'] ?? $record['program_name']);
 

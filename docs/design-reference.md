@@ -1,5 +1,11 @@
 # CLSU design reference
 
+## Downloadable checklist format
+
+Latest user direction: place the program name and recorded major above the first table, remove the program footer and page numbers, and omit the closing metadata/total/explanation notes. Preserve semester total rows and the reference table layout. This supersedes the footer details below.
+
+The user's November 9 screenshots define the PDF export format: compact black-and-white bordered tables, centered year/semester bands, a two-row header grouping Lec/Lab beneath No. of Units, aligned Total rows, separate elective/specialization tables and program-name/page-number footers. Ignore yellow source highlights. This print-specific direction supersedes the initial green PDF styling; web brand tokens and screen tables are unchanged.
+
 ## Checklist table consistency
 
 Read-only semester and elective checklist tables share fixed column proportions: code 13%, each unit column 9%, prerequisites 18%, and source 10% when present. The descriptive title receives the remaining width. Headers and values use 14px type and consistent padding; units align centrally and other text aligns left/top. Long text wraps, and narrow screens scroll the table locally at a 64rem minimum width. Inline source whitespace remains preserved, including blank/dash values and original capitalization. Other catalog/history tables are unaffected.
