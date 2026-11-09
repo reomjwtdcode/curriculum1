@@ -346,6 +346,21 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .catalog-table th { @apply whitespace-nowrap bg-stone-50 px-5 py-3 text-xs font-semibold text-muted; }
     .catalog-table td { @apply border-t border-stone-100 px-5 py-4; }
     .catalog-table tbody tr { @apply hover:bg-stone-50/50; }
+    .checklist-table { table-layout: fixed; min-width: 64rem; }
+    .checklist-code-column { width: 13%; }
+    .checklist-unit-column { width: 9%; }
+    .checklist-prerequisite-column { width: 18%; }
+    .checklist-source-column { width: 10%; }
+    .checklist-table :is(th, td) {
+        padding: 0.875rem 1rem;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        vertical-align: top;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .checklist-table th { color: var(--color-ink); background: var(--color-workspace-soft); }
+    .checklist-table .checklist-units { text-align: center; font-variant-numeric: tabular-nums; }
     .catalog-table tbody tr:target {
         background: color-mix(in srgb, var(--color-clsu-yellow) 18%, white);
         outline: 2px solid var(--color-clsu-gold);

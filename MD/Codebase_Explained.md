@@ -1,5 +1,11 @@
 # Understanding the Curriculum Management Codebase
 
+For a shorter first read, start with [the developer entry guide](22_Developer_Start_Here.md). It traces actual requests and identifies host integration files. This longer document remains the detailed reference.
+
+## November 9 readability update
+
+Page factories now show draft loading and revision preparation with explicit variables and dependencies. Catalog status filtering, pagination and comparison have named methods, with explicit Blade output keys. Approval listing dependencies are constructor arguments and its row construction uses a direct loop. Entry saving separates source persistence from optional proposal staging. The editor uses one unfinished-save request handler, removes an unreachable rendering branch, and names selection messages and rendering functions by purpose. Catalog request variables distinguish cancellation, request ordering and search timing. The root Blade view selects its browser module with readable conditions. Routes, permissions, schemas, source data and response contracts are unchanged.
+
 This explains the application, with the controller and catalog architecture updated on October 22, 2026 after studying the supplied CLSU-CAIS-main reference archive. Later updates in this document supersede historical workflow examples. It covers our application and how its pieces work together, rather than every line inside third-party packages.
 
 **You do not need to memorize this codebase to understand it.** Start by following one action from beginning to end. Once that makes sense, the other actions reuse many of the same parts.

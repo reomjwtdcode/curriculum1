@@ -14,7 +14,19 @@ class CurriculumScriptsTest extends TestCase
             $this->assertSame(1, substr_count($html, 'data-workspace>'));
             $this->assertStringContainsString('data-workspace-navigation="true"', $html);
             $this->assertStringContainsString('aria-label="Module pages"', $html);
-            $this->assertStringContainsString('href="'.url($url).'" class="workspace-nav-link is-current"', $html);
+            $document = new \DOMDocument();
+            $previousErrorSetting = libxml_use_internal_errors(true);
+            try {
+                $document->loadHTML($html);
+            } finally {
+                libxml_clear_errors();
+                libxml_use_internal_errors($previousErrorSetting);
+            }
+            $navigation = new \DOMXPath($document);
+            $currentLinks = $navigation->query('//a[@href="'.url($url).'" and @aria-current="page"'
+                .' and contains(concat(" ", normalize-space(@class), " "), " workspace-nav-link ")'
+                .' and contains(concat(" ", normalize-space(@class), " "), " is-current ")]');
+            $this->assertSame(1, $currentLinks->length, 'The current page must have one active sidebar link.');
             $this->assertStringNotContainsString('>Manage access<', $html);
             $this->assertStringNotContainsString('>Curriculum approvals<', $html);
         }

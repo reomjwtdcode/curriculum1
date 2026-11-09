@@ -17,6 +17,7 @@ class EntryService
     public function __construct(
         private readonly ImportStore $store,
         private readonly ManualDraftIdentity $identity,
+        private readonly ProposalStore $proposals,
     ) {
     }
 
@@ -40,7 +41,13 @@ class EntryService
     {
         $token = $this->identity->resolve($submission->draftToken, $submission->owner);
         try {
-            $id = $this->stageSaved($this->store->saveManual($token, $submission->owner, $submission->metadata, $submission->rows));
+            $id = $this->store->saveManual(
+                $token,
+                $submission->owner,
+                $submission->metadata,
+                $submission->rows,
+            );
+            $this->stageProposalIfEnabled($id);
             if ($workingDraftId !== null) {
                 WorkingDraft::ownedBy($actor)->whereKey($workingDraftId)->delete();
             }
@@ -58,19 +65,25 @@ class EntryService
         }
     }
 
-    private function stageSaved(string $id, bool $unfinished = false): string
+    private function stageProposalIfEnabled(string $id, bool $unfinished = false): void
     {
         if (config('curriculum_publication.catalog')) {
-            app(ProposalStore::class)->stage($id, auth()->user(), $unfinished);
+            $this->proposals->stage($id, auth()->user(), $unfinished);
         }
-
-        return $id;
     }
 
     public function saveImport(ChecklistSubmission $submission, bool $unfinished = false): string
     {
         try {
-            return $this->stageSaved($this->store->save($submission->draftToken, $submission->owner, $submission->rows, $unfinished), $unfinished);
+            $id = $this->store->save(
+                $submission->draftToken,
+                $submission->owner,
+                $submission->rows,
+                $unfinished,
+            );
+            $this->stageProposalIfEnabled($id, $unfinished);
+
+            return $id;
         } catch (ValidationException $exception) {
             throw $exception;
         } catch (Throwable $exception) {

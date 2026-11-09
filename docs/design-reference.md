@@ -1,5 +1,9 @@
 # CLSU design reference
 
+## Checklist table consistency
+
+Read-only semester and elective checklist tables share fixed column proportions: code 13%, each unit column 9%, prerequisites 18%, and source 10% when present. The descriptive title receives the remaining width. Headers and values use 14px type and consistent padding; units align centrally and other text aligns left/top. Long text wraps, and narrow screens scroll the table locally at a 64rem minimum width. Inline source whitespace remains preserved, including blank/dash values and original capitalization. Other catalog/history tables are unaffected.
+
 ## Revision drafts alignment
 
 Drafts reuse the shared request heading, yellow underline and authorized saved-proposal count. Saved proposals use the common white-content/pale-green-action record layout. For users permitted to revise approved curricula, an empty proposal list now explains how to begin and links to approved curricula. A supporting panel explains preservation of the approved version. It stacks below the main empty-state content on smaller screens. Creation permissions and the Chair's existing unfinished-progress section remain intact.

@@ -1,5 +1,13 @@
 # Curriculum module
 
+## November 9 readability refactor
+
+The main catalog, approval-list, draft-page and entry-save paths now use explicit preparation steps, named dependencies and clearer variables. Unfinished editor saves share request/error handling while preserving distinct manual/PDF/revision payloads and navigation outcomes. Root Blade script selection no longer uses nested ternaries. An unreachable editor branch was removed. No routes, authorization rules, source values, schema, workflow transitions or JSON contracts changed.
+
+The root README now points to [the developer entry guide](../MD/22_Developer_Start_Here.md), which explains the required CAIS layers in plain language and identifies concrete integration files. The long codebase walkthrough remains available. Transaction-heavy publication/revision code and PDF extraction are not claimed to be fully simplified. Host mappings and integration acceptance remain outstanding.
+
+Verification: 136 PHP tests passed with 2 skipped (2,974 assertions), and all 43 JavaScript tests passed. Pint, Blade compilation, JavaScript syntax checks and whitespace checks passed. The navigation test now checks DOM attributes instead of depending on HTML whitespace. No migrations or live-record changes were performed; browser interaction verification remains separate.
+
 ## November 9 host portal frontend alignment
 
 The shared workspace and controls now follow the user-supplied actual CAIS portal screenshot. This updates the visual shell across catalog, entry, drafts, approvals/status, programs and access through their shared components. It does not connect host authentication or add student-dashboard functions. See docs/design-reference.md and MD/21_CAIS_Portal_Frontend.md for scope and verification.

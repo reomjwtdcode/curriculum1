@@ -8,7 +8,7 @@
     <button
         type="button"
         data-select-trigger
-        class="control flex items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-muted"
+        class="control disabled:text-muted flex items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:bg-stone-100"
         aria-haspopup="listbox"
         aria-expanded="false"
         aria-controls="{{ $id }}"
@@ -54,7 +54,7 @@
                 </option>
             @endforeach
         </select>
-        <p data-select-empty class="p-2 text-sm text-muted" hidden>No matching options.</p>
+        <p data-select-empty class="text-muted p-2 text-sm" hidden>No matching options.</p>
     </div>
     <x-field-error :field="$model" />
 </div>

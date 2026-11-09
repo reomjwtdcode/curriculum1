@@ -37,7 +37,6 @@ export function initializeEntry() {
     root.append(specializationList);
     const manual = root.dataset.mode === "manual";
     const revision = root.dataset.revision === "true";
-    const groupedEditor = true;
     const saveForm = root.querySelector("[data-save-form]");
     const extractForm = root.querySelector("[data-extract-form]");
     const rowList = root.querySelector("[data-rows]");
@@ -64,48 +63,64 @@ export function initializeEntry() {
     let majorRequest;
     let majorSequence = 0;
     let workingDraftId = root.dataset.workingDraftId || null;
-    root.querySelector("[data-save-working-draft]")?.addEventListener("click", async () => {
-        if (busy || selectionLock()) return;
+    root.querySelector("[data-save-working-draft]")?.addEventListener("click", saveUnfinishedDraft);
+
+    // Each workflow posts a different payload; sending and error handling are shared.
+    async function saveUnfinishedDraft() {
+        if (busy || selectionLockMessage()) return;
         if (!validateAllUnitFields()) return;
+
+        let url = saveForm.action;
+        let body;
+        let message;
+        const isNewManualDraft = manual && !revision;
+
         if (!manual) {
-            setBusy(true, "Saving unfinished PDF proposal...");
-            try {
-                const result = await request(saveForm.action, { method: "POST", body: {draftToken: token, rows, unfinished: true} });
-                window.location.assign(result.redirect);
-            } catch (error) {
-                setBusy(false);
-                showErrors(root, error);
-            }
-            return;
+            body = { draftToken: token, rows, unfinished: true };
+            message = "Saving unfinished PDF proposal...";
+        } else if (revision) {
+            body = {
+                draftToken: token,
+                rows,
+                unfinished: true,
+                expectedRevision: Number(root.dataset.expectedRevision),
+                ...readFormValues(["title", "effectiveYear"]),
+            };
+            message = "Saving unfinished proposal...";
+        } else {
+            url = root.dataset.draftUrl;
+            body = {
+                id: workingDraftId,
+                rows,
+                ...readFormValues(["program", "major", "title", "effectiveYear", "sourceReference"]),
+            };
+            message = "Saving unfinished draft...";
         }
-        if (revision) {
-            const body = { draftToken: token, rows, unfinished: true, expectedRevision: Number(root.dataset.expectedRevision) };
-            for (const field of ["title", "effectiveYear"]) body[field] = root.querySelector(`[name="${field}"]`).value;
-            setBusy(true, "Saving unfinished proposal...");
-            try {
-                const result = await request(saveForm.action, { method: "POST", body });
-                window.location.assign(result.redirect);
-            } catch (error) {
-                setBusy(false);
-                showErrors(root, error);
-            }
-            return;
-        }
-        const body = { id: workingDraftId, rows };
-        for (const field of ["program", "major", "title", "effectiveYear", "sourceReference"]) {
-            body[field] = root.querySelector(`[name="${field}"]`).value;
-        }
-        setBusy(true, "Saving unfinished draft...");
+
+        setBusy(true, message);
         try {
-            const result = await request(root.dataset.draftUrl, { method: "POST", body });
-            workingDraftId = result.id;
-            setBusy(false);
-            feedback("Unfinished draft saved. You can resume it from Drafts.");
+            const result = await request(url, { method: "POST", body });
+            if (isNewManualDraft) {
+                workingDraftId = result.id;
+                setBusy(false);
+                feedback("Unfinished draft saved. You can resume it from Drafts.");
+            } else {
+                window.location.assign(result.redirect);
+            }
         } catch (error) {
             setBusy(false);
             showErrors(root, error);
         }
-    });
+    }
+
+    function readFormValues(fields) {
+        const values = {};
+        for (const field of fields) {
+            values[field] = root.querySelector(`[name="${field}"]`).value;
+        }
+        return values;
+    }
+
     let subjectDialog = null;
     let subjectEdit = null;
     if (revision) {
@@ -302,12 +317,12 @@ export function initializeEntry() {
         root.querySelector("[data-review-panel]").hidden = true;
         rowList.replaceChildren();
     }
-    function selectionLock() {
+    function selectionLockMessage() {
         return selectionMessage({revision, college: college?.value, program: program.value,
             major: major.value, loading: loadingMajors, ready: majorsReady, programs: collegePrograms});
     }
     function syncSelection() {
-        const message = selectionLock();
+        const message = selectionLockMessage();
         root.querySelectorAll('[data-entry-controls]').forEach(fieldset => {
             fieldset.disabled = busy || Boolean(message);
             fieldset.inert = Boolean(message);
@@ -338,7 +353,7 @@ export function initializeEntry() {
         loading(value, message);
         if (value) feedback();
     }
-    function totals() {
+    function renderTotals() {
         const summary = checklistSummary(rows);
         const format = (value) => String(Number(value.toFixed(6)));
         root.querySelector("[data-totals]").textContent =
@@ -355,31 +370,30 @@ export function initializeEntry() {
         sections.refresh();
         renderReviewWarnings(root.querySelector('[data-review-warnings]'), rows);
     }
-    function summary(node, row, index) {
+    function renderRowSummary(node, row, index) {
         const electiveGroup = node.querySelector('[data-row-field="elective_group"]');
         if (electiveGroup) electiveGroup.parentElement.hidden = row.entry_type === 'Checklist course' && !row.elective_group;
         const specialization = node.querySelector('[data-row-field="specialization"]');
         if (specialization) specialization.parentElement.hidden = row.entry_type !== 'Elective option' && !row.specialization;
 
-        if (groupedEditor) {
-            const target = node.querySelector("[data-row-summary]");
-            target.className = "flex flex-wrap items-center gap-3 cursor-pointer text-sm text-cobra-green";
-            target.replaceChildren();
-            for (const [value, className] of [
-                [row.code || "New subject", "font-semibold"],
-                [row.title || "Enter a descriptive title", "flex-1"],
-                [`${row.units ?? ""} units${row.entry_type === "Elective option" ? " / Not counted" : row.entry_type === "Elective slot" ? " / Elective slot" : ""}`, "text-muted"],
-                ["Edit", "font-semibold underline"],
-            ]) {
-                const span = document.createElement("span");
-                span.className = className;
-                span.textContent = value;
-                target.append(span);
-            }
-            return;
+        const target = node.querySelector("[data-row-summary]");
+        target.className = "flex flex-wrap items-center gap-3 cursor-pointer text-sm text-cobra-green";
+        target.replaceChildren();
+        let unitsLabel = `${row.units ?? ""} units`;
+        if (row.entry_type === "Elective option") unitsLabel += " / Not counted";
+        if (row.entry_type === "Elective slot") unitsLabel += " / Elective slot";
+
+        for (const [value, className] of [
+            [row.code || "New subject", "font-semibold"],
+            [row.title || "Enter a descriptive title", "flex-1"],
+            [unitsLabel, "text-muted"],
+            ["Edit", "font-semibold underline"],
+        ]) {
+            const span = document.createElement("span");
+            span.className = className;
+            span.textContent = value;
+            target.append(span);
         }
-        node.querySelector("[data-row-summary]").textContent =
-            `Row ${index + 1} · ${row.code ?? ""} · ${row.title ?? ""} · ${row.units ?? ""} units`;
     }
     function renderRows(openIndex = null, placement = null) {
         const open = new Set([...rowList.querySelectorAll("[data-row]")]
@@ -392,7 +406,7 @@ export function initializeEntry() {
             details.dataset.rowKey = row.row_key;
             details.open = !revision && (openIndex !== null ? openIndex === index
                 : (open.has(row.row_key) || (!sections.initialized && index === 0 && !row.code)));
-            summary(details, row, index);
+            renderRowSummary(details, row, index);
             fragment.querySelectorAll("[data-row-field]").forEach((input) => {
                 const field = input.dataset.rowField;
                 input.name = `rows.${index}.${field}`;
@@ -452,7 +466,7 @@ export function initializeEntry() {
                 "Start by adding a year, then add a semester and its subjects.";
             rowList.append(empty);
         }
-        totals();
+        renderTotals();
         filterEditor();
     }
     function filterEditor() {
@@ -573,9 +587,9 @@ export function initializeEntry() {
             node.querySelector('[data-row-field="code"]').value = rows[index].code;
             validateCourseCode(node, rows[index]);
             resetReview();
-            summary(node, rows[index], index);
+            renderRowSummary(node, rows[index], index);
             refreshPrerequisites();
-            totals();
+            renderTotals();
             return;
         }
         if (input.matches("[data-prerequisite-search]")) {
@@ -605,8 +619,8 @@ export function initializeEntry() {
             validateUnitLimit(node, rows[index]);
             validateCourseCode(node, rows[index]);
             resetReview();
-            summary(node, rows[index], index);
-            totals();
+            renderRowSummary(node, rows[index], index);
+            renderTotals();
             if (
                 [
                     "code",
@@ -652,10 +666,10 @@ export function initializeEntry() {
                 input.dataset.rowField,
                 input.value,
             );
-            summary(node, rows[index], index);
+            renderRowSummary(node, rows[index], index);
             validateCourseCode(node, rows[index]);
             resetReview();
-            totals();
+            renderTotals();
             refreshPrerequisites();
         }
         if (input.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"], [data-row-field="specialization"], [data-row-field="entry_type"]')) {
@@ -713,7 +727,7 @@ export function initializeEntry() {
         }
     });
     root.addEventListener("click", (event) => {
-        if (selectionLock() && event.target.closest('[data-add-year], [data-add-semester], [data-add-row], [data-add-option], [data-row-summary], [data-remove-row]')) {
+        if (selectionLockMessage() && event.target.closest('[data-add-year], [data-add-semester], [data-add-row], [data-add-option], [data-row-summary], [data-remove-row]')) {
             event.preventDefault();
             return;
         }
@@ -816,7 +830,7 @@ export function initializeEntry() {
     });
     extractForm?.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (busy || selectionLock()) return;
+        if (busy || selectionLockMessage()) return;
         const form = new FormData(extractForm);
         invalidatePreview();
         resetReview();
@@ -866,21 +880,15 @@ export function initializeEntry() {
     });
     saveForm.addEventListener("submit", async (event) => {
         event.preventDefault();
-        if (busy || selectionLock()) return;
+        if (busy || selectionLockMessage()) return;
         if (!validateAllUnitFields()) return;
         if (!validateAllCourseCodes()) return;
         const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId,
             expectedRevision: Number(root.dataset.expectedRevision ?? 0) };
         if (manual) {
-            for (const field of [
-                "program",
-                "major",
-                "title",
-                "effectiveYear",
-                "sourceReference",
-            ]) {
-                body[field] = root.querySelector(`[name="${field}"]`).value;
-            }
+            Object.assign(body, readFormValues([
+                "program", "major", "title", "effectiveYear", "sourceReference",
+            ]));
         }
         clearErrors(root);
         setBusy(true, "Saving curriculum…");

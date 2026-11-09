@@ -1,5 +1,9 @@
 # CAIS portal frontend alignment
 
+## Checklist reading consistency
+
+The shared checklist partial now uses a fixed colgroup across semesters and elective groups, consistent 14px header/body/source text and centered unit columns. Header cells declare column scope. Source strings and inline whitespace preservation remain unchanged; no capitalization, unit markers, blank cells or prerequisites are normalized. Narrow screens retain local horizontal scrolling. Browser visual verification remains pending.
+
 ## Revision drafts empty state and records
 
 The previously blank Admin revision workspace now shows a permission-gated empty state when there are no editable proposals, with a link to the existing approved catalog filter. It does not create a proposal or grant creation permission. Heading and saved-proposal count use shared list styles; populated proposals use shared record content/action regions. The Chair's unfinished drafts retain their separate count and workflow. Browser visual acceptance remains pending.

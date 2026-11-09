@@ -12,10 +12,10 @@ export function initializeExplorer() {
     const sidebar = initializeSidebar(() => root);
     let state = JSON.parse(root.dataset.state);
     let renderedSearch = new URL(window.location.href).search;
-    let controller;
-    let sequence = 0;
-    let debounce;
-    function sync() {
+    let activeRequest;
+    let requestSequence = 0;
+    let searchTimer;
+    function syncFilterControls() {
         sidebar.restore();
         root.querySelectorAll('[data-filter]').forEach(input => {
             if (input.type === 'checkbox') input.checked = Boolean(state[input.name]);
@@ -23,11 +23,12 @@ export function initializeExplorer() {
         });
         initializeSelects(root);
     }
-    async function update({push = true, focusHistory = false} = {}) {
-        clearTimeout(debounce);
-        controller?.abort();
-        controller = new AbortController();
-        const current = ++sequence;
+    async function updateCatalog({push = true, focusHistory = false} = {}) {
+        clearTimeout(searchTimer);
+        activeRequest?.abort();
+        activeRequest = new AbortController();
+        // An older response must never replace results from a newer request.
+        const requestId = ++requestSequence;
         const focused = document.activeElement;
         const focusId = focused?.id;
         const cursor = typeof focused?.selectionStart === 'number' ? focused.selectionStart : null;
@@ -35,8 +36,8 @@ export function initializeExplorer() {
         feedback();
         loading(true, 'Updating catalog...');
         try {
-            const data = await request(catalogUrl(state, window.location.href), {signal: controller.signal});
-            if (current !== sequence) return;
+            const data = await request(catalogUrl(state, window.location.href), {signal: activeRequest.signal});
+            if (requestId !== requestSequence) return;
             loading(false);
             // This fragment is rendered and escaped by our Blade templates.
             const parsed = new DOMParser().parseFromString(data.html, 'text/html');
@@ -46,7 +47,7 @@ export function initializeExplorer() {
             root.replaceWith(replacement);
             root = replacement;
             state = data.state;
-            sync();
+            syncFilterControls();
             if (push) window.history.pushState(null, '', catalogUrl(state, window.location.href));
             renderedSearch = new URL(window.location.href).search;
             feedback();
@@ -60,12 +61,12 @@ export function initializeExplorer() {
                 if (cursor !== null && ['text', 'search'].includes(input?.type)) input.setSelectionRange(cursor, cursor);
             }
         } catch (error) {
-            if (current !== sequence || error.name === 'AbortError') return;
+            if (requestId !== requestSequence || error.name === 'AbortError') return;
             loading(false);
             showErrors(root, error);
-            if (error.status !== 422) feedback(error.message, () => update({push}));
+            if (error.status !== 422) feedback(error.message, () => updateCatalog({push}));
         } finally {
-            if (current === sequence) {
+            if (requestId === requestSequence) {
                 loading(false);
                 root.removeAttribute('aria-busy');
             }
@@ -75,14 +76,14 @@ export function initializeExplorer() {
         const button = event.target.closest('[data-action]');
         if (button && root.contains(button)) {
             state = actionState(state, button.dataset.action, button.dataset.value, button.dataset.field);
-            void update({focusHistory: button.dataset.action === 'showHistory'});
+            void updateCatalog({focusHistory: button.dataset.action === 'showHistory'});
         }
         const link = event.target.closest('a[href]');
         if (link?.getAttribute('href')?.startsWith('#')) return;
         if (link && root.contains(link) && new URL(link.href).searchParams.has('page') && !event.ctrlKey && !event.metaKey) {
             event.preventDefault();
             state = filterState(state, 'page', new URL(link.href).searchParams.get('page'));
-            void update();
+            void updateCatalog();
         }
     });
     function changeFilter(event) {
@@ -90,7 +91,7 @@ export function initializeExplorer() {
         if (!root.contains(input) || !input.matches('[data-filter]')) return;
         if (['text', 'search'].includes(input.type)) return;
         state = filterState(state, input.name, input.type === 'checkbox' ? input.checked : input.value);
-        void update();
+        void updateCatalog();
     }
     document.addEventListener('change', changeFilter);
     document.addEventListener('selection-change', changeFilter);
@@ -98,20 +99,20 @@ export function initializeExplorer() {
         const input = event.target;
         if (!root.contains(input) || !input.matches('input[data-filter]:not([type="checkbox"])')) return;
         state = filterState(state, input.name, input.value);
-        clearTimeout(debounce);
-        controller?.abort();
-        sequence++;
+        clearTimeout(searchTimer);
+        activeRequest?.abort();
+        requestSequence++;
         // Search only after three seconds without another keystroke.
-        debounce = setTimeout(() => void update(), 3000);
+        searchTimer = setTimeout(() => void updateCatalog(), 3000);
     });
     document.addEventListener('submit', event => {
-        if (root.contains(event.target) && event.target.matches('[data-search-form]')) { event.preventDefault(); void update(); }
+        if (root.contains(event.target) && event.target.matches('[data-search-form]')) { event.preventDefault(); void updateCatalog(); }
     });
     window.addEventListener('popstate', () => {
         if (new URL(window.location.href).search === renderedSearch) return;
         const params = Object.fromEntries(new URL(window.location.href).searchParams);
         state = params;
-        void update({push: false});
+        void updateCatalog({push: false});
     });
-    sync();
+    syncFilterControls();
 }

@@ -22,6 +22,8 @@ class PageFactory
         private readonly CatalogPageFactory $catalogPages,
         private readonly AccessScope $accessRules,
         private readonly ApprovalListService $approvalLists,
+        private readonly RevisionService $revisions,
+        private readonly CourseIdentity $courseIdentity,
     ) {
     }
 
@@ -46,27 +48,38 @@ class PageFactory
 
     public function access(): PageData
     {
+        $reference = $this->manifest->reference();
+
         return new PageData('curriculum.admin.access.index', [
             'mode' => 'manual',
             'users' => User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
             'roles' => array_keys(Roles::PERMISSIONS),
-            'colleges' => $this->manifest->reference()['colleges'],
-            'departments' => $this->manifest->reference()['departments'],
-            'programs' => $this->manifest->reference()['programs'],
+            'colleges' => $reference['colleges'],
+            'departments' => $reference['departments'],
+            'programs' => $reference['programs'],
         ]);
     }
 
     public function workingDrafts(User $user): PageData
     {
-        $assigned = collect($this->manifest->reference()['programs'])
-            ->filter(fn ($program) => $this->accessRules->assigned($user, $program['id']))->pluck('id');
+        $programs = collect($this->manifest->reference()['programs']);
+        $assignedProgramIds = $programs
+            ->filter(fn ($program) => $this->accessRules->assigned($user, $program['id']))
+            ->pluck('id');
+        $drafts = WorkingDraft::ownedBy($user)
+            ->whereIn('program_key', $assignedProgramIds)
+            ->latest('updated_at')
+            ->get();
+        $proposals = CurriculumProposal::open()
+            ->latest('updated_at')
+            ->get()
+            ->filter(fn ($proposal) => $this->accessRules->canEdit($user, $proposal->source_record));
+
         return new PageData('curriculum.shared.drafts.index', [
             'mode' => 'manual',
-            'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
-            'drafts' => WorkingDraft::ownedBy($user)
-                ->whereIn('program_key', $assigned)->latest('updated_at')->get(),
-            'proposals' => CurriculumProposal::open()->latest('updated_at')->get()
-                ->filter(fn ($proposal) => $this->accessRules->canEdit($user, $proposal->source_record)),
+            'programs' => $programs->keyBy('id'),
+            'drafts' => $drafts,
+            'proposals' => $proposals,
         ]);
     }
 
@@ -79,8 +92,10 @@ class PageFactory
     {
         return new PageData('curriculum.shared.entry.manual', [
             ...$this->collegeOptions(),
-            ...$this->manifest->entryOptions(), 'program' => '',
-            'draftToken' => $this->identity->create($owner), 'mode' => 'manual',
+            ...$this->manifest->entryOptions(),
+            'program' => '',
+            'draftToken' => $this->identity->create($owner),
+            'mode' => 'manual',
         ]);
     }
 
@@ -88,34 +103,48 @@ class PageFactory
     {
         return new PageData('curriculum.chair.entry.import', [
             ...$this->collegeOptions(),
-            ...$this->manifest->entryOptions(), 'program' => '', 'draftToken' => '', 'mode' => 'pdf',
+            ...$this->manifest->entryOptions(),
+            'program' => '',
+            'draftToken' => '',
+            'mode' => 'pdf',
         ]);
     }
 
     public function revision(string $id, string $owner): PageData
     {
-        $record = app(RevisionService::class)->find($id)->source_record;
-        $record['subjects'] = app(CourseIdentity::class)->editorRows($id, $record['subjects']);
-        foreach ($record['subjects'] as &$row) {
+        $record = $this->revisions->find($id)->source_record;
+        $record['subjects'] = $this->courseIdentity->editorRows($id, $record['subjects']);
+        foreach ($record['subjects'] as $index => $row) {
             if (in_array($row['row_key'] ?? '', $record['unassigned_identity_keys'] ?? [], true)) {
-                $row['origin_token'] = null;
+                $record['subjects'][$index]['origin_token'] = null;
             }
         }
-        unset($row);
 
         return new PageData('curriculum.shared.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
     }
 
     private function collegeOptions(): array
     {
-        $basePrograms = array_column($this->manifest->entryOptions()['programOptions'], 'id');
-        $programs = collect($this->manifest->reference()['programs'])
-            ->filter(fn ($entry) => in_array($entry['base_program_id'], $basePrograms, true))->unique('base_program_id');
+        $reference = $this->manifest->reference();
+        $availableProgramIds = array_column($this->manifest->entryOptions()['programOptions'], 'id');
+        $programs = collect($reference['programs'])
+            ->filter(fn ($entry) => in_array($entry['base_program_id'], $availableProgramIds, true))
+            ->unique('base_program_id');
         $collegeIds = $programs->pluck('college_id')->all();
+
+        $colleges = array_values(array_filter(
+            $reference['colleges'],
+            fn ($college) => in_array($college['id'], $collegeIds, true),
+        ));
+        $collegePrograms = $programs->map(fn ($entry) => [
+            'id' => $entry['base_program_id'],
+            'name' => $entry['base_program_name'],
+            'college_id' => $entry['college_id'],
+        ])->values()->all();
+
         return [
-            'collegeOptions' => array_values(array_filter($this->manifest->reference()['colleges'], fn ($college) => in_array($college['id'], $collegeIds, true))),
-            'collegePrograms' => $programs
-                ->map(fn ($entry) => ['id' => $entry['base_program_id'], 'name' => $entry['base_program_name'], 'college_id' => $entry['college_id']])->values()->all(),
+            'collegeOptions' => $colleges,
+            'collegePrograms' => $collegePrograms,
         ];
     }
 }

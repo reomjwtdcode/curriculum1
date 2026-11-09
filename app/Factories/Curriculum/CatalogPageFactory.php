@@ -47,8 +47,6 @@ class CatalogPageFactory
 
     private function viewData(CatalogPageQuery $query, array $data, array $comparisonCurricula): array
     {
-        $explorer = $this->explorer;
-        $comparator = $this->comparison;
         $supportsActiveScope = collect($data['curricula'])->contains(fn ($item) => array_key_exists('is_active', $item));
         $criteria = [
             'college' => $query->college,
@@ -65,37 +63,20 @@ class CatalogPageFactory
             'wholePhrase' => $query->wholePhrase,
             'similarSpellings' => $query->similarSpellings,
         ];
-        $listingData = $data;
-        if ($query->status !== '') {
-            $listingData['curricula'] = array_values(array_filter($data['curricula'], fn ($record) => ($record['approval_status'] ?? 'draft') === $query->status));
-            $ids = array_column($listingData['curricula'], 'id');
-            $listingData['subjects'] = array_values(array_filter($data['subjects'], fn ($subject) => in_array($subject['curriculum_id'], $ids, true)));
-            $listingData = $explorer->decorate($listingData);
-        }
-        $filteredSubjects = $explorer->filterSubjects($listingData['subjects'], $criteria);
-        $filteredCurricula = $explorer->filterCurricula($listingData, $criteria, $filteredSubjects);
-        $lastPage = max(1, (int) ceil(count($filteredSubjects) / 12));
-        $page = min($lastPage, max(1, (int) $query->page));
-        $query->page = $page;
-        $subjects = new LengthAwarePaginator(
-            array_slice($filteredSubjects, ($page - 1) * 12, 12),
-            count($filteredSubjects),
-            12,
-            $page,
-            ['path' => url('/'), 'query' => $query->state()],
-        );
-        $options = $explorer->filterOptions($data, $query->college, $query->program);
+        $listingData = $this->filterCatalogByStatus($data, $query->status);
+        $filteredSubjects = $this->explorer->filterSubjects($listingData['subjects'], $criteria);
+        $filteredCurricula = $this->explorer->filterCurricula($listingData, $criteria, $filteredSubjects);
+        $subjects = $this->paginateSubjects($filteredSubjects, $query);
+        $options = $this->explorer->filterOptions($data, $query->college, $query->program);
         $selectedCurriculum = collect($data['curricula'])->firstWhere('id', $query->curriculum);
-        $checklist = $explorer->groupChecklist($data['subjects'], $query->curriculum);
-        $historyData = $comparator->history($data['subjects'], $query->history);
+        $checklist = $this->explorer->groupChecklist($data['subjects'], $query->curriculum);
+        $historyData = $this->comparison->history($data['subjects'], $query->history);
         $leftCurriculum = collect($comparisonCurricula)->firstWhere('id', $query->left);
         $rightCurriculum = collect($comparisonCurricula)->firstWhere('id', $query->right);
-        $comparison = $leftCurriculum && $rightCurriculum && $query->left !== $query->right
-            ? $comparator->compare(
-                array_values(array_filter($data['subjects'], fn ($subject) => $subject['curriculum_id'] === $query->left)),
-                array_values(array_filter($data['subjects'], fn ($subject) => $subject['curriculum_id'] === $query->right)),
-            )
-            : null;
+        $comparison = null;
+        if ($leftCurriculum && $rightCurriculum && $query->left !== $query->right) {
+            $comparison = $this->compareCurricula($data['subjects'], $query->left, $query->right);
+        }
         $comparisonRows = [];
         if ($comparison !== null) {
             $comparisonRows = array_values(array_filter(
@@ -112,21 +93,72 @@ class CatalogPageFactory
             'state' => $query->state(),
             ...$options,
             ...$checklist,
-            ...compact(
-                'data',
-                'subjects',
-                'filteredCurricula',
-                'supportsActiveScope',
-                'selectedCurriculum',
-                'historyData',
-                'comparison',
-                'comparisonRows',
-                'comparisonOptions',
-                'catalogGroups',
-                'leftCurriculum',
-                'rightCurriculum',
-                'fields',
-            ),
+            'data' => $data,
+            'subjects' => $subjects,
+            'filteredCurricula' => $filteredCurricula,
+            'supportsActiveScope' => $supportsActiveScope,
+            'selectedCurriculum' => $selectedCurriculum,
+            'historyData' => $historyData,
+            'comparison' => $comparison,
+            'comparisonRows' => $comparisonRows,
+            'comparisonOptions' => $comparisonOptions,
+            'catalogGroups' => $catalogGroups,
+            'leftCurriculum' => $leftCurriculum,
+            'rightCurriculum' => $rightCurriculum,
+            'fields' => $fields,
         ];
+    }
+
+    /** Filter before recomputing latest versions, so drafts cannot hide approved records. */
+    private function filterCatalogByStatus(array $catalog, string $status): array
+    {
+        if ($status === '') {
+            return $catalog;
+        }
+
+        $catalog['curricula'] = array_values(array_filter(
+            $catalog['curricula'],
+            fn ($record) => ($record['approval_status'] ?? 'draft') === $status,
+        ));
+        $curriculumIds = array_column($catalog['curricula'], 'id');
+        $catalog['subjects'] = array_values(array_filter(
+            $catalog['subjects'],
+            fn ($subject) => in_array($subject['curriculum_id'], $curriculumIds, true),
+        ));
+
+        return $this->explorer->decorate($catalog);
+    }
+
+    private function paginateSubjects(array $subjects, CatalogPageQuery $query): LengthAwarePaginator
+    {
+        $perPage = 12;
+        $total = count($subjects);
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        // Keep returned browser state and pagination on the same valid page.
+        $query->page = min($lastPage, max(1, $query->page));
+
+        return new LengthAwarePaginator(
+            array_slice($subjects, ($query->page - 1) * $perPage, $perPage),
+            $total,
+            $perPage,
+            $query->page,
+            ['path' => url('/'), 'query' => $query->state()],
+        );
+    }
+
+    private function compareCurricula(array $subjects, string $leftId, string $rightId): array
+    {
+        $leftSubjects = [];
+        $rightSubjects = [];
+        foreach ($subjects as $subject) {
+            if ($subject['curriculum_id'] === $leftId) {
+                $leftSubjects[] = $subject;
+            }
+            if ($subject['curriculum_id'] === $rightId) {
+                $rightSubjects[] = $subject;
+            }
+        }
+
+        return $this->comparison->compare($leftSubjects, $rightSubjects);
     }
 }

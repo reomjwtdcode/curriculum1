@@ -9,6 +9,18 @@
         'curriculum.admin.access.index' => ['access', 'Curriculum access'],
         default => ['programs', 'Program requests'],
     };
+
+    // Select one browser entry point. Keep page-specific behavior in public/js/.
+    $browserModule = 'explorer';
+    if (str_starts_with($screen, 'curriculum.shared.programs.')) {
+        $browserModule = 'programs';
+    } elseif ($screen === 'curriculum.admin.access.index') {
+        $browserModule = 'access';
+    } elseif (in_array($screen, ['curriculum.chair.approval-status.index', 'curriculum.oloi.approval.index'], true)) {
+        $browserModule = 'approval';
+    } elseif (isset($mode)) {
+        $browserModule = 'entry';
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -23,7 +35,7 @@
 </head>
 <body
     class="bg-workspace-ground font-sans text-ink antialiased"
-    data-curriculum-page="{{ str_starts_with($screen, 'curriculum.shared.programs.') ? 'programs' : ($screen === 'curriculum.admin.access.index' ? 'access' : (in_array($screen, ['curriculum.chair.approval-status.index', 'curriculum.oloi.approval.index'], true) ? 'approval' : (isset($mode) ? 'entry' : 'explorer'))) }}"
+    data-curriculum-page="{{ $browserModule }}"
     data-workspace-navigation="{{ $useWorkspace ? 'true' : 'false' }}"
 >
     @if (app()->environment('local') && config('curriculum_access.local_preview'))
