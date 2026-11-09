@@ -1,5 +1,27 @@
 # CLSU design reference
 
+## Revision drafts alignment
+
+Drafts reuse the shared request heading, yellow underline and authorized saved-proposal count. Saved proposals use the common white-content/pale-green-action record layout. For users permitted to revise approved curricula, an empty proposal list now explains how to begin and links to approved curricula. A supporting panel explains preservation of the approved version. It stacks below the main empty-state content on smaller screens. Creation permissions and the Chair's existing unfinished-progress section remain intact.
+
+## Program requests alignment
+
+Program requests reuses the approval listing's open heading, yellow accent, scoped result count and responsive content/action split through shared `request-list-*` and `request-record*` styles. The count comes from the authorized paginator, including all pages. Requester and updated date are separated into labelled metadata, while status and Open request occupy the pale-green action area. New program remains permission-controlled. No request transitions, data, pagination or access rules changed.
+
+## Approval workspace emphasis
+
+The shared approval/status page adopts the open heading and short yellow underline. Its existing filtered result count is emphasized in a pale-yellow badge; it is not an unfiltered backlog metric. Filters use a pale-green toolbar with branded native dropdowns. Record content and history occupy a white area, with status and the existing review/view action grouped on a pale-green surface. At 1280px the action area becomes a 256px right column; below that it stacks beneath the content. Original status labels, remarks, counts, links and permission checks remain intact.
+
+## Test-role dropdown
+
+The local role-preview select opts into `branded-select`: a rounded white option menu, 44px option targets, pale green selected state with the native checkmark, and Green Cobra hover/keyboard focus. It uses CSS `appearance: base-select` as progressive enhancement; unsupported browsers keep the native select. Selection, keyboard handling and form submission remain browser-owned. This is scoped to the test-role control and does not change the searchable catalog lists.
+
+## November 9 actual CAIS portal reference
+
+The catalog introduction uses an open heading treatment after the user rejected the pale-green box. A responsive 30?40px Green Cobra title and short CLSU-yellow underline provide emphasis, while muted supporting copy and tight spacing retain the host portal's restraint. This is scoped to `catalog-introduction`; there is no enclosing panel or animation.
+
+The user supplied a screenshot of the actual host CAIS portal and confirmed that screenshots are the available reference. The shared curriculum shell now follows its flush white rail, profile panel, full-width header, green headings, pale green navigation, yellow selection marker, near-white canvas and lightly elevated work panels. CLSU brand swatches remain unchanged. Solid primary actions and restrained corners replace the prior floating/gradient treatment. Exact host font and spacing remain approximations. Shared Blade/CSS changes retain all curriculum actions, permissions and mobile navigation behavior.
+
 ## October 28 Gradient and yellow-highlight refinement
 
 The user requested softer gradients and more visible CLSU yellow. Primary buttons now use a near-flat Green Cobra gradient, with a solid hover state; the first catalog summary uses a pale green tint and dark text. Pale yellow identifies current navigation and the selected tab, yellow marks entry-section numbers, and semester total badges use a yellow tint. Existing review/status colors retain their labels and meanings. Shared CSS variables derive these treatments from the existing CLSU tokens. Layout, motion, JavaScript and workflows are unchanged by this color refinement. Earlier descriptions of the stronger dark-to-bright action/summary gradient are superseded. Production CSS rebuilt successfully (10.12 KB gzip); calculated foreground/background contrast for the changed treatments is at least 5.40:1. The CSS detector reported no primary findings. These are source/build checks; the outstanding browser visual review is unchanged.

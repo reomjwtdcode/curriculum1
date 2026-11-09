@@ -19,6 +19,12 @@
                 <img src="{{ asset('images/clsu-logo-green.png') }}" alt="Central Luzon State University" width="48" height="48" />
                 <span><strong>CAIS</strong><span>Curriculum Management</span></span>
             </a>
+            @if ($user)
+                <div class="workspace-profile">
+                    <strong>{{ $user->name }}</strong>
+                    <span>Curriculum workspace</span>
+                </div>
+            @endif
             <nav class="workspace-nav" aria-label="Module pages">
                 @foreach ($navigation as $item)
                     @if ($item['visible'])
@@ -62,7 +68,10 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
                     Menu
                 </button>
-                <p><span>Academics</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg><strong>{{ $title }}</strong></p>
+                <div>
+                    <p class="workspace-module-title">Curriculum Management</p>
+                    <p class="workspace-page-context">{{ $title }}</p>
+                </div>
             </div>
             @if ($user)
                 <div class="workspace-account">

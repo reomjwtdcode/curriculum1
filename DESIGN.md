@@ -11,10 +11,10 @@ colors:
   ink: "#26352d"
   muted: "#59645d"
   control-border: "#87958b"
-  workspace-ground: "#f1f5f2"
-  workspace-rail: "#f8faf8"
-  workspace-line: "#dce5de"
-  workspace-soft: "#e8f1eb"
+  workspace-ground: "#f6f8f7"
+  workspace-rail: "#ffffff"
+  workspace-line: "#d2e0d8"
+  workspace-soft: "#eaf4ee"
   action-deep: "#144b2c"
   surface: "#ffffff"
 typography:
@@ -45,8 +45,8 @@ typography:
     lineHeight: 1.2
     letterSpacing: "-0.025em"
 rounded:
-  control: "12px"
-  panel: "16px"
+  control: "10px"
+  panel: "12px"
   pill: "9999px"
 spacing:
   compact: "8px"
@@ -56,12 +56,12 @@ components:
   button-primary:
     backgroundColor: "{colors.cobra-green}"
     textColor: "{colors.surface}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.control}"
     padding: "10px 20px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.control}"
     padding: "10px 20px"
   input:
     backgroundColor: "{colors.surface}"
@@ -79,6 +79,14 @@ components:
 ---
 
 # Design System: CAIS Curriculum Management
+
+## November 9 host portal reference
+
+The supplied actual CAIS student-portal screenshot supersedes the earlier floating workspace direction. Use a flush 256px white sidebar at desktop, a full-width 92px white header with a gold bottom boundary, near-white canvas, and pale green current navigation with a yellow edge marker. Show the actual signed-in name in the sidebar without inferring a host role or student identity. Module and page labels retain curriculum terminology.
+
+Primary buttons use solid Green Cobra with Action Deep hover, compact rounded corners, and existing visible focus states. Shared panels use a 12px radius and subtle downward shadow; inputs/buttons use rounded-lg corners. The sidebar profile uses the 10px control token. System sans typography is an approximation: only screenshots are available. Mobile retains its existing modal drawer below 1024px and uses smaller header text and content gutters. Source data, routes, permissions and JavaScript behavior are unchanged.
+
+These rules take precedence over older gradient, pill-button and floating-rail descriptions below. Rendered desktop/mobile acceptance remains open because browser access is unavailable.
 
 ## Overview
 

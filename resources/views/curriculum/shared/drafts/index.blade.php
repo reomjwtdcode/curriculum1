@@ -16,7 +16,7 @@
             >
         @endcan
     </nav>
-    <header class="my-8 flex flex-wrap items-end justify-between gap-5">
+    <header class="request-list-heading my-8 flex flex-wrap items-center justify-between gap-6">
         <div>
             <h1
                 class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight"
@@ -25,6 +25,7 @@
             </h1>
             <p class="mt-3 max-w-xl text-sm leading-relaxed text-muted">{{ auth()->user()->can('curricula.revise-approved') ? 'Continue your proposed changes to approved curricula. Revisions receive an official version only after OLOI approval.' : 'Continue your saved work. Draft proposals receive an official version only after OLOI approval.' }}</p>
         </div>
+        <p class="request-list-count"><strong>{{ $proposals->count() }}</strong><span>{{ $proposals->count() === 1 ? 'saved proposal' : 'saved proposals' }}</span></p>
         @if ($drafts->isNotEmpty() && auth()->user()->can('curricula.create'))
             <a class="button-primary" href="{{ route('curricula.create') }}"
                 >+ Start a curriculum</a
@@ -33,22 +34,22 @@
     </header>
     @if ($proposals->isNotEmpty())
         <section
-            class="mb-6 grid gap-4 md:grid-cols-2"
+            class="mb-6 space-y-4"
             aria-label="Saved curriculum proposals"
         >
             @foreach ($proposals as $proposal)
-                <article class="panel p-5">
-                    <x-curriculum-status
-                        :status="$proposal->source_record['approval_status']"
-                    />
-                    <h2 class="mt-4 text-lg font-semibold text-ink">
+                <article class="panel request-record">
+                    <div class="request-record-content">
+                    <h2 class="text-lg font-semibold text-ink">
                         {{ $proposal->source_record['label'] ?: 'Untitled proposal' }}
                     </h2>
                     <p class="mt-2 text-sm text-muted">{{ $programs->get($proposal->source_record['program_id'])['name'] ?? 'Program not mapped' }}</p>
                     <p class="mt-2 text-xs text-muted">Draft proposal · Saved {{ $proposal->updated_at->diffForHumans() }}</p>
-                    <div class="mt-5 flex flex-wrap gap-3">
+                    </div>
+                    <div class="request-record-action">
+                        <x-curriculum-status :status="$proposal->source_record['approval_status']" />
                         <a
-                            class="button-secondary"
+                            class="button-primary"
                             href="{{ route('curricula.edit', $proposal->record_id) }}"
                             >Continue editing</a
                         >
@@ -60,6 +61,22 @@
                     </div>
                 </article>
             @endforeach
+        </section>
+    @endif
+    @if ($proposals->isEmpty() && auth()->user()->can('curricula.revise-approved'))
+        <section class="panel revision-empty" aria-labelledby="revision-empty-title">
+            <div class="revision-empty-content">
+                <span class="revision-empty-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 13h8M8 17h5" /></svg>
+                </span>
+                <h2 id="revision-empty-title" class="mt-5 text-xl font-semibold text-ink">No revision drafts yet</h2>
+                <p class="mt-3 max-w-xl text-sm leading-relaxed text-muted">Open an approved curriculum to begin a revision. Your saved proposal will appear here so you can continue editing or review it before submission.</p>
+                <a href="{{ route('curricula.index', ['status' => 'approved']) }}" class="button-primary mt-5">Browse approved curricula</a>
+            </div>
+            <div class="revision-empty-note">
+                <h3 class="font-semibold text-cobra-green">Approved versions stay available</h3>
+                <p class="mt-2 text-sm leading-relaxed text-muted">Changes are prepared as a separate proposal. An official version is assigned only after OLOI approval.</p>
+            </div>
         </section>
     @endif
     @can ('curricula.create')

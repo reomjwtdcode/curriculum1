@@ -10,28 +10,26 @@
         class="text-cobra-green ml-5 text-sm underline"
         >Program requests</a
     >
-    <header class="my-8 flex flex-wrap items-end justify-between gap-4">
+    <header class="request-list-heading my-8 flex flex-wrap items-center justify-between gap-6">
         <div>
             <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
                 {{ $tracking ? 'Approval status' : 'Curriculum approvals' }}
             </h1>
             <p class="mt-3 text-sm text-muted">{{ $tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.' }}</p>
         </div>
-        <span class="badge"
-            >{{ $publications->total() }} {{ $status === 'submitted' ? 'awaiting review' : 'records' }}</span
-        >
+        <p class="request-list-count"><strong>{{ $publications->total() }}</strong><span>{{ $status === 'submitted' ? 'awaiting review' : 'records' }}</span></p>
     </header>
     <form
         data-approval-filters
         method="GET"
         action="{{ url()->current() }}"
-        class="panel mb-6 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3"
+        class="panel approval-filters mb-6"
     >
         <div>
             <label for="approval-status-filter" class="field-label"
                 >Status</label
             >
-            <select id="approval-status-filter" name="status" class="control">
+            <select id="approval-status-filter" name="status" class="control branded-select">
                 <option value="">All permitted statuses</option>
                 @foreach (\App\Services\Curriculum\Catalog\ListService::STATUSES as $value => $label)
                     <option value="{{ $value }}" @selected ($status === $value)>
@@ -44,7 +42,7 @@
             <label for="approval-sort" class="field-label"
                 >Sort curricula</label
             >
-            <select id="approval-sort" name="sort" class="control">
+            <select id="approval-sort" name="sort" class="control branded-select">
                 @foreach (\App\Services\Curriculum\Catalog\ListService::SORTS as $value => $label)
                     <option value="{{ $value }}" @selected ($sort === $value)>
                         {{ $label }}
@@ -69,26 +67,18 @@
                 $college = $colleges->get($program['college_id'] ?? '');
             @endphp
             <article
-                class="panel flex flex-wrap items-center justify-between gap-5 p-6"
+                class="panel request-record"
             >
-                <div class="min-w-0 flex-1 basis-80">
+                <div class="request-record-content">
                     <p class="context-label">{{ $college['name'] ?? 'College not mapped' }}</p>
                     <h2 class="mt-2 font-semibold text-ink">
                         {{ $program['name'] ?? 'Program not mapped' }}
                     </h2>
                     <p class="text-cobra-green mt-2 text-sm">{{ $record['label'] ?? 'Curriculum' }} &middot; {{ ($record['is_proposal'] ?? false) ? 'Proposal — version assigned on approval' : 'Version '.($record['version'] ?? 1) }}</p>
-                    <div class="mt-3">
-                        <x-curriculum-status
-                            :status="$record['approval_status'] ?? 'draft'"
-                        />
-                    </div>
-                    @if (($record['approval_status'] ?? '') === 'submitted')
-                        <p class="mt-2 text-xs text-muted">Awaiting OLOI approval</p>
-                    @endif
                     <x-curriculum-remarks
                         :remarks="$publication->review_remarks ?? []"
                     />
-                    <details class="mt-3 text-sm text-muted">
+                    <details class="approval-history text-sm text-muted">
                         <summary class="text-cobra-green cursor-pointer">
                             Approval history and remarks
                         </summary>
@@ -109,11 +99,17 @@
                         </ol>
                     </details>
                 </div>
-                <a
-                    class="button-primary"
-                    href="{{ route('curricula.index', ['curriculum' => $publication->record_id, 'scope' => 'all']) }}"
-                    >{{ $tracking ? 'View curriculum' : 'Review curriculum' }} &rarr;</a
-                >
+                <div class="request-record-action">
+                    <x-curriculum-status :status="$record['approval_status'] ?? 'draft'" />
+                    @if (($record['approval_status'] ?? '') === 'submitted')
+                        <p class="text-sm text-muted">Awaiting OLOI approval</p>
+                    @endif
+                    <a
+                        class="button-primary"
+                        href="{{ route('curricula.index', ['curriculum' => $publication->record_id, 'scope' => 'all']) }}"
+                        >{{ $tracking ? 'View curriculum' : 'Review curriculum' }} &rarr;</a
+                    >
+                </div>
             </article>
         @empty
             <div class="panel p-10 text-center">

@@ -1,5 +1,9 @@
 # Curriculum module
 
+## November 9 host portal frontend alignment
+
+The shared workspace and controls now follow the user-supplied actual CAIS portal screenshot. This updates the visual shell across catalog, entry, drafts, approvals/status, programs and access through their shared components. It does not connect host authentication or add student-dashboard functions. See docs/design-reference.md and MD/21_CAIS_Portal_Frontend.md for scope and verification.
+
 ## November 2 role-based controller and view organization
 
 Curriculum controllers are grouped under `Admin`, `Chair`, `Oloi` and `Shared`, with corresponding lowercase Blade view folders. Admin owns access management; Chair owns initial entry/import and approval tracking; OLOI owns the approval queue. Catalog, draft/revision workflows, program requests, removal and submission/review transitions remain shared. The manual editor is shared with Admin revision editing, and the two role-specific approval pages reuse a single shared listing. Local role preview remains shared and local-only.

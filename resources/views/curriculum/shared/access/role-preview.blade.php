@@ -9,7 +9,7 @@
     >
         @csrf
         <label for="preview-role" class="field-label">Test role</label>
-        <select id="preview-role" name="role" class="control">
+        <select id="preview-role" name="role" class="control branded-select">
             <option value="admin">ADMIN</option>
             <option value="chair">Department Chair</option>
             <option value="oloi">OLOI</option>

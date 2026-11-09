@@ -45,7 +45,7 @@
             @if (session('curriculum-imported'))
                 <p class="bg-cobra-green/10 text-cobra-green mb-5 rounded-lg p-4" role="status">{{ session('curriculum-imported') }}</p>
             @endif
-            <div class="workspace-page-heading">
+            <div class="workspace-page-heading catalog-introduction">
                 <div>
                     <h1
                         class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight sm:text-4xl"
