@@ -203,25 +203,30 @@ export class EditorSections {
                 body.append(add);
             }
             if (group.year && group.semester) {
+                const actions = document.createElement('div');
+                actions.className = 'flex flex-wrap items-center gap-3 pt-2';
+                actions.setAttribute('role', 'group');
+                actions.setAttribute('aria-label', `Add entries to Year ${group.year}, ${group.label}`);
                 const add = document.createElement('button');
                 add.type = 'button';
-                add.className = 'button-primary semester-add';
+                add.className = 'button-primary w-full sm:w-auto';
                 add.dataset.addRow = '';
                 add.dataset.year = group.year;
                 add.dataset.semester = group.semester;
                 add.textContent = '+ Add subject';
                 add.setAttribute('aria-label', `Add subject to Year ${group.year}, ${group.label}`);
-                body.append(add);
+                actions.append(add);
                 const slot = document.createElement('button');
                 slot.type = 'button';
-                slot.className = 'button-secondary';
+                slot.className = 'button-secondary w-full sm:w-auto';
                 slot.dataset.addRow = '';
                 slot.dataset.entryType = 'Elective slot';
                 slot.dataset.year = group.year;
                 slot.dataset.semester = group.semester;
                 slot.textContent = '+ Add elective slot';
                 slot.setAttribute('aria-label', `Add elective slot to Year ${group.year}, ${group.label}`);
-                body.append(slot);
+                actions.append(slot);
+                body.append(actions);
             }
             section.append(body, footer);
             const yearBody = years.get(group.yearKey);

@@ -30,14 +30,15 @@ class CourseIdentityTest extends TestCase
         $service->validate([[...$rows[0], 'code' => 'MATH 4____']], $original, 'slots');
     }
 
-    public function test_pathfit_accepts_one_digit_in_new_and_existing_courses_without_unlocking_prefixes(): void
+    public function test_pathfit_accepts_one_to_four_digits_without_unlocking_prefixes(): void
     {
         $service = app(CourseIdentity::class);
         $this->assertSame('PATHFIT 1', $service->validate([['code' => 'PATHFIT 1']])[0]['code']);
         $original = [['code' => 'PATHFit 1']];
         $row = $service->editorRows('pathfit-source', $original)[0];
         $this->assertSame('PATHFit 2', $service->validate([[...$row, 'code' => 'PATHFit 2']], $original, 'pathfit-source')[0]['code']);
-        foreach (['PATHFIT 12', 'PATHFIT 1100', 'PATHFIT 1.5', 'PATHFIT -1'] as $code) {
+        $this->assertSame('PATHFit 1100', $service->validate([[...$row, 'code' => 'PATHFit 1100']], $original, 'pathfit-source')[0]['code']);
+        foreach (['PATHFIT 12345', 'PATHFIT 1.5', 'PATHFIT -1'] as $code) {
             try {
                 $service->validate([['code' => $code]]);
                 $this->fail('Invalid PATHFIT code accepted.');
@@ -49,14 +50,20 @@ class CourseIdentityTest extends TestCase
         $service->validate([[...$row, 'code' => 'MATH 1100']], $original, 'pathfit-source');
     }
 
-    public function test_nstp_accepts_one_digit_in_new_and_existing_courses_without_unlocking_prefixes(): void
+    public function test_nstp_accepts_one_to_four_digits_without_unlocking_prefixes(): void
     {
         $service = app(CourseIdentity::class);
         $this->assertSame('NSTP 1', $service->validate([['code' => 'NSTP 1']])[0]['code']);
+        $this->assertSame('NSTP 1100', $service->validate([['code' => 'NSTP 1100']])[0]['code']);
+        $this->assertSame('NSTP 0010', $service->validate([['code' => 'NSTP 0010']])[0]['code']);
         $original = [['code' => 'Nstp 1']];
         $row = $service->editorRows('nstp-source', $original)[0];
         $this->assertSame('Nstp 2', $service->validate([[...$row, 'code' => 'Nstp 2']], $original, 'nstp-source')[0]['code']);
-        foreach (['NSTP 12', 'NSTP 1100', 'NSTP 1.5', 'NSTP -1'] as $code) {
+        $this->assertSame('Nstp 1100', $service->validate([[...$row, 'code' => 'Nstp 1100']], $original, 'nstp-source')[0]['code']);
+        $fourDigitSource = [['code' => 'Nstp 1100']];
+        $fourDigitRow = $service->editorRows('nstp-four-digit', $fourDigitSource)[0];
+        $this->assertSame('Nstp 2', $service->validate([[...$fourDigitRow, 'code' => 'Nstp 2']], $fourDigitSource, 'nstp-four-digit')[0]['code']);
+        foreach (['NSTP 12345', 'NSTP 1.5', 'NSTP -1'] as $code) {
             try {
                 $service->validate([['code' => $code]]);
                 $this->fail('Invalid NSTP code accepted.');
@@ -68,19 +75,24 @@ class CourseIdentityTest extends TestCase
         $service->validate([[...$row, 'code' => 'MATH 1100']], $original, 'nstp-source');
     }
 
-    public function test_catalog_numbers_require_exactly_four_digits_for_new_and_existing_subjects(): void
+    public function test_all_prefixes_accept_one_to_four_digits_and_preserve_leading_zeros_in_new_and_existing_subjects(): void
     {
         $service = app(CourseIdentity::class);
-        foreach ([[], [['code' => 'COMM 1100']]] as $original) {
-            foreach (['1', '123', '12345'] as $number) {
-                try {
-                    $service->validate([['code' => "COMM $number"]], $original);
-                    $this->fail('Invalid catalog number length was accepted.');
-                } catch (ValidationException $exception) {
-                    $this->assertSame(['The catalog number must contain exactly 4 digits.'], $exception->errors()['rows.0.code']);
+        foreach (['GEELC', 'COMM', 'MS', 'NSTP', 'PATHFIT'] as $prefix) {
+            foreach ([[], [['code' => $prefix.' 1100']]] as $original) {
+                foreach (['1', '12', '123', '1234', '0', '00', '001', '0010'] as $number) {
+                    $code = $prefix.' '.$number;
+                    $this->assertSame($code, $service->validate([['code' => $code]], $original)[0]['code']);
+                }
+                foreach (['12345', '123456'] as $number) {
+                    try {
+                        $service->validate([['code' => $prefix.' '.$number]], $original);
+                        $this->fail('Invalid catalog number length was accepted.');
+                    } catch (ValidationException $exception) {
+                        $this->assertSame(['The catalog number must contain 1 to 4 digits.'], $exception->errors()['rows.0.code']);
+                    }
                 }
             }
-            $this->assertSame('COMM 0010', $service->validate([['code' => 'COMM 0010']], $original)[0]['code']);
         }
     }
 

@@ -177,6 +177,7 @@
             </ul>
         </details>
     @endif
+    @include ('curriculum.shared.catalog.partials.program-outcomes')
     @foreach ($curriculumSubjects as $placement => $items)
         <section class="panel mb-5">
             <div

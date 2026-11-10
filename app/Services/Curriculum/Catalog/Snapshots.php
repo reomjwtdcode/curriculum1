@@ -14,9 +14,57 @@ class Snapshots
             ->concat(CurriculumProposal::open()->get());
     }
 
+    /** Keep replaced drafts available for remarks history, but out of active lists. */
+    public function active(Collection $publications): Collection
+    {
+        $superseded = $this->supersededDrafts($publications);
+
+        return $publications->reject(fn ($publication) => isset($superseded[$publication->record_id]));
+    }
+
     public function find(string $id): CurriculumPublication|CurriculumProposal
     {
-        return CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->first()
-            ?? CurriculumProposal::open()->where('record_id', $id)->firstOrFail();
+        $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->first();
+        if ($publication) {
+            if (($publication->source_record['approval_status'] ?? 'draft') !== 'approved') {
+                $related = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')->get();
+                abort_if(isset($this->supersededDrafts($related)[$id]), 404);
+            }
+
+            return $publication;
+        }
+
+        return CurriculumProposal::open()->where('record_id', $id)->firstOrFail();
+    }
+
+    /** Legacy unapproved publications are replaced by their approved descendants. */
+    private function supersededDrafts(Collection $publications): array
+    {
+        $records = $publications->keyBy('record_id');
+        $superseded = [];
+        foreach ($publications as $publication) {
+            $record = $publication->source_record;
+            if (($record['approval_status'] ?? 'draft') !== 'approved') {
+                continue;
+            }
+            $series = $record['series_id'] ?? null;
+            $parentId = $record['revision_of'] ?? null;
+            $visited = [];
+            while ($parentId !== null && ! isset($visited[$parentId]) && $records->has($parentId)) {
+                $visited[$parentId] = true;
+                $parent = $records->get($parentId);
+                $source = $parent->source_record;
+                if ((int) $parent->course_id !== (int) $publication->course_id
+                    || ($series !== null && ($source['series_id'] ?? $parent->record_id) !== $series)) {
+                    break;
+                }
+                if (($source['approval_status'] ?? 'draft') !== 'approved') {
+                    $superseded[$parentId] = true;
+                }
+                $parentId = $source['revision_of'] ?? null;
+            }
+        }
+
+        return $superseded;
     }
 }

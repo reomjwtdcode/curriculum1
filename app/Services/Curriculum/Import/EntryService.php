@@ -46,6 +46,8 @@ class EntryService
                 $submission->owner,
                 $submission->metadata,
                 $submission->rows,
+                $submission->programOutcomes ?? [],
+                $submission->programObjectives ?? [],
             );
             $this->stageProposalIfEnabled($id);
             if ($workingDraftId !== null) {
@@ -80,6 +82,8 @@ class EntryService
                 $submission->owner,
                 $submission->rows,
                 $unfinished,
+                $submission->programOutcomes ?? [],
+                $submission->programObjectives ?? [],
             );
             $this->stageProposalIfEnabled($id, $unfinished);
 

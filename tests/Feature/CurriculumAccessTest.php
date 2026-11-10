@@ -177,9 +177,14 @@ class CurriculumAccessTest extends TestCase
         app(AccessManager::class)->assign($admin, $chair, Roles::CHAIR, [$program]);
         $curriculum = \App\Models\Cais\Curriculum::create([]);
         $id = 'manual-'.hash('sha256', 'approval');
+        $peoId = '11111111-1111-4111-8111-111111111111';
         $publication = \App\Models\Cais\CurriculumPublication::create([
             'record_id' => $id, 'curriculum_id' => $curriculum->id,
-            'source_record' => ['program_id' => $program],
+            'source_record' => ['program_id' => $program, 'program_outcomes' => [
+                'all_programs' => [['code' => 'a', 'description' => 'Communicate effectively.', 'statement' => 'Communicate.', 'peo_ids' => [$peoId]]],
+                'ite_disciplines' => [['code' => 'a', 'description' => 'Analyze computing problems.', 'statement' => 'Analyze problems.', 'peo_ids' => [$peoId]]],
+                'program_specific' => [['code' => 'a', 'description' => 'Apply discipline knowledge.', 'statement' => 'Apply knowledge.', 'peo_ids' => [$peoId]]],
+            ], 'program_objectives' => ['items' => [['id' => $peoId, 'description' => 'Professional competence.']]]],
         ]);
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();

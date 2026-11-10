@@ -62,11 +62,8 @@ class CourseIdentity
                 || strlen($parts['number']) > 12 || $parts['suffix'] !== '')) {
                 $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
             }
-            $singleDigit = $parts !== null && in_array(strtoupper($parts['prefix']), ['PATHFIT', 'NSTP'], true);
-            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match($singleDigit ? '/^[0-9]$/D' : '/^[0-9]{4}$/D', $parts['number'])) {
-                $errors["rows.$index.code"] = $singleDigit
-                    ? 'The PATHFIT/NSTP catalog number must contain exactly 1 digit.'
-                    : 'The catalog number must contain exactly 4 digits.';
+            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^[0-9]{1,4}$/D', $parts['number'])) {
+                $errors["rows.$index.code"] = 'The catalog number must contain 1 to 4 digits.';
             }
             if (isset($row['row_key'], $originalKeys[$row['row_key']])) {
                 $expected = $originalKeys[$row['row_key']];

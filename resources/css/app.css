@@ -118,7 +118,6 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .subject-toolbar > button { grid-column: auto; }
 }
 .semester-picker { border-top: 1px solid var(--color-stone-100); padding-top: 1rem; }
-.semester-add { position: sticky; bottom: 0.75rem; z-index: 10; box-shadow: 0 3px 10px rgb(0 0 0 / 10%); }
 
 .subject-dialog {
     margin: auto;

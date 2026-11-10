@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <title>Program of Study - {{ $record['label'] }}</title>
     <style>
-        @page { margin: 24pt 36pt 48pt; }
-        body { font-family: "DejaVu Sans", sans-serif; font-size: 8pt; color: #000; line-height: 1.1; }
+        @page { margin: 72pt 68pt 54pt 83pt; }
+        body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color: #000; line-height: 1.2; }
         table { border-collapse: collapse; width: 100%; table-layout: auto; margin-bottom: 14pt; }
         thead { display: table-header-group; page-break-inside: avoid; }
         thead tr { page-break-after: avoid; }
         tr { page-break-inside: avoid; }
-        th, td { border: 1pt solid #000; padding: 1pt 2pt; vertical-align: top; overflow-wrap: break-word; }
+        th, td { border: .75pt solid #000; padding: 1pt 2pt; vertical-align: top; overflow-wrap: break-word; }
         th { text-align: center; vertical-align: middle; font-size: 8pt; }
         .placement th { border-color: #aaa; padding: 1pt; }
         .column-widths td { border: 0; padding: 0; height: 0; font-size: 0; line-height: 0; }
@@ -20,11 +20,93 @@
         .total { text-align: center; font-weight: bold; }
         .electives-title { font-size: 8pt; text-align: center; margin: 8pt 0 2pt; page-break-after: avoid; }
         .elective-group { text-align: left; text-transform: uppercase; font-size: 7pt; }
-        .program-name { font-size: 10pt; margin: 0 0 10pt; page-break-after: avoid; }
+        .program-name { font-size: 10pt; margin: 0 0 18pt; page-break-after: avoid; }
+        .components-title { font-size: 10pt; margin: 0 0 18pt; page-break-after: avoid; }
+        .outcome-heading { font-size: 10pt; font-weight: normal; margin: 16pt 0 12pt; page-break-after: avoid; word-wrap: break-word; }
+        .outcome-subheading { margin: 12pt 0 2pt 36pt; font-style: italic; }
+        .component-introduction { margin: 0 0 12pt 36pt; text-align: justify; }
+        .objective-list { margin: 0 0 16pt 72pt; padding: 0; }
+        .objective-list li { margin: 0; text-align: justify; }
+        .outcome-statement { margin: 0 0 1pt 54pt; padding-left: 18pt; text-indent: -18pt; text-align: justify; }
+        .outcome-label { display: inline-block; min-width: 18pt; text-indent: 0; }
+        .relationship-section { page-break-before: always; }
+        .relationship-table { font-size: 9pt; }
+        .relationship-table th { font-size: 9pt; font-weight: normal; }
+        .component-introduction .source-value, .objective-list .source-value,
+        .outcome-statement .source-value, .relationship-table .source-value { white-space: normal; }
+        .outcome-code { width: 4%; }
+        .peo-column { width: 9%; text-align: center; white-space: nowrap; }
+        .checklist-section { page-break-before: always; }
+        .checklist-table { font-size: 8pt; line-height: 1.1; }
     </style>
 </head>
 <body>
     <h1 class="program-name">{{ $record['base_program_name'] ?? $record['program_name'] }}@if ($record['major_name'] ?? null) - {{ $record['major_name'] }}@endif</h1>
+    @php
+        $hasOutcomes = collect($outcomeGroups)->contains(fn ($group) => count($group['rows']) > 0);
+        $hasComponents = count($programObjectives['items']) > 0 || $hasOutcomes;
+    @endphp
+    @if ($hasComponents)
+        <h2 class="components-title">The Program Components</h2>
+    @endif
+    @if ($programObjectives['items'])
+        <h2 class="outcome-heading">{{ $programObjectives['heading'] }}</h2>
+        @if ($programObjectives['introduction'] !== '')
+            <p class="component-introduction"><span class="source-value">{{ $programObjectives['introduction'] }}</span></p>
+        @endif
+        <ol class="objective-list">
+            @foreach ($programObjectives['items'] as $objective)
+                <li><span class="source-value">{{ $objective['description'] }}</span></li>
+            @endforeach
+        </ol>
+        <h2 class="outcome-heading">Program Outcomes</h2>
+        @if ($programObjectives['outcome_introduction'] !== '')
+            <p class="component-introduction"><span class="source-value">{{ $programObjectives['outcome_introduction'] }}</span></p>
+        @endif
+        @foreach ($outcomeGroups as $group)
+            @if ($group['rows'])
+                <h3 class="outcome-heading outcome-subheading">{{ $group['label'] }}</h3>
+                @foreach ($group['rows'] as $outcome)
+                    <p class="outcome-statement"><span class="outcome-label">{{ $outcome['code'] }}@if (!str_ends_with($outcome['code'], '.')).@endif</span><span class="source-value">{{ $outcome['statement'] }}</span></p>
+                @endforeach
+            @endif
+        @endforeach
+    @endif
+    @if ($hasOutcomes)
+    <section @class(['relationship-section' => count($programObjectives['items']) > 0])>
+        <h2 class="outcome-heading">Program Outcomes and their Relationship with the Program Educational Objectives</h2>
+    @foreach ($outcomeGroups as $group)
+        @if ($group['rows'])
+            @foreach ($programObjectives['column_groups'] ?: [[]] as $columns)
+            <h3 class="outcome-heading">{{ $group['label'] }}</h3>
+            <table class="relationship-table">
+                <thead>
+                    <tr>
+                        <th colspan="2">Program Outcomes</th>
+                        @foreach ($columns as $objective)
+                            <th class="peo-column">{{ $objective['label'] }}</th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($group['rows'] as $outcome)
+                        <tr>
+                            <td class="outcome-code">{{ $outcome['code'] }}</td><td><span class="source-value">{{ $outcome['description'] }}</span></td>
+                            @foreach ($columns as $objective)
+                                <td class="peo-column">@if (in_array($objective['id'], $outcome['peo_ids'], true))&#10003;@endif</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @endforeach
+        @endif
+    @endforeach
+    </section>
+    @endif
+    @if ($curriculumSubjects->isNotEmpty() || $electiveOptionCount)
+    <section @class(['checklist-section' => $hasComponents])>
+    <h2 class="outcome-heading">Program of Study</h2>
     @foreach ($curriculumSubjects as $placement => $items)
         @php
             $year = (int) $items->first()['year_level'];
@@ -40,6 +122,8 @@
         @foreach ($electiveOptions as $group => $items)
             @include('curriculum.shared.catalog.pdf-table', ['total' => null, 'yearLabel' => null, 'groupLabel' => $group])
         @endforeach
+    @endif
+    </section>
     @endif
 </body>
 </html>

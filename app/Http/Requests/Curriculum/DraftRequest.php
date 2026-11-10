@@ -4,6 +4,7 @@ namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\WorkingDraftSubmission;
 use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DraftRequest extends FormRequest
@@ -16,6 +17,7 @@ class DraftRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...app(ProgramOutcomes::class)->rules(),
             ...app(ProgramManifest::class)->selectionRules($this->input('program')),
             'id' => ['nullable', 'uuid'], 'title' => ['nullable', 'string', 'max:180'],
             'effectiveYear' => ['nullable', 'string', 'max:32'],
@@ -28,5 +30,10 @@ class DraftRequest extends FormRequest
     public function submission(): WorkingDraftSubmission
     {
         return new WorkingDraftSubmission($this->validated());
+    }
+
+    public function attributes(): array
+    {
+        return app(ProgramOutcomes::class)->attributes();
     }
 }

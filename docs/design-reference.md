@@ -1,5 +1,23 @@
 # CLSU design reference
 
+PDF output uses the supplied BSIT document as its print reference: A4 document margins, indented numbered PEOs, justified outcome paragraphs with hanging code labels, italic subsection headings, and compact black-and-white relationship tables followed by Program of Study. Body/matrix/checklist text uses the existing embedded DejaVu Sans at 10/9/8pt. Matrix and checklist sections begin on fresh pages when preceding components exist; headers repeat on continuation pages. The earlier no-footer/no-page-number decision remains. These are print-only rules; web colors and controls are unchanged. See `MD/23_Approved_Checklist_Downloads.md`.
+
+The PEO section uses the same responsive number-and-heading field pair as outcome sections: a compact number column and flexible Section heading field, stacked on narrow screens. Both use shared label/control/error styles. The saved catalog/PDF heading combines the user's number and text.
+
+The Program Educational Objectives editor includes an optional Section number field (for example, 3.1), reusing the shared label/control/error styles and matching outcome-section numbering. The catalog and PDF prepend the saved number to the existing PEO heading; objective labels and matrix columns remain PEO 1, PEO 2, etc.
+
+## Semester editor actions
+
+Semester Add subject / Add elective slot actions share a wrapping flex group with a 12px gap and the existing primary/secondary button styles. Both controls stay in normal document flow; the former single-button sticky/shadow override is removed. At narrow viewports the buttons occupy separate full-width rows; larger layouts retain natural button widths and wrap when a semester panel is narrow. The group remains below the course rows, above semester totals.
+
+The course row's Edit affordance uses the shared secondary-control appearance rather than underlined link text. Identity and units/Edit form two aligned groups; at narrow viewports the action group sits beneath the course identity. The enclosing native summary remains the single mouse/keyboard action, retaining the existing disclosure or revision-dialog behavior; no nested button is added. Unit labels stay unbroken, titles can wrap, and the summary has an explicit CLSU focus outline. Existing add/edit handlers and checklist data are unchanged.
+
+## Program outcomes entry and review
+
+The Program Components editor extends the existing manual/PDF entry form between curriculum details and subjects. One panel contains PEO definitions, user-defined outcome sections/statements, then relationship tables. New forms have no preset groups. Add outcome section creates editable heading/optional-number fields; Move up/down and Remove section control the list. Each table follows the section's heading/order and outcomes, and its checkbox columns follow the actual PEO list. The Outcome statement column displays the entered statement as wrapping read-only text and updates immediately as it is edited above; only the relationship checkboxes are editable in the matrix. PEO descriptions and optional introductions use multiline fields; all controls reuse the shared button vocabulary. Fields stack on narrow screens; matrices scroll within labelled, keyboard-focusable regions. Entry-section shortcuts cover details, components, subjects and review. Selecting another program preserves user-entered section titles instead of substituting an ITE/program-specific heading.
+
+Read-only components appear before the semester checklist: PEOs, grouped statements, then matrices with explicit checkmarks and accessible relationship text. The PDF follows the same order using compact monochrome tables. More than six PEOs continue in labelled column groups to remain readable on A4. Missing historical statements or objectives have explicit screen messages; no wording is inferred. No new palette, fonts, component system, runtime library or animation is introduced; existing CLSU tokens and controls remain authoritative. Browser visual acceptance for this extension remains open because Computer Use could not verify the browser URL.
+
 ## Downloadable checklist format
 
 Latest user direction: place the program name and recorded major above the first table, remove the program footer and page numbers, and omit the closing metadata/total/explanation notes. Preserve semester total rows and the reference table layout. This supersedes the footer details below.

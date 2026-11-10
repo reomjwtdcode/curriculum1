@@ -11,6 +11,9 @@
         data-expected-revision="{{ $revision['edit_count'] ?? 0 }}"
         data-unassigned-identities="{{ json_encode($revision['unassigned_identity_keys'] ?? []) }}"
         data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
+        data-initial-outcomes="{{ json_encode($revision['program_outcomes'] ?? [], JSON_THROW_ON_ERROR) }}"
+        data-initial-objectives="{{ json_encode($revision['program_objectives'] ?? [], JSON_THROW_ON_ERROR) }}"
+        data-program-name="{{ $revision['base_program_name'] ?? $revision['program_id'] }}"
     @endisset
     data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
     data-token="{{ $draftToken }}"
@@ -37,8 +40,9 @@
 
     <nav class="entry-steps" aria-label="Curriculum entry sections">
         <a href="#manual-program-heading"><span>1</span> Curriculum details</a>
-        <a href="#manual-rows-heading"><span>2</span> Subjects and electives</a>
-        <a href="#manual-save-heading"><span>3</span> Review and save</a>
+        <a href="#outcomes-heading"><span>2</span> Program components</a>
+        <a href="#manual-rows-heading"><span>3</span> Subjects and electives</a>
+        <a href="#manual-save-heading"><span>4</span> Review and save</a>
     </nav>
 
     <form
@@ -140,6 +144,8 @@
                 </div>
             </section>
 
+            @include ('curriculum.shared.entry.partials.program-outcomes')
+
             <section
                 class="panel mt-5 p-5 sm:p-7"
                 aria-labelledby="manual-rows-heading"
@@ -148,7 +154,7 @@
                     id="manual-rows-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    2. Subjects by year and semester
+                    3. Subjects by year and semester
                 </h2>
                 <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">Select a college and program in Curriculum details before building the checklist.</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
@@ -205,7 +211,7 @@
                     id="manual-save-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    3. Review and save draft proposal
+                    4. Review and save draft proposal
                 </h2>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 <p data-totals class="text-cobra-green mt-3 font-semibold" role="status"></p>
@@ -224,7 +230,7 @@
                         aria-describedby="reviewed-error"
                     />
                     <span
-                        >I checked the selected program, subject rows, elective
+                        >I checked the selected program, PEOs, outcome statements, relationship tables, subject rows, elective
                         options, and unit totals against the Program of
                         Study.</span
                     >

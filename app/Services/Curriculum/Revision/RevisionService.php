@@ -13,6 +13,7 @@ use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
+use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -95,6 +96,13 @@ class RevisionService
                 );
             }
             $record = $original;
+            $record['program_objectives'] = app(ProgramOutcomes::class)->validateObjectives(
+                $submission->programObjectives ?? $original['program_objectives'] ?? [],
+            );
+            $record['program_outcomes'] = app(ProgramOutcomes::class)->validate(
+                $submission->programOutcomes ?? $original['program_outcomes'] ?? [],
+                objectives: $record['program_objectives'],
+            );
             $record['subjects'] = $rows;
             $record['label'] = $submission->metadata['title'] ?? '';
             $record['effective_year'] = ($submission->metadata['effectiveYear'] ?? '') ?: null;
@@ -151,6 +159,11 @@ class RevisionService
             'prerequisite_text' => $row['prerequisite_text'] ?? $row['prerequisites'] ?? null,
         ], $record['subjects']);
 
-        return [$record['label'], $record['effective_year'] ?? null, $rows];
+        $objectives = array_replace(['number' => '', 'title' => 'Program Educational Objectives', 'introduction' => '', 'outcome_introduction' => '', 'items' => []], $record['program_objectives'] ?? []);
+        $programName = $record['base_program_name'] ?? $record['program_id'] ?? 'the selected program';
+        $objectives['sections'] ??= app(ProgramOutcomes::class)->legacySections($record['program_outcomes'] ?? [], $programName);
+        $outcomes = app(ProgramOutcomes::class)->forDisplay($record['program_outcomes'] ?? [], $programName, $objectives['sections']);
+
+        return [$record['label'], $record['effective_year'] ?? null, $rows, $outcomes, $objectives];
     }
 }

@@ -19,6 +19,193 @@ class CurriculumPublicationTest extends TestCase
 {
     private const PROGRAM = 'bachelor-of-science-in-agriculture';
 
+    private const PEO_ID = '11111111-1111-4111-8111-111111111111';
+
+    public function test_user_defined_sections_can_be_renamed_and_reordered_in_a_revision_without_reassigning_outcomes(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $first = (string) \Illuminate\Support\Str::uuid();
+        $second = (string) \Illuminate\Support\Str::uuid();
+        $objectives = $this->objectives();
+        $objectives['sections'] = [
+            ['id' => $first, 'number' => '3.2.1', 'title' => 'General educational outcomes'],
+            ['id' => $second, 'number' => '3.2.2', 'title' => 'Discipline outcomes'],
+        ];
+        $groups = $this->outcomes();
+        $outcomes = [$first => $groups['all_programs'], $second => $groups['program_specific']];
+        $id = $this->record('custom-sections', [
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'program_objectives' => $objectives, 'program_outcomes' => $outcomes,
+            'subjects' => [[
+                'code' => 'TEST 1100', 'title' => 'Course', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(Publisher::class)->publish($id);
+        $original = CurriculumPublication::firstOrFail()->source_record;
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $objectives['sections'] = array_reverse($objectives['sections']);
+        $objectives['sections'][0]['title'] = 'User renamed discipline outcomes';
+        $proposalId = $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
+            'effectiveYear' => $original['effective_year'], 'rows' => $page->viewData('revision')['subjects'],
+            'reviewed' => true, 'programObjectives' => $objectives,
+        ])->assertOk()->json('data.id');
+        $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $proposalId)->firstOrFail();
+        $this->assertSame($objectives['sections'], $proposal->source_record['program_objectives']['sections']);
+        $this->assertSame($outcomes[$first], $proposal->source_record['program_outcomes'][$first]);
+        $this->assertSame($outcomes[$second], $proposal->source_record['program_outcomes'][$second]);
+        $this->assertSame($original, CurriculumPublication::firstOrFail()->source_record);
+        $this->assertSame(1, CurriculumVersion::count());
+    }
+
+    public function test_a_saved_proposal_with_an_unchecked_outcome_cannot_be_submitted(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $outcomes = $this->outcomes();
+        $outcomes['ite_disciplines'][0]['peo_ids'] = [];
+        $id = $this->record('unlinked-outcome', [
+            'approval_status' => 'draft', 'program_outcomes' => $outcomes,
+            'subjects' => [[
+                'code' => 'TEST 1100', 'title' => 'Course', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(\App\Services\Curriculum\Draft\ProposalStore::class)->stage($id, auth()->user());
+        $this->postJson('/curricula/'.$id.'/approval', ['action' => 'submit', 'confirmed' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('programOutcomes.ite_disciplines.0.peo_ids');
+        $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $id)->firstOrFail();
+        $this->assertSame('draft', $proposal->source_record['approval_status']);
+        $this->assertSame(0, CurriculumVersion::count());
+    }
+
+    public function test_a_peo_only_edit_creates_a_revision_and_preserves_approved_objectives_and_relationships(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $id = $this->record('peo-only', [
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'subjects' => [[
+                'code' => 'TEST 1100', 'title' => 'Original course', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(Publisher::class)->publish($id);
+        $original = CurriculumPublication::firstOrFail()->source_record;
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $legacyObjectives = $original['program_objectives'];
+        $legacyObjectives['number'] = '';
+        $legacyObjectives['title'] = 'Program Educational Objectives';
+        $legacyObjectives['sections'] = app(\App\Services\Curriculum\Validation\ProgramOutcomes::class)
+            ->legacySections($original['program_outcomes'], $original['base_program_name'] ?? $original['program_id']);
+        $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
+            'effectiveYear' => $original['effective_year'], 'rows' => $page->viewData('revision')['subjects'],
+            'reviewed' => true, 'programObjectives' => $legacyObjectives,
+        ])->assertUnprocessable()->assertJsonValidationErrors('rows');
+        $objectives = $original['program_objectives'];
+        $objectives['items'][0]['description'] = 'Revised educational objective.';
+        $proposalId = $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
+            'effectiveYear' => $original['effective_year'], 'rows' => $page->viewData('revision')['subjects'],
+            'reviewed' => true, 'programObjectives' => $objectives,
+        ])->assertOk()->json('data.id');
+        $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $proposalId)->firstOrFail();
+        $this->assertSame($objectives, $proposal->source_record['program_objectives']);
+        $this->assertSame($original['program_outcomes'], $proposal->source_record['program_outcomes']);
+        $this->assertSame($original, CurriculumPublication::firstOrFail()->source_record);
+        $this->assertSame(1, CurriculumVersion::count());
+        $numberedObjectives = [...$objectives, 'number' => '3.1'];
+        $this->postJson('/curricula/'.$proposalId.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
+            'effectiveYear' => $original['effective_year'], 'rows' => $proposal->source_record['subjects'],
+            'expectedRevision' => $proposal->source_record['edit_count'], 'reviewed' => true,
+            'programObjectives' => $numberedObjectives,
+        ])->assertOk()->assertJsonPath('data.id', $proposalId);
+        $this->assertSame('3.1', $proposal->fresh()->source_record['program_objectives']['number']);
+        $this->postJson('/curricula/'.$proposalId.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
+            'effectiveYear' => $original['effective_year'], 'rows' => $proposal->source_record['subjects'],
+            'expectedRevision' => $proposal->fresh()->source_record['edit_count'], 'reviewed' => true,
+            'programObjectives' => [...$numberedObjectives, 'title' => 'Graduate educational objectives'],
+        ])->assertOk()->assertJsonPath('data.id', $proposalId);
+        $this->assertSame('Graduate educational objectives', $proposal->fresh()->source_record['program_objectives']['title']);
+        $this->assertSame($original, CurriculumPublication::firstOrFail()->source_record);
+    }
+
+    public function test_outcome_only_revision_preserves_approved_history_and_requires_complete_groups_to_submit(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $id = $this->record('outcome-revision', [
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'subjects' => [[
+                'code' => 'TEST 1100', 'title' => 'Original course', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(Publisher::class)->publish($id);
+        $original = CurriculumPublication::firstOrFail()->source_record;
+        $subjectIds = CurriculumPublication::firstOrFail()->subject_ids;
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $oloi = \App\Models\User::factory()->create();
+        $oloi->assignRole('OLOI');
+        $this->actingAs($oloi)->get('/curricula/'.$id.'/edit')->assertForbidden();
+        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->assertSame($original['program_outcomes'], $page->viewData('revision')['program_outcomes']);
+        $outcomes = $original['program_outcomes'];
+        $outcomes['program_specific'][0]['statement'] = 'Revised program outcome.';
+        $body = [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
+            'effectiveYear' => $original['effective_year'], 'reviewed' => true,
+            'rows' => $page->viewData('revision')['subjects'], 'programOutcomes' => $outcomes,
+        ];
+        $proposalId = $this->postJson('/curricula/'.$id.'/revisions', $body)->assertOk()->json('data.id');
+        $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $proposalId)->firstOrFail();
+        $this->assertSame($outcomes, $proposal->source_record['program_outcomes']);
+        $this->assertSame($original, CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record);
+        $this->assertSame(1, CurriculumVersion::count());
+        $this->get('/?curriculum='.$proposalId)->assertOk()->assertSee('Revised program outcome.');
+
+        $resumed = $this->get('/curricula/'.$proposalId.'/edit')->assertOk();
+        $body['rows'] = $resumed->viewData('revision')['subjects'];
+        $body['draftToken'] = $resumed->viewData('draftToken');
+        $incomplete = [...$body, 'unfinished' => true, 'reviewed' => false, 'expectedRevision' => 1];
+        $incomplete['programOutcomes']['ite_disciplines'] = [];
+        $this->postJson('/curricula/'.$proposalId.'/revisions', $incomplete)->assertOk();
+        $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'submit', 'confirmed' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('programOutcomes.ite_disciplines');
+        $this->assertSame('draft', $proposal->fresh()->source_record['approval_status']);
+        $this->postJson('/curricula/'.$proposalId.'/revisions', [...$body, 'expectedRevision' => 2])->assertOk();
+        $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'submit', 'confirmed' => true])->assertRedirect();
+        $this->get('/curricula/'.$proposalId.'/edit')->assertForbidden();
+        $this->actingAs($oloi)->get('/?curriculum='.$proposalId)->assertOk()->assertSee('Revised program outcome.');
+        $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'approve', 'confirmed' => true])->assertRedirect();
+        $this->assertSame($original, CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record);
+        $published = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
+        $this->assertSame(2, $published->source_record['version']);
+        $this->assertSame($outcomes, $published->source_record['program_outcomes']);
+        $this->assertSame($subjectIds, CurriculumPublication::where('record_id', $id)->firstOrFail()->subject_ids);
+        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
+    }
+
     public function test_source_key_order_is_ignored_but_changed_values_are_rejected(): void
     {
         $publisher = app(Publisher::class);
@@ -68,6 +255,8 @@ class CurriculumPublicationTest extends TestCase
         $body = [
             'draftToken' => $page->viewData('draftToken'), 'program' => $program->programKey(), 'major' => '',
             'title' => 'New program checklist', 'effectiveYear' => '', 'sourceReference' => '', 'reviewed' => true,
+            'programOutcomes' => $this->outcomes(),
+            'programObjectives' => $this->objectives(),
             'rows' => [['code' => 'AGRI 1100', 'title' => 'Agricultural Systems', 'units' => '3',
                 'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
                 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
@@ -149,6 +338,8 @@ class CurriculumPublicationTest extends TestCase
         $record = array_replace([
             'id' => $id, 'program_id' => self::PROGRAM, 'label' => 'Reviewed curriculum', 'approval_status' => 'approved',
             'version' => 1, 'effective_year' => '2024', 'source' => ['kind' => 'manual', 'pdf_path' => null, 'reference' => null],
+            'program_outcomes' => $this->outcomes(),
+            'program_objectives' => $this->objectives(),
             'subjects' => [[
                 'code' => 'TEST 1100', 'title' => 'Source  title', 'units' => 3,
                 'lecture_units' => '', 'laboratory_units' => '-', 'prerequisites' => 'NONE',
@@ -159,6 +350,29 @@ class CurriculumPublicationTest extends TestCase
         Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode($record));
 
         return $id;
+    }
+
+    private function outcomes(): array
+    {
+        $groups = [
+            'all_programs' => [['code' => 'a', 'description' => 'Communicate effectively.']],
+            'ite_disciplines' => [['code' => 'a', 'description' => 'Analyze computing problems.']],
+            'program_specific' => [['code' => 'a', 'description' => 'Apply discipline knowledge.']],
+        ];
+        foreach ($groups as &$rows) {
+            $rows[0]['statement'] = 'Outcome statement: '.$rows[0]['description'];
+            $rows[0]['peo_ids'] = [self::PEO_ID];
+        }
+        unset($rows);
+
+        return $groups;
+    }
+
+    private function objectives(): array
+    {
+        return ['introduction' => '', 'outcome_introduction' => '', 'items' => [
+            ['id' => self::PEO_ID, 'description' => 'Demonstrate professional competence after graduation.'],
+        ]];
     }
 
     public function test_published_specialization_choices_keep_labels_and_count_only_the_slot(): void
@@ -276,6 +490,60 @@ class CurriculumPublicationTest extends TestCase
         $this->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
         $this->assertSame(2, Curriculum::count());
         $this->assertSame(0, \App\Models\Cais\CurriculumProposal::open()->count());
+        $this->assertEqualsCanonicalizing([$id, $proposalId], app(\App\Services\Curriculum\Catalog\Snapshots::class)->all()->pluck('record_id')->all());
+    }
+
+    public function test_approving_a_legacy_draft_revision_replaces_its_catalog_entry_without_deleting_history(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $chair = auth()->user();
+        $oloi = \App\Models\User::factory()->create();
+        $oloi->assignRole('OLOI');
+        $id = $this->record('legacy-draft', [
+            'approval_status' => 'draft', 'effective_year' => null, 'college_id' => 'agriculture',
+            'review_notes' => [], 'semester_totals' => [],
+            'subjects' => [[
+                'code' => 'TEST 1100', 'title' => 'Legacy subject', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(Publisher::class)->publish($id, retainRemoved: true);
+        $original = CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray();
+        $page = $this->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $proposalId = $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => 'Corrected legacy curriculum',
+            'effectiveYear' => '', 'rows' => $page->viewData('revision')['subjects'], 'reviewed' => true,
+        ])->assertOk()->json('data.id');
+        $snapshots = app(\App\Services\Curriculum\Catalog\Snapshots::class);
+        $this->assertEqualsCanonicalizing([$id, $proposalId], $snapshots->all()->pluck('record_id')->all());
+        $url = '/curricula/'.$proposalId.'/approval';
+        $this->post($url, ['action' => 'submit', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertCount(2, $snapshots->all());
+        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+
+        $official = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
+        $this->assertSame(1, $official->source_record['version']);
+        $this->assertSame([$proposalId], $snapshots->active($snapshots->all())->pluck('record_id')->all());
+        $this->assertSame($original, CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray());
+        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
+        $this->assertDatabaseHas('tbl_subjects', ['id' => $original['subject_ids'][0]]);
+        $this->actingAs($chair)->get('/curricula/'.$id.'/edit')->assertNotFound();
+        $this->postJson('/curricula/'.$id.'/approval', ['action' => 'submit', 'confirmed' => true])->assertNotFound();
+        $catalog = app(\App\Services\Curriculum\Catalog\CatalogRepository::class)->load();
+        $this->assertSame([$proposalId], array_column($catalog['curricula'], 'id'));
+        $this->assertSame([$proposalId], array_values(array_unique(array_column($catalog['subjects'], 'curriculum_id'))));
+
+        // The same program/name/version in an independent series remains a separate draft.
+        $independent = $this->record('independent-draft', [
+            'approval_status' => 'draft', 'effective_year' => null, 'college_id' => 'agriculture',
+            'review_notes' => [], 'semester_totals' => [], 'label' => 'Corrected legacy curriculum',
+        ]);
+        app(Publisher::class)->publish($independent, retainRemoved: true);
+        $this->assertEqualsCanonicalizing([$proposalId, $independent], $snapshots->active($snapshots->all())->pluck('record_id')->all());
     }
 
     public function test_unfinished_pdf_proposal_retains_source_and_failed_approval_rolls_back(): void
@@ -312,6 +580,8 @@ class CurriculumPublicationTest extends TestCase
         $this->postJson('/curricula/'.$id.'/revisions', [
             'draftToken' => $page->viewData('draftToken'), 'rows' => $record['subjects'], 'reviewed' => true,
             'title' => $record['label'], 'expectedRevision' => $record['edit_count'],
+            'programOutcomes' => $this->outcomes(),
+            'programObjectives' => $this->objectives(),
         ])->assertOk()->assertJsonPath('data.id', $id);
         $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi);
@@ -436,10 +706,13 @@ class CurriculumPublicationTest extends TestCase
         $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
         $row['lecture_units'] = '3';
         $row['laboratory_units'] = '0';
+        $row['code'] = 'GEELC 1';
         $response = $this->postJson('/curricula/manual', [
             'draftToken' => $page->viewData('draftToken'), 'program' => self::PROGRAM,
             'major' => '', 'title' => 'Database save', 'effectiveYear' => '',
             'sourceReference' => '', 'rows' => [$row], 'reviewed' => true,
+            'programOutcomes' => $this->outcomes(),
+            'programObjectives' => $this->objectives(),
         ])->assertSuccessful();
         $id = $response->json('data.id');
         $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $id)->firstOrFail();
@@ -456,6 +729,7 @@ class CurriculumPublicationTest extends TestCase
         $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('Database save', Curriculum::first()->code);
+        $this->assertSame('GEELC 1', Subject::where('curriculum_id', Curriculum::first()->id)->value('code'));
         $this->assertSame(0, CurriculumVersion::first()->status);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
         $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();

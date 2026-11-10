@@ -153,7 +153,7 @@ Below that breakpoint, navigation becomes an off-canvas modal drawer with a back
 
 The catalog remains a responsive record list, with separate status, program identity, facts and actions. Program, status and sorting stay visible; secondary criteria remain in More filters, expanded for active secondary criteria or validation errors. Tabs scroll locally on narrow screens. Long tables also scroll locally rather than forcing the entire page wider.
 
-Manual entry and extracted-PDF review retain three real section shortcuts, not a wizard or completion indicator. Years organize the page, semesters own the working surfaces, and courses remain rows rather than nested cards. Semester totals stay in bottom-right footers. Review remarks and the next permitted action share a wide-screen workspace and stack on narrow screens. Desktop/laptop editing remains primary; mobile retains viewing and review access.
+Manual entry and extracted-PDF review have four section shortcuts: curriculum details, program components, subjects and review. These are anchors rather than a wizard or completion indicator. Program components define PEOs and user-created outcome sections/statements before relationship tables. Section headings, optional numbers and order are editable; checkbox columns follow the entered PEO count. Years organize the checklist, semesters own its working surfaces, and courses remain rows rather than nested cards. Semester totals stay in bottom-right footers. Review remarks and the next permitted action share a wide-screen workspace and stack on narrow screens. Desktop/laptop editing remains primary; mobile retains viewing and review access.
 
 ## Elevation & Depth
 

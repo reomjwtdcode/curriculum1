@@ -34,7 +34,7 @@ class ApprovalListService
         ])->all();
         $programs = collect($this->manifest->reference()['programs'])->keyBy('id');
         $rows = [];
-        foreach ($publications as $publication) {
+        foreach ($this->snapshots->active($publications) as $publication) {
             $record = $publication->source_record;
             $status = $record['approval_status'] ?? 'draft';
             if ($criteria['status'] !== '' && $status !== $criteria['status']) {

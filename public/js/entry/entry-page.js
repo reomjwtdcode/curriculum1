@@ -1,11 +1,12 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
-import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberDigits } from "./course-code.js";
+import { splitCourseCode, combineCourseCode, courseCodeError, CATALOG_NUMBER_ERROR } from "./course-code.js";
 import { selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
+import { initializeProgramOutcomes } from "./program-outcomes.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -46,6 +47,11 @@ export function initializeEntry() {
     const collegePrograms = JSON.parse(root.dataset.collegePrograms || "[]");
     const major = root.querySelector('[name="major"]');
     const reviewed = root.querySelector('[name="reviewed"]');
+    const savedDraft = JSON.parse(root.dataset.workingDraft || 'null');
+    const outcomes = initializeProgramOutcomes(root,
+        savedDraft?.programOutcomes ?? JSON.parse(root.dataset.initialOutcomes || '{}'),
+        savedDraft?.programObjectives ?? JSON.parse(root.dataset.initialObjectives || '{}'), resetReview,
+        root.dataset.programName || collegePrograms.find(choice => choice.id === savedDraft?.program)?.name || 'the selected program');
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
     let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : [];
@@ -99,6 +105,7 @@ export function initializeEntry() {
 
         setBusy(true, message);
         try {
+            Object.assign(body, outcomes.read());
             const result = await request(url, { method: "POST", body });
             if (isNewManualDraft) {
                 workingDraftId = result.id;
@@ -244,17 +251,16 @@ export function initializeEntry() {
     }
 
     function validateCourseCode(node, row) {
-        const digits = catalogNumberDigits(node.querySelector('[data-code-part="prefix"]').value);
         const numberInput = node.querySelector('[data-code-part="number"]');
         const slot = row.entry_type === 'Elective slot';
-        numberInput.pattern = slot ? '(?:[0-9]+_*|_+)' : `[0-9]{${digits}}`;
-        numberInput.minLength = slot ? 1 : digits;
-        numberInput.maxLength = slot ? 12 : digits;
+        numberInput.pattern = slot ? '(?:[0-9]+_*|_+)' : '[0-9]{1,4}';
+        numberInput.minLength = 1;
+        numberInput.maxLength = slot ? 12 : 4;
         numberInput.inputMode = slot ? 'text' : 'numeric';
         node.querySelector('[data-code-number-label]').textContent = slot ? 'Catalog number / placeholder' : 'Catalog number';
         node.querySelector('[data-code-number-hint]').textContent = slot
             ? 'Use the printed number or placeholder, e.g. 4____. Each slot remains a separate entry.'
-            : digits === 1 ? "PATHFIT and NSTP use exactly 1 digit." : "Exactly 4 digits.";
+            : CATALOG_NUMBER_ERROR;
         const original = lockedCodes.get(row.row_key) ?? null;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
@@ -377,23 +383,28 @@ export function initializeEntry() {
         if (specialization) specialization.parentElement.hidden = row.entry_type !== 'Elective option' && !row.specialization;
 
         const target = node.querySelector("[data-row-summary]");
-        target.className = "flex flex-wrap items-center gap-3 cursor-pointer text-sm text-cobra-green";
+        target.className = "grid grid-cols-1 items-center gap-3 rounded-lg cursor-pointer text-sm text-cobra-green sm:grid-cols-[minmax(0,1fr)_auto] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green";
         target.replaceChildren();
+        const identity = document.createElement('span');
+        identity.className = 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1';
+        const actions = document.createElement('span');
+        actions.className = 'flex items-center justify-end gap-3';
         let unitsLabel = `${row.units ?? ""} units`;
         if (row.entry_type === "Elective option") unitsLabel += " / Not counted";
         if (row.entry_type === "Elective slot") unitsLabel += " / Elective slot";
 
-        for (const [value, className] of [
-            [row.code || "New subject", "font-semibold"],
-            [row.title || "Enter a descriptive title", "flex-1"],
-            [unitsLabel, "text-muted"],
-            ["Edit", "font-semibold underline"],
+        for (const [value, className, container] of [
+            [row.code || "New subject", "min-w-0 break-words font-semibold", identity],
+            [row.title || "Enter a descriptive title", "min-w-0 flex-1 basis-48 break-words", identity],
+            [unitsLabel, "shrink-0 whitespace-nowrap text-muted", actions],
+            ["Edit", "button-secondary shrink-0 px-3 py-1", actions],
         ]) {
             const span = document.createElement("span");
             span.className = className;
             span.textContent = value;
-            target.append(span);
+            container.append(span);
         }
+        target.append(identity, actions);
     }
     function renderRows(openIndex = null, placement = null) {
         const open = new Set([...rowList.querySelectorAll("[data-row]")]
@@ -563,20 +574,20 @@ export function initializeEntry() {
 
     root.addEventListener("input", (event) => {
         const input = event.target;
+        if (input.closest('[data-outcome-editor]')) return;
         if (input.matches("[data-code-part]")) {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
-            const digits = catalogNumberDigits(node.querySelector('[data-code-part="prefix"]').value);
             const slot = rows[index].entry_type === 'Elective slot';
-            const numberPattern = slot ? /^[0-9]*_*$/ : new RegExp(`^[0-9]{0,${digits}}$`);
+            const numberPattern = slot ? /^[0-9]*_*$/ : /^[0-9]{0,4}$/;
             const valid = input.dataset.codePart === "number"
-                ? numberPattern.test(input.value) && input.value.length <= (slot ? 12 : digits)
+                ? numberPattern.test(input.value) && input.value.length <= (slot ? 12 : 4)
                 : /^[A-Za-z ]*$/.test(input.value);
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
-                    : input.dataset.codePart === "number" ? (slot ? "Use up to 12 digits and trailing underscores for a slot placeholder." : digits === 1 ? "The PATHFIT/NSTP catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.") : "Use letters and spaces only for the prefix.";
+                    : input.dataset.codePart === "number" ? (slot ? "Use up to 12 digits and trailing underscores for a slot placeholder." : CATALOG_NUMBER_ERROR) : "Use letters and spaces only for the prefix.";
                 error.hidden = false;
                 return;
             }
@@ -883,7 +894,7 @@ export function initializeEntry() {
         if (busy || selectionLockMessage()) return;
         if (!validateAllUnitFields()) return;
         if (!validateAllCourseCodes()) return;
-        const body = { draftToken: token, rows, reviewed: reviewed.checked, workingDraftId,
+        const body = { draftToken: token, rows, ...outcomes.read(), reviewed: reviewed.checked, workingDraftId,
             expectedRevision: Number(root.dataset.expectedRevision ?? 0) };
         if (manual) {
             Object.assign(body, readFormValues([

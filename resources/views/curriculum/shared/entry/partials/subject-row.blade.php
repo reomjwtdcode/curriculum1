@@ -31,16 +31,15 @@
                                     class="control mt-2"
                                     type="text"
                                     inputmode="numeric"
-                                    pattern="[0-9]{4}"
-                                    minlength="4"
+                                    pattern="[0-9]{1,4}"
+                                    minlength="1"
                                     maxlength="4"
                                     placeholder="e.g. 1100"
                                 />
                                 <span
                                     data-code-number-hint
                                     class="text-muted mt-1 block text-xs"
-                                    >Exactly 4 digits; PATHFIT and NSTP use 1
-                                    digit.</span
+                                    >Enter 1 to 4 digits.</span
                                 >
                             </label>
                         </div>

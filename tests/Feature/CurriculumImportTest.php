@@ -17,6 +17,31 @@ class CurriculumImportTest extends TestCase
     private const BSIT = 'bachelor-of-science-in-information-technology';
     private const AGRICULTURE = 'bachelor-of-science-in-agriculture';
 
+    public function test_import_save_keeps_entered_outcomes_separate_from_raw_pdf_extraction(): void
+    {
+        $this->withCredentials();
+        $this->get('/curricula/import')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
+        $store = app(ImportStore::class);
+        $preview = $store->preview($this->pdf(), $this->metadata(), hash('sha256', session()->getId()));
+        $peoId = (string) \Illuminate\Support\Str::uuid();
+        $objectives = ['introduction' => '', 'outcome_introduction' => '',
+            'items' => [['id' => $peoId, 'description' => 'An entered educational objective.']]];
+        $outcomes = ['all_programs' => [['code' => 'a', 'description' => 'Manually reviewed outcome.',
+            'statement' => 'Separate outcome statement.', 'peo_ids' => [$peoId]]]];
+        $id = $this->postJson('/curricula/imports', [
+            'draftToken' => $preview['token'], 'rows' => $preview['subjects'], 'unfinished' => true,
+            'programOutcomes' => $outcomes,
+            'programObjectives' => $objectives,
+        ])->assertOk()->json('data.id');
+        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $this->assertSame($outcomes['all_programs'], $record['program_outcomes']['all_programs']);
+        $this->assertSame($objectives, $record['program_objectives']);
+        $this->assertSame($this->extraction(), $record['extraction']);
+        Storage::disk('local')->assertExists($record['source']['pdf_path']);
+    }
+
     public function test_standalone_bsit_retains_both_professional_elective_groups(): void
     {
         $path = getenv('BSIT_CHECKLIST_PDF') ?: 'C:/Users/NitroV/Desktop/Extracted Contents Noted/College of Engineering/bachelor-of-science-in-information-technology.pdf';

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Curriculum;
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Import\ImportStore;
+use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ImportRequest extends FormRequest
@@ -18,6 +19,7 @@ class ImportRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...app(ProgramOutcomes::class)->rules(),
             'unfinished' => ['sometimes', 'boolean'],
             'draftToken' => ['required', 'string', 'uuid'],
             'reviewed' => $this->boolean('unfinished') ? ['nullable', 'boolean'] : ['accepted'],
@@ -37,6 +39,13 @@ class ImportRequest extends FormRequest
             $this->validated('draftToken'),
             hash('sha256', $this->session()->getId()),
             $this->validated('rows'),
+            programOutcomes: $this->validated('programOutcomes'),
+            programObjectives: $this->validated('programObjectives'),
         );
+    }
+
+    public function attributes(): array
+    {
+        return app(ProgramOutcomes::class)->attributes();
     }
 }

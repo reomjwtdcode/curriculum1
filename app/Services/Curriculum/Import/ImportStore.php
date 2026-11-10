@@ -11,6 +11,7 @@ use App\Services\Curriculum\Validation\ChecklistPrerequisites;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
 use App\Services\Curriculum\Validation\Filename;
+use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -215,8 +216,10 @@ class ImportStore
         return app(ChecklistUnits::class)->validate($rows, calculate: true);
     }
 
-    public function saveManual(string $token, string $owner, array $metadata, mixed $rows): string
+    public function saveManual(string $token, string $owner, array $metadata, mixed $rows, array $outcomes = [], array $objectives = []): string
     {
+        $objectives = app(ProgramOutcomes::class)->validateObjectives($objectives);
+        $outcomes = app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
         Validator::make(['token' => $token, 'owner' => $owner], [
             'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
         ])->validate();
@@ -230,7 +233,7 @@ class ImportStore
         // A signed, locked form token and session identity make retries idempotent.
         $id = 'manual-'.hash('sha256', $owner.'|'.$token);
 
-        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows) {
+        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows, $outcomes, $objectives) {
             $disk = Storage::disk('local');
             $recordPath = 'curriculum-imports/records/'.$id.'.json';
             if ($disk->exists($recordPath)) {
@@ -247,7 +250,8 @@ class ImportStore
                     'kind' => 'manual', 'reference' => $metadata['sourceReference'] ?? null,
                     'filename' => null, 'sha256' => null, 'pages' => [], 'pdf_path' => null,
                 ],
-                'subjects' => $rows, 'extraction' => null,
+                'subjects' => $rows, 'program_outcomes' => $outcomes, 'extraction' => null,
+                'program_objectives' => $objectives,
                 'review_notes' => [], 'semester_totals' => [],
             ];
             $disk->makeDirectory('curriculum-imports/records');
@@ -257,15 +261,17 @@ class ImportStore
         });
     }
 
-    public function save(string $token, string $owner, mixed $rows, bool $unfinished = false): string
+    public function save(string $token, string $owner, mixed $rows, bool $unfinished = false, array $outcomes = [], array $objectives = []): string
     {
+        $objectives = app(ProgramOutcomes::class)->validateObjectives($objectives);
+        $outcomes = app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
         $rows = app(CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
         $rows = $unfinished ? $this->validateUnfinishedRows($rows) : $this->validateRows($rows, $draft['extraction']['pages']);
         $rows = app(ChecklistUnits::class)->validate($rows);
 
-        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished) {
+        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished, $outcomes, $objectives) {
             $disk = Storage::disk('local');
             $recordPath = 'curriculum-imports/records/'.$draft['id'].'.json';
             if ($disk->exists($recordPath)) {
@@ -293,6 +299,8 @@ class ImportStore
                     'pdf_path' => 'curriculum-imports/sources/'.$draft['id'].'.pdf',
                 ],
                 'subjects' => $rows,
+                'program_outcomes' => $outcomes,
+                'program_objectives' => $objectives,
                 'extraction' => $draft['extraction'],
                 'review_notes' => $draft['extraction']['review_notes'],
                 'semester_totals' => $draft['extraction']['semester_totals'],
@@ -313,9 +321,12 @@ class ImportStore
     {
         $disk = Storage::disk('local');
         $records = [];
+        $activeRecordIds = null;
         if (config('curriculum_publication.catalog')) {
-            $records = app(Snapshots::class)->all()
-                ->map(fn ($publication) => $publication->source_record)->all();
+            $snapshots = app(Snapshots::class);
+            $publications = $snapshots->all();
+            $activeRecordIds = $snapshots->active($publications)->keyBy('record_id')->all();
+            $records = $publications->map(fn ($publication) => $publication->source_record)->all();
         } else {
             foreach ($disk->files('curriculum-imports/records') as $path) {
                 if (! str_ends_with($path, '.json')) {
@@ -328,14 +339,15 @@ class ImportStore
         $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
             && (! request()->route() || app(AccessScope::class)->canView(auth()->user(), $record)))
             ->keyBy('id')->all();
+        $activeRecords = $activeRecordIds === null ? $permittedRecords : array_intersect_key($permittedRecords, $activeRecordIds);
         $latestVersions = [];
-        foreach ($permittedRecords as $candidate) {
+        foreach ($activeRecords as $candidate) {
             $series = $candidate['series_id'] ?? $candidate['id'];
             if (! isset($latestVersions[$series]) || (int) ($candidate['version'] ?? 0) > (int) ($latestVersions[$series]['version'] ?? 0)) {
                 $latestVersions[$series] = $candidate;
             }
         }
-        foreach ($permittedRecords as $record) {
+        foreach ($activeRecords as $record) {
             $latest = $latestVersions[$record['series_id'] ?? $record['id']];
             $proposal = $record['is_proposal'] ?? false;
             $versionLabel = $proposal ? 'Proposal' : 'V'.$record['version'];
@@ -373,6 +385,8 @@ class ImportStore
                     : 'Version '.$record['version'].' for this curriculum. Approval does not automatically activate a curriculum.',
                 'review_notes' => $record['review_notes'],
                 'printed_semester_totals' => $record['semester_totals'],
+                'program_outcomes' => $record['program_outcomes'] ?? [],
+                'program_objectives' => $record['program_objectives'] ?? [],
             ];
             foreach ($record['subjects'] as $index => $row) {
                 $catalog['subjects'][] = [

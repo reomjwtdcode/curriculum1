@@ -10,6 +10,8 @@ final class ChecklistSubmission
         public readonly string $owner,
         public readonly array $rows,
         public readonly array $metadata = [],
+        public readonly ?array $programOutcomes = null,
+        public readonly ?array $programObjectives = null,
     ) {
     }
 }

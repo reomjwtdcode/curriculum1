@@ -1,5 +1,21 @@
 # Approved checklist PDF downloads
 
+## November 10 full-document print reference
+
+The supplied BSIT curriculum PDF now guides the generated export's supported sections: indented numbered PEOs, justified outcome statements with letter/code labels, italic outcome subsection headings, compact monochrome PEO relationship tables, then the Program of Study and elective choices. The reference was inspected at pages 3-6 for components and page 12 for the checklist. A4 margins are 72pt top, 83pt left, 68pt right and 54pt bottom. The installed DejaVu Sans font preserves Unicode support without adding fonts or dependencies; narrative text is 10pt, matrix text 9pt and checklist text 8pt.
+
+The PEO narrative uses 1., 2., etc. in objective order; matrix columns still use PEO 1, PEO 2, etc. Stored section numbers/headings remain authoritative, and absent numbers are not inferred from this example. Relationship table headings span the code and statement columns. Matrices start after the narrative on a fresh page, and Program of Study starts after components on a fresh page; checklist-only older records start directly with Program of Study. Continued tables repeat their headers. Component paragraphs and matrix statements reflow copied line breaks/spacing for printing; stored strings and the checklist's blank/dash cells remain unchanged.
+
+The earlier explicit choice to omit footers, page numbers and closing metadata remains in force. The program/major name appears once at the beginning. Saved values, row order, PEO checks, totals, original PDFs, permissions and approval rules are unchanged. Performance indicators, I/E/D maps, CHED comparison tables and other unsupported source sections are not fabricated.
+
+Verification: 27 affected download/access/outcome tests passed (463 assertions), including section transitions, continued PEO columns, literal markup and blank/dash preservation. Pint, Blade compilation and whitespace checks passed. An eight-page export from the existing approved BSIT snapshot was rendered and every page inspected; an eight-PEO synthetic review also confirmed the continued PEO 7/8 table and its checks. Review files were removed. No live curriculum data or dependencies changed.
+
+The PEO heading text is user-editable and retained with the curriculum version. Catalog/PDF output combines its optional number and saved text; older snapshots without a custom heading retain Program Educational Objectives. Literal markup is escaped.
+
+The PEO heading uses its saved optional section number (for example, `3.1 Program Educational Objectives`) in both the catalog and combined PDF. Older versions without a number retain their unnumbered heading. PEO item labels and matrix-column labels remain unchanged.
+
+November 10 extension: Program Educational Objectives, user-defined outcome sections/statements, and their relationship tables precede the checklist in the same approved PDF. Section headings, optional document numbers and order come from the saved version; neither three groups nor an ITE heading is mandatory. Relationship tables reuse the entered outcome statements, and checkmarks represent saved outcome-to-PEO links. Older table-only rows retain their recorded wording when no statement field exists; stored snapshots are not rewritten. PEO count is dynamic, with more than six columns continuing in labelled groups for A4 readability. Earlier fixed-group snapshots remain readable without rewriting their stored content. Approval/download access is unchanged. See `MD/24_Program_Outcomes.md`. I/E/D matrices, CMO comparison components and resource requirements remain outside this export step.
+
 Latest presentation adjustment: the program name and recorded major now appear once above the first table. The program footer, page numbers and closing version/approval/effectivity, overall-total and blank-cell explanation notes are removed at the user's request. Semester Total rows and all source values remain unchanged. Natural page breaks remain necessary for long checklists; only visible pagination numbering is removed. This supersedes the footer and closing-note descriptions below.
 
 ## User-supplied table format
@@ -20,7 +36,7 @@ The curriculum detail toolbar displays **Download checklist (PDF)** through the 
 
 The A4 PDF includes program, major/track where recorded, curriculum label/version, approval status, recorded effectivity, semester courses, elective slots, lecture/laboratory/total units, prerequisites and totals. Elective/specialization choices appear separately and do not inflate totals. Blank and dash values remain distinct; null values are labelled Not recorded. Table headings repeat across pages and footers include page counts. Both manual and imported records use this same generated export.
 
-Program-component and resource-requirement sections are not yet stored by the module. They remain future work for the broader agreed curriculum export; no source sections or institutional requirements are fabricated. Cover, rationale and revision highlights are excluded.
+PEOs, outcome statements and their relationship tables are now stored as program components. I/E/D course maps, CHED/CLSU component comparisons and resource requirements remain future work for the broader agreed export; no source sections or institutional requirements are fabricated. Cover, rationale and revision highlights are excluded.
 
 Dependency installation and verification use the existing PHP 8.4 executable: the pre-existing locked Symfony CSS selector requires PHP 8.4, although the default CLI points to PHP 8.3. No unrelated dependencies were upgraded. Relevant regression coverage lives in `tests/Feature/CurriculumDownloadTest.php`; the ignore rules explicitly retain this new test.
 

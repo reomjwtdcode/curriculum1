@@ -10,6 +10,7 @@ use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\Draft\ProposalStore;
 use App\Services\Curriculum\Publication\Publisher;
+use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -37,6 +38,9 @@ class ApprovalService
                     ]);
                 }
                 $valid = $status === 'draft' || ($proposal && $status === 'returned');
+                if ($valid && ! $proposal) {
+                    app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+                }
                 if ($proposal && $valid) {
                     app(ProposalStore::class)->validateSubmission($record);
                 }
@@ -45,6 +49,9 @@ class ApprovalService
                 abort_unless($actor->hasPermissionTo('curricula.approve'), 403);
                 $valid = $status === 'submitted';
                 $next = 'approved';
+                if ($valid && ! $proposal) {
+                    app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+                }
             } elseif ($action === 'return') {
                 abort_unless($actor->hasPermissionTo('curricula.return'), 403);
                 $valid = $status === 'submitted';

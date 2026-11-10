@@ -75,7 +75,8 @@ test('activating a semester closes completed sections and retains incomplete ope
     assert.equal(state.get(groups[1].key), true);
     assert.equal(state.get(groups[2].key), true);
     assert.equal(subjectComplete(subject({units: '', lecture_units: ''})), false);
-    assert.equal(subjectComplete(subject({code: 'COMM 11'})), false);
+    assert.equal(subjectComplete(subject({code: 'COMM 11'})), true);
+    assert.equal(subjectComplete(subject({code: 'COMM 12345'})), false);
     assert.equal(subjectComplete(subject({code: 'MATH 1100'}), 'COMM 1100'), false);
     assert.equal(subjectComplete(subject()), true);
 });

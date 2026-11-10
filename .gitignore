@@ -24,6 +24,10 @@ yarn-error.log
 !/tests/Feature/
 /tests/Feature/*
 !/tests/Feature/CurriculumDownloadTest.php
+!/tests/Feature/ProgramOutcomesTest.php
+!/tests/js/
+/tests/js/*
+!/tests/js/program-outcomes.test.js
 /.impeccable
 /.agents
 /.agent

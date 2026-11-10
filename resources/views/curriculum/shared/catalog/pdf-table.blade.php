@@ -1,4 +1,4 @@
-<table>
+<table class="checklist-table">
     <colgroup>
         <col style="width: 10%">
         <col style="width: 30%">

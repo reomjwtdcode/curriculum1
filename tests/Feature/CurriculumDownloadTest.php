@@ -14,6 +14,62 @@ class CurriculumDownloadTest extends TestCase
 {
     private string $id;
 
+    public function test_combined_pdf_reuses_outcome_statements_in_relationship_tables_with_dynamic_columns(): void
+    {
+        $items = [];
+        for ($index = 1; $index <= 8; $index++) {
+            $items[] = ['id' => (string) Str::uuid(), 'description' => 'Educational objective '.$index];
+        }
+        $sectionId = (string) Str::uuid();
+        $this->record([
+            'program_objectives' => ['number' => '3.1', 'title' => 'Program goals <b>literal</b>', 'introduction' => 'Years after graduation:',
+                'outcome_introduction' => 'By graduation:', 'items' => $items,
+                'sections' => [['id' => $sectionId, 'number' => '3.2.1', 'title' => 'Foundational outcomes <b>literal</b>']]],
+            'program_outcomes' => [$sectionId => [['code' => 'c',
+                'description' => 'Design and develop computing solutions.',
+                'statement' => 'Work in multidisciplinary teams.', 'peo_ids' => [$items[0]['id'], $items[7]['id']]]]],
+        ]);
+        $page = $this->get('/?curriculum='.$this->id)->assertOk();
+        $page->assertSee('3.1 Program goals <b>literal</b>')->assertSee('Educational objective 8')->assertSee('PEO 8')->assertSee('Work in multidisciplinary teams.')
+            ->assertDontSee('Design and develop computing solutions.')->assertSee('Linked to PEO 8')
+            ->assertSee('3.2.1 Foundational outcomes &lt;b&gt;literal&lt;/b&gt;', false)
+            ->assertDontSee('Program outcomes common to ITE disciplines');
+        $pdf = (new Parser())->parseContent($this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent());
+        $text = $pdf->getText();
+        foreach (['3.1 Program goals <b>literal</b>', 'Educational objective 8', 'Work in multidisciplinary teams.', 'PEO 8', 'Computing & Society', '3.2.1 Foundational outcomes <b>literal</b>'] as $content) {
+            $this->assertStringContainsString($content, $text);
+        }
+        $this->assertLessThan(strpos($text, 'Work in multidisciplinary teams.'), strpos($text, 'Educational objective 8'));
+        $this->assertStringNotContainsString('Design and develop computing solutions.', $text);
+        // Once in the statement list and again in each of the two PEO column groups.
+        $this->assertSame(3, substr_count($text, 'Work in multidisciplinary teams.'));
+        $this->assertLessThan(strpos($text, 'Computing & Society'), strrpos($text, 'Work in multidisciplinary teams.'));
+        $pages = $pdf->getPages();
+        $this->assertStringContainsString('Educational objective 1', $pages[0]->getText());
+        $this->assertStringNotContainsString('Computing & Society', $pages[0]->getText());
+        $relationshipPage = collect($pages)->search(fn ($page) => str_contains($page->getText(), 'PEO 8'));
+        $checklistPage = collect($pages)->search(fn ($page) => str_contains($page->getText(), 'Computing & Society'));
+        $this->assertNotFalse($relationshipPage);
+        $this->assertGreaterThan($relationshipPage, $checklistPage);
+        $this->assertStringContainsString('Program of Study', $pages[$checklistPage]->getText());
+    }
+
+    public function test_approved_pdf_includes_saved_outcomes_before_the_checklist_and_escapes_literal_markup(): void
+    {
+        $this->record(['program_outcomes' => [
+            'all_programs' => [['code' => 'a', 'description' => 'Explain <b>literal content</b> & evidence.']],
+            'ite_disciplines' => [['code' => 'a', 'description' => 'Analyze computing requirements.']],
+            'program_specific' => [['code' => 'a', 'description' => 'Build information systems.']],
+        ]]);
+        $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('Explain &lt;b&gt;literal content&lt;/b&gt; &amp; evidence.', false);
+        $pdf = $this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent();
+        $text = (new Parser())->parseContent($pdf)->getText();
+        foreach (['Explain <b>literal content</b> & evidence.', 'Analyze computing requirements.', 'Build information systems.'] as $description) {
+            $this->assertStringContainsString($description, $text);
+        }
+        $this->assertLessThan(strpos($text, 'Computing & Society'), strpos($text, 'Build information systems.'));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

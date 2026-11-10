@@ -166,10 +166,12 @@
             @csrf
             <nav class="entry-steps" aria-label="Curriculum import sections">
                 <a href="#import-program-heading"><span>1</span> Program and document</a>
-                <a href="#review-heading"><span>2</span> Review subjects</a>
-                <a href="#save-heading"><span>3</span> Review and save</a>
+                <a href="#outcomes-heading"><span>2</span> Program components</a>
+                <a href="#review-heading"><span>3</span> Review subjects</a>
+                <a href="#save-heading"><span>4</span> Review and save</a>
             </nav>
             <fieldset class="min-w-0">
+                @include ('curriculum.shared.entry.partials.program-outcomes')
                 <section
                     class="panel p-5 sm:p-7"
                     aria-labelledby="review-heading"
@@ -178,7 +180,7 @@
                         id="review-heading"
                         class="text-cobra-green text-lg font-semibold"
                     >
-                        2. Review the extracted checklist
+                        3. Review the extracted checklist
                     </h2>
                     <p data-preview-pages class="mt-3 text-sm text-muted"></p>
                     <p data-totals class="text-cobra-green mt-2 font-semibold" role="status"></p>
@@ -236,7 +238,7 @@
                         id="save-heading"
                         class="text-cobra-green text-lg font-semibold"
                     >
-                        3. Save draft proposal
+                        4. Save draft proposal
                     </h2>
                     <p class="mt-2 text-sm text-muted">This creates a new curriculum for the selected program. It does not replace, approve, or activate an existing curriculum.</p>
                     <label
@@ -249,7 +251,7 @@
                             aria-describedby="reviewed-error"
                         />
                         <span
-                            >I checked the program, checklist rows, elective
+                            >I checked the program, PEOs, outcome statements, relationship tables, checklist rows, elective
                             options, and unit totals against the uploaded
                             PDF.</span
                         >

@@ -11,6 +11,7 @@ use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Publication\Publisher;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
+use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -50,6 +51,7 @@ class ProposalStore
 
     public function validateSubmission(array $record): void
     {
+        app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
         if (empty($record['reviewed'])) {
             throw ValidationException::withMessages(['approval' => 'Finish and review the saved draft before submitting it.']);
         }

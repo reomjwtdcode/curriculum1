@@ -79,6 +79,8 @@ The editor has three unfinished-save cases: a new manual working draft, an impor
 | Publication | Official version created by approval | `Publisher`, `Models/Cais/CurriculumPublication` |
 | Source snapshot | Preserved source values and metadata for a record | `source_record`, `ImportStore`, `Snapshots` |
 
+`Snapshots::all()` retains earlier unapproved publications for authorized remarks history. `Snapshots::active()` excludes an unapproved ancestor once its explicitly linked revision is approved; `ImportStore` and `ApprovalListService` apply that rule to visible records. This handles legacy drafts that already had a version number before the proposal workflow, including a draft V1 replaced by the first approved V1. Approved historical versions, unrelated curricula and open proposals remain visible. Direct lookup rejects a replaced draft, so an old edit/approval URL cannot revive it. Stored snapshots, PDFs, subject IDs and scheduling references are preserved.
+
 `Snapshots` lets listing code read publications and open proposals together. A saved proposal must not silently replace an approved version. Approval and activation are separate: the full BOR/CHED activation workflow remains unfinished.
 
 ## 5. Where to make common changes
@@ -86,6 +88,7 @@ The editor has three unfinished-save cases: a new manual working draft, an impor
 | Task | Start here |
 | --- | --- |
 | Change checklist columns or text layout | `resources/views/curriculum/shared/catalog/checklist-table.blade.php` |
+| Change PEOs, outcome statements or their relationship tables | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
 | Change the shared layout/navigation | `resources/views/components/curriculum-workspace.blade.php` |
 | Change colors or shared styles | `resources/css/app.css` |
 | Change catalog filters | `CatalogPageQuery`, `CatalogQueryValidator`, `CatalogExplorer`, `public/js/catalog/catalog-state.js` |

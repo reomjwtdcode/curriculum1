@@ -10,9 +10,7 @@ export function combineCourseCode(prefix, number, original = null) {
     return `${prefix.trim()} ${number}${parts?.suffix ?? ""}`.trim();
 }
 
-export function catalogNumberDigits(prefix) {
-    return ["PATHFIT", "NSTP"].includes(prefix.trim().toUpperCase()) ? 1 : 4;
-}
+export const CATALOG_NUMBER_ERROR = 'The catalog number must contain 1 to 4 digits.';
 
 export function courseCodeError(code, original = null, entryType = 'Checklist course') {
     const parts = splitCourseCode(code);
@@ -28,9 +26,8 @@ export function courseCodeError(code, original = null, entryType = 'Checklist co
         return entryType === 'Elective slot' && parts.number.length <= 12 && !parts.suffix
             ? '' : 'Placeholder codes are only for elective slots. Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
     }
-    const digits = catalogNumberDigits(parts.prefix);
-    if (!new RegExp(`^[0-9]{${digits}}$`).test(parts.number)) {
-        return digits === 1 ? "The PATHFIT/NSTP catalog number must contain exactly 1 digit." : "The catalog number must contain exactly 4 digits.";
+    if (!/^[0-9]{1,4}$/.test(parts.number)) {
+        return CATALOG_NUMBER_ERROR;
     }
     return "";
 }
