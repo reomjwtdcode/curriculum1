@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,6 +18,7 @@ class RevisionRequest extends FormRequest
     {
         return [
             ...app(ProgramOutcomes::class)->rules(),
+            ...app(CurriculumMap::class)->rules(),
             'unfinished' => ['sometimes', 'boolean'],
             'expectedRevision' => ['nullable', 'integer', 'min:0'],
             'title' => [$this->boolean('unfinished') ? 'nullable' : 'required', 'string', 'max:180'],
@@ -37,11 +39,12 @@ class RevisionRequest extends FormRequest
             ['title' => $this->validated('title'), 'effectiveYear' => $this->validated('effectiveYear')],
             $this->validated('programOutcomes'),
             $this->validated('programObjectives'),
+            $this->validated('curriculumMap'),
         );
     }
 
     public function attributes(): array
     {
-        return app(ProgramOutcomes::class)->attributes();
+        return [...app(ProgramOutcomes::class)->attributes(), ...app(CurriculumMap::class)->attributes()];
     }
 }

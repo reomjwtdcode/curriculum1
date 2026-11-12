@@ -7,6 +7,7 @@ import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
 import { initializeProgramOutcomes } from "./program-outcomes.js";
+import { initializeCurriculumMap } from "./curriculum-map.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -48,13 +49,17 @@ export function initializeEntry() {
     const major = root.querySelector('[name="major"]');
     const reviewed = root.querySelector('[name="reviewed"]');
     const savedDraft = JSON.parse(root.dataset.workingDraft || 'null');
+    let mapEditor;
     const outcomes = initializeProgramOutcomes(root,
         savedDraft?.programOutcomes ?? JSON.parse(root.dataset.initialOutcomes || '{}'),
         savedDraft?.programObjectives ?? JSON.parse(root.dataset.initialObjectives || '{}'), resetReview,
         root.dataset.programName || collegePrograms.find(choice => choice.id === savedDraft?.program)?.name || 'the selected program');
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
-    let rows = revision ? JSON.parse(root.dataset.initialRows).map(preparePrerequisites) : [];
+    let rows = (revision ? JSON.parse(root.dataset.initialRows) : savedDraft?.rows ?? []).map(preparePrerequisites);
+    mapEditor = initializeCurriculumMap(root,
+        savedDraft?.curriculumMap ?? JSON.parse(root.dataset.initialMap || '[]'),
+        () => rows, () => outcomes.read(), () => { reviewed.checked = false; });
     const unassignedIdentities = JSON.parse(root.dataset.unassignedIdentities ?? "[]");
     const lockedCodes = new Map(revision ? rows.filter((row) => !unassignedIdentities.includes(row.row_key)).map((row) => [row.row_key, row.code]) : []);
     const sections = new EditorSections(rowList, () => rows,
@@ -105,7 +110,7 @@ export function initializeEntry() {
 
         setBusy(true, message);
         try {
-            Object.assign(body, outcomes.read());
+            Object.assign(body, outcomes.read(), {curriculumMap: mapEditor.read()});
             const result = await request(url, { method: "POST", body });
             if (isNewManualDraft) {
                 workingDraftId = result.id;
@@ -248,6 +253,7 @@ export function initializeEntry() {
 
     function resetReview() {
         reviewed.checked = false;
+        mapEditor?.refresh();
     }
 
     function validateCourseCode(node, row) {
@@ -407,6 +413,7 @@ export function initializeEntry() {
         target.append(identity, actions);
     }
     function renderRows(openIndex = null, placement = null) {
+        mapEditor?.refresh();
         const open = new Set([...rowList.querySelectorAll("[data-row]")]
             .filter(node => node.open).map(node => node.dataset.rowKey));
         const fragments = new Map();
@@ -574,7 +581,7 @@ export function initializeEntry() {
 
     root.addEventListener("input", (event) => {
         const input = event.target;
-        if (input.closest('[data-outcome-editor]')) return;
+        if (input.closest('[data-outcome-editor], [data-curriculum-map-editor]')) return;
         if (input.matches("[data-code-part]")) {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
@@ -654,6 +661,7 @@ export function initializeEntry() {
     function changeField(event) {
         // Select changes do not consistently emit input in all browsers.
         const input = event.target;
+        if (input.closest('[data-curriculum-map-editor]')) return;
         if (input.matches("[data-prerequisite-choice]")) {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
@@ -894,7 +902,7 @@ export function initializeEntry() {
         if (busy || selectionLockMessage()) return;
         if (!validateAllUnitFields()) return;
         if (!validateAllCourseCodes()) return;
-        const body = { draftToken: token, rows, ...outcomes.read(), reviewed: reviewed.checked, workingDraftId,
+        const body = { draftToken: token, rows, ...outcomes.read(), curriculumMap: mapEditor.read(), reviewed: reviewed.checked, workingDraftId,
             expectedRevision: Number(root.dataset.expectedRevision ?? 0) };
         if (manual) {
             Object.assign(body, readFormValues([

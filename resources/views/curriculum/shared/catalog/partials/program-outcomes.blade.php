@@ -17,7 +17,7 @@
         </dl>
     </section>
     <section class="mt-6 border-t border-workspace-line pt-5" aria-labelledby="saved-statements-heading">
-        <h4 id="saved-statements-heading" class="font-semibold text-ink">Program outcome statements</h4>
+        <h4 id="saved-statements-heading" class="font-semibold text-ink">{{ $programObjectives['outcome_heading'] }}</h4>
         @if ($programObjectives['outcome_introduction'] !== '')
             <p class="mt-3 text-sm"><span class="whitespace-pre-wrap">{{ $programObjectives['outcome_introduction'] }}</span></p>
         @endif

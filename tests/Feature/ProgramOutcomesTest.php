@@ -12,6 +12,25 @@ use Tests\TestCase;
 
 class ProgramOutcomesTest extends TestCase
 {
+    public function test_main_component_headings_keep_their_numbers_through_draft_save(): void
+    {
+        $id = $this->postJson('/curricula/drafts', [
+            'program' => 'bachelor-of-science-in-agriculture', 'major' => null, 'rows' => [],
+            'programObjectives' => ['number' => '3.1', 'outcome_number' => '3.2'],
+        ])->assertOk()->json('data.id');
+        $objectives = WorkingDraft::findOrFail($id)->payload['programObjectives'];
+        $display = app(ProgramOutcomes::class)->objectivesForDisplay($objectives);
+        $this->assertSame('3.1 Program Educational Objectives', $display['heading']);
+        $this->assertSame('3.2 Program Outcomes', $display['outcome_heading']);
+        $this->assertSame('Program Outcomes', app(ProgramOutcomes::class)->objectivesForDisplay([])['outcome_heading']);
+        foreach (['3..2', ['3.2'], str_repeat('1', 33), '3.1'] as $number) {
+            $this->postJson('/curricula/drafts', [
+                'program' => 'bachelor-of-science-in-agriculture', 'major' => null, 'rows' => [],
+                'programObjectives' => ['number' => '3.1', 'outcome_number' => $number],
+            ])->assertUnprocessable()->assertJsonValidationErrors('programObjectives.outcome_number');
+        }
+    }
+
     public function test_optional_peo_section_number_is_saved_and_missing_legacy_numbers_are_not_invented(): void
     {
         $id = $this->postJson('/curricula/drafts', [

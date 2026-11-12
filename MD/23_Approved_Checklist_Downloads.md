@@ -1,12 +1,14 @@
 # Approved checklist PDF downloads
 
+The combined export now includes an optional user-defined curriculum map between outcome relationships and Program of Study. Its title/number, category headings/subheadings, grouped outcome headings/codes, subject descriptions and legend values come from the saved snapshot. Short symbols/outcome codes use up to 24 columns per table; longer codes use up to 12, with repeated subject rows for continued column groups. Headers repeat across page breaks. The map starts on a fresh page and retains the earlier no-footer/no-page-number rule. The reference's I/E/D values are examples rather than defaults. See `MD/25_Curriculum_Map.md`.
+
 ## November 10 full-document print reference
 
 The supplied BSIT curriculum PDF now guides the generated export's supported sections: indented numbered PEOs, justified outcome statements with letter/code labels, italic outcome subsection headings, compact monochrome PEO relationship tables, then the Program of Study and elective choices. The reference was inspected at pages 3-6 for components and page 12 for the checklist. A4 margins are 72pt top, 83pt left, 68pt right and 54pt bottom. The installed DejaVu Sans font preserves Unicode support without adding fonts or dependencies; narrative text is 10pt, matrix text 9pt and checklist text 8pt.
 
 The PEO narrative uses 1., 2., etc. in objective order; matrix columns still use PEO 1, PEO 2, etc. Stored section numbers/headings remain authoritative, and absent numbers are not inferred from this example. Relationship table headings span the code and statement columns. Matrices start after the narrative on a fresh page, and Program of Study starts after components on a fresh page; checklist-only older records start directly with Program of Study. Continued tables repeat their headers. Component paragraphs and matrix statements reflow copied line breaks/spacing for printing; stored strings and the checklist's blank/dash cells remain unchanged.
 
-The earlier explicit choice to omit footers, page numbers and closing metadata remains in force. The program/major name appears once at the beginning. Saved values, row order, PEO checks, totals, original PDFs, permissions and approval rules are unchanged. Performance indicators, I/E/D maps, CHED comparison tables and other unsupported source sections are not fabricated.
+The earlier explicit choice to omit footers, page numbers and closing metadata remains in force. The program/major name appears once at the beginning. Saved values, row order, PEO checks, totals, original PDFs, permissions and approval rules are unchanged. The curriculum map now uses saved user-defined data; performance indicators, CHED comparison tables and other unsupported source sections are not fabricated.
 
 Verification: 27 affected download/access/outcome tests passed (463 assertions), including section transitions, continued PEO columns, literal markup and blank/dash preservation. Pint, Blade compilation and whitespace checks passed. An eight-page export from the existing approved BSIT snapshot was rendered and every page inspected; an eight-PEO synthetic review also confirmed the continued PEO 7/8 table and its checks. Review files were removed. No live curriculum data or dependencies changed.
 
@@ -36,7 +38,7 @@ The curriculum detail toolbar displays **Download checklist (PDF)** through the 
 
 The A4 PDF includes program, major/track where recorded, curriculum label/version, approval status, recorded effectivity, semester courses, elective slots, lecture/laboratory/total units, prerequisites and totals. Elective/specialization choices appear separately and do not inflate totals. Blank and dash values remain distinct; null values are labelled Not recorded. Table headings repeat across pages and footers include page counts. Both manual and imported records use this same generated export.
 
-PEOs, outcome statements and their relationship tables are now stored as program components. I/E/D course maps, CHED/CLSU component comparisons and resource requirements remain future work for the broader agreed export; no source sections or institutional requirements are fabricated. Cover, rationale and revision highlights are excluded.
+PEOs, outcome statements, relationship tables and optional curriculum maps are now stored with the curriculum version. CHED/CLSU component comparisons and resource requirements remain future work for the broader agreed export; no source sections or institutional requirements are fabricated. Cover, rationale and revision highlights are excluded.
 
 Dependency installation and verification use the existing PHP 8.4 executable: the pre-existing locked Symfony CSS selector requires PHP 8.4, although the default CLI points to PHP 8.3. No unrelated dependencies were upgraded. Relevant regression coverage lives in `tests/Feature/CurriculumDownloadTest.php`; the ignore rules explicitly retain this new test.
 

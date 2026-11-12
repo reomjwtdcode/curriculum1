@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\ChecklistUnits;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Support\Str;
 
@@ -35,6 +36,7 @@ class WorkingDraftStore
             }
         }
         $data['rows'] = app(ChecklistUnits::class)->validate($data['rows'], unfinished: true);
+        $data['curriculumMap'] = app(CurriculumMap::class)->validate($data['curriculumMap'] ?? [], $data['rows'], $data['programOutcomes'], $data['programObjectives']);
         $draft = !empty($data['id'])
             ? WorkingDraft::ownedBy($user)->findOrFail($data['id'])
             : new WorkingDraft(['id' => (string) Str::uuid(), 'user_id' => $user->id]);

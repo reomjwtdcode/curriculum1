@@ -13,14 +13,16 @@ export function prepareProgramComponents(initialOutcomes = {}, initialObjectives
     return {
         programObjectives: {
             number: initialObjectives.number ?? '',
-            title: initialObjectives.title ?? 'Program Educational Objectives',
+            title: initialObjectives.title ?? '',
             introduction: initialObjectives.introduction ?? '',
             outcome_introduction: initialObjectives.outcome_introduction ?? '',
+            outcome_number: initialObjectives.outcome_number ?? '',
             items: (initialObjectives.items ?? []).map(item => ({ ...item, id: item.id.toLowerCase() })),
             sections: sections.map(section => ({id: section.id, number: section.number ?? '', title: section.title ?? ''})),
         },
         programOutcomes: Object.fromEntries(sections.map(section => [section.id,
             (initialOutcomes[section.id] ?? []).map(row => ({
+                id: (row.id ?? createRowKey()).toLowerCase(),
                 code: row.code ?? '', statement: row.statement ?? '',
                 ...(Object.hasOwn(row, 'description') ? {description: row.description} : {}),
                 peo_ids: (row.peo_ids ?? []).map(id => id.toLowerCase()),
@@ -231,6 +233,7 @@ export function initializeProgramOutcomes(root, initial, initialObjectives, onCh
 
     editor.addEventListener('input', event => {
         const input = event.target;
+        if (input.matches('[data-outcome-number]')) components.programObjectives.outcome_number = input.value;
         if (input.matches('[data-objective-number]')) components.programObjectives.number = input.value;
         if (input.matches('[data-objective-title]')) components.programObjectives.title = input.value;
         if (input.matches('[data-objective-introduction]')) components.programObjectives.introduction = input.value;
@@ -310,7 +313,7 @@ export function initializeProgramOutcomes(root, initial, initialObjectives, onCh
             return;
         }
         if (event.target.closest('[data-remove-section]')) {
-            if (!window.confirm('Remove this section, its outcomes and their checked relationships from the draft?')) return;
+            if (!window.confirm('Remove this section, its outcomes, PEO relationships and curriculum-map selections from the draft?')) return;
             removeOutcomeSection(components, group.dataset.outcomeGroup);
             renderSections();
             renderMatrices();
@@ -321,7 +324,7 @@ export function initializeProgramOutcomes(root, initial, initialObjectives, onCh
         const rows = components.programOutcomes[group.dataset.outcomeGroup];
         if (event.target.closest('[data-add-outcome]')) {
             if (rows.length >= 100) return;
-            rows.push({ code: '', statement: '', peo_ids: [] });
+            rows.push({ id: createRowKey(), code: '', statement: '', peo_ids: [] });
             renderGroup(group);
             renderMatrices();
             onChange();
@@ -329,7 +332,7 @@ export function initializeProgramOutcomes(root, initial, initialObjectives, onCh
         }
         const remove = event.target.closest('[data-remove-outcome]');
         if (remove) {
-            if (!window.confirm('Remove this outcome and its checked relationships from the draft?')) return;
+            if (!window.confirm('Remove this outcome, its PEO relationships and its curriculum-map selections from the draft?')) return;
             rows.splice(Number(remove.closest('[data-outcome-row]').dataset.index), 1);
             renderGroup(group);
             renderMatrices();
@@ -337,6 +340,7 @@ export function initializeProgramOutcomes(root, initial, initialObjectives, onCh
             group.querySelector('[data-add-outcome]').focus();
         }
     });
+    editor.querySelector('[data-outcome-number]').value = components.programObjectives.outcome_number;
     editor.querySelector('[data-objective-number]').value = components.programObjectives.number;
     editor.querySelector('[data-objective-title]').value = components.programObjectives.title;
     editor.querySelector('[data-objective-introduction]').value = components.programObjectives.introduction;

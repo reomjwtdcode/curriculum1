@@ -11,6 +11,7 @@ use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Publication\Publisher;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -51,6 +52,7 @@ class ProposalStore
 
     public function validateSubmission(array $record): void
     {
+        app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
         app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
         if (empty($record['reviewed'])) {
             throw ValidationException::withMessages(['approval' => 'Finish and review the saved draft before submitting it.']);

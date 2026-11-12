@@ -13,6 +13,7 @@
         data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
         data-initial-outcomes="{{ json_encode($revision['program_outcomes'] ?? [], JSON_THROW_ON_ERROR) }}"
         data-initial-objectives="{{ json_encode($revision['program_objectives'] ?? [], JSON_THROW_ON_ERROR) }}"
+        data-initial-map="{{ json_encode($revision['curriculum_map'] ?? [], JSON_THROW_ON_ERROR) }}"
         data-program-name="{{ $revision['base_program_name'] ?? $revision['program_id'] }}"
     @endisset
     data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
@@ -41,8 +42,9 @@
     <nav class="entry-steps" aria-label="Curriculum entry sections">
         <a href="#manual-program-heading"><span>1</span> Curriculum details</a>
         <a href="#outcomes-heading"><span>2</span> Program components</a>
-        <a href="#manual-rows-heading"><span>3</span> Subjects and electives</a>
-        <a href="#manual-save-heading"><span>4</span> Review and save</a>
+        <a href="#curriculum-map-heading"><span>3</span> Curriculum map</a>
+        <a href="#manual-rows-heading"><span>4</span> Subjects and electives</a>
+        <a href="#manual-save-heading"><span>5</span> Review and save</a>
     </nav>
 
     <form
@@ -145,6 +147,7 @@
             </section>
 
             @include ('curriculum.shared.entry.partials.program-outcomes')
+            @include ('curriculum.shared.entry.partials.curriculum-map')
 
             <section
                 class="panel mt-5 p-5 sm:p-7"
@@ -154,7 +157,7 @@
                     id="manual-rows-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    3. Subjects by year and semester
+                    4. Subjects by year and semester
                 </h2>
                 <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">Select a college and program in Curriculum details before building the checklist.</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
@@ -211,7 +214,7 @@
                     id="manual-save-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    4. Review and save draft proposal
+                    5. Review and save draft proposal
                 </h2>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 <p data-totals class="text-cobra-green mt-3 font-semibold" role="status"></p>

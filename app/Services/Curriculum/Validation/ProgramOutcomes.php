@@ -24,7 +24,8 @@ class ProgramOutcomes
                     $fail('Provide outcomes as an ordered list.');
                 }
             }],
-            'programOutcomes.*.*' => ['array:code,statement,description,peo_ids'],
+            'programOutcomes.*.*' => ['array:id,code,statement,description,peo_ids'],
+            'programOutcomes.*.*.id' => ['sometimes', 'required', 'uuid'],
             'programOutcomes.*.*.code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]*$/'],
             'programOutcomes.*.*.description' => ['nullable', 'string', 'max:4000'],
             'programOutcomes.*.*.statement' => ['nullable', 'string', 'max:4000'],
@@ -36,7 +37,8 @@ class ProgramOutcomes
     private function objectiveRules(): array
     {
         return [
-            'programObjectives' => ['sometimes', 'array:number,title,introduction,outcome_introduction,items,sections'],
+            'programObjectives' => ['sometimes', 'array:number,title,introduction,outcome_introduction,outcome_number,items,sections'],
+            'programObjectives.outcome_number' => ['nullable', 'string', 'max:32', 'regex:/^[0-9]+(?:\.[0-9]+)*\.?$/D'],
             'programObjectives.number' => ['nullable', 'string', 'max:32', 'regex:/^[0-9]+(?:\.[0-9]+)*\.?$/D'],
             'programObjectives.title' => ['nullable', 'string', 'max:255'],
             'programObjectives.introduction' => ['nullable', 'string', 'max:4000'],
@@ -72,6 +74,9 @@ class ProgramOutcomes
                 'id' => strtolower($item['id']), 'description' => trim($item['description'] ?? ''),
             ], $validated['items'] ?? []),
         ];
+        if (array_key_exists('outcome_number', $validated)) {
+            $objectives['outcome_number'] = trim($validated['outcome_number'] ?? '');
+        }
         if (array_key_exists('number', $validated)) {
             $objectives['number'] = trim($validated['number'] ?? '');
         }
@@ -96,6 +101,7 @@ class ProgramOutcomes
         $sectionIds = array_column($sections, 'id');
         $groups = [];
         $errors = [];
+        $outcomeIds = [];
         if ($complete && array_key_exists('title', $objectives) && $objectives['title'] === '') {
             $errors['programObjectives.title'] = 'Enter the PEO section heading before submitting.';
         }
@@ -117,6 +123,13 @@ class ProgramOutcomes
         }
         $objectiveNumber = rtrim($objectives['number'] ?? '', '.');
         $numbers = $objectiveNumber !== '' ? [$objectiveNumber => true] : [];
+        $outcomeNumber = rtrim($objectives['outcome_number'] ?? '', '.');
+        if ($outcomeNumber !== '' && isset($numbers[$outcomeNumber])) {
+            $errors['programObjectives.outcome_number'] = 'Use a different section number.';
+        }
+        if ($outcomeNumber !== '') {
+            $numbers[$outcomeNumber] = true;
+        }
         foreach ($sections as $sectionIndex => $section) {
             $key = $section['id'];
             $label = $section['title'] !== '' ? $section['title'] : 'this section';
@@ -160,6 +173,14 @@ class ProgramOutcomes
                 }
                 $codes[$identity] = true;
                 $groups[$key][] = ['code' => $code];
+                if (array_key_exists('id', $row)) {
+                    $id = strtolower($row['id']);
+                    if (isset($outcomeIds[$id])) {
+                        $errors[$field.'.id'] = 'Each outcome needs its own reference.';
+                    }
+                    $outcomeIds[$id] = true;
+                    $groups[$key][$index]['id'] = $id;
+                }
                 // Preserve earlier table wording without requiring a second input.
                 if (array_key_exists('description', $row)) {
                     $groups[$key][$index]['description'] = $description;
@@ -186,11 +207,13 @@ class ProgramOutcomes
             'programOutcomes' => 'outcome sections', 'programOutcomes.*' => 'section outcomes',
             'programOutcomes.*.*' => 'outcome', 'programOutcomes.*.*.code' => 'outcome code',
             'programOutcomes.*.*.statement' => 'outcome statement',
+            'programOutcomes.*.*.id' => 'outcome reference',
             'programOutcomes.*.*.description' => 'table description',
             'programOutcomes.*.*.peo_ids' => 'PEO relationships',
             'programOutcomes.*.*.peo_ids.*' => 'PEO reference',
             'programObjectives.sections' => 'outcome sections',
             'programObjectives.number' => 'PEO section number',
+            'programObjectives.outcome_number' => 'Program Outcomes section number',
             'programObjectives.title' => 'PEO section heading',
             'programObjectives.sections.*' => 'outcome section',
             'programObjectives.sections.*.id' => 'outcome section reference',
@@ -246,6 +269,7 @@ class ProgramOutcomes
             'heading' => trim(($objectives['number'] ?? '').' '.($title !== '' ? $title : 'Untitled PEO section')),
             'introduction' => $objectives['introduction'] ?? '',
             'outcome_introduction' => $objectives['outcome_introduction'] ?? '',
+            'outcome_heading' => trim(($objectives['outcome_number'] ?? '').' Program Outcomes'),
             'items' => $items,
             // Wide matrices continue in labelled column groups in the A4 export.
             'column_groups' => array_chunk($items, 6),

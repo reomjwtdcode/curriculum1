@@ -54,6 +54,8 @@ The catalog's request sequence number prevents a slow, older response from repla
 
 ## 3. Follow a save
 
+The curriculum map uses this same save path. Its additional typed field is `ChecklistSubmission::curriculumMap`; `Validation/CurriculumMap` validates local references and prepares read/print tables. It is stored as `curriculum_map` beside program outcomes in the version snapshot, not in a separate scheduling table. See `MD/25_Curriculum_Map.md` for the source files and lifecycle.
+
 Manual entry starts in `Chair/EntryController`. Its save action receives a validated `EntryRequest`, obtains a `ChecklistSubmission` data object from it, and calls `EntryService::saveManual()`.
 
 ```text

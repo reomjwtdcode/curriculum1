@@ -13,6 +13,7 @@ use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -104,6 +105,12 @@ class RevisionService
                 objectives: $record['program_objectives'],
             );
             $record['subjects'] = $rows;
+            $record['curriculum_map'] = app(CurriculumMap::class)->validate(
+                $submission->curriculumMap ?? $original['curriculum_map'] ?? [],
+                $rows,
+                $record['program_outcomes'],
+                $record['program_objectives'],
+            );
             $record['label'] = $submission->metadata['title'] ?? '';
             $record['effective_year'] = ($submission->metadata['effectiveYear'] ?? '') ?: null;
             $changed = $this->content($record) != $this->content($original);
@@ -159,11 +166,11 @@ class RevisionService
             'prerequisite_text' => $row['prerequisite_text'] ?? $row['prerequisites'] ?? null,
         ], $record['subjects']);
 
-        $objectives = array_replace(['number' => '', 'title' => 'Program Educational Objectives', 'introduction' => '', 'outcome_introduction' => '', 'items' => []], $record['program_objectives'] ?? []);
+        $objectives = array_replace(['number' => '', 'outcome_number' => '', 'title' => 'Program Educational Objectives', 'introduction' => '', 'outcome_introduction' => '', 'items' => []], $record['program_objectives'] ?? []);
         $programName = $record['base_program_name'] ?? $record['program_id'] ?? 'the selected program';
         $objectives['sections'] ??= app(ProgramOutcomes::class)->legacySections($record['program_outcomes'] ?? [], $programName);
         $outcomes = app(ProgramOutcomes::class)->forDisplay($record['program_outcomes'] ?? [], $programName, $objectives['sections']);
 
-        return [$record['label'], $record['effective_year'] ?? null, $rows, $outcomes, $objectives];
+        return [$record['label'], $record['effective_year'] ?? null, $rows, $outcomes, $objectives, $record['curriculum_map'] ?? []];
     }
 }

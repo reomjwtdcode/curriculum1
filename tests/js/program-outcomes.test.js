@@ -12,6 +12,16 @@ test('new forms have no predefined outcome sections', () => {
     assert.deepEqual(components.programOutcomes, {});
 });
 
+test('main Program Outcomes number resumes without changing section numbers', () => {
+    const components = prepareProgramComponents({}, {number: '3.1', outcome_number: '3.2', sections: [
+        {id: first, number: '3.2.1', title: 'Common outcomes'},
+    ]});
+    assert.equal(components.programObjectives.number, '3.1');
+    assert.equal(components.programObjectives.outcome_number, '3.2');
+    assert.equal(components.programObjectives.sections[0].number, '3.2.1');
+    assert.equal(prepareProgramComponents().programObjectives.outcome_number, '');
+});
+
 test('PEO section numbers resume as entered without changing objective labels or relationship keys', () => {
     const components = prepareProgramComponents({all_programs: [{code: 'a', statement: 'Work together.', peo_ids: [first]}]}, {
         number: '3.1.', title: 'Graduate objectives', items: [{id: first, description: 'Lead teams.'}],
@@ -21,7 +31,7 @@ test('PEO section numbers resume as entered without changing objective labels or
     assert.equal(components.programObjectives.items[0].id, first);
     assert.deepEqual(components.programOutcomes.all_programs[0].peo_ids, [first]);
     assert.equal(prepareProgramComponents().programObjectives.number, '');
-    assert.equal(prepareProgramComponents().programObjectives.title, 'Program Educational Objectives');
+    assert.equal(prepareProgramComponents().programObjectives.title, '');
     assert.equal(prepareProgramComponents({}, {title: ''}).programObjectives.title, '');
 });
 

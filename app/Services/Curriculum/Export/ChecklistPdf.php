@@ -5,6 +5,7 @@ namespace App\Services\Curriculum\Export;
 use App\Data\Curriculum\PdfDocument;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -43,6 +44,12 @@ class ChecklistPdf
         $pdf->setPaper('A4');
         $pdf->loadHtml(view('curriculum.shared.catalog.pdf', [
             ...$values, 'record' => $record,
+            'curriculumMap' => app(CurriculumMap::class)->forDisplay(
+                $record['curriculum_map'] ?? [],
+                array_values(array_filter($catalog['subjects'], fn ($row) => $row['curriculum_id'] === $id)),
+                $record['program_outcomes'] ?? [],
+                $record['program_objectives'] ?? [],
+            ),
             'programObjectives' => app(ProgramOutcomes::class)->objectivesForDisplay($record['program_objectives'] ?? []),
             'outcomeGroups' => app(ProgramOutcomes::class)->forDisplay(
                 $record['program_outcomes'] ?? [],

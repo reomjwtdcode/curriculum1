@@ -111,10 +111,15 @@ class CurriculumPublicationTest extends TestCase
         $legacyObjectives['title'] = 'Program Educational Objectives';
         $legacyObjectives['sections'] = app(\App\Services\Curriculum\Validation\ProgramOutcomes::class)
             ->legacySections($original['program_outcomes'], $original['base_program_name'] ?? $original['program_id']);
+        $legacyOutcomes = $original['program_outcomes'];
+        foreach ($legacyOutcomes as &$rows) {
+            $rows[0]['id'] = (string) \Illuminate\Support\Str::uuid();
+        }
+        unset($rows);
         $this->postJson('/curricula/'.$id.'/revisions', [
             'draftToken' => $page->viewData('draftToken'), 'title' => $original['label'],
             'effectiveYear' => $original['effective_year'], 'rows' => $page->viewData('revision')['subjects'],
-            'reviewed' => true, 'programObjectives' => $legacyObjectives,
+            'reviewed' => true, 'programObjectives' => $legacyObjectives, 'programOutcomes' => $legacyOutcomes,
         ])->assertUnprocessable()->assertJsonValidationErrors('rows');
         $objectives = $original['program_objectives'];
         $objectives['items'][0]['description'] = 'Revised educational objective.';
@@ -544,6 +549,63 @@ class CurriculumPublicationTest extends TestCase
         ]);
         app(Publisher::class)->publish($independent, retainRemoved: true);
         $this->assertEqualsCanonicalizing([$proposalId, $independent], $snapshots->active($snapshots->all())->pluck('record_id')->all());
+    }
+
+    public function test_map_only_revisions_keep_approved_history_and_validate_the_legend_before_submission(): void
+    {
+        $this->withCredentials();
+        config(['curriculum_publication.catalog' => true]);
+        $subjectId = (string) \Illuminate\Support\Str::uuid();
+        $outcomes = $this->outcomes();
+        foreach ($outcomes as &$rows) {
+            $rows[0]['id'] = (string) \Illuminate\Support\Str::uuid();
+        }
+        unset($rows);
+        $legendId = (string) \Illuminate\Support\Str::uuid();
+        $groupId = (string) \Illuminate\Support\Str::uuid();
+        $map = ['number' => '3.4', 'title' => 'Original curriculum map',
+            'legend' => [['id' => $legendId, 'code' => 'R', 'description' => 'Reviewed']],
+            'groups' => [['id' => $groupId, 'number' => 'A.', 'title' => 'General Education', 'parent_id' => null]],
+            'rows' => [['subject_key' => $subjectId, 'group_id' => $groupId, 'cells' => [$outcomes['all_programs'][0]['id'] => $legendId]]]];
+        $id = $this->record('map-revision', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'program_outcomes' => $outcomes, 'curriculum_map' => $map,
+            'subjects' => [['row_key' => $subjectId, 'prerequisite_subjects' => [], 'prerequisite_text' => 'None',
+                'code' => 'TEST 101', 'title' => 'Mapped subject', 'units' => '3', 'lecture_units' => '3', 'laboratory_units' => '0',
+                'prerequisites' => 'None', 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null]]]);
+        app(Publisher::class)->publish($id);
+        $original = CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray();
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $map['title'] = 'Revised curriculum map';
+        $proposalId = $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $original['source_record']['label'],
+            'effectiveYear' => $original['source_record']['effective_year'], 'rows' => $page->viewData('revision')['subjects'],
+            'reviewed' => true, 'curriculumMap' => $map,
+        ])->assertOk()->json('data.id');
+        $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $proposalId)->firstOrFail();
+        $this->assertSame($map, $proposal->source_record['curriculum_map']);
+        $this->assertEquals($outcomes, $proposal->source_record['program_outcomes']);
+        $this->assertSame($original, CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray());
+        $snapshot = $proposal->source_record;
+        $invalid = $snapshot;
+        $invalid['curriculum_map']['rows'][0]['cells'][$outcomes['all_programs'][0]['id']] = (string) \Illuminate\Support\Str::uuid();
+        $proposal->update(['source_record' => $invalid]);
+        $url = '/curricula/'.$proposalId.'/approval';
+        $this->postJson($url, ['action' => 'submit', 'confirmed' => true])->assertUnprocessable();
+        $this->assertSame('draft', $proposal->fresh()->source_record['approval_status']);
+        $proposal->update(['source_record' => $snapshot]);
+        $this->post($url, ['action' => 'submit', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $oloi = \App\Models\User::factory()->create();
+        $oloi->assignRole('OLOI');
+        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $approved = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
+        $this->assertEquals($map, $approved->source_record['curriculum_map']);
+        $this->assertSame(2, $approved->source_record['version']);
+        $this->assertSame($original, CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray());
+        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
     }
 
     public function test_unfinished_pdf_proposal_retains_source_and_failed_approval_rolls_back(): void

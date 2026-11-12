@@ -12,6 +12,7 @@ final class ChecklistSubmission
         public readonly array $metadata = [],
         public readonly ?array $programOutcomes = null,
         public readonly ?array $programObjectives = null,
+        public readonly ?array $curriculumMap = null,
     ) {
     }
 }

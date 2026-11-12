@@ -178,6 +178,14 @@
         </details>
     @endif
     @include ('curriculum.shared.catalog.partials.program-outcomes')
+    @if ($curriculumMap ?? null)
+        <section class="panel mb-5 p-5 sm:p-7" aria-labelledby="saved-curriculum-map-heading">
+            <h3 id="saved-curriculum-map-heading" class="break-words text-lg font-semibold text-cobra-green">{{ $curriculumMap['heading'] }}</h3>
+            <div class="curriculum-map-scroll mt-4" role="region" aria-labelledby="saved-curriculum-map-heading" tabindex="0">
+                @include ('curriculum.shared.catalog.partials.curriculum-map-table', ['mapView' => $curriculumMap, 'printMap' => false])
+            </div>
+        </section>
+    @endif
     @foreach ($curriculumSubjects as $placement => $items)
         <section class="panel mb-5">
             <div

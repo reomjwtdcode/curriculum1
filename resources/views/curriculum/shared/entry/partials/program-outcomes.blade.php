@@ -6,7 +6,7 @@
         <section class="mt-6" aria-labelledby="peo-heading">
             <h3 id="peo-heading" class="text-lg font-semibold text-ink">Program Educational Objectives</h3>
             <p class="mt-2 text-sm text-muted">Add the PEOs in document order. Their number determines the columns in the relationship tables.</p>
-            <div class="mt-4 grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <div class="component-heading-fields mt-4">
                 <div>
                     <label for="peo-section-number" class="field-label">Section number (optional)</label>
                     <input id="peo-section-number" name="programObjectives.number" data-objective-number class="control" maxlength="32" placeholder="e.g. 3.1" />
@@ -14,7 +14,7 @@
                 </div>
                 <div>
                     <label for="peo-section-heading" class="field-label">Section heading</label>
-                    <input id="peo-section-heading" name="programObjectives.title" data-objective-title class="control" maxlength="255" />
+                    <input id="peo-section-heading" name="programObjectives.title" data-objective-title class="control" maxlength="255" placeholder="e.g. Program Educational Objectives" />
                     <x-field-error field="programObjectives.title" />
                 </div>
             </div>
@@ -29,8 +29,13 @@
             <p data-component-counts class="mt-3 text-sm text-muted" role="status"></p>
         </section>
         <section class="mt-7 border-t border-workspace-line pt-6" aria-labelledby="outcome-statements-heading">
-            <h3 id="outcome-statements-heading" class="text-lg font-semibold text-ink">Program outcome statements</h3>
+            <h3 id="outcome-statements-heading" class="text-lg font-semibold text-ink">Program Outcomes</h3>
             <p class="mt-2 text-sm text-muted">Create the outcome sections from your document, then add their statements. You choose each section's heading, optional number and order.</p>
+            <div class="component-section-number mt-4">
+                <label for="outcome-section-number" class="field-label">Section number (optional)</label>
+                <input id="outcome-section-number" name="programObjectives.outcome_number" data-outcome-number class="control" maxlength="32" placeholder="e.g. 3.2" />
+                <x-field-error field="programObjectives.outcome_number" />
+            </div>
             <label for="outcome-introduction" class="field-label mt-4">Introduction (optional)</label>
             <textarea id="outcome-introduction" name="programObjectives.outcome_introduction" data-outcome-introduction class="control" rows="2" maxlength="4000"></textarea>
             <x-field-error field="programObjectives.outcome_introduction" />
@@ -49,7 +54,7 @@
     <template data-outcome-section-template>
         <section data-outcome-group class="border-t border-workspace-line pt-5">
             <h4 data-section-heading class="break-words font-semibold text-ink"></h4>
-            <div class="mt-3 grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <div class="component-heading-fields mt-3">
                 <div>
                     <label data-section-label="number" class="field-label">Section number (optional)</label>
                     <input data-section-field="number" class="control" maxlength="32" placeholder="e.g. 3.2.1" />

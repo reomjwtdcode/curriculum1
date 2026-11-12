@@ -38,6 +38,18 @@
         .peo-column { width: 9%; text-align: center; white-space: nowrap; }
         .checklist-section { page-break-before: always; }
         .checklist-table { font-size: 8pt; line-height: 1.1; }
+        .curriculum-map-section { page-break-before: always; }
+        .curriculum-map-print { table-layout: fixed; font-size: 6.5pt; line-height: 1.15; }
+        .curriculum-map-print th { font-size: 6.5pt; overflow-wrap: break-word; word-wrap: break-word; }
+        .curriculum-map-print td { text-align: center; word-wrap: break-word; }
+        .curriculum-map-print .map-subject-column { width: 34%; }
+        .curriculum-map-print .map-subject-title { font-size: 7pt; text-align: left; font-weight: normal; }
+        .curriculum-map-print .map-heading th { background: #eee; text-align: left; }
+        .curriculum-map-print .map-heading th[scope="col"] { text-align: center; }
+        .curriculum-map-print .map-subheading th { text-align: left; padding-left: 12pt; }
+        .map-legend-print { font-size: 8pt; }
+        .map-legend-print p { margin: 8pt 0 3pt; font-weight: bold; }
+        .map-legend-print ul { margin: 0; padding-left: 16pt; }
     </style>
 </head>
 <body>
@@ -59,7 +71,7 @@
                 <li><span class="source-value">{{ $objective['description'] }}</span></li>
             @endforeach
         </ol>
-        <h2 class="outcome-heading">Program Outcomes</h2>
+        <h2 class="outcome-heading">{{ $programObjectives['outcome_heading'] }}</h2>
         @if ($programObjectives['outcome_introduction'] !== '')
             <p class="component-introduction"><span class="source-value">{{ $programObjectives['outcome_introduction'] }}</span></p>
         @endif
@@ -104,8 +116,14 @@
     @endforeach
     </section>
     @endif
+    @if ($curriculumMap ?? null)
+        <section class="curriculum-map-section">
+            <h2 class="outcome-heading">{{ $curriculumMap['heading'] }}</h2>
+            @include ('curriculum.shared.catalog.partials.curriculum-map-table', ['mapView' => $curriculumMap, 'printMap' => true])
+        </section>
+    @endif
     @if ($curriculumSubjects->isNotEmpty() || $electiveOptionCount)
-    <section @class(['checklist-section' => $hasComponents])>
+    <section @class(['checklist-section' => $hasComponents || !empty($curriculumMap)])>
     <h2 class="outcome-heading">Program of Study</h2>
     @foreach ($curriculumSubjects as $placement => $items)
         @php

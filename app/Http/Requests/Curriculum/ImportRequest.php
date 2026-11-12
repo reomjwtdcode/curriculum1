@@ -5,6 +5,7 @@ namespace App\Http\Requests\Curriculum;
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Import\ImportStore;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -20,6 +21,7 @@ class ImportRequest extends FormRequest
     {
         return [
             ...app(ProgramOutcomes::class)->rules(),
+            ...app(CurriculumMap::class)->rules(),
             'unfinished' => ['sometimes', 'boolean'],
             'draftToken' => ['required', 'string', 'uuid'],
             'reviewed' => $this->boolean('unfinished') ? ['nullable', 'boolean'] : ['accepted'],
@@ -41,11 +43,12 @@ class ImportRequest extends FormRequest
             $this->validated('rows'),
             programOutcomes: $this->validated('programOutcomes'),
             programObjectives: $this->validated('programObjectives'),
+            curriculumMap: $this->validated('curriculumMap'),
         );
     }
 
     public function attributes(): array
     {
-        return app(ProgramOutcomes::class)->attributes();
+        return [...app(ProgramOutcomes::class)->attributes(), ...app(CurriculumMap::class)->attributes()];
     }
 }

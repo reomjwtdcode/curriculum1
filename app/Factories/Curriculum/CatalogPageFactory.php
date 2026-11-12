@@ -9,6 +9,7 @@ use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
 use App\Services\Curriculum\Validation\CatalogQueryValidator;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\MessageBag;
@@ -100,6 +101,12 @@ class CatalogPageFactory
             'supportsActiveScope' => $supportsActiveScope,
             'selectedCurriculum' => $selectedCurriculum,
             'programObjectives' => app(ProgramOutcomes::class)->objectivesForDisplay($selectedCurriculum['program_objectives'] ?? []),
+            'curriculumMap' => app(CurriculumMap::class)->forDisplay(
+                $selectedCurriculum['curriculum_map'] ?? [],
+                array_values(array_filter($data['subjects'], fn ($row) => $row['curriculum_id'] === ($selectedCurriculum['id'] ?? null))),
+                $selectedCurriculum['program_outcomes'] ?? [],
+                $selectedCurriculum['program_objectives'] ?? [],
+            ),
             'outcomeGroups' => app(ProgramOutcomes::class)->forDisplay(
                 $selectedCurriculum['program_outcomes'] ?? [],
                 $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] ?? 'the selected program',

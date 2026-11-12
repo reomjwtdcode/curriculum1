@@ -7,6 +7,7 @@ use App\Data\Curriculum\PdfExtraction;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -25,6 +26,7 @@ class EntryRequest extends FormRequest
 
         return [
             ...($manual ? app(ProgramOutcomes::class)->rules() : []),
+            ...($manual ? app(CurriculumMap::class)->rules() : []),
             ...($manual ? $store->manualMetadataRules() : $store->metadataRules()),
             ...app(ProgramManifest::class)->selectionRules($this->input('program')),
             ...($manual ? [
@@ -55,6 +57,7 @@ class EntryRequest extends FormRequest
             $this->metadata(),
             $this->validated('programOutcomes'),
             $this->validated('programObjectives'),
+            $this->validated('curriculumMap'),
         );
     }
 
@@ -65,6 +68,6 @@ class EntryRequest extends FormRequest
 
     public function attributes(): array
     {
-        return app(ProgramOutcomes::class)->attributes();
+        return [...app(ProgramOutcomes::class)->attributes(), ...app(CurriculumMap::class)->attributes()];
     }
 }
