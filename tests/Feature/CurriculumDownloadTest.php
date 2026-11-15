@@ -164,11 +164,26 @@ class CurriculumDownloadTest extends TestCase
         $response = $this->get('/curricula/'.$this->id.'/download')->assertOk();
         $pdf = (new Parser())->parseContent($response->getContent());
         $this->assertGreaterThan(1, count($pdf->getPages()));
+        foreach ($pdf->getPages() as $page) {
+            $this->assertStringContainsString('Bachelor of Science in Information Technology', $page->getText());
+            $this->assertStringNotContainsString('Effective AY', $page->getText());
+        }
         $this->assertStringContainsString('Course 69 <b>literal text</b>', $pdf->getText());
         $this->assertStringContainsString('210', $pdf->getText());
         $html = view('curriculum.shared.catalog.pdf-table', ['items' => collect($rows), 'total' => null])->render();
         $this->assertStringContainsString('&lt;b&gt;literal text&lt;/b&gt;', $html);
         $this->assertStringContainsString('<td class="units"></td>', $html);
         $this->assertStringContainsString('<td class="units">-</td>', $html);
+    }
+
+    public function test_pdf_footer_uses_recorded_year_and_major_without_template_placeholders(): void
+    {
+        $this->record(['effective_year' => '2026-2027', 'major_name' => 'Recorded major <literal>']);
+        $pdf = (new Parser())->parseContent($this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent());
+        foreach ($pdf->getPages() as $page) {
+            $this->assertStringContainsString('Recorded major <literal>, Effective AY 2026-2027', $page->getText());
+            $this->assertStringNotContainsString('[Program Name]', $page->getText());
+            $this->assertStringNotContainsString('[20xx]', $page->getText());
+        }
     }
 }

@@ -1,5 +1,13 @@
 # Approved checklist PDF downloads
 
+## November 15 header and footer reference
+
+Follow-up correction: the first page also includes the centered title block from the reference: bold italic `Office of the Vice President for Academic Affairs`, bold `Program of Study for CHED Notation`, the saved program/major, and `Effective Academic Year` with the recorded year when available. This replaces the previous left-aligned program heading and supersedes the statement below that the Word body is not included. The office/title block appears once; the letterhead and footer continue on every page.
+
+The user's `Header and Footer.docx` now supplies the repeated page frame, superseding the earlier no-footer rule below. Its embedded letterhead is preserved unchanged in `public/images/clsu-pdf-letterhead.jpeg`. Every generated page uses that CLSU image above the existing body and a right-aligned footer containing the saved program, recorded major when present, and `Effective AY` with the saved effective year. Missing years are omitted; template placeholders and invented years are never printed. Page numbers remain omitted. The Word document's body is not added to the export.
+
+Exports retain A4 and the existing body typography. Margins are now 140pt top, 83pt left, 68pt right and at least 78pt bottom; the bottom margin expands for wrapped footer lines. `Export/PdfPageFrame` draws the header/footer after layout on every canvas page, including continued tables. Remote fetching, permissions, source values and approval rules remain unchanged. Seven download tests passed (124 assertions), and all four pages of an explicit fictional BSIT regression export were visually checked without adding fixture data to the live catalog.
+
 The combined export now includes an optional user-defined curriculum map between outcome relationships and Program of Study. Its title/number, category headings/subheadings, grouped outcome headings/codes, subject descriptions and legend values come from the saved snapshot. Short symbols/outcome codes use up to 24 columns per table; longer codes use up to 12, with repeated subject rows for continued column groups. Headers repeat across page breaks. The map starts on a fresh page and retains the earlier no-footer/no-page-number rule. The reference's I/E/D values are examples rather than defaults. See `MD/25_Curriculum_Map.md`.
 
 ## November 10 full-document print reference

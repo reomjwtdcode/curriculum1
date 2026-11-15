@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Program of Study - {{ $record['label'] }}</title>
     <style>
-        @page { margin: 72pt 68pt 54pt 83pt; }
+        @page { margin: 140pt 68pt {{ $footerMargin ?? 78 }}pt 83pt; }
         body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color: #000; line-height: 1.2; }
         table { border-collapse: collapse; width: 100%; table-layout: auto; margin-bottom: 14pt; }
         thead { display: table-header-group; page-break-inside: avoid; }
@@ -20,7 +20,11 @@
         .total { text-align: center; font-weight: bold; }
         .electives-title { font-size: 8pt; text-align: center; margin: 8pt 0 2pt; page-break-after: avoid; }
         .elective-group { text-align: left; text-transform: uppercase; font-size: 7pt; }
-        .program-name { font-size: 10pt; margin: 0 0 18pt; page-break-after: avoid; }
+        .document-heading { text-align: center; page-break-inside: avoid; page-break-after: avoid; margin-bottom: 24pt; }
+        .office-name { font-weight: bold; font-style: italic; margin: 0 0 32pt; }
+        .document-title { font-size: 10pt; margin: 0 0 12pt; }
+        .program-name { font-size: 10pt; font-weight: normal; margin: 0 0 12pt; }
+        .effective-year { margin: 0; }
         .components-title { font-size: 10pt; margin: 0 0 18pt; page-break-after: avoid; }
         .outcome-heading { font-size: 10pt; font-weight: normal; margin: 16pt 0 12pt; page-break-after: avoid; word-wrap: break-word; }
         .outcome-subheading { margin: 12pt 0 2pt 36pt; font-style: italic; }
@@ -53,7 +57,14 @@
     </style>
 </head>
 <body>
-    <h1 class="program-name">{{ $record['base_program_name'] ?? $record['program_name'] }}@if ($record['major_name'] ?? null) - {{ $record['major_name'] }}@endif</h1>
+    <div class="document-heading">
+        <p class="office-name">Office of the Vice President for Academic Affairs</p>
+        <h1 class="document-title">Program of Study for CHED Notation</h1>
+        <p class="program-name">{{ $record['base_program_name'] ?? $record['program_name'] }}@if ($record['major_name'] ?? null) - {{ $record['major_name'] }}@endif</p>
+        @if (filled($record['effective_year'] ?? null))
+            <p class="effective-year">Effective Academic Year {{ $record['effective_year'] }}</p>
+        @endif
+    </div>
     @php
         $hasOutcomes = collect($outcomeGroups)->contains(fn ($group) => count($group['rows']) > 0);
         $hasComponents = count($programObjectives['items']) > 0 || $hasOutcomes;

@@ -120,8 +120,15 @@ The highlight swatches are unnamed in the image. These descriptive token names i
 - Use shared tokens instead of repeating HEX values in components. For example: `bg-clsu-green`, `text-cobra-green`, and `border-clsu-gold`.
 - Choose foreground and background combinations with readable contrast, especially on yellow and gold surfaces.
 
-Typography, logos, page structure, and other design requirements will be defined when the user provides application details.
 # Checklist spacing correction
+
+## Generated PDF page frame (November 15, 2026)
+
+The first-page title block is centered beneath the letterhead: bold italic Office of the Vice President for Academic Affairs, bold Program of Study for CHED Notation, regular program/major name, and the recorded effective academic year. Keep the larger gap between the office line and document title shown in the user's reference. Omit the year line when unknown.
+
+Use the letterhead from the user-supplied `Header and Footer.docx`, extracted unchanged as `public/images/clsu-pdf-letterhead.jpeg`. Repeat it on every generated PDF page, retaining its image proportions and original colors. The right-aligned footer uses the saved program/major and effective academic year; omit unknown years and never print the template placeholders. Long footer text wraps with reserved space. The existing A4 body layout remains, with extra top/bottom margins for the page frame. Page numbers remain omitted. See `MD/23_Approved_Checklist_Downloads.md`.
+
+## Checklist cell spacing
 
 Checklist title and prerequisite cells preserve source whitespace only inside inline value spans. Do not apply `whitespace-pre-wrap` to the enclosing cells: it renders Blade indentation and template newlines as visible padding and extra row height. Source text remains unchanged.
 

@@ -42,7 +42,10 @@ class ChecklistPdf
         ]);
         $pdf = new Dompdf($options);
         $pdf->setPaper('A4');
+        $frame = app(PdfPageFrame::class);
+        $footerLines = $frame->footerLines($pdf, $record);
         $pdf->loadHtml(view('curriculum.shared.catalog.pdf', [
+            'footerMargin' => max(78, 52 + count($footerLines) * 11),
             ...$values, 'record' => $record,
             'curriculumMap' => app(CurriculumMap::class)->forDisplay(
                 $record['curriculum_map'] ?? [],
@@ -58,6 +61,7 @@ class ChecklistPdf
             ),
         ])->render());
         $pdf->render();
+        $frame->draw($pdf, $footerLines);
 
         $name = Str::slug($record['base_program_name'] ?? $record['program_name']);
 

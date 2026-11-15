@@ -18,6 +18,7 @@ yarn-error.log
 /.idea
 /.vscode
 /tmp/
+/docs/backup curriculum/
 /output/pdf/curriculum-map-preview.pdf
 /.phpunit.result.cache
 /database/curriculum-access.sqlite*
