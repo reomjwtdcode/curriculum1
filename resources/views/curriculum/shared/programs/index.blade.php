@@ -1,23 +1,16 @@
-<main class="mx-auto max-w-6xl px-5 py-8 sm:px-9">
-    <a href="{{ route('curricula.index') }}" class="text-cobra-green text-sm"
-        >&larr; Back to curricula</a
+<main>
+    <x-ui.layout.page-header
+        title="Program requests"
+        description="Propose a new program and track OLOI's review. Approved programs become available for curriculum entry."
+        :count="$programRequests->total()"
+        :count-label="$programRequests->total() === 1 ? 'request' : 'requests'"
     >
-    <header class="request-list-heading my-8 flex flex-wrap items-center justify-between gap-6">
-        <div>
-            <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-                Program requests
-            </h1>
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Propose a new program and track OLOI's review. Approved programs become available for curriculum entry.</p>
-        </div>
-        <p class="request-list-count"><strong>{{ $programRequests->total() }}</strong><span>{{ $programRequests->total() === 1 ? 'request' : 'requests' }}</span></p>
         @can ('curricula.create')
-            <a
-                href="{{ route('curricula.programs.create') }}"
-                class="button-primary"
-                >+ New program</a
-            >
+            <x-slot:actions>
+                <a href="{{ route('curricula.programs.create') }}" class="button-primary">+ New program</a>
+            </x-slot:actions>
         @endcan
-    </header>
+    </x-ui.layout.page-header>
     <div class="space-y-4">
         @forelse ($programRequests as $programRequest)
             <article

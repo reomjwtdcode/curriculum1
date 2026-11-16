@@ -19,25 +19,15 @@
     data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
     data-token="{{ $draftToken }}"
     data-majors-url="{{ route('curricula.majors') }}"
-    class="mx-auto max-w-6xl px-5 py-8 sm:px-9"
 >
-    <a
-        href="{{ url('/') }}"
-        class="text-cobra-green text-sm font-semibold hover:underline"
-        >&larr; Back to curriculum explorer</a
+    <x-ui.layout.page-header
+        class="mb-7"
+        :title="isset($revision) ? 'Edit draft proposal' : 'Enter a curriculum manually'"
+        description="Save your work as a draft proposal and submit it when ready. OLOI approval creates the official curriculum version."
     >
-    <header class="mt-6 mb-7">
-        <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-            {{ isset($revision) ? 'Edit draft proposal' : 'Enter a curriculum manually' }}
-        </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">Save your work as a draft proposal and submit it when ready. OLOI approval creates the official curriculum version.</p>
         <p class="mt-2 text-xs text-muted">Keep this page open until you save. Unsaved entries are not retained after leaving or refreshing the page.</p>
-        <a
-            href="{{ route('curricula.import') }}"
-            class="text-cobra-green mt-4 inline-block text-sm font-semibold hover:underline"
-            >Use PDF extraction instead &rarr;</a
-        >
-    </header>
+        <a href="{{ route('curricula.import') }}" class="text-link mt-4 inline-block text-sm">Use PDF extraction instead &rarr;</a>
+    </x-ui.layout.page-header>
 
     <nav class="entry-steps" aria-label="Curriculum entry sections">
         <a href="#manual-program-heading"><span>1</span> Curriculum details</a>

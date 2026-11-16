@@ -1,25 +1,23 @@
-<main class="mx-auto max-w-4xl space-y-6 px-5 py-8 sm:px-9">
-    <a href="{{ route('curricula.programs') }}" class="text-cobra-green text-sm"
-        >&larr; Program requests</a
+<main class="max-w-4xl space-y-6">
+    <x-ui.layout.page-header
+        :title="$programRequest?->name ?? 'Propose a new program'"
+        description="Save a draft, then submit it to OLOI. Program approval comes before curriculum creation and its separate review."
+        :back="route('curricula.programs')"
+        back-label="Program requests"
     >
-    <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-                {{ $programRequest?->name ?? 'Propose a new program' }}
-            </h1>
-            <p class="mt-3 text-sm leading-relaxed text-muted">Save a draft, then submit it to OLOI. Program approval comes before curriculum creation and its separate review.</p>
-        </div>
         @if ($programRequest)
-            <x-curriculum-status :status="$programRequest->status" />
+            <x-slot:actions>
+                <x-curriculum-status :status="$programRequest->status" />
+            </x-slot:actions>
         @endif
-    </header>
+    </x-ui.layout.page-header>
     @if (session('curriculum-success'))
-        <p role="status" class="bg-cobra-green/10 text-cobra-green rounded-xl p-4 text-sm">{{ session('curriculum-success') }}</p>
+        <p role="status" class="alert alert-success">{{ session('curriculum-success') }}</p>
     @endif
     @if ($errors->any())
         <div
             role="alert"
-            class="border-clsu-gold/40 bg-clsu-yellow/10 text-brand-brown rounded-xl border p-5 text-sm"
+            class="alert alert-danger"
         >
             <p class="font-semibold">Check the request before continuing.</p>
             <ul class="mt-2 list-disc space-y-1 pl-5">

@@ -511,11 +511,41 @@ safe file uploads, `$fillable` on models. Gaps, in order:
 ### Questions for the project lead (from the standard)
 - The standard says **Bootstrap for RIC/RA** and **Tailwind for Students/Faculty**. This module's users are
   Department Chairs, OLOI, and Admin. Which design applies to them? (The module currently uses Tailwind only.)
+  (Developer's understanding, Nov 17: no RIC users are expected, so this mainly concerns RA, if any.)
 - The standard's **Migrations** section is empty. Are there CAIS rules for migration naming, connections,
   or rollbacks? (This module has two migration folders: `database/migrations` and `database/migrations/cais`.)
+
+---
+
+## Step 9 — Match the CAIS directory conventions (not started)
+On Nov 17 the guidelines gained conventions taken from the old CLSU-CAIS prototype's folder layout (only where
+they agree with the Technical Standard): role folders, `tbl_` host-table models, grouped routes, grouped Blade
+components and method docblocks. New code follows them already; these items bring the existing code in line.
+Do each item separately, with the full test suite before and after.
+
+1. **Group the routes in `routes/web.php`.** (`04-security-and-validation.md`, "Route groups")
+   - Today it is one flat list with long inline middleware and fully qualified class names
+     (`\App\Http\Controllers\Curriculum\Admin\ReviewManagementController`).
+   - Import every controller at the top.
+   - Group routes with `Route::middleware([...])->prefix('curricula')->name('curricula.')->group(...)`, with
+     sub-groups for routes that share a guard (for example the admin `can:curricula.manage-*` routes).
+   - **Must not change:** URLs, route names, the guard on each route, and its `throttle:` limiter.
+   - Check with `php artisan route:list` before and after; the two lists must match.
+2. **Move shared Blade components into type folders.** (`05-frontend-ui.md`, "Components and partials")
+   - Today the 7 components sit directly in `resources/views/components/`.
+   - Generic UI goes under `ui/{buttons,forms,data-display,layout,notifications}/`. Module-specific pieces go
+     under `curriculum/`: `curriculum-status` → `curriculum/status`, `curriculum-workspace` →
+     `curriculum/workspace`, and so on.
+   - Moving a file changes its tag (`<x-curriculum-status>` → `<x-curriculum.status>`), so update every usage in
+     the same change and search for the old tag names afterwards.
+   - Check the class-based components in `app/View/Components/` too.
+3. **Add the missing method docblocks.** (`02-coding-standards.md`, "Formatting")
+   - Every public method on controllers, services, models and DTOs gets a one-line docblock.
+   - Do it one folder at a time (controllers, then each `Services/Curriculum/{Domain}`, then models and `Data`).
+     Combine it with Step 8 item 5 (Pint/line length) where they touch the same files, so the diffs stay small.
+   - Comments only; no behaviour changes.
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)
 - Prerequisite force-drop
 - Transferee subject crediting with department approval
-- RIC check for curriculum mismatches (ask the project lead about RIC roles first; see `AGENTS.md`)

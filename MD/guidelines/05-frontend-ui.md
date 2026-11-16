@@ -9,6 +9,8 @@ UI-specific rules on top of `03-review-checklist.md`. Colors: follow `docs/desig
 - Consistent spacing, alignment and container widths; a clear visual hierarchy (the most important element looks like it); deliberate white space.
 - Keep the module's palette everywhere. Simple, low-vocabulary labels — design for the least technical user.
 - Predictable navigation with clear active states and few clicks; breadcrumbs only where the hierarchy needs them.
+- Every workspace page starts with `<x-ui.layout.page-header>` (title, description, optional count, actions). Don't add "Back to …" links to pages the sidebar already reaches; detail pages use its `back` prop.
+- Status uses `<x-curriculum-status>`; page messages use `.alert-success` / `.alert-danger`; inline links use `.text-link`.
 
 ## Forms
 
@@ -18,7 +20,7 @@ UI-specific rules on top of `03-review-checklist.md`. Colors: follow `docs/desig
 
 ## Components and partials
 
-- Use the existing shared components (`resources/views/components/`) for inputs, selects, tables, cards, buttons, modals and alerts. Extend one with focused props/slots when needed; create a new shared component only for a real reusable pattern. Plain semantic markup for one-off content.
+- Shared Blade components live in `resources/views/components/`, grouped by type: `ui/{buttons,forms,data-display,layout,notifications}/` for generic UI and `curriculum/` for module-specific pieces (`<x-ui.buttons.button>`, `<x-curriculum.status>`). Use an existing one for inputs, selects, tables, cards, buttons, modals and alerts; extend it with focused props/slots when needed. Create a new one only for a real reusable pattern. Plain semantic markup for one-off content.
 - Every interactive component handles hover, focus, active, disabled, loading, error and empty states.
 - Disable buttons while processing (no double submit); show loading, unsaved and pending status.
 - Confirm destructive or consequential actions; routine navigation and reversible edits need no confirmation.

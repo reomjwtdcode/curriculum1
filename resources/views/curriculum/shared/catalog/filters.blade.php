@@ -1,18 +1,34 @@
-<section class="panel mb-7" aria-labelledby="filter-title">
-    <div
-        class="flex items-center justify-between border-b border-stone-100 px-5 py-4"
-    >
+@php
+    $activeFilterCount = collect(['college', 'department', 'program', 'status', 'effectiveYear', 'prefix', 'code', 'keyword'])
+        ->filter(fn ($key) => filled($state[$key] ?? null))
+        ->count();
+@endphp
+<section class="panel catalog-filters mb-7" aria-labelledby="filter-title">
+    <div class="catalog-filters-header">
         <h2 id="filter-title" class="font-semibold text-ink">
             {{ $tab === 'catalog' ? 'Find subjects' : 'Find a curriculum' }}
         </h2>
-        <button
-            type="button"
-            data-action="resetFilters"
-            class="text-cobra-green text-xs font-semibold hover:underline"
-        >
-            Reset filters
-        </button>
+        <div class="flex items-center gap-3">
+            <button
+                type="button"
+                data-action="resetFilters"
+                class="text-link text-sm"
+            >
+                Reset filters
+            </button>
+            {{-- Phones only: the panel collapses; desktop keeps both filter rows visible. --}}
+            <button
+                type="button"
+                data-filters-toggle
+                class="button-secondary catalog-filters-toggle"
+                aria-controls="catalog-filter-body"
+                aria-expanded="true"
+            >
+                Filters @if ($activeFilterCount > 0)<span class="count-badge">{{ $activeFilterCount }}<span class="sr-only"> active</span></span>@endif
+            </button>
+        </div>
     </div>
+    <div id="catalog-filter-body" data-filter-body data-open="true">
     <div class="grid items-end gap-4 p-5 md:grid-cols-3">
         <div>
             <label class="field-label" for="college">College</label>
@@ -243,4 +259,5 @@
             </div>
         </form>
     @endif
+    </div>
 </section>

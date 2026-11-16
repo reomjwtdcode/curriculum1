@@ -1,5 +1,13 @@
 # CLSU design reference
 
+## November 17 redesign foundation
+
+The CLSU swatches below are unchanged. `resources/css/app.css` adds derived status roles (`success`, `warning`, `danger` = `#9A3412`, each with a soft background, plus disabled fill/text), one radius scale (badge 6px, control 10px, panel 12px, dialog 16px) and three elevations (panel, raised, dialog). The font is self-hosted Public Sans; the smallest text step is 13px. All single-value dropdowns share one Cobra chevron, and disabled controls/buttons are grey with a dashed edge, distinct from read-only fields. Yellow and Gold are used as markers and highlights rather than large fills. Details and the phased plan are in `DESIGN.md`.
+
+Phase 2 replaced the 92px header (uppercase module title) and the sidebar profile card with a sticky 64px breadcrumb bar, moved Manage access into the main sidebar list, and gave all workspace pages one `<x-ui.layout.page-header>` (yellow-underlined title, description, count pill, actions). Status badges, success/error alerts and inline links (`.text-link`) now use the shared tokens. Redundant "Back to curricula" links were removed.
+
+Phase 3 turned the curriculum explorer list into a records table (stacked cards below 1024px), made the Approved / For approval / All summary cards quick status filters, reduced the routine catalog message to a single muted line, collapsed the filter panel behind a Filters (n) button on phones (desktop keeps the November 16 two-row hierarchy) and moved Delete curriculum out of the list to the detail page only.
+
 ## Admin review controls
 
 Review and approval includes Admin-only confirmation disclosures for Delete remark (beside each remark) and Remove approval/status (below the review section). Reset explicitly names Draft and explains deactivation and approval-date clearing. Each form requires a confirmation checkbox and uses existing brand controls. Review errors are shown in the review section; catalog filters and the current record are retained on return. These controls do not add content editing or approval privileges.

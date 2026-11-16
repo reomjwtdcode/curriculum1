@@ -47,6 +47,9 @@ export function actionState(state, action, value, field) {
     switch (action) {
         case "selectCollege":
             return filterState(state, "college", value);
+        case "filterStatus":
+            // Summary cards narrow the list; they always return to the list view.
+            return { ...filterState(state, "status", value ?? ""), curriculum: "" };
         case "switchTab":
             return {
                 ...state,

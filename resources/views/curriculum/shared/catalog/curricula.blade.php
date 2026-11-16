@@ -232,116 +232,95 @@
         @endforeach
     @endif
 @else
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold text-ink">
+    @php($recordCount = count($filteredCurricula))
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="available-curricula-heading" class="text-lg font-semibold text-ink">
             Available curricula
-            <span class="ml-2 text-sm font-normal text-muted"
-                >{{ count($filteredCurricula) }} records</span
-            >
+            <span class="ml-2 text-sm font-normal text-muted">{{ $recordCount }} {{ $recordCount === 1 ? 'record' : 'records' }}</span>
         </h2>
-        <p class="text-xs text-muted">{{ $scope === 'active' ? 'Explicitly selected active curriculum per program' : ($scope === 'latest' ? 'Latest version within each effective year' : 'Showing current and earlier versions') }}</p>
+        <p class="text-sm text-muted">{{ $scope === 'active' ? 'Explicitly selected active curriculum per program' : ($scope === 'latest' ? 'Latest version within each effective year' : 'Showing current and earlier versions') }}</p>
     </div>
-    <div class="curriculum-records">
-        @forelse ($filteredCurricula as $item)
-            <article class="curriculum-record">
-                <div
-                    class="curriculum-record-status"
-                >
-                    <x-curriculum-status
-                        :status="$item['approval_status'] ?? 'draft'"
-                    />
-                    <div class="flex items-center gap-2 text-xs text-muted">
-                        @if ($item['is_active'] ?? false)
-                            <span
-                                class="badge bg-clsu-yellow/40 text-cobra-green"
-                                >Active</span
-                            >
-                        @endif
-                        @if ($item['is_proposal'] ?? false)
-                            <span>Awaiting official version</span>
-                        @elseif ($item['is_latest'])
-                            <span>Latest version</span>
-                        @else
-                            <span
-                                class="badge bg-stone-100 text-muted"
-                                >{{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}</span
-                            >
-                        @endif
-                    </div>
-                </div>
-                <div class="curriculum-record-body">
-                    <p class="text-xs font-medium text-muted">{{ $item['college_name'] }}</p>
-                    <h3
-                        class="mt-2 mb-3 text-xl leading-snug font-semibold text-ink"
-                    >
-                        {{ $item['base_program_name'] ?? $item['program_name'] }}
-                    </h3>
-                    @if ($item['major_name'] ?? null)
-                        <p class="text-cobra-green mb-4 text-sm font-semibold">Major / Track: {{ $item['major_name'] }}</p>
-                    @endif
-                    @if ($item['testing'] ?? false)
-                        <p class="text-brand-brown mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
-                    @endif
-                    @if ($item['imported'] ?? false)
-                        <p class="text-cobra-green mb-4 text-sm font-semibold">{{ $item['label'] }}</p>
-                    @endif
-                    <dl
-                        class="curriculum-record-facts"
-                    >
-                        <div>
-                            <dt class="text-xs text-muted">
-                                Effective year
-                            </dt>
-                            <dd class="mt-1 text-sm font-semibold">
-                                {{ $item['effective_year'] ?? 'Not mapped' }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-muted">Version</dt>
-                            <dd class="mt-1 text-sm font-semibold">
-                                {{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-muted">Subjects</dt>
-                            <dd class="mt-1 text-sm font-semibold">
-                                {{ $item['subject_count'] }}
-                            </dd>
-                        </div>
-                    </dl>
-                    <div
-                        class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"
-                    >
-                        <span
-                            >Created: {{ !empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'Not recorded' }}</span
-                        >
-                        <span
-                            >Edited: {{ !empty($item['edited_at']) ? \Illuminate\Support\Carbon::parse($item['edited_at'])->format('M j, Y') : 'Not recorded' }}</span
-                        >
-                    </div>
-                    <div
-                        class="curriculum-record-actions"
-                    >
-                        <button
-                            type="button"
-                            data-action="openCurriculum"
-                            data-value="{{ $item['id'] }}"
-                            class="button-primary"
-                        >
-                            View curriculum →</button
-                        ><button
-                            type="button"
-                            data-action="compareCurriculum"
-                            data-value="{{ $item['id'] }}"
-                            class="text-cobra-green text-sm font-semibold hover:underline"
-                        >
-                            Compare
-                        </button>
-                    </div>
-                    @include ('curriculum.shared.catalog.partials.remove-button', ['record' => $item])
-                </div>
-            </article>
-        @empty
+    @if ($recordCount > 0)
+        {{-- A table on wide screens; each row becomes a compact card below 64rem (see .records-table). --}}
+        <div class="records-table-wrap">
+            <table class="records-table" aria-labelledby="available-curricula-heading">
+                <thead>
+                    <tr>
+                        <th scope="col">Program</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Effective year</th>
+                        <th scope="col">Version</th>
+                        <th scope="col">Subjects</th>
+                        <th scope="col">Last edited</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($filteredCurricula as $item)
+                        @php($programName = $item['base_program_name'] ?? $item['program_name'])
+                        <tr>
+                            <th scope="row" class="records-program">
+                                <span class="records-college">{{ $item['college_name'] }}</span>
+                                <span class="records-name">{{ $programName }}</span>
+                                @if ($item['major_name'] ?? null)
+                                    <span class="records-major">Major / Track: {{ $item['major_name'] }}</span>
+                                @endif
+                                @if (($item['testing'] ?? false) || ($item['imported'] ?? false))
+                                    <span class="records-code">{{ $item['label'] }}</span>
+                                @endif
+                            </th>
+                            <td data-label="Status">
+                                <span class="records-status">
+                                    <x-curriculum-status :status="$item['approval_status'] ?? 'draft'" />
+                                    @if ($item['is_active'] ?? false)
+                                        <span class="badge bg-clsu-yellow/40 text-cobra-green">Active</span>
+                                    @endif
+                                    <span class="records-version-note">
+                                        @if ($item['is_proposal'] ?? false)
+                                            Awaiting official version
+                                        @elseif ($item['is_latest'])
+                                            Latest version
+                                        @else
+                                            {{ $item['version'] === null ? 'Unversioned' : 'Earlier version' }}
+                                        @endif
+                                    </span>
+                                </span>
+                            </td>
+                            <td data-label="Effective year">{{ $item['effective_year'] ?? 'Not mapped' }}</td>
+                            <td data-label="Version">{{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}</td>
+                            <td data-label="Subjects" class="records-number">{{ $item['subject_count'] }}</td>
+                            <td data-label="Last edited">
+                                @if (! empty($item['edited_at']))
+                                    <time datetime="{{ \Illuminate\Support\Carbon::parse($item['edited_at'])->toDateString() }}" title="Created {{ ! empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'date not recorded' }}">{{ \Illuminate\Support\Carbon::parse($item['edited_at'])->format('M j, Y') }}</time>
+                                @else
+                                    Not recorded
+                                @endif
+                            </td>
+                            <td class="records-actions">
+                                <button
+                                    type="button"
+                                    data-action="openCurriculum"
+                                    data-value="{{ $item['id'] }}"
+                                    class="button-primary"
+                                >
+                                    View<span class="sr-only"> {{ $programName }}{{ ($item['major_name'] ?? null) ? ', '.$item['major_name'] : '' }}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    data-action="compareCurriculum"
+                                    data-value="{{ $item['id'] }}"
+                                    class="button-secondary"
+                                >
+                                    Compare<span class="sr-only"> {{ $programName }}</span>
+                                </button>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @else
+        <div class="curriculum-records">
             <div class="panel col-span-full px-6 py-14 text-center">
                 @if ($data['status'] === 'unavailable')
                     <h3 class="text-cobra-green text-lg font-semibold">
@@ -362,6 +341,6 @@
                     </button>
                 @endif
             </div>
-        @endforelse
-    </div>
+        </div>
+    @endif
 @endif

@@ -8,7 +8,7 @@ Standing coding rules for this module. **Precedence when rules conflict:**
 | # | File | Covers |
 |---|---|---|
 | 01 | `01-agent-workflow.md` | How the agent behaves, plans a feature, and keeps documentation current |
-| 02 | `02-coding-standards.md` | KISS/YAGNI/DRY/SOLID, when to create methods/classes/services, Blade and JS rules, error handling, formatting, naming |
+| 02 | `02-coding-standards.md` | KISS/YAGNI/DRY/SOLID, when to create methods/classes/services, directory layout, Blade and JS rules, error handling, formatting, docblocks, naming |
 | 03 | `03-review-checklist.md` | Pre-ship checklist, condition completeness, every way an action can fail, null/empty data |
 | 04 | `04-security-and-validation.md` | Validation (what, where, how errors are shown), output escaping, access control, CSRF, uploads, secrets, rate limits |
 | 05 | `05-frontend-ui.md` | Layout, forms, components and partials, user feedback, accessibility, visual design |
@@ -21,6 +21,8 @@ Standing coding rules for this module. **Precedence when rules conflict:**
 - Model queries and relationships: `06-api-and-database.md`.
 - Shared UI components, partials, toasts and alerts: `05-frontend-ui.md`.
 - Diagnostic logs versus audit records: `06-api-and-database.md`.
+- Where new files go (role folders, services by domain, CAIS models): `02-coding-standards.md`.
+- `tbl_` host tables and `CaisModel` rules: `06-api-and-database.md`.
 
 ## Dependency and API compatibility
 

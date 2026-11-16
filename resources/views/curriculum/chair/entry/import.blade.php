@@ -4,24 +4,14 @@
     data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"
     data-token="{{ $draftToken }}"
     data-majors-url="{{ route('curricula.majors') }}"
-    class="mx-auto max-w-6xl px-5 py-8 sm:px-9"
 >
-    <a
-        href="{{ url('/') }}"
-        class="text-cobra-green text-sm font-semibold hover:underline"
-        >&larr; Back to curriculum explorer</a
+    <x-ui.layout.page-header
+        class="mb-7"
+        title="Import a curriculum"
+        description="Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. OLOI approval creates official Version 1."
     >
-    <header class="mt-6 mb-7">
-        <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-            Import a curriculum
-        </h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-muted">Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. OLOI approval creates official Version 1.</p>
-        <a
-            href="{{ route('curricula.create') }}"
-            class="text-cobra-green mt-4 inline-block text-sm font-semibold hover:underline"
-            >Different document format? Enter the checklist manually &rarr;</a
-        >
-    </header>
+        <a href="{{ route('curricula.create') }}" class="text-link mt-4 inline-block text-sm">Different document format? Enter the checklist manually &rarr;</a>
+    </x-ui.layout.page-header>
 
     <form
         data-extract-form

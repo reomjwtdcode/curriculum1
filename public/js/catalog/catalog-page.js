@@ -15,7 +15,20 @@ export function initializeExplorer() {
     let activeRequest;
     let requestSequence = 0;
     let searchTimer;
+    // Phones start with filters collapsed; the choice survives catalog re-renders.
+    const compactFilters = window.matchMedia('(max-width: 47.999rem)');
+    let filtersOpen = !compactFilters.matches;
+    function syncFilterPanel() {
+        const body = root.querySelector('[data-filter-body]');
+        const toggle = root.querySelector('[data-filters-toggle]');
+        if (!body || !toggle) return;
+        const open = filtersOpen || !compactFilters.matches;
+        body.dataset.open = String(open);
+        toggle.setAttribute('aria-expanded', String(open));
+    }
+    compactFilters.addEventListener('change', syncFilterPanel);
     function syncFilterControls() {
+        syncFilterPanel();
         sidebar.restore();
         root.querySelectorAll('[data-filter]').forEach(input => {
             if (input.type === 'checkbox') input.checked = Boolean(state[input.name]);
@@ -73,6 +86,12 @@ export function initializeExplorer() {
         }
     }
     document.addEventListener('click', event => {
+        const filterToggle = event.target.closest('[data-filters-toggle]');
+        if (filterToggle && root.contains(filterToggle)) {
+            filtersOpen = filterToggle.getAttribute('aria-expanded') !== 'true';
+            syncFilterPanel();
+            return;
+        }
         const button = event.target.closest('[data-action]');
         if (button && root.contains(button)) {
             state = actionState(state, button.dataset.action, button.dataset.value, button.dataset.field);

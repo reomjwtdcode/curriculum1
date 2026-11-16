@@ -1,37 +1,17 @@
-<main class="mx-auto max-w-6xl px-5 py-8 sm:px-9 sm:py-10">
-    <nav
-        aria-label="Draft navigation"
-        class="flex flex-wrap items-center justify-between gap-4 text-sm"
+<main>
+    @php($revises = auth()->user()->can('curricula.revise-approved'))
+    <x-ui.layout.page-header
+        :title="$revises ? 'Revision drafts' : 'Drafts'"
+        :description="$revises ? 'Continue your proposed changes to approved curricula. Revisions receive an official version only after OLOI approval.' : 'Continue your saved work. Draft proposals receive an official version only after OLOI approval.'"
+        :count="$proposals->count()"
+        :count-label="$proposals->count() === 1 ? 'saved proposal' : 'saved proposals'"
     >
-        <a
-            href="{{ route('curricula.index') }}"
-            class="text-cobra-green hover:underline"
-            >&larr; Back to curricula</a
-        >
-        @can ('curricula.view-assigned')
-            <a
-                href="{{ route('curricula.approval-status') }}"
-                class="hover:text-cobra-green text-muted"
-                >Approval status &rarr;</a
-            >
-        @endcan
-    </nav>
-    <header class="request-list-heading my-8 flex flex-wrap items-center justify-between gap-6">
-        <div>
-            <h1
-                class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight"
-            >
-                {{ auth()->user()->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts' }}
-            </h1>
-            <p class="mt-3 max-w-xl text-sm leading-relaxed text-muted">{{ auth()->user()->can('curricula.revise-approved') ? 'Continue your proposed changes to approved curricula. Revisions receive an official version only after OLOI approval.' : 'Continue your saved work. Draft proposals receive an official version only after OLOI approval.' }}</p>
-        </div>
-        <p class="request-list-count"><strong>{{ $proposals->count() }}</strong><span>{{ $proposals->count() === 1 ? 'saved proposal' : 'saved proposals' }}</span></p>
         @if ($drafts->isNotEmpty() && auth()->user()->can('curricula.create'))
-            <a class="button-primary" href="{{ route('curricula.create') }}"
-                >+ Start a curriculum</a
-            >
+            <x-slot:actions>
+                <a class="button-primary" href="{{ route('curricula.create') }}">+ Start a curriculum</a>
+            </x-slot:actions>
         @endif
-    </header>
+    </x-ui.layout.page-header>
     @if ($proposals->isNotEmpty())
         <section
             class="mb-6 space-y-4"
@@ -159,6 +139,6 @@
                 </div>
             @endif
         </section>
-        <p class="mt-5 text-sm leading-relaxed text-muted">Already submitted a curriculum? Visit <a class="text-cobra-green underline" href="{{ route('curricula.approval-status') }}">Approval status</a> to see OLOI decisions and remarks.</p>
+        <p class="mt-5 text-sm leading-relaxed text-muted">Already submitted a curriculum? Visit <a class="text-link underline" href="{{ route('curricula.approval-status') }}">Approval status</a> to see OLOI decisions and remarks.</p>
     @endcan
 </main>

@@ -17,36 +17,46 @@ colors:
   workspace-soft: "#eaf4ee"
   action-deep: "#144b2c"
   surface: "#ffffff"
+  success: "#1e6031"
+  success-soft: "#e7f3eb"
+  warning: "#633300"
+  warning-soft: "#fff6cc"
+  danger: "#9a3412"
+  danger-soft: "#fdf0ea"
+  disabled-fill: "#eef1ef"
+  disabled-text: "#6b766f"
 typography:
   headline:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.875rem"
     fontWeight: 650
     lineHeight: 1.25
     letterSpacing: "-0.025em"
   title:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontWeight: 600
     lineHeight: "1.75rem"
   body:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   label:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
   metric:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Public Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2rem"
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: "-0.025em"
 rounded:
   control: "10px"
+  badge: "6px"
   panel: "12px"
+  dialog: "16px"
   pill: "9999px"
 spacing:
   compact: "8px"
@@ -79,6 +89,43 @@ components:
 ---
 
 # Design System: CAIS Curriculum Management
+
+## November 17 redesign foundation (phase 1)
+
+The user asked for a more usable, more polished interface that keeps the CLSU palette, and chose: a white sidebar (host-portal match), a bundled font, a compact table for the curriculum list, and phases 1–3 first. Phase 1 changes only `resources/css/app.css`; phases 2 (shell) and 3 (curriculum explorer) follow.
+
+- **Font:** Public Sans (variable), self-hosted from `@fontsource-variable/public-sans` and bundled by Vite. This replaces the earlier "no new fonts" rule; no external font request is made.
+- **Status tokens:** `success`, `warning`, `danger` (clearer red-brown `#9a3412`), each with a `*-soft` background, plus `disabled-fill`/`disabled-text`. Invalid controls use `danger`. Yellow is reserved for markers (current page, underline, highlights), not large fills.
+- **Scales:** radii badge 6px / control 10px / panel 12px / dialog 16px; elevation panel / `--shadow-raised` (sticky tools, menus) / `--shadow-dialog` (dialogs, loading). Dialogs use Ink text instead of slate.
+- **Type floor:** `text-xs` is 13px; nothing smaller.
+- **Dropdowns:** every single-value `select.control` uses the same Cobra chevron; `branded-select` hides its native picker icon. Listbox selects (`size`/`multiple`) keep native UI.
+- **Disabled vs read-only:** disabled controls and buttons are grey with a dashed edge (not a faded primary); read-only stays solid. Primary uses an inset outline so its size does not change.
+- **Links:** `.text-link` is the single inline-link style, applied to pages in phase 2.
+
+Verification: production build, 204 PHP tests (2 skipped) and 58 JS tests passed; headless-Chrome screenshots at 1440px and 390px confirmed the font, chevrons and disabled states with no horizontal overflow.
+
+## November 17 shell and page headers (phase 2)
+
+Supersedes the November 9 header/profile description below.
+
+- **Top bar:** a sticky 64px white bar with a breadcrumb (`Curriculum Management / <page>`) and the signed-in avatar and name. The uppercase module title and the sidebar profile card are removed (the name appeared three times). Below 48rem the bar is one row: Menu, page name, avatar. Sticky tools and anchor targets are offset to clear the bar (subject toolbar `top: 4.5rem`, section anchors `scroll-margin-top: 5.5rem`).
+- **Sidebar:** Manage access is a normal link in the main list (ADMIN previously had one link at the top and one at the bottom).
+- **Page header:** `<x-ui.layout.page-header>` (`resources/views/components/ui/layout/page-header.blade.php`) gives every wrapped page the same Green Cobra title with the yellow underline, description (72ch max), optional `count`/`count-label` pill, optional `back`/`back-label` link and an `actions` slot. Used by the explorer, approvals/status, drafts, program requests and detail, access, manual entry and import.
+- **Navigation:** "Back to curricula" links are removed from pages the sidebar already reaches. Detail pages keep a back link (`back` prop or `.text-link`).
+- **Content width:** wrapped pages no longer set their own `max-w-6xl` and padding; `.workspace-content main` caps at 90rem. The program-request detail form keeps `max-w-4xl`.
+- **Status badge:** `<x-curriculum-status>` uses `.status-badge-*` classes on the status tokens (smaller 6px-radius badge with dot and label).
+- **Alerts:** `.alert` with `.alert-success` / `.alert-danger` for flash and validation messages on the pages above.
+
+## November 17 curriculum explorer (phase 3)
+
+Supersedes the explorer record-list and More-filters notes in **Layout** below.
+
+- **Records table:** `.records-table` in `catalog/curricula.blade.php`. At 64rem+ it is a real table (Program with college/major/record code, Status with Latest/Earlier/Active note, Effective year, Version, Subjects, Last edited, View/Compare). Below 64rem each row stacks into a compact card using `data-label` captions. ADMIN's 27 records went from ~4,500px of cards to ~1,900px. The count reads "1 record" / "n records".
+- **Delete** is no longer offered in the list; it remains on the curriculum detail page with the same permission and configuration checks.
+- **Summary cards:** Curriculum records / Approved / For approval are buttons (`data-action="filterStatus"`, `aria-pressed`) that set or clear the status filter; the selected card has a Cobra border, pale-green fill and yellow bottom edge. Program entries stays static.
+- **Catalog note:** routine catalog messages are one muted line with an info icon (`.catalog-note`); unavailable or testing-only states keep a yellow attention box (`.catalog-note-attention`).
+- **Filters:** desktop keeps both rows visible (the November 16 decision). Below 48rem the panel collapses behind a **Filters** button with an active-filter count; the open state survives catalog re-renders (`catalog-page.js`). Without JavaScript the panel stays open.
+- **Tabs:** three equal columns that wrap text on phones; natural width from 40rem.
 
 ## November 9 host portal reference
 
@@ -130,8 +177,8 @@ The supplied CLSU palette remains authoritative; workspace neutrals support its 
 
 ## Typography
 
-**Display Font:** The existing system sans family; no separate display face.
-**Body Font:** The same system sans family.
+**Display Font:** Public Sans (variable, self-hosted); no separate display face.
+**Body Font:** Public Sans, falling back to the system sans family.
 
 **Character:** Compact, familiar typography suits university staff working through structured records. Sentence case, dark text and tabular numbers carry hierarchy without decorative heading labels.
 
@@ -205,6 +252,6 @@ State feedback uses the shared 180ms duration. Button press and disclosure rotat
 ### Don't:
 
 - **Don't** use Yellow or bright Green as small text on white.
-- **Don't** add decorative page entrance animations, fonts or runtime libraries for routine task screens.
+- **Don't** add decorative page entrance animations, further fonts or runtime libraries for routine task screens.
 - **Don't** change permissions, workflow transitions, source values or persistence as part of styling.
 - **Don't** treat source inspection and automated checks as a passed visual review or accessibility audit.

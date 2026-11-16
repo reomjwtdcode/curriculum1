@@ -1,26 +1,13 @@
 @php
     $tracking = $tracking ?? false;
 @endphp
-<main class="mx-auto max-w-6xl px-5 py-8 sm:px-9">
-    <a href="{{ route('curricula.index') }}" class="text-cobra-green text-sm"
-        >&larr; Back to curricula</a
-    >
-    <a
-        href="{{ route('curricula.programs') }}"
-        class="text-cobra-green ml-5 text-sm underline"
-        >Program requests</a
-    >
-    <header
-        class="request-list-heading my-8 flex flex-wrap items-center justify-between gap-6"
-    >
-        <div>
-            <h1 class="text-cobra-green mt-2 text-3xl font-semibold">
-                {{ $tracking ? 'Approval status' : 'Curriculum approvals' }}
-            </h1>
-            <p class="text-muted mt-3 text-sm">{{ $tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.' }}</p>
-        </div>
-        <p class="request-list-count"><strong>{{ $publications->total() }}</strong><span>{{ $status === 'submitted' ? 'awaiting review' : 'records' }}</span></p>
-    </header>
+<main>
+    <x-ui.layout.page-header
+        :title="$tracking ? 'Approval status' : 'Curriculum approvals'"
+        :description="$tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.'"
+        :count="$publications->total()"
+        :count-label="$status === 'submitted' ? 'awaiting review' : ($publications->total() === 1 ? 'record' : 'records')"
+    />
     <form
         data-approval-filters
         method="GET"
@@ -62,11 +49,7 @@
         </div>
         <div class="flex items-center gap-3">
             <button type="submit" class="button-primary">Apply filters</button>
-            <a
-                href="{{ url()->current() }}"
-                class="text-cobra-green text-sm underline"
-                >Reset</a
-            >
+            <a href="{{ url()->current() }}" class="text-link text-sm">Reset</a>
         </div>
     </form>
     <section class="space-y-4" aria-label="Curriculum results">

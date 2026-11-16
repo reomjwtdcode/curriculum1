@@ -214,6 +214,15 @@ test('tabs, reset, curriculum/history actions and comparison retain correct scop
     assert.equal(actionState({...state, code: '101', page: 9}, 'resetFilters').code, '');
 });
 
+test('summary cards filter the curriculum list by status and reset paging', () => {
+    const state = {...defaultState(), curriculum: 'open-record', page: 4};
+    const approved = actionState(state, 'filterStatus', 'approved');
+    assert.equal(approved.status, 'approved');
+    assert.equal(approved.page, 1);
+    assert.equal(approved.curriculum, '');
+    assert.equal(actionState(approved, 'filterStatus', '').status, '');
+});
+
 test('catalog URL encodes literal titles without changing them', () => {
     const url = catalogUrl({...defaultState('catalog'), keyword: 'A&B <Title>  two spaces'}, 'https://example.test/?old=1');
     assert.equal(url.searchParams.get('keyword'), 'A&B <Title>  two spaces');

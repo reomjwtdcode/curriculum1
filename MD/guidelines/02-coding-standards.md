@@ -22,6 +22,23 @@ Design principles, when to add structure, error handling, formatting and naming.
 
 **Helpers** only for pure utilities (formatting, parsing, dates, strings): no side effects, no database writes, no business logic.
 
+## Directory layout
+
+Group code first by module, then by the role that uses it. Use the same grouping in every layer:
+
+| Layer | Location | Example |
+|---|---|---|
+| Controllers | `app/Http/Controllers/Curriculum/{Role}/` | `Chair/EntryController.php` |
+| Form Requests / Resources | `app/Http/{Requests,Resources}/Curriculum/` (role subfolder once a role has several) | `EntryRequest.php` |
+| Views | `resources/views/curriculum/{role}/{feature}/` | `chair/entry/import.blade.php` |
+| Services | `app/Services/Curriculum/{Domain}/` (by domain, not role) | `Import/ImportStore.php` |
+| DTOs / page factories | `app/Data/Curriculum/`, `app/Factories/Curriculum/` | `CurriculumRecord.php` |
+| CAIS host models / module models | `app/Models/Cais/`, `app/Models/Curriculum/` | `Cais/Subject.php` |
+
+- Role folders: `Admin`, `Chair`, `Oloi`, and `Shared` for anything used by two or more roles. Don't add a role folder for a role that has no screens yet.
+- Namespace and folder names must match exactly, including letter case (`Curriculum\Chair`, not `curriculum\chair`). Windows doesn't notice a mismatch, but the Linux server's autoloader does.
+- Keep nesting shallow: module → role → class. Don't add deeper controller folders.
+
 ## Blade and JavaScript
 
 - **Blade** only displays data, loops, renders conditionals and triggers actions. It never queries the database, mutates data, or does calculations that belong in PHP. Reusable queries and relationships belong on models (`06-api-and-database.md`).
@@ -49,6 +66,7 @@ Optimize only after finding a real bottleneck. Prefer, in order: better queries,
 - **Migrations:** one column per line; group primary key → foreign keys → data columns → timestamps.
 - Line length: soft limit 120 characters; never require horizontal scrolling.
 - Comments explain **why**, not what. Remove commented-out code (git keeps history).
+- Every public method on a controller, service, model or DTO has a one-line docblock that says what it does, or what it guarantees, in plain words. Don't just repeat the method name. Add `@param`/`@return` only when native types can't express it (array shapes, collections of a class).
 
 ## Naming
 
@@ -58,6 +76,7 @@ Optimize only after finding a real bottleneck. Prefer, in order: better queries,
 | Booleans | `is`/`has`/`can` prefix | `isActive`, `canEdit` |
 | Constants | UPPER_SNAKE_CASE | `MAX_FILE_SIZE` |
 | Tables / columns | plural snake_case / snake_case | `curriculum_proposals`, `created_at` |
+| CAIS host tables / keys | `tbl_` + existing CAIS name; keep the host's key names | `tbl_subjects`, `tbl_curriculum` |
 | Foreign keys / booleans in DB | `{singular}_id` / `is_` prefix | `course_id`, `is_active` |
 | Pivot tables | alphabetical singular | `program_user` |
 | Models / controllers / services / requests | PascalCase + suffix | `RequestedProgram`, `CatalogController`, `ImportStore`, `EntryRequest` |

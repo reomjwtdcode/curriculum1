@@ -59,6 +59,12 @@ Request
 - Normalize; flag deliberate denormalization with a comment explaining why.
 - Include `created_at`/`updated_at`. Show users a reference or counter, not raw sequential IDs, where avoidable.
 
+### CAIS host tables and models
+
+- Tables owned by the host CAIS keep their `tbl_` names and column names. Never rename them to Laravel conventions. Tables owned by this module use plural snake_case (`curriculum_versions`).
+- Each host-table model lives in `app/Models/Cais/`, extends `CaisModel`, and declares `$table`, `$primaryKey` (even when it is `id`), `$fillable` and `$timestamps`.
+- Relationships declare a return type (`BelongsTo`, `HasMany`) and pass the foreign/owner key explicitly whenever it isn't the Laravel default (`belongsTo(Program::class, 'course_id', 'course_id')`).
+
 ## Queries
 
 - Keep one-off queries near their caller. A reused query or filter becomes a named scope or method on the owning model; callers compose it.

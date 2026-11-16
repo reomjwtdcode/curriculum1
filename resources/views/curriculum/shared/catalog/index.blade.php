@@ -40,50 +40,62 @@
         </x-slot:collegeFilters>
         <main class="workspace-page">
             @if (session('curriculum-error'))
-                <p class="border-brand-brown text-brand-brown mb-5 rounded-lg border p-4" role="alert">{{ session('curriculum-error') }}</p>
+                <p class="alert alert-danger mb-5" role="alert">{{ session('curriculum-error') }}</p>
             @endif
             @if (session('curriculum-success'))
-                <p class="bg-cobra-green/10 text-cobra-green mb-5 rounded-lg p-4" role="status">{{ session('curriculum-success') }}</p>
+                <p class="alert alert-success mb-5" role="status">{{ session('curriculum-success') }}</p>
             @endif
-            <div class="workspace-page-heading catalog-introduction">
-                <div>
-                    <h1
-                        class="text-cobra-green mt-2 text-3xl font-semibold tracking-tight sm:text-4xl"
-                    >
-                        Curriculum explorer
-                    </h1>
-                    <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Find a curriculum, trace a subject through its history, and review what changed.</p>
-                </div>
+            <x-ui.layout.page-header
+                title="Curriculum explorer"
+                description="Find a curriculum, trace a subject through its history, and review what changed."
+            >
                 @can ('curricula.create')
                     @can ('import-curricula')
-                        <div class="workspace-page-actions">
+                        <x-slot:actions>
                             <a href="{{ route('curricula.create') }}" class="button-primary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>Manual Entry</a>
                             <a href="{{ route('curricula.import') }}" class="button-secondary">Import curriculum</a>
-                        </div>
+                        </x-slot:actions>
                     @endcan
                 @endcan
-            </div>
+            </x-ui.layout.page-header>
 
             @if ($tab === 'curricula' && ! $selectedCurriculum && $data['status'] !== 'unavailable')
                 @php
                     $statusCounts = array_count_values(array_column($data['curricula'], 'approval_status'));
                 @endphp
-                <dl class="workspace-overview" aria-label="Available catalog summary">
-                    <div class="overview-primary"><dt>Curriculum records</dt><dd>{{ count($data['curricula']) }}<p>Available in your catalog</p></dd></div>
-                    <div><dt>Approved</dt><dd>{{ $statusCounts['approved'] ?? 0 }}<p>Official curriculum versions</p></dd></div>
-                    <div><dt>For approval</dt><dd>{{ $statusCounts['submitted'] ?? 0 }}<p>Submitted for OLOI review</p></dd></div>
-                    <div><dt>Program entries</dt><dd>{{ count($data['programs']) }}<p>Within your viewing scope</p></dd></div>
-                </dl>
+                {{-- Status cards act as quick filters; the counts cover the whole authorized catalog. --}}
+                <ul class="workspace-overview" aria-label="Catalog summary and quick status filters">
+                    @foreach ([
+                        ['', 'Curriculum records', count($data['curricula']), 'Show all statuses'],
+                        ['approved', 'Approved', $statusCounts['approved'] ?? 0, 'Official curriculum versions'],
+                        ['submitted', 'For approval', $statusCounts['submitted'] ?? 0, 'Submitted for OLOI review'],
+                    ] as [$value, $label, $count, $hint])
+                        <li>
+                            <button
+                                type="button"
+                                data-action="filterStatus"
+                                data-value="{{ $value }}"
+                                @class (['overview-card', 'is-selected' => $status === $value])
+                                aria-pressed="{{ $status === $value ? 'true' : 'false' }}"
+                            >
+                                <span class="overview-label">{{ $label }}</span>
+                                <span class="overview-value">{{ $count }}</span>
+                                <span class="overview-hint">{{ $hint }}</span>
+                            </button>
+                        </li>
+                    @endforeach
+                    <li class="overview-card overview-static">
+                        <span class="overview-label">Program entries</span>
+                        <span class="overview-value">{{ count($data['programs']) }}</span>
+                        <span class="overview-hint">Within your viewing scope</span>
+                    </li>
+                </ul>
             @endif
 
             @if ($data['message'])
-                <div
-                    class="border-clsu-gold/30 bg-clsu-yellow/10 mt-6 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm leading-relaxed text-ink"
-                    role="status"
-                >
-                    <span
-                        class="bg-clsu-gold mt-0.5 h-2 w-2 shrink-0 rounded-full"
-                    ></span>
+                @php($needsAttention = $data['status'] === 'unavailable' || ($data['status'] === 'testing' && ! ($data['has_imports'] ?? false)))
+                <div @class (['catalog-note', 'catalog-note-attention' => $needsAttention]) role="status">
+                    <svg class="catalog-note-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5v-5m0-3h.01" /></svg>
                     <p><span class="font-semibold">{{ $data['status'] === 'testing' && ! ($data['has_imports'] ?? false) ? 'Testing data. ' : 'Catalog status. ' }}</span>{{ $data['message'] }}</p>
                     @if ($data['status'] === 'unavailable')
                         <button

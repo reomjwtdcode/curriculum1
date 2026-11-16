@@ -5,7 +5,7 @@
         <x-curriculum-status :status="$approvalStatus" />
     </header>
     @can('curricula.approve')
-        <a href="{{ route('curricula.approvals') }}" class="mb-4 inline-block text-cobra-green underline">Back to curriculum approvals</a>
+        <a href="{{ route('curricula.approvals') }}" class="text-link mb-4 inline-block"><span aria-hidden="true">&larr;</span> Back to curriculum approvals</a>
     @endcan
     <div class="grid items-start gap-6 xl:grid-cols-2">
     <div>

@@ -36,6 +36,8 @@ Block and validate; don't sanitize and save. Server-side checks are authoritativ
 ## Queries and access control
 
 - Bind query values (Eloquent/Query Builder; raw SQL only with bindings). Raw expressions aren't automatically safe; never concatenate user input into SQL. Allowlist dynamic column names and sort directions.
+- Search terms used in `LIKE`: escape `\`, `%` and `_` so user input can't add wildcards, and cap the length (100 characters). Use one shared helper for this, created on first use. Don't strip or change the stored value; this only applies to the search term.
+- Route groups: every group declares its sign-in and role guard in the group's own middleware (`Route::middleware([...])->prefix(...)->name(...)->group(...)`). Never leave a group without them. Login, password reset and save/upload routes get a named `throttle:` limiter.
 - **Two layers, each checked once:**
   - Routes keep one coarse role/permission guard (`can:...` middleware). Never expose admin routes without it.
   - Record checks (this program, owner, status) run once in the service through `AccessScope` (via `CurriculumPolicy` / the named Gates). Hidden buttons and route roles alone are not enough.

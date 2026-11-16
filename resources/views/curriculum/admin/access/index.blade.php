@@ -1,27 +1,15 @@
-<main class="mx-auto max-w-6xl px-5 py-8 sm:px-9 sm:py-10">
-    <a
-        href="{{ route('curricula.index') }}"
-        class="hover:text-cobra-green text-muted inline-flex items-center gap-2 text-sm"
-    >
-        <span aria-hidden="true">&larr;</span> Back to curricula
-    </a>
-    <header class="mt-7 mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <h1 class="text-ink mt-2 text-3xl font-semibold tracking-tight">
-                Curriculum access
-            </h1>
-            <p class="text-muted mt-3 max-w-xl text-sm leading-relaxed">Manage who can create, review, and edit curricula. Select a user to update their role and program access.</p>
-        </div>
-        <span
-            class="text-muted rounded-full border border-stone-200 bg-white px-4 py-2 text-sm"
-            >{{ $users->total() }} users</span
-        >
-    </header>
+<main>
+    <x-ui.layout.page-header
+        title="Curriculum access"
+        description="Manage who can create, review, and edit curricula. Select a user to update their role and program access."
+        :count="$users->total()"
+        :count-label="$users->total() === 1 ? 'user' : 'users'"
+    />
     @if (session('curriculum-success'))
-        <p class="border-clsu-green/20 bg-clsu-green/5 text-cobra-green mb-5 rounded-xl border px-5 py-4 text-sm" role="status">{{ session('curriculum-success') }}</p>
+        <p class="alert alert-success mb-5" role="status">{{ session('curriculum-success') }}</p>
     @endif
     @if ($errors->any())
-        <p class="border-clsu-gold/30 bg-clsu-yellow/10 text-brand-brown mb-5 rounded-xl border px-5 py-4 text-sm" role="alert">{{ $errors->first() }}</p>
+        <p class="alert alert-danger mb-5" role="alert">{{ $errors->first() }}</p>
     @endif
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section
