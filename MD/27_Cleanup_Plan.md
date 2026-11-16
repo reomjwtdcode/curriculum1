@@ -405,7 +405,7 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 
 ---
 
-## Step 8 — Close the gaps with the CAIS Technical Standard (in progress: items 1–2 done Nov 17)
+## Step 8 — Close the gaps with the CAIS Technical Standard (in progress: items 1–2 done, item 3 first slice done Nov 17)
 Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
 `ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
 safe file uploads, `$fillable` on models. Gaps, in order:
@@ -480,6 +480,27 @@ safe file uploads, `$fillable` on models. Gaps, in order:
 3. **DTOs instead of plain arrays.** DTOs exist in `app/Data/Curriculum`, but curriculum records still move between
    layers as `array $record`. Introduce a typed record DTO (or use the models from Step 3) for service method
    parameters and return values. Do this gradually, one service at a time.
+
+   🔶 **Item 3, first slice done Nov 17** (the rest is gradual, one service at a time):
+   - **New DTO `app/Data/Curriculum/CurriculumRecord.php`:**
+     - Typed, read-only fields: `id`, `programId`, `status`, `version`, `seriesId`, `isProposal`,
+       `proposalOwnerId` and `removedAt`. All other fields stay in `data`.
+     - Built with `fromArray()`, `fromModel()` (through `record()`) or `from()` (either form); `toArray()` turns
+       it back. Its defaults match the old array reads (missing status = `draft`, missing series = own ID, empty
+       `removed_at` = not removed).
+   - **First service: `AccessScope`.** Its record methods (`canView`, `canEdit`, `canSubmit`, `canDownload`,
+     `canCompare`, `viewChecker`, `compareChecker`) accept `CurriculumRecord|array` and read typed properties.
+     - No caller had to change.
+     - The owner rule is now one private method (`ownsProposal`) instead of two copies.
+     - A record with no program is "assigned to no one". Before, it would have caused a PHP type error.
+   - **`CurriculumPolicy`** passes a `CurriculumRecord` built from the model.
+   - **Tests:**
+     - New `tests/Unit/CurriculumRecordTest.php`: round-trip, defaults, type conversion, `from()`.
+     - `CurriculumChairScopeTest` and `CurriculumPolicyTest` now also check that the DTO and the array give the
+       same answer for every role and record.
+     - Full suite: 204 passed, 2 skipped.
+   - **Next slices** (each separately): `Remarks::collect`, `ProposalStore::validateSubmission`,
+     `Publisher::plan`/`checkRevision`. Blade views and catalog arrays come after Step 5's remaining work.
 4. **SOLID / dependency injection.** Replace `app(SomeService::class)` calls (about 111) with constructor injection,
    one class at a time. This makes classes testable and shows their dependencies at the top.
 5. **PSR-12 line length.** About 48 lines exceed 160 characters (PSR-12 soft limit is 120). Run `vendor/bin/pint`,

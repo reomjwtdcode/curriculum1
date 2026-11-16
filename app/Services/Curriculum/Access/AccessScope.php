@@ -2,6 +2,7 @@
 
 namespace App\Services\Curriculum\Access;
 
+use App\Data\Curriculum\CurriculumRecord;
 use App\Models\Curriculum\ProgramAssignment;
 use App\Models\User;
 use App\Services\Curriculum\Reference\ProgramManifest;
@@ -83,20 +84,25 @@ class AccessScope
         return $user && $user->hasPermissionTo('curricula.create') && $this->assigned($user, $program);
     }
 
-    public function canView(?User $user, array $record): bool
+    /*
+     * The record checks below take a CurriculumRecord or a record/catalog array (cleanup Step 8 item 3):
+     * arrays are converted once with CurriculumRecord::from(), so callers can switch to the DTO one at a time.
+     */
+
+    public function canView(?User $user, CurriculumRecord|array $record): bool
     {
-        return $this->canViewUsing($user, $record, null);
+        return $this->canViewUsing($user, CurriculumRecord::from($record), null);
     }
 
     /**
-     * canView() for many records: returns fn (array $record): bool using the same rule, with the
-     * user's assignment rows loaded once (one query per list instead of one per record).
+     * canView() for many records: returns fn (CurriculumRecord|array $record): bool using the same rule, with
+     * the user's assignment rows loaded once (one query per list instead of one per record).
      */
     public function viewChecker(?User $user): \Closure
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
 
-        return fn (array $record): bool => $this->canViewUsing($user, $record, $assignments);
+        return fn (CurriculumRecord|array $record): bool => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments);
     }
 
     /** canCompare() for many records, with the assignment rows loaded once (see viewChecker()). */
@@ -104,68 +110,85 @@ class AccessScope
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
 
-        return fn (array $record): bool => $this->canViewUsing($user, $record, $assignments)
-            && (! $user->hasRole(Roles::CHAIR) || $this->assignedUsing($user, $record['program_id'], $assignments));
+        return function (CurriculumRecord|array $record) use ($user, $assignments): bool {
+            $record = CurriculumRecord::from($record);
+
+            return $this->canViewUsing($user, $record, $assignments)
+                && (! $user->hasRole(Roles::CHAIR) || $this->assignedUsing($user, $this->program($record), $assignments));
+        };
     }
 
-    private function canViewUsing(?User $user, array $record, ?\Illuminate\Support\Collection $assignments): bool
+    private function canViewUsing(?User $user, CurriculumRecord $record, ?\Illuminate\Support\Collection $assignments): bool
     {
-        if (! $user || ! empty($record['removed_at'])) {
+        if (! $user || $record->removedAt !== null) {
             return false;
         }
         if ($user->hasPermissionTo('curricula.view-all')) {
             return true;
         }
-        if (($record['is_proposal'] ?? false) && $user->hasPermissionTo('curricula.revise-approved')
-            && (string) ($record['proposal_owner_id'] ?? '') === (string) $user->getKey()) {
+        if ($this->ownsProposal($user, $record) && $user->hasPermissionTo('curricula.revise-approved')) {
             return true;
         }
-        if (($record['approval_status'] ?? 'draft') === 'approved'
-            && $user->hasPermissionTo('curricula.view-approved')) {
+        if ($record->status === 'approved' && $user->hasPermissionTo('curricula.view-approved')) {
             return true;
         }
 
         return $user->hasPermissionTo('curricula.view-assigned')
-            && $this->assignedUsing($user, $record['program_id'], $assignments);
+            && $this->assignedUsing($user, $this->program($record), $assignments);
     }
 
-    public function canDownload(?User $user, array $record): bool
+    public function canDownload(?User $user, CurriculumRecord|array $record): bool
     {
-        return ($record['approval_status'] ?? '') === 'approved'
-            && ! ($record['is_proposal'] ?? false)
+        $record = CurriculumRecord::from($record);
+
+        return $record->status === 'approved'
+            && ! $record->isProposal
             && $this->canView($user, $record);
     }
 
-    public function canEdit(?User $user, array $record): bool
+    public function canEdit(?User $user, CurriculumRecord|array $record): bool
     {
+        $record = CurriculumRecord::from($record);
         if (! $this->canView($user, $record) || $user->hasRole(Roles::ADMIN)) {
             return false;
         }
-        $status = $record['approval_status'] ?? 'draft';
-        if ($status === 'approved') {
+        if ($record->status === 'approved') {
             return $user->hasPermissionTo('curricula.revise-approved');
         }
-
-        if (in_array($status, ['draft', 'returned'], true) && ($record['is_proposal'] ?? false)
-            && $user->hasPermissionTo('curricula.revise-approved')
-            && (string) ($record['proposal_owner_id'] ?? '') === (string) $user->getKey()) {
+        $editable = in_array($record->status, ['draft', 'returned'], true);
+        if ($editable && $this->ownsProposal($user, $record) && $user->hasPermissionTo('curricula.revise-approved')) {
             return true;
         }
 
-        return in_array($status, ['draft', 'returned'], true)
+        return $editable
             && $user->hasPermissionTo('curricula.edit-draft')
-            && $this->assigned($user, $record['program_id']);
+            && $this->assigned($user, $this->program($record));
     }
 
-    public function canCompare(?User $user, array $record): bool
+    public function canCompare(?User $user, CurriculumRecord|array $record): bool
     {
+        $record = CurriculumRecord::from($record);
+
         return $this->canView($user, $record)
-            && (! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $record['program_id']));
+            && (! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $this->program($record)));
     }
 
-    public function canSubmit(User $user, array $record): bool
+    public function canSubmit(User $user, CurriculumRecord|array $record): bool
     {
-        return ($this->canEdit($user, $record) && ($record['is_proposal'] ?? false))
-            || ($user->hasPermissionTo('curricula.submit') && $this->assigned($user, $record['program_id']));
+        $record = CurriculumRecord::from($record);
+
+        return ($this->canEdit($user, $record) && $record->isProposal)
+            || ($user->hasPermissionTo('curricula.submit') && $this->assigned($user, $this->program($record)));
+    }
+
+    private function ownsProposal(User $user, CurriculumRecord $record): bool
+    {
+        return $record->isProposal && (string) $record->proposalOwnerId === (string) $user->getKey();
+    }
+
+    /** A record without a program is assigned to no one. */
+    private function program(CurriculumRecord $record): string
+    {
+        return $record->programId ?? '';
     }
 }

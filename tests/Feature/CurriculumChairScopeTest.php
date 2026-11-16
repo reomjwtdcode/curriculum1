@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Data\Curriculum\CurriculumRecord;
 use App\Models\Curriculum\RequestedProgram;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessManager;
@@ -105,8 +106,18 @@ class CurriculumChairScopeTest extends TestCase
             $view = $scope->viewChecker($user);
             $compare = $scope->compareChecker($user);
             foreach ($records as $record) {
+                $dto = CurriculumRecord::fromArray($record);
                 $this->assertSame($scope->canView($user, $record), $view($record), 'canView '.$record['id']);
                 $this->assertSame($scope->canCompare($user, $record), $compare($record), 'canCompare '.$record['id']);
+                // Step 8 item 3: the CurriculumRecord DTO gives the same answers as the array.
+                foreach (['canView', 'canCompare', 'canDownload', 'canEdit'] as $method) {
+                    $this->assertSame($scope->{$method}($user, $record), $scope->{$method}($user, $dto), $method.' DTO '.$record['id']);
+                }
+                if ($user !== null) {
+                    $this->assertSame($scope->canSubmit($user, $record), $scope->canSubmit($user, $dto), 'canSubmit DTO '.$record['id']);
+                }
+                $this->assertSame($view($record), $view($dto), 'viewChecker DTO '.$record['id']);
+                $this->assertSame($compare($record), $compare($dto), 'compareChecker DTO '.$record['id']);
             }
         }
     }

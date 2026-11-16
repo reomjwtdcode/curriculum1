@@ -391,8 +391,17 @@ Located in `app/Data/Curriculum/`:
 | `ChecklistSubmission` | Draft token, owner, rows, and metadata |
 | `PageData` | Screen name and page data |
 | `PublicationPlan` | Prepared information for database publication |
+| `CurriculumRecord` | A saved curriculum: typed `id`, `programId`, `status`, `version`, `seriesId`, `isProposal`, `proposalOwnerId`, `removedAt`; other fields in `data` |
 
 DTO means **Data Transfer Object**. Its purpose is to make the expected information explicit.
+
+`CurriculumRecord` is being introduced gradually (cleanup Step 8 item 3):
+- **Building one:** `CurriculumRecord::fromModel($row)` from a saved row, `fromArray($record)` from a record or
+  catalog array, or `CurriculumRecord::from($either)` when you may have either. `toArray()` turns it back.
+- **Defaults:** they match how the arrays were always read. A missing status is `draft`, a missing series is the
+  record's own ID, and an empty `removed_at` means not removed.
+- **Where it's used so far:** `AccessScope` and `CurriculumPolicy`. `AccessScope`'s record methods accept a DTO
+  or an array, so other services can switch one at a time.
 
 ### JSON response
 

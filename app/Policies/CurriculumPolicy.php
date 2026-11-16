@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Data\Curriculum\CurriculumRecord;
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\User;
@@ -42,8 +43,8 @@ class CurriculumPolicy
         return $this->access->canDownload($user, $this->record($curriculum));
     }
 
-    private function record(CurriculumProposal|CurriculumPublication|array $curriculum): array
+    private function record(CurriculumProposal|CurriculumPublication|array $curriculum): CurriculumRecord
     {
-        return is_array($curriculum) ? $curriculum : $curriculum->record();
+        return is_array($curriculum) ? CurriculumRecord::fromArray($curriculum) : CurriculumRecord::fromModel($curriculum);
     }
 }

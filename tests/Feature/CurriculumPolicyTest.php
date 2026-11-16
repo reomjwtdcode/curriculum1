@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Data\Curriculum\CurriculumRecord;
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Permission;
@@ -44,9 +45,12 @@ class CurriculumPolicyTest extends TestCase
             $gate = Gate::forUser($user);
             foreach ($rows as $row) {
                 $record = $row->record();
+                $dto = CurriculumRecord::fromModel($row);
                 foreach ($checks as $ability => [$method, $namedGate]) {
                     $expected = $scope->{$method}($user, $record);
                     $label = $name.' '.$ability.' '.$row->record_id;
+                    // Step 8 item 3: the DTO built from the row gives the same answer as the array.
+                    $this->assertSame($expected, $scope->{$method}($user, $dto), 'AccessScope (DTO): '.$label);
                     $this->assertSame($expected, $gate->allows($ability, $row), 'Policy (model): '.$label);
                     if ($namedGate !== null) {
                         $this->assertSame($expected, $gate->allows($namedGate, [$record]), 'Named Gate (array): '.$label);
