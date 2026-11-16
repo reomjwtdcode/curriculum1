@@ -1,6 +1,6 @@
 # Understanding the Curriculum Management Codebase
 
-For a shorter first read, start with [the developer entry guide](22_Developer_Start_Here.md). It traces actual requests and identifies host integration files. This longer document remains the detailed reference.
+This is the one developer guide for the module (it absorbed the former `MD/22_Developer_Start_Here.md` on Nov 17, 2026). For a quick start, read section 1, then **Where to make common changes** in section 22 and the integration table in section 23. Feature rules live in `MD/19`, `MD/23`–`MD/26`; cleanup history in `MD/27_Cleanup_Plan.md`.
 
 ## November 9 readability update
 
@@ -894,7 +894,41 @@ A useful debugging habit:
 
 This is much easier than opening unrelated files until something looks suspicious.
 
+### Where to make common changes
+
+| Task | Start here |
+|---|---|
+| Checklist columns or text layout | `resources/views/curriculum/shared/catalog/checklist-table.blade.php` |
+| PEOs, outcome statements or their relationship tables | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
+| Curriculum map | `Validation/CurriculumMap`, `public/js/entry/curriculum-map.js`, `MD/25_Curriculum_Map.md` |
+| Shared layout and navigation | `resources/views/components/curriculum-workspace.blade.php` |
+| Colors or shared styles | `resources/css/app.css` (tokens; see `docs/design-reference.md`) |
+| Catalog filters | `CatalogPageQuery`, `CatalogQueryValidator`, `CatalogExplorer`, `public/js/catalog/catalog-state.js` |
+| Approval/status listing | `ApprovalListService`, `resources/views/curriculum/shared/approval/index.blade.php` |
+| Approval rules | `app/Services/Curriculum/Approval/` and the relevant Form Request |
+| Entry interactions | `public/js/entry/entry-page.js` |
+| Course/unit/row validation | `app/Services/Curriculum/Validation/` (`ChecklistRows`, `ChecklistUnits`, `CourseIdentity`) and the matching `public/js/entry/` helper |
+| Who may see or change a curriculum | `AccessScope` (rules), `CurriculumPolicy`, `Roles`, `AppServiceProvider` |
+| PDF extraction | `ProgramOfStudyExtractor`, then `ImportStore::preview()` |
+| Approved PDF download layout | `Export/ChecklistPdf`, `Export/PdfPageFrame`, `catalog/pdf.blade.php`, `MD/23_Approved_Checklist_Downloads.md` |
+
+`resources/views/index.blade.php` chooses the browser module with `$browserModule`, and `public/js/app.js` loads it. Browser files stay ES modules with explicit `.js` imports; do not move them into Vite's JavaScript pipeline.
+
 ## 23. What is still unfinished
+
+### CAIS integration: files to review with the host developer
+
+| Integration decision | Files | Needs confirmation |
+|---|---|---|
+| Signed-in user/session | `CurriculumAuthenticated`, `Models/User`, `config/auth.php` | How the host supplies its authenticated user |
+| Permissions and assignments | `AppServiceProvider`, `AccessScope`, `CurriculumPolicy`, `Roles`, `config/curriculum_access.php` | Actual host role/permission identifiers; local labels are not proof of host mappings |
+| Database connections | `config/database.php`, `config/curriculum.php` | Target connections and a compatible schema |
+| College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | Authoritative IDs, including major ownership |
+| Source storage | `ImportStore`, `config/filesystems.php` | Private storage location and retention of PDFs/raw extraction |
+| Publication and host consumers | `Publisher`, `Models/Cais/`, `database/migrations/cais/` | Host checklist/scheduling joins; historical subject IDs must be preserved |
+| Host layout and asset URL | `resources/views/index.blade.php`, the workspace component, `CurriculumScripts` | Mount path and shared host layout; keep the Laravel asset base / import map handling |
+
+`curriculum_publication.enabled` gates publication; `local_mappings` is a local reference facility, not permission to invent production identifiers. Enabling one does not complete integration. Never point tests or unreviewed migrations at production. Keep transaction locks, duplicate checks, stale-edit checks and record-level authorization during integration.
 
 The current code has working application workflows, but these integration details remain important:
 

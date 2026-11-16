@@ -51,6 +51,7 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
         Route::get('/curricula/approval-status', [ApprovalStatusController::class, 'index'])->middleware('can:curricula.view-assigned')->name('curricula.approval-status');
         Route::post('/curricula/{curriculum}/approval', [ApprovalController::class, 'store'])
             ->middleware('throttle:curriculum-save')->name('curricula.approval');
+            
         Route::prefix('curricula')->middleware('can:import-curricula')->group(function () {
             Route::get('/programs/create', [ProgramController::class, 'show'])->middleware('can:curricula.create')->name('curricula.programs.create');
             Route::post('/programs', [ProgramController::class, 'save'])->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('curricula.programs.store');

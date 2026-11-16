@@ -1,53 +1,76 @@
 # Approved checklist PDF downloads
 
-## November 15 header and footer reference
+Approved curricula can be downloaded as a generated A4 PDF: program components, curriculum map, and Program of Study.
 
-Follow-up correction: the first page also includes the centered title block from the reference: bold italic `Office of the Vice President for Academic Affairs`, bold `Program of Study for CHED Notation`, the saved program/major, and `Effective Academic Year` with the recorded year when available. This replaces the previous left-aligned program heading and supersedes the statement below that the Word body is not included. The office/title block appears once; the letterhead and footer continue on every page.
+## Files Used (Source of Truth)
 
-The user's `Header and Footer.docx` now supplies the repeated page frame, superseding the earlier no-footer rule below. Its embedded letterhead is preserved unchanged in `public/images/clsu-pdf-letterhead.jpeg`. Every generated page uses that CLSU image above the existing body and a right-aligned footer containing the saved program, recorded major when present, and `Effective AY` with the saved effective year. Missing years are omitted; template placeholders and invented years are never printed. Page numbers remain omitted. The Word document's body is not added to the export.
+- Controller and route
+  - `app/Http/Controllers/Curriculum/Shared/CatalogController.php` (`download()`)
+  - `routes/web.php` (`GET /curricula/{curriculum}/download`, `curricula.download`, 20 requests per minute)
+- Services and data
+  - `app/Services/Curriculum/Export/ChecklistPdf.php` (builds the PDF from the saved snapshot)
+  - `app/Services/Curriculum/Export/PdfPageFrame.php` (letterhead and footer on every page)
+  - `app/Data/Curriculum/PdfDocument.php`
+  - Access: `CurriculumPolicy::download` → `AccessScope::canDownload()` (named Gate `download-curriculum`)
+- Views and assets
+  - `resources/views/curriculum/shared/catalog/pdf.blade.php`, `catalog/curricula.blade.php` (the download button)
+  - `public/images/clsu-pdf-letterhead.jpeg` (from the user's `Header and Footer.docx`, unchanged)
+- Tests
+  - `tests/Feature/CurriculumDownloadTest.php`
 
-Exports retain A4 and the existing body typography. Margins are now 140pt top, 83pt left, 68pt right and at least 78pt bottom; the bottom margin expands for wrapped footer lines. `Export/PdfPageFrame` draws the header/footer after layout on every canvas page, including continued tables. Remote fetching, permissions, source values and approval rules remain unchanged. Seven download tests passed (124 assertions), and all four pages of an explicit fictional BSIT regression export were visually checked without adding fixture data to the live catalog.
+## Who can download (confirmed Nov 9, 2026)
 
-The combined export now includes an optional user-defined curriculum map between outcome relationships and Program of Study. Its title/number, category headings/subheadings, grouped outcome headings/codes, subject descriptions and legend values come from the saved snapshot. Short symbols/outcome codes use up to 24 columns per table; longer codes use up to 12, with repeated subject rows for continued column groups. Headers repeat across page breaks. The map starts on a fresh page and retains the earlier no-footer/no-page-number rule. The reference's I/E/D values are examples rather than defaults. See `MD/25_Curriculum_Map.md`.
+- Every role can download, but **only approved curricula**, and only those they can see: Chairs their assigned programs; Admin and OLOI the wider catalog.
+- Older approved versions stay downloadable, including while a new revision proposal is pending.
+- Approval and activation are separate; downloading does not depend on activation.
 
-## November 10 full-document print reference
+## Conditions (If / Then)
 
-The supplied BSIT curriculum PDF now guides the generated export's supported sections: indented numbered PEOs, justified outcome statements with letter/code labels, italic outcome subsection headings, compact monochrome PEO relationship tables, then the Program of Study and elective choices. The reference was inspected at pages 3-6 for components and page 12 for the checklist. A4 margins are 72pt top, 83pt left, 68pt right and 54pt bottom. The installed DejaVu Sans font preserves Unicode support without adding fonts or dependencies; narrative text is 10pt, matrix text 9pt and checklist text 8pt.
+### Access
 
-The PEO narrative uses 1., 2., etc. in objective order; matrix columns still use PEO 1, PEO 2, etc. Stored section numbers/headings remain authoritative, and absent numbers are not inferred from this example. Relationship table headings span the code and statement columns. Matrices start after the narrative on a fresh page, and Program of Study starts after components on a fresh page; checklist-only older records start directly with Program of Study. Continued tables repeat their headers. Component paragraphs and matrix statements reflow copied line breaks/spacing for printing; stored strings and the checklist's blank/dash cells remain unchanged.
+- If the record is approved, not a proposal, and the user can view it:
+  - Then the PDF is returned as an attachment with private, no-store caching.
+- If the record is visible but not approved (including a version reset to Draft):
+  - Then 403.
+- If the record is unknown, removed, or not visible to the user:
+  - Then 404.
+- If the catalog cannot be loaded:
+  - Then 503. There is never a fixture fallback.
+- If the download link is clicked:
+  - Then it carries the `download` attribute, so the "Opening page…" overlay in `public/js/shared/http.js` is not shown.
 
-The earlier explicit choice to omit footers, page numbers and closing metadata remains in force. The program/major name appears once at the beginning. Saved values, row order, PEO checks, totals, original PDFs, permissions and approval rules are unchanged. The curriculum map now uses saved user-defined data; performance indicators, CHED comparison tables and other unsupported source sections are not fabricated.
+### Content and order
 
-Verification: 27 affected download/access/outcome tests passed (463 assertions), including section transitions, continued PEO columns, literal markup and blank/dash preservation. Pint, Blade compilation and whitespace checks passed. An eight-page export from the existing approved BSIT snapshot was rendered and every page inspected; an eight-PEO synthetic review also confirmed the continued PEO 7/8 table and its checks. Review files were removed. No live curriculum data or dependencies changed.
+- The PDF uses the saved snapshot only. It never serves the originally uploaded PDF and never writes scheduling data.
+- First page: a centered title block — *Office of the Vice President for Academic Affairs* (bold italic), **Program of Study for CHED Notation**, the program and major, and *Effective Academic Year* with the saved year when known.
+- Then, each section starting on a fresh page:
+  1. Program Educational Objectives (numbered 1., 2., …; heading with its saved section number) and the outcome statements under their italic section headings (`MD/24_Program_Outcomes.md`).
+  2. The outcome-to-PEO relationship tables with checkmarks. More than six PEOs continue in labelled column groups.
+  3. The curriculum map, if saved (`MD/25_Curriculum_Map.md`): up to 24 outcome columns per table for short codes, 12 for long ones; subject rows repeat for extra column groups.
+  4. Program of Study, then the elective choices.
+- Older records with only a checklist start directly with Program of Study.
+- Nothing missing is invented: no CMO comparison tables, resource requirements, cover, rationale, or performance indicators.
 
-The PEO heading text is user-editable and retained with the curriculum version. Catalog/PDF output combines its optional number and saved text; older snapshots without a custom heading retain Program Educational Objectives. Literal markup is escaped.
+### Program of Study table
 
-The PEO heading uses its saved optional section number (for example, `3.1 Program Educational Objectives`) in both the catalog and combined PDF. Older versions without a number retain their unnumbered heading. PEO item labels and matrix-column labels remain unchanged.
+- Compact monochrome tables: ordinal year/semester bands; columns Catalogue No., Descriptive Title, No. of Units (Lec/Lab), Total Units, Prerequisite.
+- Semester totals sit in the matching unit cells. Elective/specialization choices are listed after the checklist and do not inflate totals.
+- Blank and dash cells stay distinct; a null value prints as *Not recorded*. Saved strings are not normalized. Table headers repeat across pages.
+- No yellow source highlights; page breaks follow the actual rows.
 
-November 10 extension: Program Educational Objectives, user-defined outcome sections/statements, and their relationship tables precede the checklist in the same approved PDF. Section headings, optional document numbers and order come from the saved version; neither three groups nor an ITE heading is mandatory. Relationship tables reuse the entered outcome statements, and checkmarks represent saved outcome-to-PEO links. Older table-only rows retain their recorded wording when no statement field exists; stored snapshots are not rewritten. PEO count is dynamic, with more than six columns continuing in labelled groups for A4 readability. Earlier fixed-group snapshots remain readable without rewriting their stored content. Approval/download access is unchanged. See `MD/24_Program_Outcomes.md`. I/E/D matrices, CMO comparison components and resource requirements remain outside this export step.
+### Page frame (from `Header and Footer.docx`, Nov 15, 2026)
 
-Latest presentation adjustment: the program name and recorded major now appear once above the first table. The program footer, page numbers and closing version/approval/effectivity, overall-total and blank-cell explanation notes are removed at the user's request. Semester Total rows and all source values remain unchanged. Natural page breaks remain necessary for long checklists; only visible pagination numbering is removed. This supersedes the footer and closing-note descriptions below.
+- Every page: the CLSU letterhead image at the top and a right-aligned footer with the program, the major (when recorded) and `Effective AY` with the saved year. A missing year is omitted, never invented.
+- No page numbers. No closing notes (version/approval/effectivity, overall totals, blank-cell explanations).
+- Margins: 140pt top, 83pt left, 68pt right, at least 78pt bottom (the bottom grows for wrapped footer lines). `PdfPageFrame` draws the frame after layout, so continued tables get it too.
+- Font: DejaVu Sans (Unicode). 10pt narrative, 9pt matrices, 8pt checklist.
 
-## User-supplied table format
+### Safety
 
-The November 9 screenshot references supersede the initial styled PDF layout. Exports now use compact monochrome tables, centered ordinal year/semester bands, Catalogue No., Descriptive Title, grouped No. of Units (Lec/Lab), Total Units and Prerequisite columns. Totals occupy the corresponding unit cells. Elective groups follow the checklist. Yellow source highlights are deliberately omitted. Each page carries the program name (and recorded major) at bottom left and its standalone page number at right; numbering starts at 1, not the source document's 12. Saved version/effectivity and overall totals remain in a small closing note. No source data is changed.
+- Dompdf runs with remote fetching, PHP and JavaScript disabled. Blade escapes all saved text; literal markup is printed, not executed.
 
-The BSIT regression fixture was rendered and visually checked across three pages with this format. Pagination adapts to each curriculum's actual rows; the screenshot's exact page breaks are not hardcoded.
+## Sequences (Typical Flow)
 
-## Download navigation fix
-
-The PDF anchor declares the native `download` attribute. The existing `initializeNavigationLoading()` handler in `public/js/shared/http.js` excludes these links from its blocking page-navigation overlay. An attachment does not navigate away or trigger a new page load; without this attribute, saving or cancelling the browser download left the page inert behind "Opening page...". The feature test checks the attribute for all three roles. Authorization and server attachment headers are unchanged.
-
-Confirmed November 9, 2026: every existing role can download checklists, but only for approved curricula. Existing record visibility still applies: Chairs retain assigned-program scope; Admin and OLOI retain their broader catalog scope. Approval and activation are separate. Historical approved versions remain downloadable, including while a new revision proposal is pending.
-
-The curriculum detail toolbar displays **Download checklist (PDF)** through the shared `download-curriculum` Gate. `AccessScope::canDownload()` requires approval status `approved`, a non-proposal record, and `canView()`. The authenticated GET route `/curricula/{curriculum}/download` checks the same Gate before rendering and limits requests to 20 per minute. Inaccessible, removed and unknown records return 404; visible unapproved records return 403. Catalog failure returns 503, never a fixture fallback.
-
-`CatalogController::download()` delegates to `Export/ChecklistPdf` and returns a typed `PdfDocument` as an attachment with private, no-store caching. The service uses the catalog's authoritative snapshot and shared checklist grouping, including database-backed publication snapshots when configured. It never serves the original uploaded PDF or writes scheduling data. Dompdf 3.1 renders escaped Blade templates with remote fetching, PHP and JavaScript disabled.
-
-The A4 PDF includes program, major/track where recorded, curriculum label/version, approval status, recorded effectivity, semester courses, elective slots, lecture/laboratory/total units, prerequisites and totals. Elective/specialization choices appear separately and do not inflate totals. Blank and dash values remain distinct; null values are labelled Not recorded. Table headings repeat across pages and footers include page counts. Both manual and imported records use this same generated export.
-
-PEOs, outcome statements, relationship tables and optional curriculum maps are now stored with the curriculum version. CHED/CLSU component comparisons and resource requirements remain future work for the broader agreed export; no source sections or institutional requirements are fabricated. Cover, rationale and revision highlights are excluded.
-
-Dependency installation and verification use the existing PHP 8.4 executable: the pre-existing locked Symfony CSS selector requires PHP 8.4, although the default CLI points to PHP 8.3. No unrelated dependencies were upgraded. Relevant regression coverage lives in `tests/Feature/CurriculumDownloadTest.php`; the ignore rules explicitly retain this new test.
-
-Verification: download, access and architecture regressions passed (14 tests, 319 assertions), including multi-page output, escaped source markup, blank/dash preservation and all three role scopes. Blade compilation, Pint and whitespace checks passed. The explicit BSIT regression fixture generated a five-page PDF for visual inspection; all pages had readable tables, repeated headers, preserved cells and page numbers. This fixture was not added to the live catalog. Browser interaction review remains separate from PDF rendering verification.
+1. A user opens an approved curriculum in the catalog.
+2. They click **Download checklist (PDF)**; the button shows only if `download-curriculum` allows it.
+3. The server checks access again, builds the PDF from the snapshot and returns it as a file.

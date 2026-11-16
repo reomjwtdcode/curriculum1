@@ -4,7 +4,7 @@ Laravel 10, Blade, Tailwind CSS and native JavaScript ES modules for curriculum 
 
 ## Start here
 
-Read [the developer guide](MD/22_Developer_Start_Here.md) first. It explains the folders, traces actual requests, and lists the CAIS integration points without assuming senior-level Laravel knowledge.
+Read [the developer guide](MD/Codebase_Explained.md) first. It explains the folders, traces actual requests, and lists the CAIS integration points without assuming senior-level Laravel knowledge.
 
 - [Current module behavior and decisions](docs/curriculum-module.md)
 - [Detailed codebase walkthrough](MD/Codebase_Explained.md)

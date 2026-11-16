@@ -1,52 +1,72 @@
 # Department and program relationships
 
-## Confirmed reference, October 28, 2026
+Which departments own or support each program, how that shows in the catalog, and how it decides a Department Chair's access.
 
-The user supplied a PHP file as a relationship reference, then authorized implementation. That file is not installed or executed. The module records its 44 base-program/department links in `database/imports/clsu-programs.json`: 33 primary links and 11 supporting links, covering 33 base programs and 37 linked departments across nine colleges.
+## Files Used (Source of Truth)
 
-Each college has a `program_departments` list containing stable `program_key`, `department_key`, and `role` values. This replaces the former empty per-entry `department_keys` placeholders. Relationships are validated within their college, with unique pairs, primary/supporting roles, and exactly one primary department per inventory base program. Major-specific entries and the optional no-major entry inherit their base program's links; this does not merge their curricula.
+- Inventory
+  - `database/imports/clsu-programs.json` (colleges, departments, programs, majors, `program_departments` links)
+- Services
+  - `app/Services/Curriculum/Reference/ProgramManifest.php` (reads and validates the inventory; exposes departments per program)
+  - `app/Services/Curriculum/Access/AccessScope.php` (`assigned()`, `programKeys()`: the one access rule)
+  - `app/Services/Curriculum/Access/AccessManager.php` (admin assigns a role + college + department)
+- Admin screen
+  - `app/Http/Controllers/Curriculum/Admin/AccessController.php`, `app/Http/Requests/Curriculum/AccessRequest.php`
+  - `resources/views/curriculum/admin/access/index.blade.php`
+- Migration
+  - `database/migrations/2026_10_28_000001_add_curriculum_department_to_users.php` (`users.curriculum_department_key`)
+- Tests
+  - `ProgramDepartmentTest`, `CurriculumExplorerTest`, `LocalReferenceSeederTest`, `CurriculumAccessTest`, `CurriculumChairScopeTest`
 
-## Names and identities
+## Key Concepts
 
-All 46 original program entries, original names, keys, and majors remain intact. New display-name fields reconcile the supplied labels without re-keying saved records. Social Sciences displays as Social Science; Textile and Fashion Technology displays as Fashion and Textile Technology, retaining both majors. Department display labels use the supplied names. Global Studies is added.
+- Each college lists its links in `program_departments`: `program_key`, `department_key`, `role` (`primary` or `supporting`).
+- As confirmed on Oct 28, 2026 (from the user's reference file, which is not installed or run): 44 links (33 primary, 11 supporting) over 33 base programs and 37 departments in nine colleges. The inventory has 40 department entries; 37 have links.
+- Major entries and the optional no-major entry **inherit** their base program's links. This does not merge their curricula.
+- Department keys are local manifest keys, **not CAIS IDs**. There is no CAIS department table or pivot table; publishing these links to CAIS needs the host's department/course IDs first.
 
-Sports and Physical Education is a new local reference entry. The older Institute for Sports and Leisure Studies remains separate because historical equivalence has not been confirmed. The CLSU Laboratory for Teaching and Learning and CTMRD also remain, without invented links. Engineering Science came from the older inventory and was removed at the user's explicit request. The complete inventory now contains 40 department entries, 37 of which have confirmed program relationships. Engineering Science is no longer a valid access selection; any previously stored selection grants no linked programs and must be replaced by an administrator.
+## Conditions (If / Then)
 
-`ProgramManifest` exposes resolved departments and roles with each program. Original base-program names remain available for compatibility: local reference bootstrap matches the original course names, program requests reject both original and corrected names as duplicates, and PDF filename checks accept either spelling while still requiring the selected major. No supplied seeder is used.
+### Inventory rules
 
-## Module behavior
+- If a link is outside its college, repeats a pair, has an unknown role, or a base program has zero or several primary departments:
+  - Then the inventory fails validation.
+- If a program or department was renamed for display (Social Sciences → Social Science; Textile and Fashion Technology → Fashion and Textile Technology):
+  - Then only the display name changed. Original keys and names stay, so saved records are not re-keyed. Program requests reject both spellings as duplicates, and PDF filename checks accept either.
+- Department decisions (Oct 28, 2026): Global Studies and Sports and Physical Education were added. The Institute for Sports and Leisure Studies stays separate (equivalence not confirmed). CLSU Laboratory for Teaching and Learning and CTMRD stay without links. Engineering Science was removed at the user's request; a stored selection of it grants no programs and must be replaced by an admin.
 
-Curriculum details show primary and supporting departments in the overview. The curriculum-list department filter uses these program relationships, including supporting departments. The subject catalog continues to filter and group by actual subject department ownership; labels distinguish **Program department** from **Subject department**. Program affiliation does not assign subject ownership or grant users access. Existing program assignments and server authorization remain authoritative.
+### Catalog display
 
-Saved source metadata is not rewritten. Current catalog program labels come from the reference; original names and history remain available in saved source records. Approved program requests outside this inventory remain unmapped until their relationships are supplied.
+- If a curriculum is opened:
+  - Then the overview shows its primary and supporting departments.
+- If the **Curricula** list is filtered by department:
+  - Then it uses these program links, including supporting departments ("Program department").
+- If the **Subjects** list is filtered by department:
+  - Then it uses each subject's own department ownership ("Subject department"). Program links never assign subject ownership.
 
-## Database boundary
+### Department Chair access (confirmed Oct 28, 2026)
 
-No database migration or live database write is needed for this reference-backed implementation. The module's existing inventory is file-backed, and authoritative CAIS department IDs are still missing. A CAIS pivot table was discussed as an option; it is not added speculatively. Future database publication of these links requires explicit department/course ID mappings and the host relationship contract. Existing curriculum, subject, scheduling, college, course and major IDs are untouched.
+- If an admin assigns a chair to a college and department:
+  - Then the chair can work on that department's **primary and supporting** programs and their majors.
+  - Then Laravel validates the college/department and derives the programs on the server; a posted program list cannot widen access.
+  - Then `users.curriculum_department_key` is saved together with the role in one transaction. It is not mass assignable; changing the role clears it.
+- If a program is added to the department later:
+  - Then the chair gets it everywhere at once — catalog, Approval Status, program requests — because `AccessScope` reads the department's programs live (cleanup Step 4, Nov 16, 2026). The `curriculum_program_assignments` rows are only a display snapshot for department chairs.
+- If a chair has no department (an explicit program list):
+  - Then their `curriculum_program_assignments` rows are their programs.
+- If a department has no links:
+  - Then it can be selected but grants no programs.
+- If an existing account had program access before departments existed:
+  - Then it keeps that access until an admin selects a department and saves. No department is guessed.
+- If a program came from an approved program request:
+  - Then it belongs to a college, not a department, so department chairs do not get it yet. **Open question for the project lead** (`MD/27_Cleanup_Plan.md`, Step 4).
 
-## Verification
+## Sequences (Typical Flow)
 
-## Department Chair access follow-up
+1. Admin opens Access, picks a user, role Department Chair, college, then department, and saves.
+2. The chair signs in and sees only the department's programs in the entry dropdowns, the catalog and Approval Status.
+3. When the inventory gains a program for that department, the chair sees it without being reassigned.
 
-The user subsequently confirmed that Chair access must follow the selected department and include **both primary and supporting programs**. This supersedes the earlier unchanged-permissions statement above. Curriculum access now uses College → Department → linked programs/majors. Laravel validates college/department membership and derives assignments server-side; posted program lists cannot expand access. Department-based permission checks resolve current manifest links, including no-major base choices, without giving access to unrelated programs or unmapped approved program requests merely because they share a college.
+## Deployment note
 
-The additive migration `2026_10_28_000001_add_curriculum_department_to_users.php` stores a nullable `users.curriculum_department_key` in the module authentication database. This is a local manifest key, not a CAIS ID or a foreign key to an invented department table. It is written by the authorized access manager alongside role/program updates in one transaction. It is deliberately not mass assignable. Role changes clear the department selection. Departments without links can be selected but grant no program access.
-
-**One access rule (November 16, 2026, cleanup Step 4).** `AccessScope::assigned()` decides whether a chair is assigned
-to a program, and `AccessScope::programKeys()` lists all of them using the same rule. The catalog, the Approval Status
-list (`ApprovalListService`) and program-request college scope (`ProgramRequestService::colleges()`) all use it.
-For a department chair the rule reads the department's programs **live** from the inventory, so a program added to the
-department later appears everywhere at once. The `curriculum_program_assignments` rows written at assignment time
-are only a snapshot for the admin access page for department chairs; chairs without a department still use those
-rows as their explicit program list. Programs added through program requests belong to a college, not a department,
-so department chairs do not get them yet (open question in `MD/27_Cleanup_Plan.md`).
-
-The migration was applied to the local `curriculum_access` SQLite connection. Existing accounts are not assigned a guessed department: their previous program access remains until an administrator selects a department and saves. The page explicitly identifies that transition. New saves replace previous assignments, retain unrelated module roles, and preserve the administrator self-demotion guard. No CAIS academic tables are changed. On another installation, run the migration against its configured curriculum authentication connection before deploying this code.
-
-Verification of this follow-up: the full PHP suite passed 136 tests, with 2 skipped (2,973 assertions); the access-form JavaScript regression passed. Coverage includes both roles, major/base access, cross-college rejection, replacement of previous access, unrelated-program rejection, role switching, and an unmapped department granting zero programs.
-
-## Relationship verification
-
-Regression coverage checks link counts, shared program roles, major identity preservation, retained departments, invalid/cross-college/duplicate links, missing or multiple primary departments, program versus subject filtering, rendered relationships, and filename compatibility. See `ProgramDepartmentTest`, `CurriculumExplorerTest`, and `LocalReferenceSeederTest`.
-
-The full PHP suite passed 136 tests with 2 external-fixture tests skipped (2,961 assertions), using PHP 8.4. PHP formatting, Blade compilation and production CSS build passed. No live seeding or migration was run. Browser visual verification remains outstanding.
+On another installation, run the users migration against its curriculum authentication connection before deploying this code. No CAIS academic tables are changed.
