@@ -29,15 +29,16 @@ class RevisionService
     /** Resume an existing proposal instead of starting another revision of its source. */
     public function editingRecord(User $actor, string $id): array
     {
-        $record = $this->find($id)->record();
-        Gate::forUser($actor)->authorize('edit-curriculum', [$record]);
+        $saved = $this->find($id);
+        Gate::forUser($actor)->authorize('edit', $saved); // CurriculumPolicy::edit
+        $record = $saved->record();
         if ($record['is_proposal'] ?? false) {
             return $record;
         }
 
         $proposal = CurriculumProposal::open()->where('open_series_id', $record['series_id'] ?? $id)->first();
         if ($proposal) {
-            Gate::forUser($actor)->authorize('edit-curriculum', [$proposal->record()]);
+            Gate::forUser($actor)->authorize('edit', $proposal);
 
             return $proposal->record();
         }

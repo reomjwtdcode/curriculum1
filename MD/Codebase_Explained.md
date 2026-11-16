@@ -219,6 +219,12 @@ That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProv
   - `canCreate` runs in `ImportStore::preview()` (PDF preview), `ProposalStore::stage()` (every manual and
     PDF save) and `WorkingDraftStore` (unfinished drafts).
   - `canEdit` for a revision runs in `RevisionService::save()` on the locked row.
+- **`App\Policies\CurriculumPolicy`** (`view`, `edit`, `submit`, `download`) is the Laravel entry point to
+  those rules. It is registered for `CurriculumProposal` and `CurriculumPublication` in `AuthServiceProvider`.
+  - With a model: `Gate::authorize('edit', $proposal)` or `$user->can('edit', $publication)`.
+  - With a catalog array (Blade): the named Gates `edit-curriculum`, `submit-curriculum` and
+    `download-curriculum` call the same Policy methods, so `@can('edit-curriculum', [$record])` still works.
+  - The Policy only forwards to `AccessScope`; change a rule there, not in the Policy.
 - **Form requests only validate input.** `ProgramManifest::selectionRules()` checks that the program exists in
   the inventory, not that the user is assigned to it. The entry dropdowns still list only the chair's programs
   (`entryOptions()`).
@@ -760,7 +766,7 @@ Providers set up framework behavior:
 
 - `AppServiceProvider`: currently defines the curriculum Gate and rate limits.
 - `RouteServiceProvider`: loads routes and route-related configuration.
-- `AuthServiceProvider`: authentication/authorization setup.
+- `AuthServiceProvider`: authentication/authorization setup; registers `CurriculumPolicy` for both curriculum models.
 - `EventServiceProvider`: event/listener setup.
 - `BroadcastServiceProvider`: broadcasting setup when used.
 

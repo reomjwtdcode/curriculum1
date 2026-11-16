@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Policies\CurriculumPolicy;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,12 +26,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Coarse, user-level Gates (no record): used by route middleware and menus.
         Gate::define('access-curricula', fn ($user) => app(AccessScope::class)->canEnter($user));
         Gate::define('import-curricula', fn ($user) => $user->hasAnyPermission(['curricula.create', 'curricula.edit-draft', 'curricula.revise-approved']));
-        Gate::define('edit-curriculum', fn ($user, array $record) => app(AccessScope::class)->canEdit($user, $record));
-        Gate::define('download-curriculum', fn ($user, array $record) => app(AccessScope::class)->canDownload($user, $record));
         Gate::define('manage-curriculum-drafts', fn ($user) => $user->hasAnyPermission(['curricula.create', 'curricula.revise-approved']));
-        Gate::define('submit-curriculum', fn ($user, array $record) => app(AccessScope::class)->canSubmit($user, $record));
+        // Record Gates for catalog arrays (e.g. Blade @can('edit-curriculum', [$record])): the same CurriculumPolicy
+        // methods that model checks use ($user->can('edit', $proposal)).
+        Gate::define('edit-curriculum', [CurriculumPolicy::class, 'edit']);
+        Gate::define('submit-curriculum', [CurriculumPolicy::class, 'submit']);
+        Gate::define('download-curriculum', [CurriculumPolicy::class, 'download']);
         RateLimiter::for('curriculum-extract', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('curriculum-save', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }

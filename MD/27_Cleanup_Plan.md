@@ -405,7 +405,7 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 
 ---
 
-## Step 8 — Close the gaps with the CAIS Technical Standard (in progress: item 1 done Nov 17)
+## Step 8 — Close the gaps with the CAIS Technical Standard (in progress: items 1–2 done Nov 17)
 Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
 `ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
 safe file uploads, `$fillable` on models. Gaps, in order:
@@ -454,6 +454,29 @@ safe file uploads, `$fillable` on models. Gaps, in order:
 2. **Policies, not only Gates.** Gates live as closures in `AppServiceProvider` and there are no Policies, because
    records were arrays. Now that records are rows (Step 3), add a `CurriculumPolicy` for `CurriculumProposal` /
    `CurriculumPublication` (view, edit, submit, download) that calls `AccessScope`. Register it in `AuthServiceProvider`.
+
+   ✅ **Item 2 done Nov 17.**
+   - **`app/Policies/CurriculumPolicy.php`:**
+     - Its `view`, `edit`, `submit` and `download` take a `CurriculumProposal`/`CurriculumPublication` model
+       (read through `record()`) or a record array, and only forward to `AccessScope`.
+     - It is registered for both models in `AuthServiceProvider`.
+   - **The three record Gates** in `AppServiceProvider` (`edit-curriculum`, `submit-curriculum`,
+     `download-curriculum`) are no longer closures. They point to the Policy methods
+     (`Gate::define('edit-curriculum', [CurriculumPolicy::class, 'edit'])`).
+     - Blade's `@can('edit-curriculum', [$record])` on catalog arrays is unchanged.
+     - Making the views use models belongs to item 3.
+   - **The coarse Gates stay closures:** `access-curricula`, `import-curricula` and `manage-curriculum-drafts`
+     are about the user, not a record.
+   - **Calls switched to the model form:** `RevisionService::editingRecord()` (two calls) now uses
+     `Gate::forUser($actor)->authorize('edit', $model)`.
+     - `ChecklistPdf` keeps the named Gate, because it works on a catalog array, not a model.
+   - **Tests:** new `CurriculumPolicyTest`:
+     - 5 roles: admin, OLOI, department chair, program-list chair, chair with revise permission.
+     - 16 real proposal/publication rows: two programs, four statuses, mixed owners.
+     - It asserts that the Policy (model form) and the named Gates (array form) give exactly `AccessScope`'s
+       answer for view/edit/submit/download: 644 checks, with both allowed and refused answers present.
+     - Guests are refused.
+     - Full suite: 200 passed, 2 skipped.
 3. **DTOs instead of plain arrays.** DTOs exist in `app/Data/Curriculum`, but curriculum records still move between
    layers as `array $record`. Introduce a typed record DTO (or use the models from Step 3) for service method
    parameters and return values. Do this gradually, one service at a time.
