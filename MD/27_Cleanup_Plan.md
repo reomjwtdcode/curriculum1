@@ -411,7 +411,7 @@ Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already me
 safe file uploads, `$fillable` on models. Gaps, in order:
 
 1. **Auth in Services, fewer *duplicate* checks.** The CAIS standard says role logic belongs in Services and
-   redundant route checks should be reduced. But `MD/guidelines/06-security-guide.md` also requires role middleware
+   redundant route checks should be reduced. But `MD/guidelines/04-security-and-validation.md` (formerly `06-security-guide.md`) also requires role middleware
    on protected/admin routes. Both are satisfied like this:
    - **Routes keep one coarse role/permission guard** per route group (for example `can:curricula.manage-access`
      on admin routes). Do not remove these.

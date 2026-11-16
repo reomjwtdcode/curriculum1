@@ -1,40 +1,31 @@
 # AI Agent Guides — Index
 
-The latest user-supplied [CAIS Technical Standard](CAIS_Technical_Standard.md) takes precedence where these older guides conflict. See `../../CLAUDE.md` (project root) for application to this Laravel 10 project.
-
-This index lists the existing rules in the 00–15 range. Security guidance
-lives in 06 and dependency compatibility guidance appears below.
+Standing coding rules for this module. **Precedence when rules conflict:**
+1. [CAIS Technical Standard](CAIS_Technical_Standard.md) (user-supplied; never edit it).
+2. `../../CLAUDE.md` (project root): stack, commands, and how to work in this project.
+3. The guides below.
 
 | # | File | Covers |
 |---|---|---|
-| 01 | `01-agent-persona.md` | Who the agent is, how it should behave and push back |
-| 02 | `02-project-principles-and-coding-standards.md` | KISS/YAGNI/DRY/SOLID, when to create methods/classes/services/interfaces/helpers, Blade rules, error handling, Rule of Three |
-| 03 | `03-code-review-checklist.md` | The checklist every piece of code is reviewed against before shipping |
-| 04 | `04-naming-conventions.md` | Naming rules for variables, DB, Laravel classes, routes, frontend files |
-| 05 | `05-frontend-ui-guidelines.md` | UI/UX stack, layout, forms, accessibility, and app-specific UI behaviors |
-| 06 | `06-security-guide.md` | Output escaping, SQL injection, file uploads, auth, sensitive data, CSRF |
-| 07 | `07-api-standards.md` | JSON response shape, HTTP codes/methods, route naming, validation rules |
-| 08 | `08-system-planning-and-flow.md` | Foundational principles, planning checklist, core feature set, standard flows (login/CRUD/notifications/API), audit logging |
-| 09 | `09-database-guide.md` | Schema, transactions, soft deletes, constraints, when to extract queries |
-| 10 | `10-debugging-guide.md` | Step-by-step debugging process and tool reference |
-| 11 | `11-common-errors-log.md` | Running log of specific errors hit and their fixes (add new entries here) |
-| 12 | `12-deployment-checklist.md` | Pre-launch checklist |
-| 13 | `13-condition-completeness.md` | Exhaustive conditions, conflicts, error possibilities, missing/null/empty data handling |
-| 14 | `14-Input validation.md` | What to validate, where, error response shape, frontend display rules, null/missing/wrong-type handling |
-| 15 | `15-md-update.md` | — update documentation per module |
+| 01 | `01-agent-workflow.md` | How the agent behaves, plans a feature, and keeps documentation current |
+| 02 | `02-coding-standards.md` | KISS/YAGNI/DRY/SOLID, when to create methods/classes/services, Blade and JS rules, error handling, formatting, naming |
+| 03 | `03-review-checklist.md` | Pre-ship checklist, condition completeness, every way an action can fail, null/empty data |
+| 04 | `04-security-and-validation.md` | Validation (what, where, how errors are shown), output escaping, access control, CSRF, uploads, secrets, rate limits |
+| 05 | `05-frontend-ui.md` | Layout, forms, components and partials, user feedback, accessibility, visual design |
+| 06 | `06-api-and-database.md` | JSON response shape, status codes, access flow, logs vs audit records, schema, queries, transactions |
+| 07 | `07-debugging-errors-deployment.md` | Debugging steps, known errors and fixes (add new entries there), deployment checklist |
 
-## Where to Find the Reuse & Feedback Rules
+## Where to find common rules
 
-- Model queries and relationships: `09-database-guide.md`.
-- Indentation and extraction principles: `02-project-principles-and-coding-standards.md`.
-- Shared UI components, page partials, toasts, and alerts: `05-frontend-ui-guidelines.md`.
-- Diagnostic logs versus audit records: `08-system-planning-and-flow.md`.
-- Review checks: `03-code-review-checklist.md`.
+- Record access checks (once, in the service, through `AccessScope`): `CLAUDE.md`, `04-security-and-validation.md`.
+- Model queries and relationships: `06-api-and-database.md`.
+- Shared UI components, partials, toasts and alerts: `05-frontend-ui.md`.
+- Diagnostic logs versus audit records: `06-api-and-database.md`.
 
-# Dependency and API Compatibility
+## Dependency and API compatibility
 
-- Use APIs supported by the project's installed versions. Avoid introducing deprecated APIs; do not upgrade dependencies just to use the newest syntax.
-- Read `composer.json` / `package.json` for constraints, lockfiles for resolved versions, and installed package metadata when the environment may differ.
-- Verify uncertain signatures and deprecations against installed source or official documentation for the matching major version.
-- For a requested upgrade, review migration notes and compatibility first, update the relevant lockfile, and run affected tests/builds. Avoid unrelated package churn.
-- Do not copy a newer framework's setup commands or middleware conventions into this project without checking compatibility.
+- Use APIs supported by the project's installed versions. Avoid deprecated APIs; do not upgrade dependencies just to use newer syntax.
+- Read `composer.json` / `package.json` for constraints, lockfiles for resolved versions, and installed package source when unsure.
+- Verify uncertain signatures and deprecations against installed source or the docs for the matching major version.
+- For a requested upgrade, review migration notes first, update the lockfile, and run affected tests and builds. Avoid unrelated package churn.
+- Do not copy a newer framework's setup commands or middleware conventions without checking compatibility.
