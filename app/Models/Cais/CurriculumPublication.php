@@ -2,12 +2,12 @@
 
 namespace App\Models\Cais;
 
-use App\Models\Cais\Concerns\SyncsRecordColumns;
+use App\Models\Cais\Concerns\StoresRecordFieldsInColumns;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CurriculumPublication extends CaisModel
 {
-    use SyncsRecordColumns;
+    use StoresRecordFieldsInColumns;
 
     protected $table = 'curriculum_publications';
 

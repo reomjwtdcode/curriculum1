@@ -14,8 +14,14 @@ to **both** `curriculum_publications` and `curriculum_proposals`, and fills them
 | `series_id` | varchar(80), nullable | `series_id`, else the row's `record_id` | `(course_id, series_id)` |
 | `program_key` | varchar(191), nullable | `program_id` (manifest key, not a CAIS ID) | `program_key` |
 
-The model trait `SyncsRecordColumns` keeps them equal to the JSON on every save. Rolling back drops only these
-columns; the JSON still holds the values. The diagrams below have not been regenerated for this change.
+Rolling back drops only these columns. The diagrams below have not been regenerated for this change.
+
+**Nov 17, 2026 (cleanup Step 7):** these four columns are now the **only** copy. Migration
+`2026_11_17_000001_remove_column_fields_from_source_record` removes `approval_status`, `version`, `series_id` and
+`program_id` from `source_record`. It first checks that every row's JSON equals its columns and stops without
+changing anything if one does not; `down()` writes the fields back. The model trait `StoresRecordFieldsInColumns`
+moves the fields into the columns on every save and adds them back when code reads a row with `record()`.
+`status` can never be null.
 
 ## October 19 model and migration update
 

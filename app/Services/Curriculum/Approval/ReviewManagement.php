@@ -30,7 +30,7 @@ class ReviewManagement
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
             $publication = $publication->newQuery()->whereKey($publication->getKey())->whereNull('removed_at')->lockForUpdate()->firstOrFail();
             abort_if($publication instanceof CurriculumProposal && $publication->official_record_id !== null, 409);
-            $publication->source_record = $this->change($publication->source_record, $change);
+            $publication->source_record = $this->change($publication->record(), $change);
             $publication->save();
             if ($change->action === 'reset-status' && $publication instanceof CurriculumPublication) {
                 $publication->curriculum()->update(['approved_date' => null]);

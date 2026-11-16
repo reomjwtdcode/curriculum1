@@ -7,9 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Cleanup Step 3: copy status, version, series and program out of source_record
- * into real columns so the database can filter on them. source_record keeps the
- * same fields for now; the models keep both in step on every save
- * (App\Models\Cais\Concerns\SyncsRecordColumns).
+ * into real columns so the database can filter on them. Step 7
+ * (2026_11_17_000001_remove_column_fields_from_source_record) later made the columns the only copy.
  */
 return new class () extends Migration {
     private const TABLES = ['curriculum_publications', 'curriculum_proposals'];

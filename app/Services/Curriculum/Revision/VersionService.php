@@ -20,7 +20,7 @@ class VersionService
             $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->firstOrFail();
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
             $publication = CurriculumPublication::whereKey($publication->getKey())->whereNull('removed_at')->lockForUpdate()->firstOrFail();
-            $record = $publication->source_record;
+            $record = $publication->record();
             $updated = $this->change($record, $change);
             if ($updated === $record) {
                 return;

@@ -73,7 +73,7 @@ class PageFactory
         $proposals = CurriculumProposal::open()
             ->latest('updated_at')
             ->get()
-            ->filter(fn ($proposal) => $this->accessRules->canEdit($user, $proposal->source_record));
+            ->filter(fn ($proposal) => $this->accessRules->canEdit($user, $proposal->record()));
 
         return new PageData('curriculum.shared.drafts.index', [
             'mode' => 'manual',
@@ -112,7 +112,7 @@ class PageFactory
 
     public function revision(string $id, string $owner): PageData
     {
-        $record = $this->revisions->find($id)->source_record;
+        $record = $this->revisions->find($id)->record();
         $record['subjects'] = $this->courseIdentity->editorRows($id, $record['subjects']);
         foreach ($record['subjects'] as $index => $row) {
             if (in_array($row['row_key'] ?? '', $record['unassigned_identity_keys'] ?? [], true)) {

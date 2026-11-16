@@ -54,7 +54,7 @@ class Snapshots
         $records = $publications->keyBy('record_id');
         $superseded = [];
         foreach ($publications as $publication) {
-            $record = $publication->source_record;
+            $record = $publication->record();
             if (($record['approval_status'] ?? 'draft') !== 'approved') {
                 continue;
             }
@@ -64,7 +64,7 @@ class Snapshots
             while ($parentId !== null && ! isset($visited[$parentId]) && $records->has($parentId)) {
                 $visited[$parentId] = true;
                 $parent = $records->get($parentId);
-                $source = $parent->source_record;
+                $source = $parent->record();
                 if ((int) $parent->course_id !== (int) $publication->course_id
                     || ($series !== null && ($source['series_id'] ?? $parent->record_id) !== $series)) {
                     break;

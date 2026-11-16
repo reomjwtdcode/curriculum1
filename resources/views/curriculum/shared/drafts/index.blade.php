@@ -41,13 +41,13 @@
                 <article class="panel request-record">
                     <div class="request-record-content">
                     <h2 class="text-lg font-semibold text-ink">
-                        {{ $proposal->source_record['label'] ?: 'Untitled proposal' }}
+                        {{ $proposal->record()['label'] ?: 'Untitled proposal' }}
                     </h2>
-                    <p class="mt-2 text-sm text-muted">{{ $programs->get($proposal->source_record['program_id'])['name'] ?? 'Program not mapped' }}</p>
+                    <p class="mt-2 text-sm text-muted">{{ $programs->get($proposal->record()['program_id'])['name'] ?? 'Program not mapped' }}</p>
                     <p class="mt-2 text-xs text-muted">Draft proposal · Saved {{ $proposal->updated_at->diffForHumans() }}</p>
                     </div>
                     <div class="request-record-action">
-                        <x-curriculum-status :status="$proposal->source_record['approval_status']" />
+                        <x-curriculum-status :status="$proposal->record()['approval_status']" />
                         <a
                             class="button-primary"
                             href="{{ route('curricula.edit', $proposal->record_id) }}"

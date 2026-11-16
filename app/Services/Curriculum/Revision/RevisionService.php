@@ -29,7 +29,7 @@ class RevisionService
     /** Resume an existing proposal instead of starting another revision of its source. */
     public function editingRecord(User $actor, string $id): array
     {
-        $record = $this->find($id)->source_record;
+        $record = $this->find($id)->record();
         Gate::forUser($actor)->authorize('edit-curriculum', [$record]);
         if ($record['is_proposal'] ?? false) {
             return $record;
@@ -37,9 +37,9 @@ class RevisionService
 
         $proposal = CurriculumProposal::open()->where('open_series_id', $record['series_id'] ?? $id)->first();
         if ($proposal) {
-            Gate::forUser($actor)->authorize('edit-curriculum', [$proposal->source_record]);
+            Gate::forUser($actor)->authorize('edit-curriculum', [$proposal->record()]);
 
-            return $proposal->source_record;
+            return $proposal->record();
         }
 
         return $record;
@@ -59,7 +59,7 @@ class RevisionService
             Program::whereKey($source->course_id)->lockForUpdate()->firstOrFail();
             $source = $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
             abort_if($source->removed_at !== null || ($source instanceof CurriculumProposal && $source->official_record_id !== null), 409);
-            $original = $source->source_record;
+            $original = $source->record();
             abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $original), 403);
             if ($source instanceof CurriculumProposal && $expectedRevision !== (int) $original['edit_count']) {
                 throw ValidationException::withMessages(['rows' => 'This draft changed in another window. Reload before saving.']);
@@ -68,11 +68,11 @@ class RevisionService
             if (! $source instanceof CurriculumProposal) {
                 $open = CurriculumProposal::open()->where('open_series_id', $series)->first();
                 if ($open) {
-                    abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $open->source_record), 403);
+                    abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $open->record()), 403);
                     throw ValidationException::withMessages(['rows' => 'A proposal already exists. Open the saved proposal to continue editing.']);
                 }
                 $newer = CurriculumPublication::where('course_id', $source->course_id)->whereNull('removed_at')->get()->contains(function ($publication) use ($original, $series) {
-                    $record = $publication->source_record;
+                    $record = $publication->record();
                     return ($record['series_id'] ?? $record['id']) === $series
                         && (($record['approval_status'] ?? '') === 'approved' || ! empty($record['approval_reset_at']))
                         && (int) $record['version'] > (int) ($original['version'] ?? 0);

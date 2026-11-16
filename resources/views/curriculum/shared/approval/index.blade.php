@@ -72,7 +72,7 @@
     <section class="space-y-4" aria-label="Curriculum results">
         @forelse ($publications as $publication)
             @php
-                $record = $publication->source_record;
+                $record = $publication->record();
                 $program = $programs->get($record['program_id'] ?? '');
                 $college = $colleges->get($program['college_id'] ?? '');
             @endphp

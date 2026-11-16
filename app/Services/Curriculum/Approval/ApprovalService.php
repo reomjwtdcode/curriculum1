@@ -26,7 +26,7 @@ class ApprovalService
             }
             $publication = $publication->newQuery()->whereKey($publication->getKey())->lockForUpdate()->firstOrFail();
             abort_if($publication->removed_at !== null || $publication->official_record_id !== null, 409);
-            $record = $publication->source_record;
+            $record = $publication->record();
             $proposal = $publication instanceof CurriculumProposal;
             $access = app(AccessScope::class);
             abort_unless($access->canView($actor, $record), 403);
@@ -85,7 +85,7 @@ class ApprovalService
                 // approval_reset_at is only in the JSON, so that part of the check stays in PHP.
                 $version = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')
                     ->where('series_id', $series)->get()
-                    ->filter(fn ($item) => $item->status === 'approved' || ! empty($item->source_record['approval_reset_at']))
+                    ->filter(fn ($item) => $item->status === 'approved' || ! empty($item->record()['approval_reset_at']))
                     ->max(fn ($item) => (int) $item->version) ?? 0;
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;

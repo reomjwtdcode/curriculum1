@@ -13,10 +13,15 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Cleanup Step 3: status, version, series_id and program_key columns mirror source_record. */
+/**
+ * Cleanup Step 3 added the status, version, series_id and program_key columns.
+ * Cleanup Step 7 made them the only copy: the four fields are no longer stored in source_record.
+ */
 class CurriculumRecordColumnsTest extends TestCase
 {
     private const PROGRAM = 'bachelor-of-science-in-agriculture';
+
+    private const STEP7_MIGRATION = 'migrations/cais/2026_11_17_000001_remove_column_fields_from_source_record.php';
 
     protected function setUp(): void
     {
@@ -24,43 +29,143 @@ class CurriculumRecordColumnsTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_saving_a_record_keeps_the_columns_equal_to_the_json(): void
+    public function test_saving_stores_the_four_fields_only_in_columns_and_record_adds_them_back(): void
     {
-        $id = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', [
-            'program' => self::PROGRAM, 'title' => 'Columns test',
-        ], [[
-            'code' => 'AGRI 1100', 'title' => 'Course', 'units' => '3', 'lecture_units' => '3', 'laboratory_units' => '0',
-            'prerequisites' => '-', 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
-            'elective_group' => '', 'source_page' => null,
-        ]]);
-        $this->assertColumnsMatchJson(CurriculumProposal::where('record_id', $id)->firstOrFail());
+        $id = $this->manualProposal();
         $proposal = CurriculumProposal::where('record_id', $id)->firstOrFail();
+        $this->assertJsonHasNoColumnFields($proposal);
         $this->assertSame(['draft', null, $id, self::PROGRAM],
             [$proposal->status, $proposal->version, $proposal->series_id, $proposal->program_key]);
+        $record = $proposal->record();
+        $this->assertSame(['draft', null, self::PROGRAM], [$record['approval_status'], $record['version'], $record['program_id']]);
+        // A curriculum that starts its own series has no series_id in its record, as before Step 7.
+        $this->assertArrayNotHasKey('series_id', $record);
 
-        // Changing the JSON updates the columns on save.
-        $this->changeSavedRecord($id, ['approval_status' => 'submitted', 'version' => 3, 'series_id' => 'manual-'.str_repeat('e', 64)]);
-        $this->assertColumnsMatchJson(CurriculumProposal::where('record_id', $id)->firstOrFail());
-
-        // Setting a column directly cannot make it disagree with the JSON: the JSON wins on save.
+        // Writing the fields in the array (the way services do) moves them into the columns.
+        $series = 'manual-'.str_repeat('e', 64);
+        $this->changeSavedRecord($id, ['approval_status' => 'submitted', 'version' => 3, 'series_id' => $series]);
         $proposal = CurriculumProposal::where('record_id', $id)->firstOrFail();
-        $proposal->status = 'approved';
-        $proposal->version = 99;
+        $this->assertJsonHasNoColumnFields($proposal);
+        $this->assertSame(['submitted', 3, $series], [$proposal->status, $proposal->version, $proposal->series_id]);
+        $this->assertSame($series, $proposal->record()['series_id']);
+
+        // The columns are the source of truth: setting one directly is kept.
+        $proposal->status = 'returned';
         $proposal->save();
-        $proposal->refresh();
-        $this->assertSame('submitted', $proposal->status);
-        $this->assertSame(3, $proposal->version);
-        $this->assertColumnsMatchJson($proposal);
+        $this->assertSame('returned', $proposal->fresh()->record()['approval_status']);
     }
 
-    public function test_saving_a_publication_keeps_the_columns_equal_to_the_json(): void
+    public function test_a_save_that_does_not_mention_the_status_keeps_it(): void
+    {
+        $id = $this->manualProposal();
+        $this->changeSavedRecord($id, ['approval_status' => 'submitted', 'version' => 2]);
+        $proposal = CurriculumProposal::where('record_id', $id)->firstOrFail();
+        // Only the JSON is replaced, without any of the four fields.
+        $proposal->source_record = [...$proposal->source_record, 'label' => 'Renamed'];
+        $proposal->save();
+        $proposal = $proposal->fresh();
+        $this->assertSame(['submitted', 2, 'Renamed'], [$proposal->status, $proposal->version, $proposal->record()['label']]);
+    }
+
+    public function test_the_status_can_never_be_set_to_null(): void
+    {
+        $id = $this->manualProposal();
+        $this->changeSavedRecord($id, ['approval_status' => 'submitted']);
+
+        // Through the record array, the way services write.
+        $proposal = CurriculumProposal::where('record_id', $id)->firstOrFail();
+        $this->assertNullStatusRejected(function () use ($proposal) {
+            $proposal->source_record = [...$proposal->record(), 'approval_status' => null, 'label' => 'Must not be saved'];
+            $proposal->save();
+        });
+        // Directly on the column.
+        $proposal = CurriculumProposal::where('record_id', $id)->firstOrFail();
+        $this->assertNullStatusRejected(function () use ($proposal) {
+            $proposal->status = null;
+            $proposal->save();
+        });
+        // Nothing was saved: the status and the label are unchanged.
+        $saved = CurriculumProposal::where('record_id', $id)->firstOrFail();
+        $this->assertSame('submitted', $saved->status);
+        $this->assertNotSame('Must not be saved', $saved->record()['label']);
+
+        // A new row with a null status is not created either.
+        $newId = 'manual-'.str_repeat('f', 64);
+        $this->assertNullStatusRejected(fn () => $this->proposal($newId, null));
+        $this->assertFalse(CurriculumProposal::where('record_id', $newId)->exists());
+    }
+
+    public function test_saving_a_publication_moves_the_fields_into_columns(): void
     {
         $publication = $this->publication('manual-'.str_repeat('1', 64), ['approval_status' => 'approved', 'version' => 2]);
-        $this->assertColumnsMatchJson($publication->fresh());
-        $publication->source_record = [...$publication->source_record, 'approval_status' => 'draft', 'approval_reset_at' => now()->toIso8601String()];
+        $this->assertJsonHasNoColumnFields($publication->fresh());
+        $this->assertSame(['approved', 2], [$publication->fresh()->status, $publication->fresh()->version]);
+        $publication->source_record = [...$publication->record(), 'approval_status' => 'draft', 'approval_reset_at' => now()->toIso8601String()];
         $publication->save();
-        $this->assertColumnsMatchJson($publication->fresh());
+        $this->assertJsonHasNoColumnFields($publication->fresh());
         $this->assertSame('draft', $publication->fresh()->status);
+        $this->assertSame(2, $publication->fresh()->record()['version']);
+    }
+
+    public function test_step7_migration_removes_the_json_copies_and_down_restores_them(): void
+    {
+        $this->withStep3Tables(function () {
+            $series = 'manual-'.str_repeat('a', 64);
+            $revision = 'manual-'.str_repeat('b', 64);
+            DB::table('curriculum_publications')->insert([
+                $this->oldRow($series, ['label' => 'V1', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
+                    'approved', 1, $series, self::PROGRAM),
+                $this->oldRow($revision, ['label' => 'V2', 'approval_status' => 'approved', 'version' => '2', 'series_id' => $series, 'program_id' => self::PROGRAM],
+                    'approved', 2, $series, self::PROGRAM),
+            ]);
+            // A draft whose JSON never had a status key (the column default is 'draft').
+            DB::table('curriculum_proposals')->insert([
+                $this->oldRow('manual-'.str_repeat('c', 64), ['label' => 'Draft', 'version' => null, 'program_id' => 'other-program'],
+                    'draft', null, 'manual-'.str_repeat('c', 64), 'other-program'),
+            ]);
+
+            (require database_path(self::STEP7_MIGRATION))->up();
+
+            $json = fn (string $table) => DB::table($table)->orderBy('id')->pluck('source_record')
+                ->map(fn ($value) => json_decode($value, true))->all();
+            $this->assertSame([['label' => 'V1'], ['label' => 'V2']], $json('curriculum_publications'));
+            $this->assertSame([['label' => 'Draft']], $json('curriculum_proposals'));
+            // The columns are untouched.
+            $this->assertEquals(['approved', 2, $series, self::PROGRAM],
+                array_values((array) DB::table('curriculum_publications')->where('record_id', $revision)->first(['status', 'version', 'series_id', 'program_key'])));
+
+            (require database_path(self::STEP7_MIGRATION))->down();
+
+            [$first, $second] = $json('curriculum_publications');
+            $this->assertSame(['label' => 'V1', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM], $first);
+            $this->assertSame(['label' => 'V2', 'approval_status' => 'approved', 'version' => 2, 'program_id' => self::PROGRAM, 'series_id' => $series], $second);
+            $this->assertSame([['label' => 'Draft', 'approval_status' => 'draft', 'version' => null, 'program_id' => 'other-program']],
+                $json('curriculum_proposals'));
+        });
+    }
+
+    public function test_step7_migration_changes_nothing_when_a_row_disagrees_with_its_columns(): void
+    {
+        $this->withStep3Tables(function () {
+            $good = 'manual-'.str_repeat('a', 64);
+            $bad = 'manual-'.str_repeat('b', 64);
+            DB::table('curriculum_publications')->insert([
+                $this->oldRow($good, ['label' => 'Good', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
+                    'approved', 1, $good, self::PROGRAM),
+                // JSON says approved, the column says submitted.
+                $this->oldRow($bad, ['label' => 'Bad', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
+                    'submitted', 1, $bad, self::PROGRAM),
+            ]);
+            $before = DB::table('curriculum_publications')->orderBy('id')->pluck('source_record')->all();
+            try {
+                (require database_path(self::STEP7_MIGRATION))->up();
+                $this->fail('The migration must stop when a row disagrees with its columns.');
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString('curriculum_publications:'.$bad, $exception->getMessage());
+                $this->assertStringNotContainsString($good, $exception->getMessage());
+            }
+            $this->assertSame($before, DB::table('curriculum_publications')->orderBy('id')->pluck('source_record')->all());
+        });
     }
 
     public function test_migration_fills_the_new_columns_from_existing_json(): void
@@ -126,16 +231,68 @@ class CurriculumRecordColumnsTest extends TestCase
         $this->assertNotEmpty(array_filter($queries, fn ($sql) => str_contains($sql, '"status" = ?')));
     }
 
-    private function assertColumnsMatchJson(CurriculumProposal|CurriculumPublication $row): void
+    /** The stored JSON (not record()) must not contain any of the four column-stored fields. */
+    private function assertJsonHasNoColumnFields(CurriculumProposal|CurriculumPublication $row): void
     {
-        $record = $row->source_record;
-        $this->assertSame($record['approval_status'] ?? 'draft', $row->status);
-        $this->assertSame(isset($record['version']) ? (int) $record['version'] : null, $row->version);
-        $this->assertSame($record['series_id'] ?? $row->record_id, $row->series_id);
-        $this->assertSame($record['program_id'] ?? null, $row->program_key);
+        $stored = json_decode($row->getRawOriginal('source_record'), true);
+        foreach (['approval_status', 'version', 'series_id', 'program_id'] as $field) {
+            $this->assertArrayNotHasKey($field, $stored, $field.' must be stored only in its column.');
+        }
     }
 
-    private function proposal(string $id, string $status): void
+    private function assertNullStatusRejected(callable $save): void
+    {
+        try {
+            $save();
+            $this->fail('Saving a null status must throw.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('cannot be saved with a null status', $exception->getMessage());
+        }
+    }
+
+    private function manualProposal(): string
+    {
+        return app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', [
+            'program' => self::PROGRAM, 'title' => 'Columns test',
+        ], [[
+            'code' => 'AGRI 1100', 'title' => 'Course', 'units' => '3', 'lecture_units' => '3', 'laboratory_units' => '0',
+            'prerequisites' => '-', 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+            'elective_group' => '', 'source_page' => null,
+        ]]);
+    }
+
+    /** Runs $test against both tables as they are after Step 3 (JSON copies plus columns), in a separate database. */
+    private function withStep3Tables(callable $test): void
+    {
+        $default = config('database.default');
+        config(['database.connections.step7_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
+            'database.default' => 'step7_test']);
+        DB::purge('step7_test');
+        try {
+            foreach (['curriculum_publications', 'curriculum_proposals'] as $name) {
+                Schema::create($name, function (Blueprint $table) {
+                    $table->id();
+                    $table->string('record_id', 80)->unique();
+                    $table->json('source_record');
+                    $table->string('status', 20)->default('draft');
+                    $table->unsignedInteger('version')->nullable();
+                    $table->string('series_id', 80)->nullable();
+                    $table->string('program_key', 191)->nullable();
+                });
+            }
+            $test();
+        } finally {
+            config(['database.default' => $default]);
+        }
+    }
+
+    private function oldRow(string $id, array $json, string $status, ?int $version, string $series, ?string $program): array
+    {
+        return ['record_id' => $id, 'source_record' => json_encode($json), 'status' => $status,
+            'version' => $version, 'series_id' => $series, 'program_key' => $program];
+    }
+
+    private function proposal(string $id, ?string $status): void
     {
         $mapping = config('curriculum_publication.programs')[self::PROGRAM];
         CurriculumProposal::create([

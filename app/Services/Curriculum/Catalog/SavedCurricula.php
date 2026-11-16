@@ -20,7 +20,7 @@ class SavedCurricula
     {
         $publications = $this->snapshots->all();
         $activeRecordIds = $this->snapshots->active($publications)->keyBy('record_id')->all();
-        $records = $publications->map(fn ($publication) => $publication->source_record)->all();
+        $records = $publications->map(fn ($publication) => $publication->record())->all();
         // Same canView() rule, with the user's assignment rows loaded once for the whole list.
         $canView = request()->route() ? $this->access->viewChecker(auth()->user()) : null;
         $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])

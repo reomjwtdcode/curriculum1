@@ -59,7 +59,18 @@ abstract class TestCase extends BaseTestCase
         $saved = \App\Models\Cais\CurriculumPublication::where('record_id', $id)->first()
             ?? \App\Models\Cais\CurriculumProposal::where('record_id', $id)->firstOrFail();
 
-        return $saved->source_record;
+        return $saved->record();
+    }
+
+    /**
+     * Strict record comparison that ignores only the order of top-level keys: record() adds the
+     * column-stored fields (status, version, series, program) after the JSON fields (cleanup Step 7).
+     */
+    protected function assertSameRecord(array $expected, array $actual): void
+    {
+        ksort($expected);
+        ksort($actual);
+        $this->assertSame($expected, $actual);
     }
 
     /** Overwrite a saved record in the database, e.g. to simulate an older record shape. */
@@ -144,6 +155,7 @@ abstract class TestCase extends BaseTestCase
         Schema::table('curriculum_publications', fn (Blueprint $table) => $table->timestamp('removed_at')->nullable());
         (require database_path('migrations/cais/2026_10_21_000004_create_curriculum_proposals.php'))->up();
         (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
+        (require database_path('migrations/cais/2026_11_17_000001_remove_column_fields_from_source_record.php'))->up();
         config(['database.default' => $default]);
     }
 

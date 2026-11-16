@@ -366,12 +366,42 @@ and 5b–5d (list pages) would remove. The developer's local database has 49 cur
   - New test `test_failed_html_removal_shows_the_error_on_the_catalog` covers the error path, which had no test before.
   - Tests: 190 passed, 2 skipped.
 
-## Step 7 — Remove the duplicate JSON fields (after Step 5)
+## Step 7 — Remove the duplicate JSON fields (code done Nov 17; real-database migration pending)
 Since Step 3, `approval_status`, `version`, `series_id` and `program_id` exist both in `source_record` and as columns,
 kept equal by `SyncsRecordColumns`. About 146 reads in 25 files still use the JSON copies.
 Move those reads to the columns (gradually; Step 5 moves the catalog), then make the columns the source of truth:
 write them directly, stop storing the four fields in `source_record`, and remove or invert the `saving` sync.
 **Done when:** the four fields are stored only in columns and no code reads them from `source_record`.
+
+### Step 7 results (code done Nov 17; migration on the real database pending the developer's backup)
+The approach changed from the plan above: instead of editing ~146 array reads, the change sits at the one place
+rows are read. That also removed the dependency on Step 5. The other ~135 reads work on arrays and needed no changes.
+- **Reading:** `App\Models\Cais\Concerns\StoresRecordFieldsInColumns` (replaces `SyncsRecordColumns`) gives both
+  models `record()`. It returns `source_record` plus `approval_status`, `version` and `program_id` from the
+  columns. `series_id` is added only when it differs from the row's own `record_id`, so a curriculum that starts its
+  own series keeps the old shape (`Publisher` rejects a V1 record that claims a `series_id`). All ~33 `->source_record` reads in
+  app code and 2 views now use `record()`; only writes still use `source_record`.
+- **Writing:** unchanged for callers. On save, any of the four fields present in the array moves into its column
+  and is removed from the JSON. A missing field leaves its column unchanged, so a save that does not mention the
+  status cannot reset it. The columns are now the source of truth: setting one directly is kept.
+- **Status can never be null** (developer's rule): a null `approval_status` in the array, or `$model->status = null`,
+  throws a `LogicException` and nothing is saved. New rows without a status still default to `draft`.
+- **Migration** `database/migrations/cais/2026_11_17_000001_remove_column_fields_from_source_record.php`:
+  - It checks every row first. If any row's JSON differs from its columns, it changes nothing and lists the record IDs.
+  - Then it removes the four fields from `source_record`. `down()` writes them back from the columns.
+  - The code works before and after the migration: `record()` ignores leftover JSON copies, and the next save of a
+    row removes them anyway.
+- **Tests:** `CurriculumRecordColumnsTest` was rewritten. It now covers:
+  - the JSON has no copies after a save, and `record()` adds the fields back;
+  - a save without the status keeps it;
+  - null status rejected three ways: through the array, directly on the column, and on a new row;
+  - the migration up/down;
+  - the migration refusing mismatched rows.
+
+  Tests that read raw `->source_record` now use `record()`. `assertSameRecord()` in `TestCase` compares records
+  strictly but ignores top-level key order, because `record()` adds the four fields at the end.
+  Result: 194 passed, 2 skipped.
+- **Docs:** `docs/curriculum-erd.md`, `MD/Codebase_Explained.md`.
 
 ---
 

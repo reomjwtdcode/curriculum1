@@ -2,11 +2,11 @@
 
 namespace App\Models\Cais;
 
-use App\Models\Cais\Concerns\SyncsRecordColumns;
+use App\Models\Cais\Concerns\StoresRecordFieldsInColumns;
 
 class CurriculumProposal extends CaisModel
 {
-    use SyncsRecordColumns;
+    use StoresRecordFieldsInColumns;
 
     protected $fillable = ['record_id', 'course_id', 'major_id', 'open_series_id', 'official_record_id', 'source_record'];
 

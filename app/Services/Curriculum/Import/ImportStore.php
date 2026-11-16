@@ -55,7 +55,7 @@ class ImportStore
         app(Filename::class)->validate($pdf->getClientOriginalName(), $program);
         $hash = hash_file('sha256', $pdf->getRealPath());
         foreach (app(Snapshots::class)->all() as $active) {
-            $record = $active->source_record;
+            $record = $active->record();
             if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
                 throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
             }
@@ -250,7 +250,7 @@ class ImportStore
         $saved = CurriculumPublication::query()->where('record_id', $id)->first()
             ?? CurriculumProposal::query()->where('record_id', $id)->first();
 
-        return $saved?->source_record;
+        return $saved?->record();
     }
 
     private function actor(?User $actor): User

@@ -25,7 +25,7 @@ class RevisionController extends Controller
 
     public function revise(RevisionRequest $request, string $curriculum, RevisionService $revisions): ModuleResponse
     {
-        Gate::authorize('edit-curriculum', [$revisions->find($curriculum)->source_record]);
+        Gate::authorize('edit-curriculum', [$revisions->find($curriculum)->record()]);
         $unfinished = $request->boolean('unfinished');
         $id = $revisions->save($curriculum, $request->submission(), $unfinished, $request->validated('expectedRevision'));
         session()->flash('curriculum-success', $unfinished ? 'Unfinished proposal saved.' : 'Draft proposal saved. Submit it when ready for OLOI review.');

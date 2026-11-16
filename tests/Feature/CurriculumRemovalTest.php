@@ -67,11 +67,11 @@ class CurriculumRemovalTest extends TestCase
             $removed = CurriculumProposal::where('record_id', $id)->firstOrFail();
             $this->assertNotNull($removed->removed_at);
             // Removal only marks the row; the saved record content is kept unchanged.
-            $this->assertSame($original, $removed->source_record);
+            $this->assertSameRecord($original, $removed->record());
             $this->deleteJson('/curricula/'.$id)->assertOk();
             $again = CurriculumProposal::where('record_id', $id)->firstOrFail();
             $this->assertEquals($removed->removed_at, $again->removed_at);
-            $this->assertSame($original, $again->source_record);
+            $this->assertSameRecord($original, $again->record());
             $this->assertSame('original bytes', $disk->get('curriculum-imports/sources/'.$id.'.pdf'));
         }
         $this->assertSame([], $disk->files('curriculum-imports/records'));

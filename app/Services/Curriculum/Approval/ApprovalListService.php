@@ -39,7 +39,7 @@ class ApprovalListService
             : $this->snapshots->all(null, $assigned, $matches->pluck('course_id')->unique()->values()->all());
         $activeIds = $this->snapshots->active($related)->pluck('record_id')->flip();
         $permittedRecords = $related->mapWithKeys(fn ($publication) => [
-            $publication->record_id => [...$publication->source_record, 'id' => $publication->record_id],
+            $publication->record_id => [...$publication->record(), 'id' => $publication->record_id],
         ])->all();
         $programs = collect($this->manifest->reference()['programs'])->keyBy('id');
         $rows = [];
@@ -47,7 +47,7 @@ class ApprovalListService
             if (! isset($activeIds[$publication->record_id])) {
                 continue;
             }
-            $record = $publication->source_record;
+            $record = $publication->record();
 
             // Remarks can include older versions, but only within the authorized records above.
             $publication->setAttribute('review_remarks', $this->remarks->collect(

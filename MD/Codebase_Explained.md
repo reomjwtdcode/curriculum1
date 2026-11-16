@@ -526,14 +526,17 @@ The module needs to remember which source record produced which database curricu
 - `source_record`: the detailed reviewed curriculum snapshot.
 - `subject_ids`: the IDs of subjects created during publication.
 - `removed_at`: whether the publication has been withdrawn from the visible catalog.
-- `status`, `version`, `series_id`, `program_key` (since Nov 16, 2026): copies of `source_record`'s
-  `approval_status`, `version`, `series_id` (or the row's own `record_id`) and `program_id`, so the database can
-  filter (for example the approval list's `WHERE status = ?`). `curriculum_proposals` has the same four columns.
+- `status`, `version`, `series_id`, `program_key`: the record's `approval_status`, `version`, `series_id`
+  (or the row's own `record_id`) and `program_id`. The database filters on them (for example the approval list's
+  `WHERE status = ?`). `curriculum_proposals` has the same four columns. Since Nov 17, 2026 (cleanup Step 7)
+  they are the **only** copy: these fields are no longer stored inside `source_record`.
 
-**Never set these four columns yourself.** `App\Models\Cais\Concerns\SyncsRecordColumns` overwrites them from
-`source_record` on every Eloquent save, so change `source_record` and call `save()`. Raw query-builder updates
-skip model events, so do not use them for these tables. The same fields are still inside the JSON for now; a later
-cleanup step removes the duplicates (see `MD/27_Cleanup_Plan.md`).
+**Read a row with `record()`, not `->source_record`.** `App\Models\Cais\Concerns\StoresRecordFieldsInColumns`
+gives both models `record()`, which returns `source_record` with the four fields added back from the columns, so the
+array looks the same as before. To change a record, put the fields in the array, assign it to `source_record` and
+call `save()`: the four fields move into their columns and out of the JSON. A field that is missing from the array
+leaves its column unchanged, and a null `status` throws instead of saving. Raw query-builder updates skip model
+events, so do not use them for these tables.
 
 `subject_ids` is a stored list of IDs. It is not itself a separate foreign key for each array item. The normalized subject-to-curriculum link is stored on the subject records.
 
