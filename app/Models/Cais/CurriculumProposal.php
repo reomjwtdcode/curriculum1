@@ -2,11 +2,15 @@
 
 namespace App\Models\Cais;
 
+use App\Models\Cais\Concerns\SyncsRecordColumns;
+
 class CurriculumProposal extends CaisModel
 {
+    use SyncsRecordColumns;
+
     protected $fillable = ['record_id', 'course_id', 'major_id', 'open_series_id', 'official_record_id', 'source_record'];
 
-    protected $casts = ['source_record' => 'array'];
+    protected $casts = ['source_record' => 'array', 'version' => 'integer'];
 
     public function scopeOpen($query)
     {

@@ -29,11 +29,7 @@ class VersionService
                 throw ValidationException::withMessages(['version' => 'This curriculum has an open proposal. Complete its review or delete the proposal before changing version numbers.']);
             }
             $duplicate = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')->where('record_id', '!=', $id)
-                ->get()->contains(function ($other) use ($series, $change) {
-                    $source = $other->source_record;
-
-                    return ($source['series_id'] ?? $source['id']) === $series && (int) ($source['version'] ?? 0) === $change->version;
-                });
+                ->where('series_id', $series)->where('version', $change->version)->exists();
             if ($duplicate) {
                 throw ValidationException::withMessages(['version' => 'That version number belongs to another visible version of this curriculum. Choose another number.']);
             }

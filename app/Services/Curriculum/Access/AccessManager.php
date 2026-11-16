@@ -45,6 +45,8 @@ class AccessManager
             $target->curriculum_department_key = $department;
             $target->save();
             ProgramAssignment::where('user_id', $target->getKey())->delete();
+            // For a department chair these rows are only a snapshot for the admin access page;
+            // access decisions use the department live (AccessScope::assigned()).
             if ($role === Roles::CHAIR) {
                 foreach ($programs as $program) {
                     ProgramAssignment::create(['user_id' => $target->getKey(), 'program_key' => $program]);

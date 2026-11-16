@@ -32,6 +32,15 @@ The user subsequently confirmed that Chair access must follow the selected depar
 
 The additive migration `2026_10_28_000001_add_curriculum_department_to_users.php` stores a nullable `users.curriculum_department_key` in the module authentication database. This is a local manifest key, not a CAIS ID or a foreign key to an invented department table. It is written by the authorized access manager alongside role/program updates in one transaction. It is deliberately not mass assignable. Role changes clear the department selection. Departments without links can be selected but grant no program access.
 
+**One access rule (November 16, 2026, cleanup Step 4).** `AccessScope::assigned()` decides whether a chair is assigned
+to a program, and `AccessScope::programKeys()` lists all of them using the same rule. The catalog, the Approval Status
+list (`ApprovalListService`) and program-request college scope (`ProgramRequestService::colleges()`) all use it.
+For a department chair the rule reads the department's programs **live** from the inventory, so a program added to the
+department later appears everywhere at once. The `curriculum_program_assignments` rows written at assignment time
+are only a snapshot for the admin access page for department chairs; chairs without a department still use those
+rows as their explicit program list. Programs added through program requests belong to a college, not a department,
+so department chairs do not get them yet (open question in `MD/27_Cleanup_Plan.md`).
+
 The migration was applied to the local `curriculum_access` SQLite connection. Existing accounts are not assigned a guessed department: their previous program access remains until an administrator selects a department and saves. The page explicitly identifies that transition. New saves replace previous assignments, retain unrelated module roles, and preserve the administrator self-demotion guard. No CAIS academic tables are changed. On another installation, run the migration against its configured curriculum authentication connection before deploying this code.
 
 Verification of this follow-up: the full PHP suite passed 136 tests, with 2 skipped (2,973 assertions); the access-form JavaScript regression passed. Coverage includes both roles, major/base access, cross-college rejection, replacement of previous access, unrelated-program rejection, role switching, and an unmapped department granting zero programs.

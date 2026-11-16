@@ -2,6 +2,21 @@
 
 Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
 
+## November 16, 2026 filter columns (applied to the local CAIS database on November 16)
+
+`database/migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php` adds the same four columns
+to **both** `curriculum_publications` and `curriculum_proposals`, and fills them from each row's existing `source_record`:
+
+| Column | Type | Copied from `source_record` | Index |
+|---|---|---|---|
+| `status` | varchar(20), default `draft` | `approval_status` (missing → `draft`) | `status` |
+| `version` | unsigned int, nullable | `version` (drafts have none) | — |
+| `series_id` | varchar(80), nullable | `series_id`, else the row's `record_id` | `(course_id, series_id)` |
+| `program_key` | varchar(191), nullable | `program_id` (manifest key, not a CAIS ID) | `program_key` |
+
+The model trait `SyncsRecordColumns` keeps them equal to the JSON on every save. Rolling back drops only these
+columns; the JSON still holds the values. The diagrams below have not been regenerated for this change.
+
 ## October 19 model and migration update
 
 The regenerated visual includes the Eloquent publication extension in its third panel. `curriculum_publications` is **pending migration**, not a verified live table. Its `curriculum_id` is unique: each curriculum has zero or one publication record. `course_id` and `curriculum_id` have declared FKs in the pending migration; `major_id` is application-validated only. `subject_ids` is JSON traceability data, not a foreign key or a relational join.

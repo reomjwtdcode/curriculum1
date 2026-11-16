@@ -143,6 +143,7 @@ abstract class TestCase extends BaseTestCase
         // SQLite cannot run the withdrawal migration's ->change(); add its new column directly.
         Schema::table('curriculum_publications', fn (Blueprint $table) => $table->timestamp('removed_at')->nullable());
         (require database_path('migrations/cais/2026_10_21_000004_create_curriculum_proposals.php'))->up();
+        (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
         config(['database.default' => $default]);
     }
 

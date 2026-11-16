@@ -33,10 +33,8 @@ class CatalogPageFactory
             $input += ['scope' => 'all'];
         }
         $catalog = $this->explorer->decorate($this->catalog->load());
-        $comparisonCurricula = array_values(array_filter(
-            $catalog['curricula'],
-            fn ($record) => $this->access->canCompare(auth()->user(), $record),
-        ));
+        // Same canCompare() rule, with the assignment rows loaded once for the whole list.
+        $comparisonCurricula = array_values(array_filter($catalog['curricula'], $this->access->compareChecker(auth()->user())));
         $query = $this->validator->validate($input, $catalog, $comparisonCurricula);
         if ($expectsJson && $query->errors) {
             throw ValidationException::withMessages($query->errors);

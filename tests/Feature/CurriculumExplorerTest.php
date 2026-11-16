@@ -198,4 +198,31 @@ class CurriculumExplorerTest extends TestCase
             $this->assertSame($expected, array_column($service->sort($rows, $sort), 'id'));
         }
     }
+
+    public function test_unit_totals_and_counts_match_the_per_curriculum_calculation(): void
+    {
+        $curricula = [];
+        foreach (['a', 'b', 'empty'] as $id) {
+            $curricula[] = ['id' => $id, 'program_id' => 'p', 'college_id' => 'c', 'series_id' => $id, 'version' => 1, 'effective_year' => '2024'];
+        }
+        $subject = fn (string $curriculum, mixed $units, string $type = 'Checklist course') => [
+            'curriculum_id' => $curriculum, 'program_id' => 'p', 'department_id' => 'unassigned', 'entry_type' => $type,
+            'code' => 'X 1', 'title' => 'T', 'units' => $units,
+        ];
+        $subjects = [
+            $subject('a', '3'), $subject('b', 2), $subject('a', '1.5'), $subject('a', null),
+            $subject('b', '4', 'Elective slot'), $subject('a', '9', 'Elective option'), $subject('b', '0'),
+        ];
+        $data = app(CatalogExplorer::class)->decorate([
+            'programs' => [], 'departments' => [], 'colleges' => [], 'curricula' => $curricula, 'subjects' => $subjects,
+        ]);
+
+        // The previous implementation: scan every counted subject once per curriculum.
+        $counted = array_filter($subjects, fn ($row) => $row['entry_type'] !== 'Elective option');
+        foreach ($data['curricula'] as $curriculum) {
+            $this->assertSame(collect($counted)->where('curriculum_id', $curriculum['id'])->sum('units'), $curriculum['total_units']);
+            $this->assertSame(collect($counted)->where('curriculum_id', $curriculum['id'])->count(), $curriculum['subject_count']);
+        }
+        $this->assertSame([4.5, 6, 0], array_column($data['curricula'], 'total_units'));
+    }
 }

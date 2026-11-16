@@ -5,10 +5,10 @@ namespace App\Services\Curriculum\Reference;
 use App\Data\Curriculum\ProgramSubmission;
 use App\Models\Cais\Major;
 use App\Models\Cais\Program;
-use App\Models\Curriculum\ProgramAssignment;
 use App\Models\Curriculum\ProgramMajor;
 use App\Models\Curriculum\ProgramRequest;
 use App\Models\User;
+use App\Services\Curriculum\Access\AccessScope;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,10 +18,13 @@ class ProgramRequestService
 {
     public function colleges(User $actor): array
     {
-        $assigned = ProgramAssignment::where('user_id', $actor->getKey())->pluck('program_key');
-        // Scope comes from existing assignments, never from a college posted by the browser.
+        // Scope comes from the same assignment rule as the catalog (AccessScope), never from a
+        // college posted by the browser. Only inventory programs count, so this never recurses
+        // into program-request entries (whose access depends on these colleges).
+        $scope = app(AccessScope::class);
+
         return collect(app(ProgramManifest::class)->inventoryPrograms())
-            ->filter(fn ($entry) => $assigned->contains($entry['id']) || $assigned->contains($entry['base_program_id']))
+            ->filter(fn ($entry) => $scope->assigned($actor, $entry['id']) || $scope->assigned($actor, $entry['base_program_id']))
             ->pluck('college_id')->unique()->values()->all();
     }
 

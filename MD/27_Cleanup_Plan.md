@@ -190,20 +190,148 @@ the switch is gone, and all tests pass in database mode. ✅ All three are true 
 
 ---
 
-## Step 3 — Give important fields their own columns
+## Step 3 — Give important fields their own columns ✅ DONE (Nov 16; migration applied to the local CAIS DB)
 Add real columns (`status`, `version`, `series_id`, `program_key`) to the proposal/publication tables
 so the database can filter. Keep JSON only for subject rows and details.
 **Done when:** the approval list uses `WHERE status = 'submitted'` instead of a PHP loop.
+
+### Step 3 results
+Decisions (developer OK, Nov 16): also switch the simple series/version lookups to the columns; keep the four
+fields inside `source_record` as well for now, synced automatically in one place (a model `saving` event).
+
+**What changed**
+- New migration `database/migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php`
+  adds `status` (default `draft`), `version` (nullable), `series_id`, `program_key` to both `curriculum_publications`
+  and `curriculum_proposals`, with indexes on `status`, `(course_id, series_id)` and `program_key`. It then
+  **fills them from each row's existing `source_record` JSON** in batches of 200
+  (`series_id` falls back to the row's `record_id`; missing status → `draft`). `down()` drops only these columns.
+- `App\Models\Cais\Concerns\SyncsRecordColumns` (used by `CurriculumPublication` and `CurriculumProposal`) is the
+  **one place** that sets the columns: a `saving` event copies them from `source_record` before every insert/update,
+  so they can never disagree after an Eloquent save (setting a column directly is overwritten by the JSON value).
+  Raw `DB::table()` / `Model::query()->update()` calls skip model events; none exist for these tables.
+- `ApprovalListService::listing()` filters with `WHERE status = ? AND program_key IN (...)` in SQL. It loads the other
+  rows only for the programs (`course_id`s) in the result, which it still needs to hide replaced legacy drafts and to
+  collect remarks from older versions.
+- `Snapshots::all(?status, ?programKeys, ?courseIds)` takes optional SQL filters; `Snapshots::find()` reads the
+  `status` column. The replaced-draft chain walk still reads the JSON (its `series_id` check treats "missing" differently).
+- `ApprovalService` (next version: `WHERE series_id = ?`), `VersionService` (duplicate version: one `exists()` query),
+  `RemovalService` (versions of a series: `WHERE series_id = ?`) use the columns.
+- Tests: the new migration runs in `TestCase`, `CurriculumPublicationTest` and `CurriculumAccessTest`. Its simplified
+  `curriculum_publications` table got the `course_id` column the real table requires.
+  New `CurriculumRecordColumnsTest`: save → columns match JSON (proposal and publication, including a direct column
+  change being overwritten); migration backfill of old rows, plus rollback; approval list runs `"status" = ?` and
+  still hides a replaced draft.
+- Docs: `docs/curriculum-erd.md`, `MD/Codebase_Explained.md`.
+
+**Result:** 185 passed, 0 failed, 2 skipped.
+
+**Applied to the developer's local CAIS database on Nov 16** (developer approved; their backup predates Step 2).
+Previewed with `--pretend` first (only this migration was pending), then run with PHP 8.4:
+`php artisan migrate --database=cais_migrations --path=database/migrations/cais` (642 ms).
+Read-only check afterwards: `curriculum_publications` 41 rows, `curriculum_proposals` 8 rows, **0 rows** where the
+columns differ from `source_record`. Other environments (e.g. production CAIS) still need the same migration.
+
+**Later:** remove the duplicate JSON fields — see Step 7.
 
 ## Step 4 — One rule for "which programs can this chair see?"
 `AccessScope::assigned()` uses the chair's department key live; `ApprovalListService::listing()` (line ~219)
 uses `ProgramAssignment` rows saved at assignment time. They can disagree.
 **Done when:** a new program added to a department shows up on both the catalog and Approval Status pages.
 
-## Step 5 — Speed up the catalog page
+### Step 4 results ✅ DONE (Nov 16)
+**What was wrong:** three places decided "which programs can this chair see?". The catalog (`AccessScope::assigned()`)
+read the chair's department live, but the Approval Status list and `ProgramRequestService::colleges()` read the
+`ProgramAssignment` rows saved when the chair was assigned. A program added to the department later showed in the
+catalog but not on Approval Status. The new test failed on exactly that line before the fix.
+
+**What changed**
+- `AccessScope::assigned()` is the one rule (its logic is unchanged):
+  department chairs → the program's departments in the inventory, live;
+  chairs without a department → their explicit `ProgramAssignment` rows.
+- New `AccessScope::programKeys(User)` lists every program the rule allows (one query for the assignment rows).
+- `ApprovalListService::listing()` uses `programKeys()` instead of the saved rows.
+- `ProgramRequestService::colleges()` uses `assigned()` (same result for chairs without a department; live for
+  department chairs).
+- `AccessManager` still writes `ProgramAssignment` rows; for department chairs they are only a snapshot for the admin
+  access page (comment added).
+- New `tests/Feature/CurriculumChairScopeTest.php`:
+  - a fictional program added to the chair's department in an in-memory copy of the inventory (the real
+    `clsu-programs.json` is untouched) shows on both the catalog and Approval Status;
+  - a department chair can still open the program request they created (see below).
+- Docs: `MD/19_Department_Program_Relationships.md`.
+
+**Result:** 187 passed, 0 failed, 2 skipped.
+
+**Checked: can a department chair still see a program request they created?**
+- **The request itself: yes.** They can open their request page (tested with an approved request). Their college comes from their department
+  (`colleges()` = their department's college), the same as before.
+- **Curricula for the approved program: no.** A requested program belongs to a college, not to a department. The rule
+  for department chairs only looks at departments, so after approval the chair cannot see or create curricula for the
+  program they requested. This was already true before Step 4; both pages now agree on it. The test records this
+  current behavior so it is noticed when it changes.
+
+**Open question for the project lead** (do not guess the answer in code; see `AGENTS.md`):
+> "When a department chair requests a new program and OLOI approves it, which department should own that program?
+> Should it automatically belong to the department of the chair who requested it, should the chair (or OLOI) pick
+> the department when making the request, or should it stay with the whole college so every chair in that college
+> can work on it?"
+
+Until this is answered, department chairs cannot add curricula for programs they requested.
+
+## Step 5 — Speed up the catalog page (in progress: 5a + hotspot fixes done Nov 17; 5e and 5b–5d to be decided)
 Every request loads all curricula and subjects, then filters in PHP with nested loops
 (`ImportStore::appendToCatalog`, `CatalogExplorer::decorate`, `filterCurricula`).
 **Done when:** the catalog loads only the current page of results from the database.
+
+### Plan agreed on Nov 16–17
+- **5a** benchmark first, alone, with 100 / 300 / 1000 curricula (~60 subjects each). ✅
+- **5e** next (load only the records being looked at: one curriculum, two compared, PDF download, URL checks).
+  Needs no new table.
+- **5b–5d** only if the numbers still need it, decided together after 5e:
+  - 5b: a subjects table holding **only the parent record ID** (plus the subject's own fields) and a `JOIN` to the
+    record for status/version/program. Do **not** copy those parent fields into the subject rows.
+  - 5c: Subjects tab pages from SQL. 5d: Curricula tab from SQL.
+- Decisions already made for 5b–5d: **paginate the Curricula tab** (20 per page, like Approval Status);
+  "similar spellings" stays a PHP check on SQL-narrowed candidates; hiding replaced drafts uses a light query of
+  related rows.
+
+### 5a results (benchmark) and the hotspot fixes
+**How it was measured:** a scratchpad PHPUnit test (not committed) seeds the in-memory SQLite test database with
+fictional curricula (series of 1–3 versions, mixed statuses, ~10% open proposals, 60 subjects each) and times 8 pages
+as a chair: median of 3 runs after a warm-up (1 run at 1000). The real MySQL server will differ; the trend matters.
+
+**Profiling found the cost was PHP, not the database:** at 300 curricula, reading all rows and decoding the JSON
+took 6 ms; `CatalogExplorer::decorate()` took 7.6 s of the 7.9 s request. Three spots did work that grows with
+(records × records) or (records × subjects):
+1. `CatalogExplorer::decorate()`: unit totals scanned **all subjects once per curriculum**
+   (`collect($checklist)->where(...)->sum()`). Now one pass with the same `+` arithmetic.
+2. `ImportStore::appendToCatalog()`: `proposal_id` searched **all records once per curriculum**. Now one pass that
+   remembers the first proposal per series (same result).
+3. `canView()` / `canCompare()` ran **one assignment query per record** (~2 per curriculum per page).
+   New `AccessScope::viewChecker()` / `compareChecker()` apply the same rule with the rows loaded once per list
+   (no stored cache, so nothing can go stale).
+
+Tests added: `CurriculumExplorerTest::test_unit_totals_and_counts_match_the_per_curriculum_calculation` (new totals
+equal the old calculation, including decimals, blanks, elective options and empty curricula) and
+`CurriculumChairScopeTest::test_list_checkers_give_the_same_answers_as_the_single_record_checks` (~720 comparisons
+across department chair, program-list chair, OLOI, admin and guest). Suite: **189 passed, 2 skipped.**
+
+| Page | 100 before → after | 300 before → after | 1000 before → after |
+|---|---|---|---|
+| Curricula tab | 1.10 s → 0.38 s | 8.0 s → 1.07 s | 68.5 s → 4.1 s |
+| Subjects tab p1 | 1.08 s → 0.37 s | 7.6 s → 1.02 s | 76.9 s → 4.0 s |
+| Subjects keyword | 1.09 s → 0.34 s | 7.6 s → 0.89 s | 79.8 s → 3.1 s |
+| Open one curriculum | 1.08 s → 0.31 s | 8.3 s → 0.93 s | 80.3 s → 3.2 s |
+| Compare two | 1.38 s → 0.36 s | 7.7 s → 0.98 s | 85.5 s → 3.1 s |
+| Subject history | 1.40 s → 0.38 s | 8.4 s → 1.18 s | 90.4 s → 4.2 s |
+| PDF download | 1.73 s → 0.96 s | 8.5 s → 1.34 s | 88.7 s → 2.8 s |
+
+Memory did not change (27 MB at 100, ~100 MB at 300, **260–340 MB at 1000**). At 1000 the "before" run hit the
+512 MB test limit the first time it was attempted; the measurement lifted the limit to finish.
+
+**What is left:** the remaining time and memory grow in a straight line with the catalog size, because every page
+still builds and decorates every subject (60,000 at 1000 curricula). That is exactly what 5e (single-record pages)
+and 5b–5d (list pages) would remove. The developer's local database has 49 curricula today.
 
 ## Step 6 — Clean up names and repeats
 - Split `ImportStore` (it saves, validates, and builds the catalog).
@@ -211,7 +339,46 @@ Every request loads all curricula and subjects, then filters in PHP with nested 
 - Define the curriculum ID pattern once with `Route::pattern` instead of 14 regex copies.
 - Use one flash key for success messages instead of `curriculum-imported` for everything.
 
+## Step 7 — Remove the duplicate JSON fields (after Step 5)
+Since Step 3, `approval_status`, `version`, `series_id` and `program_id` exist both in `source_record` and as columns,
+kept equal by `SyncsRecordColumns`. About 146 reads in 25 files still use the JSON copies.
+Move those reads to the columns (gradually; Step 5 moves the catalog), then make the columns the source of truth:
+write them directly, stop storing the four fields in `source_record`, and remove or invert the `saving` sync.
+**Done when:** the four fields are stored only in columns and no code reads them from `source_record`.
+
 ---
+
+## Step 8 — Close the gaps with the CAIS Technical Standard
+Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
+`ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
+safe file uploads, `$fillable` on models. Gaps, in order:
+
+1. **Auth in Services, fewer *duplicate* checks.** The CAIS standard says role logic belongs in Services and
+   redundant route checks should be reduced. But `MD/guidelines/06-security-guide.md` also requires role middleware
+   on protected/admin routes. Both are satisfied like this:
+   - **Routes keep one coarse role/permission guard** per route group (for example `can:curricula.manage-access`
+     on admin routes). Do not remove these.
+   - **Record-level checks** (this program, this owner, this status) live only in `AccessScope`, called from the
+     service. Remove copies of the same record check that are repeated in controllers or in several services.
+   Prove nothing got looser with the existing access tests (`CurriculumAccessTest`) for every role.
+2. **Policies, not only Gates.** Gates live as closures in `AppServiceProvider` and there are no Policies, because
+   records were arrays. Now that records are rows (Step 3), add a `CurriculumPolicy` for `CurriculumProposal` /
+   `CurriculumPublication` (view, edit, submit, download) that calls `AccessScope`. Register it in `AuthServiceProvider`.
+3. **DTOs instead of plain arrays.** DTOs exist in `app/Data/Curriculum`, but curriculum records still move between
+   layers as `array $record`. Introduce a typed record DTO (or use the models from Step 3) for service method
+   parameters and return values. Do this gradually, one service at a time.
+4. **SOLID / dependency injection.** Replace `app(SomeService::class)` calls (about 111) with constructor injection,
+   one class at a time. This makes classes testable and shows their dependencies at the top.
+5. **PSR-12 line length.** About 48 lines exceed 160 characters (PSR-12 soft limit is 120). Run `vendor/bin/pint`,
+   then wrap remaining long lines by hand. Do this last so it doesn't create noisy diffs during other steps.
+6. **Rate limiting by user, not only IP.** `curriculum-extract` and `curriculum-save` limit by `$request->ip()`.
+   On a campus network many users share one IP. Limit by user ID when signed in, IP as fallback.
+
+### Questions for the project lead (from the standard)
+- The standard says **Bootstrap for RIC/RA** and **Tailwind for Students/Faculty**. This module's users are
+  Department Chairs, OLOI, and Admin. Which design applies to them? (The module currently uses Tailwind only.)
+- The standard's **Migrations** section is empty. Are there CAIS rules for migration naming, connections,
+  or rollbacks? (This module has two migration folders: `database/migrations` and `database/migrations/cais`.)
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)

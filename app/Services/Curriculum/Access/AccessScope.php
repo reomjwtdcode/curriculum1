@@ -16,7 +16,34 @@ class AccessScope
         ]);
     }
 
+    /**
+     * Every program key (from ProgramManifest::reference()) this user is assigned to.
+     * Built from the same rule as assigned(), so pages that list programs and pages that check
+     * one program always agree. Department chairs get their department's programs live,
+     * including programs added to the department after they were assigned.
+     */
+    public function programKeys(User $user): array
+    {
+        // Load the assignment rows once for the whole list instead of once per program.
+        $assignments = ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key');
+
+        return collect(app(ProgramManifest::class)->reference()['programs'])->pluck('id')
+            ->filter(fn ($program) => $this->assignedUsing($user, $program, $assignments))->values()->all();
+    }
+
+    /**
+     * The one rule for "is this program assigned to this chair?".
+     * - Department chairs (users.curriculum_department_key set): the program's departments in the
+     *   inventory, read live. Their ProgramAssignment rows are only a display snapshot.
+     * - Chairs assigned an explicit program list (no department key): their ProgramAssignment rows.
+     */
     public function assigned(User $user, string $program): bool
+    {
+        return $this->assignedUsing($user, $program, null);
+    }
+
+    /** @param \Illuminate\Support\Collection|null $assignments Preloaded rows, or null to read them now. */
+    private function assignedUsing(User $user, string $program, ?\Illuminate\Support\Collection $assignments): bool
     {
         if ($user->curriculum_department_key !== null) {
             $inventory = collect(app(ProgramManifest::class)->inventoryPrograms());
@@ -24,7 +51,7 @@ class AccessScope
 
             return in_array($user->curriculum_department_key, array_column($entry['departments'] ?? [], 'id'), true);
         }
-        $assignments = ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key');
+        $assignments ??= ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key');
         if ($assignments->contains($program)) {
             return true;
         }
@@ -58,6 +85,31 @@ class AccessScope
 
     public function canView(?User $user, array $record): bool
     {
+        return $this->canViewUsing($user, $record, null);
+    }
+
+    /**
+     * canView() for many records: returns fn (array $record): bool using the same rule, with the
+     * user's assignment rows loaded once (one query per list instead of one per record).
+     */
+    public function viewChecker(?User $user): \Closure
+    {
+        $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
+
+        return fn (array $record): bool => $this->canViewUsing($user, $record, $assignments);
+    }
+
+    /** canCompare() for many records, with the assignment rows loaded once (see viewChecker()). */
+    public function compareChecker(?User $user): \Closure
+    {
+        $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
+
+        return fn (array $record): bool => $this->canViewUsing($user, $record, $assignments)
+            && (! $user->hasRole(Roles::CHAIR) || $this->assignedUsing($user, $record['program_id'], $assignments));
+    }
+
+    private function canViewUsing(?User $user, array $record, ?\Illuminate\Support\Collection $assignments): bool
+    {
         if (! $user || ! empty($record['removed_at'])) {
             return false;
         }
@@ -74,7 +126,7 @@ class AccessScope
         }
 
         return $user->hasPermissionTo('curricula.view-assigned')
-            && $this->assigned($user, $record['program_id']);
+            && $this->assignedUsing($user, $record['program_id'], $assignments);
     }
 
     public function canDownload(?User $user, array $record): bool

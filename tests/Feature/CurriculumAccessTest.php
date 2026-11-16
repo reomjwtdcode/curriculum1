@@ -174,11 +174,13 @@ class CurriculumAccessTest extends TestCase
             $table->id();
             $table->string('record_id')->unique();
             $table->integer('curriculum_id');
+            $table->bigInteger('course_id'); // Required in the real table; the approval list groups by it.
             $table->json('source_record');
             $table->timestamp('removed_at')->nullable();
             $table->timestamps();
         });
         (require database_path('migrations/cais/2026_10_21_000004_create_curriculum_proposals.php'))->up();
+        (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
         $admin = $this->user(Roles::ADMIN);
         $chair = $this->user(Roles::CHAIR);
         $oloi = $this->user(Roles::OLOI);
@@ -187,8 +189,9 @@ class CurriculumAccessTest extends TestCase
         $curriculum = \App\Models\Cais\Curriculum::create([]);
         $id = 'manual-'.hash('sha256', 'approval');
         $peoId = '11111111-1111-4111-8111-111111111111';
+        \Illuminate\Support\Facades\DB::table('tbl_course')->insert(['course_id' => 10]);
         $publication = \App\Models\Cais\CurriculumPublication::create([
-            'record_id' => $id, 'curriculum_id' => $curriculum->id,
+            'record_id' => $id, 'curriculum_id' => $curriculum->id, 'course_id' => 10,
             'source_record' => ['program_id' => $program, 'program_outcomes' => [
                 'all_programs' => [['code' => 'a', 'description' => 'Communicate effectively.', 'statement' => 'Communicate.', 'peo_ids' => [$peoId]]],
                 'ite_disciplines' => [['code' => 'a', 'description' => 'Analyze computing problems.', 'statement' => 'Analyze problems.', 'peo_ids' => [$peoId]]],
@@ -234,7 +237,7 @@ class CurriculumAccessTest extends TestCase
         $record['version'] = 2;
         unset($record['approval_history'], $record['approval_remarks']);
         $publication = \App\Models\Cais\CurriculumPublication::create([
-            'record_id' => $id, 'curriculum_id' => $curriculum->id, 'source_record' => $record,
+            'record_id' => $id, 'curriculum_id' => $curriculum->id, 'course_id' => 10, 'source_record' => $record,
         ]);
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();

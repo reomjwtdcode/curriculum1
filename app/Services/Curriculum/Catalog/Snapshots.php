@@ -8,10 +8,21 @@ use Illuminate\Support\Collection;
 
 class Snapshots
 {
-    public function all(): Collection
+    /**
+     * Visible publications plus open proposals. Optional filters run in SQL on the
+     * Step 3 columns: approval status, manifest program keys, and CAIS course IDs.
+     */
+    public function all(?string $status = null, ?array $programKeys = null, ?array $courseIds = null): Collection
     {
-        return CurriculumPublication::whereNull('removed_at')->get()->toBase()
-            ->concat(CurriculumProposal::open()->get());
+        $filter = function ($query) use ($status, $programKeys, $courseIds) {
+            return $query
+                ->when($status !== null, fn ($query) => $query->where('status', $status))
+                ->when($programKeys !== null, fn ($query) => $query->whereIn('program_key', $programKeys))
+                ->when($courseIds !== null, fn ($query) => $query->whereIn('course_id', $courseIds));
+        };
+
+        return $filter(CurriculumPublication::whereNull('removed_at'))->get()->toBase()
+            ->concat($filter(CurriculumProposal::open())->get());
     }
 
     /** Keep replaced drafts available for remarks history, but out of active lists. */
@@ -26,7 +37,7 @@ class Snapshots
     {
         $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->first();
         if ($publication) {
-            if (($publication->source_record['approval_status'] ?? 'draft') !== 'approved') {
+            if ($publication->status !== 'approved') {
                 $related = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')->get();
                 abort_if(isset($this->supersededDrafts($related)[$id]), 404);
             }

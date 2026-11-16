@@ -28,15 +28,11 @@ class RemovalService
             // Use the same program lock as revision saves to avoid a new version
             // appearing while its curriculum is being withdrawn.
             Program::query()->whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
-            $source = $publication->source_record;
-            $series = $source['series_id'] ?? $source['id'];
-            $versions = CurriculumPublication::query()->where('course_id', $publication->course_id)->lockForUpdate()->get()->toBase()
-                ->concat(CurriculumProposal::query()->where('course_id', $publication->course_id)->whereNull('official_record_id')->lockForUpdate()->get())
-                ->filter(function ($version) use ($series) {
-                    $record = $version->source_record;
-
-                    return ($record['series_id'] ?? $record['id']) === $series;
-                });
+            $series = $publication->series_id;
+            $versions = CurriculumPublication::query()->where('course_id', $publication->course_id)
+                ->where('series_id', $series)->lockForUpdate()->get()->toBase()
+                ->concat(CurriculumProposal::query()->where('course_id', $publication->course_id)->whereNull('official_record_id')
+                    ->where('series_id', $series)->lockForUpdate()->get());
             if ($scope === 'selected' && array_diff($selected, $versions->pluck('record_id')->all())) {
                 throw ValidationException::withMessages(['versions' => 'Choose versions belonging to this curriculum only.']);
             }

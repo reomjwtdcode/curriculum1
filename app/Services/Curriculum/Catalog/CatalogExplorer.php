@@ -13,6 +13,13 @@ class CatalogExplorer
         $colleges = collect($data['colleges'])->keyBy('id');
         $checklist = array_filter($data['subjects'], fn ($s) => ($s['entry_type'] ?? '') !== 'Elective option');
         $subjectCounts = array_count_values(array_column($checklist, 'curriculum_id'));
+        // One pass over the subjects. Adding the same way as Collection::sum() (start at 0, `+` each
+        // value in order) keeps the totals identical. Scanning every subject once per curriculum was
+        // the main cost of the catalog page (cleanup Step 5).
+        $unitTotals = [];
+        foreach ($checklist as $subject) {
+            $unitTotals[$subject['curriculum_id']] = ($unitTotals[$subject['curriculum_id']] ?? 0) + ($subject['units'] ?? null);
+        }
         $latest = [];
         foreach ($data['curricula'] as $curriculum) {
             $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
@@ -26,7 +33,7 @@ class CatalogExplorer
             $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
             $curriculum['is_latest'] = ($curriculum['is_proposal'] ?? false) || ($curriculum['version'] !== null && $curriculum['version'] === $latest[$key]);
             $curriculum['subject_count'] = $subjectCounts[$curriculum['id']] ?? 0;
-            $curriculum['total_units'] = collect($checklist)->where('curriculum_id', $curriculum['id'])->sum('units');
+            $curriculum['total_units'] = $unitTotals[$curriculum['id']] ?? 0;
         }
         unset($curriculum);
         $curricula = collect($data['curricula'])->keyBy('id');

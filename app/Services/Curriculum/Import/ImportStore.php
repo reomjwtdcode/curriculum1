@@ -353,10 +353,20 @@ class ImportStore
         $publications = $snapshots->all();
         $activeRecordIds = $snapshots->active($publications)->keyBy('record_id')->all();
         $records = $publications->map(fn ($publication) => $publication->source_record)->all();
+        // Same canView() rule, with the user's assignment rows loaded once for the whole list.
+        $canView = request()->route() ? app(AccessScope::class)->viewChecker(auth()->user()) : null;
         $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
-            && (! request()->route() || app(AccessScope::class)->canView(auth()->user(), $record)))
+            && (! $canView || $canView($record)))
             ->keyBy('id')->all();
         $activeRecords = array_intersect_key($permittedRecords, $activeRecordIds);
+        // The first open proposal (in list order) for each series, found in one pass instead of
+        // searching every record once per curriculum (cleanup Step 5).
+        $proposalBySeries = [];
+        foreach ($permittedRecords as $item) {
+            if ($item['is_proposal'] ?? false) {
+                $proposalBySeries[$item['series_id'] ?? $item['id']] ??= $item['id'];
+            }
+        }
         $latestVersions = [];
         foreach ($activeRecords as $candidate) {
             $series = $candidate['series_id'] ?? $candidate['id'];
@@ -380,8 +390,7 @@ class ImportStore
                 'is_proposal' => $proposal, 'proposal_owner_id' => $record['proposal_owner_id'] ?? null,
                 'reviewed' => $record['reviewed'] ?? true,
                 'edit_count' => $record['edit_count'] ?? 0, 'returned_edit_count' => $record['returned_edit_count'] ?? 0,
-                'proposal_id' => collect($permittedRecords)->first(fn ($item) => ($item['is_proposal'] ?? false)
-                    && ($item['series_id'] ?? $item['id']) === ($record['series_id'] ?? $record['id']))['id'] ?? null,
+                'proposal_id' => $proposalBySeries[$record['series_id'] ?? $record['id']] ?? null,
                 'approval_status' => $record['approval_status'] ?? 'draft',
                 'created_at' => $record['created_at'] ?? null,
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,

@@ -2,10 +2,13 @@
 
 namespace App\Models\Cais;
 
+use App\Models\Cais\Concerns\SyncsRecordColumns;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CurriculumPublication extends CaisModel
 {
+    use SyncsRecordColumns;
+
     protected $table = 'curriculum_publications';
 
     protected $primaryKey = 'id';
@@ -14,7 +17,7 @@ class CurriculumPublication extends CaisModel
 
     protected $fillable = ['record_id', 'record_hash', 'curriculum_id', 'course_id', 'major_id', 'source_record', 'subject_ids'];
 
-    protected $casts = ['source_record' => 'array', 'subject_ids' => 'array'];
+    protected $casts = ['source_record' => 'array', 'subject_ids' => 'array', 'version' => 'integer'];
 
     public function curriculum(): BelongsTo
     {

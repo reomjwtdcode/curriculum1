@@ -3,6 +3,7 @@
 namespace App\Services\Curriculum\Approval;
 
 use App\Models\User;
+use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Catalog\ListService;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\Reference\ProgramManifest;
@@ -23,23 +24,30 @@ class ApprovalListService
     public function listing(User $user, array $input, string $defaultStatus): array
     {
         $criteria = $this->validateFilters($input, $defaultStatus);
-        $publications = $this->snapshots->all();
+        $status = $criteria['status'] === '' ? null : $criteria['status'];
+        $assigned = null;
         if (! $user->hasPermissionTo('curricula.view-all')) {
             abort_unless($user->hasPermissionTo('curricula.view-assigned'), 403);
-            $assigned = $user->curriculumPrograms()->pluck('program_key')->all();
-            $publications = $publications->filter(fn ($item) => in_array($item->source_record['program_id'], $assigned, true));
+            // Same rule as the catalog (AccessScope), not the assignment snapshot rows.
+            $assigned = app(AccessScope::class)->programKeys($user);
         }
-        $permittedRecords = $publications->mapWithKeys(fn ($publication) => [
+        // The database filters by status and assigned programs (WHERE status = ? AND program_key IN (...)).
+        $matches = $this->snapshots->all($status, $assigned);
+        // Hiding replaced drafts and collecting older remarks need the other rows of the same
+        // programs, so load those only for the programs that appear in the result.
+        $related = $status === null ? $matches
+            : $this->snapshots->all(null, $assigned, $matches->pluck('course_id')->unique()->values()->all());
+        $activeIds = $this->snapshots->active($related)->pluck('record_id')->flip();
+        $permittedRecords = $related->mapWithKeys(fn ($publication) => [
             $publication->record_id => [...$publication->source_record, 'id' => $publication->record_id],
         ])->all();
         $programs = collect($this->manifest->reference()['programs'])->keyBy('id');
         $rows = [];
-        foreach ($this->snapshots->active($publications) as $publication) {
-            $record = $publication->source_record;
-            $status = $record['approval_status'] ?? 'draft';
-            if ($criteria['status'] !== '' && $status !== $criteria['status']) {
+        foreach ($matches as $publication) {
+            if (! isset($activeIds[$publication->record_id])) {
                 continue;
             }
+            $record = $publication->source_record;
 
             // Remarks can include older versions, but only within the authorized records above.
             $publication->setAttribute('review_remarks', $this->remarks->collect(
