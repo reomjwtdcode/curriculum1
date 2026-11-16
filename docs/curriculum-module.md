@@ -312,7 +312,7 @@ The college sidebar is permanent at desktop widths (64rem and above). Below that
 
 For a beginner's explanation of how routes, controllers, Blade, JavaScript, services and saving fit together, see [Codebase Walkthrough](../MD/09_Codebase_Walkthrough.md).
 
-October 14 CAIS standard refactor: page factory methods prepare typed page data; Form Requests create submission DTOs for entry services; `ModuleResponse` provides the JSON envelope; the import route Gate provides the single HTTP permission check. All browser JavaScript now lives in `public/js/`, including the page-specific lazy loader, while Vite builds CSS. See [CAIS Standard Refactor](../MD/10_CAIS_Standard_Refactor.md). Bootstrap staff screens and role-specific permissions await the host CAIS session contract. Private saved records and database-publication status are unchanged.
+October 14 CAIS standard refactor: page factory methods prepare typed page data; Form Requests create submission DTOs for entry services; `ModuleResponse` provides the JSON envelope; the import route Gate provides the single HTTP permission check. All browser JavaScript now lives in `public/js/`, including the page-specific lazy loader, while Vite builds CSS. Bootstrap staff screens and role-specific permissions await the host CAIS session contract. Private saved records and database-publication status are unchanged.
 
 Frontend update (October 12): Laravel 10 + Blade + Tailwind + native JavaScript; Livewire is removed. See `MD/08_Native_JavaScript_Refactor.md` for current endpoints, requests, validation, and verification. Older verification counts below describe earlier checkpoints.
 
@@ -462,7 +462,7 @@ The prepared CAIS reader loads curriculum subjects into an in-memory read model 
 
 ## Validation
 
-The user's standing coding guidelines are stored under `MD/guidelines/` and linked from `AGENTS.md`. See `MD/00_Project_Guidelines.md` for project-specific applicability and `MD/01_Curriculum_Explorer.md` for filter/action validation, catalog failure handling, and the current rendering flow. Invalid filters retain their previous valid values and show validation messages; invalid URL values reset to defaults. Missing or malformed catalog files show a retry state, never a successful empty catalog or alternate dataset.
+The user's standing coding guidelines are stored under `MD/guidelines/` and linked from `AGENTS.md`. See `CLAUDE.md` (project root) for project-specific applicability and `MD/01_Curriculum_Explorer.md` for filter/action validation, catalog failure handling, and the current rendering flow. Invalid filters retain their previous valid values and show validation messages; invalid URL values reset to defaults. Missing or malformed catalog files show a retry state, never a successful empty catalog or alternate dataset.
 
 `php artisan test` covers latest-per-effective-year selection, catalog-wide history, combined filtering and close spellings, exact text differences, added/removed subjects, duplicate codes, HTTP response rendering and native JavaScript state transitions, legacy missing metadata, manifest completeness, and import planning without database changes.
 

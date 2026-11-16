@@ -137,11 +137,17 @@ class ProgramManifest
         return $reference;
     }
 
+    /** Program/major choices for the entry dropdowns: a chair sees only their assigned programs. */
     public function entryOptions(mixed $program = ''): array
+    {
+        return $this->programChoices($program, onlyAssigned: true);
+    }
+
+    private function programChoices(mixed $program, bool $onlyAssigned): array
     {
         $programOptions = $majorOptions = [];
         foreach ($this->reference()['programs'] as $entry) {
-            if (request()->route() && auth()->user()?->hasPermissionTo('curricula.create')
+            if ($onlyAssigned && request()->route() && auth()->user()?->hasPermissionTo('curricula.create')
                 && ! app(AccessScope::class)->assigned(auth()->user(), $entry['id'])) {
                 continue;
             }
@@ -161,9 +167,13 @@ class ProgramManifest
             'specializationNames' => $selected['specialization_names'] ?? []];
     }
 
+    /**
+     * Input validation only: the program and major must exist in the inventory. Whether this user may
+     * create curricula for it is decided once, in the service, by AccessScope::canCreate() (cleanup Step 8).
+     */
     public function selectionRules(mixed $program): array
     {
-        $options = $this->entryOptions($program);
+        $options = $this->programChoices($program, onlyAssigned: false);
 
         return [
             'program' => ['required', 'string', Rule::in(array_column($options['programOptions'], 'id'))],

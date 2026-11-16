@@ -210,7 +210,18 @@ middleware('can:import-curricula')
 
 Laravel's `can` middleware asks the Gate named `import-curricula` whether the request is allowed.
 
-That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). It checks module permissions through `AccessScope`. Endpoint-specific Gates and services also enforce creation, record ownership, assigned scope, and transition permissions. Local role preview is a separate development-only entry point.
+That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). It checks module permissions through `AccessScope`. Local role preview is a separate development-only entry point.
+
+**Two layers, each check once (cleanup Step 8, Nov 17, 2026):**
+- **Routes** keep one coarse role/permission guard per route or group (for example `can:import-curricula`).
+- **Record checks** ("may this user act on *this* program or curriculum?") run once, in the service, through
+  `AccessScope`, and answer 403. Do not repeat them in controllers or form requests. For example:
+  - `canCreate` runs in `ImportStore::preview()` (PDF preview), `ProposalStore::stage()` (every manual and
+    PDF save) and `WorkingDraftStore` (unfinished drafts).
+  - `canEdit` for a revision runs in `RevisionService::save()` on the locked row.
+- **Form requests only validate input.** `ProgramManifest::selectionRules()` checks that the program exists in
+  the inventory, not that the user is assigned to it. The entry dropdowns still list only the chair's programs
+  (`entryOptions()`).
 
 The actual CAIS permissions and role/session identifiers still need to be connected.
 
@@ -355,7 +366,7 @@ Located in `app/Http/Requests/Curriculum/`:
 
 | Class | Checks |
 |---|---|
-| `EntryRequest` | Manual entry or extraction input and selected program/major |
+| `EntryRequest` | Manual entry or extraction input and selected program/major (input only; program access is checked in the service) |
 | `ImportRequest` | Reviewed PDF submission |
 | `MajorsRequest` | Program used to obtain major choices |
 | `RevisionRequest` | Changes submitted for another version |

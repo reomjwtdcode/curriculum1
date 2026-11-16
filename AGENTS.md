@@ -1,8 +1,8 @@
 # Project instructions
 
-- Follow the user-supplied rules in `MD/guidelines/00-INDEX.md` and its relevant guides. Start with `MD/00_Project_Guidelines.md` for project-specific applicability and conflict resolutions. These are standing instructions for future work.
+- Follow the user-supplied rules in `MD/guidelines/00-INDEX.md` and its relevant guides. Start with `CLAUDE.md` (project root) for project-specific applicability and conflict resolutions. These are standing instructions for future work.
 - Update affected documentation in the same session. Use `MD/` for numbered module/workflow documents and maintain the existing `docs/` reference documents when their behavior changes.
-- Follow `MD/guidelines/CAIS_Technical_Standard.md` and `MD/10_CAIS_Standard_Refactor.md`. Its PSR-12 requirement supersedes the older same-line PHP braces. Use page factories, typed DTOs, thin controllers, services, and the shared JSON Resource. CAIS role/session identifiers and permissions are still pending; do not invent RIC/RA or student/faculty mappings.
+- Follow `MD/guidelines/CAIS_Technical_Standard.md`. Its PSR-12 requirement supersedes the older same-line PHP braces. Use page factories, typed DTOs, thin controllers, services, and the shared JSON Resource. CAIS role/session identifiers and permissions are still pending; do not invent RIC/RA or student/faculty mappings.
 
 - Use Laravel 10 for the backend, Blade views, Tailwind CSS, and native JavaScript ES modules. The user's October 12 direction replaces TALL: no Livewire, Alpine.js, or jQuery. Use `fetch()` with `async`/`await` and promises for AJAX. See `MD/08_Native_JavaScript_Refactor.md`.
 - For all future design work in this project, follow the user's CLSU color reference documented in `docs/design-reference.md`.

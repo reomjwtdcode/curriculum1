@@ -337,7 +337,12 @@ class NativeCurriculumTest extends TestCase
     public function test_failed_save_and_extraction_return_safe_retryable_errors(): void
     {
         $form = $this->form();
-        $this->partialMock(ImportStore::class)->shouldReceive('saveManual')->once()->andThrow(new \RuntimeException('private path'));
+        // A partial mock built with the real constructor, so preview() keeps its injected services.
+        $store = \Mockery::mock(ImportStore::class, [
+            app(\App\Services\Curriculum\Validation\ChecklistRows::class), app(\App\Services\Curriculum\Access\AccessScope::class),
+        ])->makePartial();
+        $store->shouldReceive('saveManual')->once()->andThrow(new \RuntimeException('private path'));
+        $this->instance(ImportStore::class, $store);
         Log::shouldReceive('error')->once()->with('Manual curriculum could not be saved.', ['exception' => 'RuntimeException']);
         $this->postJson('/curricula/manual', $form)->assertStatus(500)->assertJsonValidationErrors('rows')->assertDontSee('private path');
         $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andThrow(new \RuntimeException('private PDF'));

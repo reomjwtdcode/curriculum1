@@ -1,6 +1,6 @@
 # AI Agent Guides — Index
 
-The latest user-supplied [CAIS Technical Standard](CAIS_Technical_Standard.md) takes precedence where these older guides conflict. See `../00_Project_Guidelines.md` and `../10_CAIS_Standard_Refactor.md` for application to this Laravel 10 project.
+The latest user-supplied [CAIS Technical Standard](CAIS_Technical_Standard.md) takes precedence where these older guides conflict. See `../../CLAUDE.md` (project root) for application to this Laravel 10 project.
 
 This index lists the existing rules in the 00–15 range. Security guidance
 lives in 06 and dependency compatibility guidance appears below.

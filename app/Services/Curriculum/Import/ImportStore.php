@@ -5,6 +5,7 @@ namespace App\Services\Curriculum\Import;
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\User;
+use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\Draft\ProposalStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
@@ -25,8 +26,10 @@ use Illuminate\Validation\ValidationException;
 /** Saves new curricula: the PDF upload preview, reviewed PDF imports, and manual entries. */
 class ImportStore
 {
-    public function __construct(private readonly ChecklistRows $checklistRows)
-    {
+    public function __construct(
+        private readonly ChecklistRows $checklistRows,
+        private readonly AccessScope $access,
+    ) {
     }
 
     public function metadataRules(): array
@@ -45,6 +48,8 @@ class ImportStore
     public function preview(UploadedFile $pdf, array $metadata, string $owner): array
     {
         $metadata = Validator::make($metadata, $this->metadataRules())->validate();
+        // The one program access check for the preview, before the PDF is read, hashed, stored or extracted.
+        abort_unless($this->access->canCreate($this->actor(null), $metadata['program']), 403);
         Validator::make(['pdf' => $pdf], [
             'pdf' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.config('curriculum_imports.max_kilobytes')],
         ])->validate();

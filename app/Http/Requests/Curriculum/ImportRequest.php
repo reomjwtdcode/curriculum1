@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
-use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
@@ -32,11 +31,11 @@ class ImportRequest extends FormRequest
 
     public function submission(): ChecklistSubmission
     {
-        $draft = app(ImportStore::class)->draft(
+        // Fails early for an expired or foreign preview. Program access is checked once, in ProposalStore::stage().
+        app(ImportStore::class)->draft(
             $this->validated('draftToken'),
             hash('sha256', $this->session()->getId())
         );
-        abort_unless(app(AccessScope::class)->canCreate($this->user(), $draft['metadata']['program']), 403);
         return new ChecklistSubmission(
             $this->validated('draftToken'),
             hash('sha256', $this->session()->getId()),

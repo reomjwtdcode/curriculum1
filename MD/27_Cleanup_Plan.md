@@ -405,7 +405,7 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 
 ---
 
-## Step 8 — Close the gaps with the CAIS Technical Standard
+## Step 8 — Close the gaps with the CAIS Technical Standard (in progress: item 1 done Nov 17)
 Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
 `ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
 safe file uploads, `$fillable` on models. Gaps, in order:
@@ -418,6 +418,39 @@ safe file uploads, `$fillable` on models. Gaps, in order:
    - **Record-level checks** (this program, this owner, this status) live only in `AccessScope`, called from the
      service. Remove copies of the same record check that are repeated in controllers or in several services.
    Prove nothing got looser with the existing access tests (`CurriculumAccessTest`) for every role.
+
+   ✅ **Item 1 done Nov 17.** Route guards are unchanged. Repeated record checks were removed:
+   - **Revision save:** `RevisionController::revise()` no longer calls `Gate::authorize('edit-curriculum')`.
+     `RevisionService::save()` checks `canEdit` once, on the locked row.
+   - **Create (`canCreate`):**
+     - `EntryRequest::metadata()` and `ImportRequest::submission()` no longer check it.
+     - Every save is checked once in `ProposalStore::stage()`, and working drafts in `WorkingDraftStore`.
+     - The PDF preview had no service check at all (it relied on the form request), so `ImportStore::preview()`
+       now checks once, before the PDF is read or stored. `AccessScope` is constructor-injected.
+   - **Hidden third copy:** `ProgramManifest::selectionRules()` used to accept only the chair's assigned programs,
+     so an unassigned program got 422 "The selected program is invalid." before any access check.
+     - It now checks only that the program/major exists (developer's choice, Option 1). A tampered request now
+       gets 403 from the service.
+     - The dropdowns still list only the chair's programs (`entryOptions()`, unchanged; also used read-only by
+       `GET /curricula/majors`).
+   - **`EntryService`** now passes HTTP errors through (`HttpExceptionInterface`, like `ValidationException`),
+     so that 403 is not turned into the generic "could not be saved". This also lets `ProposalStore`'s existing
+     409 ("This curriculum was deleted") reach the user, instead of the generic message.
+   - **Side effect:** the access check now runs after input validation. A refused user who also sends invalid
+     input sees the 422 first. They still cannot save.
+   - **Not repeats, so kept:**
+     - `RevisionService`'s check on the series' open proposal, and `ProposalStore`'s check on an already-saved
+       retry, are both about a different record.
+     - `ApprovalService` uses `canView` then `canSubmit`.
+     - The permission checks in `AccessManager` and `ApprovalListService` protect non-HTTP callers.
+   - **Tests:** new `CurriculumRecordAccessTest` covers 5 paths from a chair not assigned to the program:
+     manual save, PDF extract, PDF import save, revision save and working-draft save. Each asserts exactly 403,
+     no proposal row, no working draft, and nothing written to `curriculum-imports/sources` or `drafts`.
+     - Written first: import save and revision save already gave 403. Manual save and extract gave 422 because of
+       the hidden copy.
+     - `CurriculumAccessTest` now expects 403 (not 422) for a draft in a program outside the chair's department.
+     - `NativeCurriculumTest`'s partial mock of `ImportStore` now runs the real constructor.
+     - Result: 199 passed, 2 skipped.
 2. **Policies, not only Gates.** Gates live as closures in `AppServiceProvider` and there are no Policies, because
    records were arrays. Now that records are rows (Step 3), add a `CurriculumPolicy` for `CurriculumProposal` /
    `CurriculumPublication` (view, edit, submit, download) that calls `AccessScope`. Register it in `AuthServiceProvider`.

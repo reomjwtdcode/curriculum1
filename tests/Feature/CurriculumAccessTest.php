@@ -151,8 +151,9 @@ class CurriculumAccessTest extends TestCase
             $this->assertSame(in_array('home-science-industry:textile-and-garment-technology', array_column($program['departments'] ?? [], 'id'), true), $access->canCreate($chair, $program['id']));
         }
         $this->assertCount(3, $chair->curriculumPrograms);
-        $this->actingAs($chair)->postJson('/curricula/drafts', ['program' => 'bachelor-of-science-in-food-technology'])
-            ->assertUnprocessable()->assertJsonValidationErrors('program');
+        // An existing program outside the chair's department is refused by the service (403), not hidden by validation.
+        $this->actingAs($chair)->postJson('/curricula/drafts', ['program' => 'bachelor-of-science-in-food-technology', 'major' => '', 'rows' => []])
+            ->assertForbidden();
         $this->actingAs($admin)->putJson($url, ['role' => Roles::CHAIR, 'college' => 'engineering', 'department' => 'engineering:engineering-science'])->assertUnprocessable();
         $this->put($url, ['role' => Roles::CHAIR, 'college' => 'science', 'department' => 'science:ctmrd'])->assertRedirect();
         $this->assertSame(0, $chair->curriculumPrograms()->count());

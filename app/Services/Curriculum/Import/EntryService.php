@@ -8,9 +8,14 @@ use App\Exceptions\CurriculumOperationFailed;
 use App\Models\Curriculum\WorkingDraft;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
-/** Called after the import-curricula route Gate; the store rechecks domain rules. */
+/**
+ * Called after the import-curricula route Gate. The program access check (403) runs once inside the store
+ * (ImportStore::preview, ProposalStore::stage); validation errors and HTTP errors such as that 403 pass
+ * through unchanged, and only unexpected failures become the generic "could not be saved" message.
+ */
 class EntryService
 {
     public function __construct(
@@ -23,7 +28,7 @@ class EntryService
     {
         try {
             return $this->store->preview($extraction->pdf, $extraction->metadata, $extraction->owner);
-        } catch (ValidationException $exception) {
+        } catch (ValidationException|HttpExceptionInterface $exception) {
             throw $exception;
         } catch (Throwable $exception) {
             throw new CurriculumOperationFailed(
@@ -54,7 +59,7 @@ class EntryService
             }
 
             return $id;
-        } catch (ValidationException $exception) {
+        } catch (ValidationException|HttpExceptionInterface $exception) {
             throw $exception;
         } catch (Throwable $exception) {
             throw new CurriculumOperationFailed(
@@ -80,7 +85,7 @@ class EntryService
             );
 
             return $id;
-        } catch (ValidationException $exception) {
+        } catch (ValidationException|HttpExceptionInterface $exception) {
             throw $exception;
         } catch (Throwable $exception) {
             throw new CurriculumOperationFailed(

@@ -4,7 +4,6 @@ namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
 use App\Data\Curriculum\PdfExtraction;
-use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\CurriculumMap;
@@ -42,8 +41,8 @@ class EntryRequest extends FormRequest
     public function metadata(): array
     {
         $metadata = $this->safe()->only(['program', 'title', 'effectiveYear', 'sourceReference', 'startPage', 'endPage']);
+        // Access to the program is checked once, in the service (ImportStore::preview / ProposalStore::stage).
         $metadata['program'] = app(ProgramManifest::class)->resolveSelection($this->input('program'), $this->input('major'))['id'];
-        abort_unless(app(AccessScope::class)->canCreate($this->user(), $metadata['program']), 403);
 
         return $metadata;
     }
