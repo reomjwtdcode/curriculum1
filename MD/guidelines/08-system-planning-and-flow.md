@@ -35,12 +35,12 @@ Before building any feature, answer these:
 - Search
 - Filter / Sort
 - Pagination
-- Auto-refresh (AJAX / Livewire / polling)
+- Auto-refresh (AJAX / polling)
 - Session checks — always verify who is logged in
 - Logged-in user identifier visible in UI
 - Notifications (in-app + email)
 - Appropriate action feedback; use the decision table in `05-frontend-ui-guidelines.md`.
-- Confirm destructive or consequential actions; see `19-Form_Submission_Standards.md`.
+- Confirm destructive or consequential actions.
 - Bulk import / upload to avoid manual data entry
 
 ---

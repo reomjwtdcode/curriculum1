@@ -6,8 +6,8 @@ Apply this to every piece of code reviewed or written — treat it as going into
 - All conditions, validations, and business rules are complete — no missing branches.
 - No conflicting logic or unreachable code.
 - Edge cases identified: empty states, null/zero values, first-item/last-item, concurrent access.
-- Race conditions checked wherever async events, queued jobs, or parallel Livewire calls can overlap.
-- Reactive frontend state (Alpine stores, auto-save, event listeners) checked for self-triggered loops — does a listener ever fire the same event it's listening for?
+- Race conditions checked wherever async events, queued jobs, or parallel `fetch()` requests can overlap.
+- Reactive frontend state (shared JS state, auto-save, event listeners) checked for self-triggered loops — does a listener ever fire the same event it's listening for?
 - Deletes/updates on records that might already be gone (double-click, rapid actions) fail gracefully instead of throwing (e.g. use a null-guarded lookup, not a hard `findOrFail()`, where a missing record is an expected possibility rather than an error).
 
 ## 2. Security
@@ -45,7 +45,7 @@ Apply this to every piece of code reviewed or written — treat it as going into
 - Every user action gives appropriate feedback, including visible state changes; toasts are not required for navigation, filtering, or opening panels. Inline errors and persistent alerts follow `05-frontend-ui-guidelines.md`.
 
 ## 7. Performance
-- No unnecessary re-renders or excessive Livewire round-trips.
+- No unnecessary re-renders or excessive AJAX round-trips.
 - Images optimized; no unbounded DOM growth from list rendering.
 - No layout shift or blocking animations on load.
 

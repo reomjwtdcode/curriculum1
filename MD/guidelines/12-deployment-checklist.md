@@ -11,12 +11,11 @@ Use for an authorized deployment, not as commands to execute after every edit.
 - Restart long-running workers when needed and verify scheduler/queue operation.
 - Smoke-test login, a protected route, assets, and the changed workflow. Inspect logs for new errors and follow the recovery plan if checks fail.
 
-See `10-debugging-guide.md`, `11-common-errors-log.md`, and `18-agent-workflow-and-verification.md`.
+See `10-debugging-guide.md` and `11-common-errors-log.md`.
 
 Always run before going live:
 
 - [ ] `php artisan config:clear`
-- [ ] `php artisan cache:clear`
 - [ ] `php artisan view:clear`
 - [ ] `php artisan route:clear`
 - [ ] `php artisan migrate --force`

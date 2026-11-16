@@ -78,7 +78,7 @@ Controller → Manager → Service → Repository → Helper → Model
 
 Good:
 ```
-Controller / Livewire → Service (optional) → Model
+Controller → Service (optional) → Model
 ```
 
 ---
@@ -121,9 +121,9 @@ Helpers must:
 
 ---
 
-## Livewire
+## Blade Templates
 
-Livewire components coordinate UI actions; business workflows belong there or in dedicated services. Reusable queries, filters, and Eloquent relationships belong on the owning models (see `09-database-guide.md`).
+Reusable queries, filters, and Eloquent relationships belong on the owning models (see `09-database-guide.md`).
 
 Blade templates should only:
 - Display data.
@@ -138,9 +138,8 @@ Never:
 
 ---
 
-## Frontend State Management (Alpine.js / reactive components)
+## Frontend State (JavaScript modules)
 
-- Prefer local component state (`x-data`) by default; reach for a global store only when multiple independent components genuinely need to read or react to the same state.
 - When several components must all complete an action before a parent step can proceed (e.g. "save all before continuing"), use an explicit register/run pattern (each component registers a handler, the parent runs them via `Promise.all()`) rather than ad-hoc event chains — ad-hoc chains are where race conditions creep in.
 - Watch for self-triggered update loops: an auto-save that listens for the same event it fires after saving will echo forever. If a component both listens for and emits the same signal, break the loop with a guard flag or restructure to a one-directional (deferred push) pattern.
 - Debounce or defer rapid-fire saves (typing, drag, autosave) rather than firing a request per keystroke/event.
@@ -186,7 +185,7 @@ Only optimize after identifying a real bottleneck.
 - Format only touched sections — no whole-file churn for unrelated changes.
 
 **PHP**
-- Opening brace on the same line as the declaration (`function foo() {`).
+- Follow PSR-12: class and method opening braces go on their own line; control structures (`if`, `foreach`, `while`) keep the opening brace on the same line.
 - One blank line between methods; no blank line after the opening brace or before the closing brace.
 - Align closing braces with their opening construct.
 - Chain fluent calls one per line when the chain exceeds ~80 chars:
@@ -233,23 +232,15 @@ Only optimize after identifying a real bottleneck.
       type="text"
       name="title"
       class="form-input"
-      wire:model="title"
+      value="{{ old('title') }}"
   />
   ```
 - Keep logic out of Blade — no inline PHP calculations or queries.
 
-**JavaScript / Alpine.js**
+**JavaScript**
 - `const` by default; `let` only when reassignment is needed; never `var`.
 - Arrow functions for callbacks; named functions for anything reused or complex.
 - One blank line between logical blocks inside a function.
-- Alpine `x-data` objects: one property per line when there are more than 2:
-  ```html
-  x-data="{
-      open: false,
-      submitting: false,
-      selectedId: null,
-  }"
-  ```
 - Avoid deeply nested callbacks; extract named functions or use `async/await`.
 
 **SQL / Migrations**

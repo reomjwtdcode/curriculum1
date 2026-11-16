@@ -30,7 +30,7 @@ For every input field, check all of the following that apply:
 
 ## 3. Validation Error Response Shape
 
-For application JSON APIs, use the agreed contract in `07-api-standards.md`. Native Blade forms use redirects/error bags and Livewire uses its validation handling; preserve those response formats. Example JSON contract:
+For application JSON APIs, use the agreed contract in `07-api-standards.md`. Native Blade forms use redirects/error bags; preserve that response format. Example JSON contract:
 
 ```json
 {

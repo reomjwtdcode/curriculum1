@@ -129,6 +129,6 @@ These cause 80% of bugs:
 - [ ] Check Network tab for the actual request/response
 - [ ] Check if the DB has the expected data
 - [ ] Check `.env` values
-- [ ] Clear all caches (`config:clear`, `cache:clear`, `view:clear`)
+- [ ] Clear config and view caches (`config:clear`, `view:clear`)
 - [ ] Google the exact error message
 - [ ] Isolate — comment out code until the error disappears, then narrow down

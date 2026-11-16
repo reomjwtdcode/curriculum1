@@ -3,7 +3,7 @@
 Applies on top of `01-agent-persona.md` and `03-code-review-checklist.md`. Covers what's specific to UI work — general code-quality and safety checks live in the checklist, not repeated here.
 
 ## Stack
-HTML5, CSS3, Tailwind CSS, JavaScript (ES2023+), Alpine.js, Laravel Blade, Livewire 4 (verify installed version using the compatibility guidance in `00-INDEX.md`), Vite.
+HTML5, CSS3, Laravel 10 Blade, Tailwind CSS, native JavaScript ES modules in `public/js/`, Vite (CSS only).
 
 ## Layout
 - Consistent spacing, alignment, margins, and container widths across pages.
@@ -17,7 +17,6 @@ HTML5, CSS3, Tailwind CSS, JavaScript (ES2023+), Alpine.js, Laravel Blade, Livew
 - Validation errors are specific, field-level, and appear near the field they relate to — for null/missing/wrong input, show what's wrong and what's expected (see `14-Input validation.md` for the full display rules and the null/missing/wrong-type matrix).
 - Full keyboard navigation supported.
 - Auto-compute derived fields where possible (e.g. age from birthdate input).
-- Cascading address fields (province → city → barangay) driven by JSON data.
 
 ## Navigation
 - Predictable placement, clear active states, minimal clicks to any destination.
@@ -30,14 +29,14 @@ HTML5, CSS3, Tailwind CSS, JavaScript (ES2023+), Alpine.js, Laravel Blade, Livew
 - Disable buttons during processing to prevent double submit.
 - Show clear status indicators: loading spinner, unsaved changes, pending changes.
 - Choose feedback by the action's outcome and urgency using the guidance below.
-- Confirm destructive or consequential actions before execution. Routine navigation and ordinary reversible edits do not need confirmation; follow the feature's submission requirements in `19-Form_Submission_Standards.md`.
+- Confirm destructive or consequential actions before execution. Routine navigation and ordinary reversible edits do not need confirmation.
 
 ## Partials & Long Views
 
 - Extract a coherent, page-specific section into a nearby `partials/` folder when it makes a long view easier to scan. Good candidates include triggered modals, off-canvas panels, drawers, and substantial secondary forms.
 - Keep the main view focused on page structure and include named partials, passing their required data explicitly. Preserve existing module folder casing; use descriptive kebab-case names for new partials, such as `partials/edit-modal.blade.php`.
 - A partial organizes page-specific markup; a component provides reusable UI through props/slots. A modal partial should use the shared modal component rather than duplicate its shell.
-- Preserve Alpine/Livewire state ownership, trigger bindings, unique IDs/keys, validation targets, and keyboard/focus behavior when extracting. Do not query or mutate data inside partials.
+- Preserve JS module state, trigger bindings, unique IDs/keys, validation targets, and keyboard/focus behavior when extracting. Do not query or mutate data inside partials.
 - An include does not make rendering lazy: hidden content may still render and run queries. Add deferred loading only when needed and verify open, close, reopen, and submission behavior.
 - Avoid splitting tiny fragments or deeply nesting includes solely to meet a line-count target.
 

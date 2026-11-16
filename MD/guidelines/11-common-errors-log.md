@@ -137,8 +137,8 @@ Add new entries at the top.
 ### .env Changes Not Taking Effect
 - **Context:** Updated `.env` on server
 - **Cause:** Laravel caches config — old values still in cache
-- **Fix:** Run `php artisan config:clear` and `php artisan cache:clear`
-- **Prevention:** Always clear cache after any `.env` change
+- **Fix:** Run `php artisan config:clear`
+- **Prevention:** Run `config:clear` after any `.env` change
 
 ---
 

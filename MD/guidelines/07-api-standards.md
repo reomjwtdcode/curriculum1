@@ -2,7 +2,7 @@
 
 ## Standard JSON Response Structure
 
-For application JSON APIs, preserve the established response contract. Use the shape below for new endpoints unless an integration specifies another contract. Do not wrap Livewire responses, HTML redirects, streams, or bodyless 204 responses in this envelope.
+For application JSON APIs, preserve the established response contract. Use the shape below for new endpoints unless an integration specifies another contract. Do not wrap HTML redirects, streams, or bodyless 204 responses in this envelope.
 
 ```json
 {
@@ -70,7 +70,7 @@ For application JSON APIs, preserve the established response contract. Use the s
 
 ## Request Validation Rules (Laravel)
 
-Prefer Form Requests for substantial or reused HTTP validation. Simple controller validation is acceptable; Livewire uses component validation. Share domain rules without forcing HTTP requests into components or services.
+Prefer Form Requests for substantial or reused HTTP validation. Simple controller validation is acceptable. Share domain rules without forcing HTTP requests into components or services.
 
 ```
 required         — field must be present and not empty
