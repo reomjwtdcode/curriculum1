@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Cais\CurriculumProposal;
 use App\Services\Curriculum\Catalog\CatalogRepository;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -12,8 +13,7 @@ class CurriculumRemovalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Retain regression coverage for the legacy withdrawal implementation.
-        // Isolate storage behavior; the role matrix is covered by access tests.
+        // Removal acts on database proposal rows; the role matrix is covered by access tests.
         Gate::define('curricula.remove', fn ($user) => true);
     }
 
@@ -21,8 +21,7 @@ class CurriculumRemovalTest extends TestCase
     {
         Storage::fake('local');
         $id = 'manual-'.str_repeat('c', 64);
-        $path = 'curriculum-imports/records/'.$id.'.json';
-        Storage::disk('local')->put($path, json_encode(['id' => $id, 'subjects' => []]));
+        $this->proposal($id);
         $markup = view('curriculum.shared.catalog.partials.remove-button', ['record' => [
             'id' => $id, 'imported' => true, 'version' => 1, 'label' => 'Review <title>',
         ]])->render();
@@ -33,7 +32,7 @@ class CurriculumRemovalTest extends TestCase
         $this->assertStringContainsString('Review &lt;title&gt;', $markup);
         $this->post('/curricula/'.$id, ['_method' => 'DELETE'])
             ->assertStatus(303)->assertRedirect('/')->assertSessionHas('curriculum-imported');
-        $this->assertNotEmpty(json_decode(Storage::disk('local')->get($path), true)['removed_at']);
+        $this->assertNotNull(CurriculumProposal::where('record_id', $id)->value('removed_at'));
         $this->get('/')->assertOk()->assertDontSee('Confirm removal');
     }
 
@@ -43,18 +42,20 @@ class CurriculumRemovalTest extends TestCase
         $disk = Storage::disk('local');
         foreach (['manual', 'import'] as $kind) {
             $id = $kind.'-'.str_repeat('a', 64);
-            $path = 'curriculum-imports/records/'.$id.'.json';
-            $disk->put($path, json_encode(['id' => $id, 'subjects' => [['title' => 'Original title']]]));
+            $original = $this->proposal($id, 'Original title');
             $disk->put('curriculum-imports/sources/'.$id.'.pdf', 'original bytes');
             $this->deleteJson('/curricula/'.$id)->assertOk()->assertJsonPath('success', true);
-            $first = $disk->get($path);
-            $record = json_decode($first, true);
-            $this->assertNotEmpty($record['removed_at']);
-            $this->assertSame('Original title', $record['subjects'][0]['title']);
+            $removed = CurriculumProposal::where('record_id', $id)->firstOrFail();
+            $this->assertNotNull($removed->removed_at);
+            // Removal only marks the row; the saved record content is kept unchanged.
+            $this->assertSame($original, $removed->source_record);
             $this->deleteJson('/curricula/'.$id)->assertOk();
-            $this->assertSame($first, $disk->get($path));
+            $again = CurriculumProposal::where('record_id', $id)->firstOrFail();
+            $this->assertEquals($removed->removed_at, $again->removed_at);
+            $this->assertSame($original, $again->source_record);
             $this->assertSame('original bytes', $disk->get('curriculum-imports/sources/'.$id.'.pdf'));
         }
+        $this->assertSame([], $disk->files('curriculum-imports/records'));
         $this->assertSame([], app(CatalogRepository::class)->load()['curricula']);
         $this->assertSame([], app(CatalogRepository::class)->load()['subjects']);
     }
@@ -67,7 +68,7 @@ class CurriculumRemovalTest extends TestCase
             'sort' => 'name_asc', 'keyword' => 'A & B', 'page' => '2'];
         foreach (['selected', 'all'] as $scope) {
             $id = 'manual-'.hash('sha256', $scope);
-            Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode(['id' => $id, 'subjects' => []]));
+            $this->proposal($id);
             $markup = view('curriculum.shared.catalog.partials.remove-button', [
                 'record' => ['id' => $id, 'imported' => true, 'version' => 1, 'label' => 'Filtered record'],
                 'state' => [...$filters, 'curriculum' => $id, 'left' => $id, 'history' => 'old-subject'],
@@ -104,5 +105,21 @@ class CurriculumRemovalTest extends TestCase
     {
         $this->app->instance('env', 'local');
         $this->deleteJson('/curricula/manual-'.str_repeat('a', 64))->assertStatus(419);
+    }
+
+    /** Creates an open draft proposal row (the database record removal acts on) and returns its record. */
+    private function proposal(string $id, string $title = 'Course'): array
+    {
+        $program = 'bachelor-of-science-in-agriculture';
+        $mapping = config('curriculum_publication.programs')[$program];
+        $record = ['id' => $id, 'program_id' => $program, 'label' => 'Removal test', 'version' => null,
+            'approval_status' => 'draft', 'is_proposal' => true, 'source' => ['kind' => 'manual'],
+            'subjects' => [['title' => $title]]];
+        CurriculumProposal::create([
+            'record_id' => $id, 'course_id' => $mapping['course_id'], 'major_id' => $mapping['major_id'],
+            'open_series_id' => $id, 'source_record' => $record,
+        ]);
+
+        return $record;
     }
 }

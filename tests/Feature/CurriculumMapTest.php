@@ -164,7 +164,6 @@ class CurriculumMapTest extends TestCase
     public function test_map_is_saved_idempotently_and_exported_between_outcomes_and_checklist(): void
     {
         Storage::fake('local');
-        config(['curriculum_publication.catalog' => false]);
         [$subjects, $outcomes, $objectives, $map] = $this->fixture();
         $map['title'] = 'Curriculum map <b>literal</b>';
         $token = (string) Str::uuid();
@@ -172,11 +171,8 @@ class CurriculumMapTest extends TestCase
         $metadata = ['program' => 'bachelor-of-science-in-agriculture', 'title' => 'Map test curriculum'];
         $id = $store->saveManual($token, 'owner', $metadata, $subjects, $outcomes, $objectives, $map);
         $this->assertSame($id, $store->saveManual($token, 'owner', $metadata, $subjects, $outcomes, $objectives, []));
-        $path = 'curriculum-imports/records/'.$id.'.json';
-        $record = json_decode(Storage::disk('local')->get($path), true);
-        $this->assertSame($map, $record['curriculum_map']);
-        $record['approval_status'] = 'approved';
-        Storage::disk('local')->put($path, json_encode($record));
+        $this->assertSame($map, $this->savedRecord($id)['curriculum_map']);
+        $this->changeSavedRecord($id, ['approval_status' => 'approved', 'is_proposal' => false, 'version' => 1]);
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('Curriculum map &lt;b&gt;literal&lt;/b&gt;', false)
             ->assertSee('GE Core Courses')->assertSee('Practiced')->assertSee('Mastered');
         $text = (new Parser())->parseContent($this->get('/curricula/'.$id.'/download')->assertOk()->getContent())->getText();
@@ -184,7 +180,9 @@ class CurriculumMapTest extends TestCase
             $this->assertStringContainsString($word, $text);
         }
         $this->assertLessThan(strpos($text, 'Curriculum map <b>literal</b>'), strpos($text, 'Program Outcomes and their Relationship'));
-        $this->assertLessThan(strpos($text, 'Program of Study'), strpos($text, 'Curriculum map <b>literal</b>'));
+        // The document title is "Program of Study for CHED Notation"; the checklist section heading
+        // "Program of Study" comes last, so compare against its last occurrence.
+        $this->assertLessThan(strrpos($text, 'Program of Study'), strpos($text, 'Curriculum map <b>literal</b>'));
         $this->assertSame(4, substr_count($text, 'Shared descriptive title'));
     }
 
@@ -207,7 +205,6 @@ class CurriculumMapTest extends TestCase
     public function test_pdf_review_saves_the_map_without_rewriting_original_extraction(): void
     {
         Storage::fake('local');
-        config(['curriculum_publication.catalog' => false]);
         $this->withCredentials();
         $this->get('/curricula/import')->assertOk();
         [$subjects, $outcomes, $objectives, $map] = $this->fixture();
@@ -232,7 +229,7 @@ class CurriculumMapTest extends TestCase
         $id = $this->postJson('/curricula/imports', ['draftToken' => $preview['token'], 'rows' => $preview['subjects'], 'reviewed' => true,
             'programObjectives' => $objectives, 'programOutcomes' => $outcomes, 'curriculumMap' => $map])
             ->assertOk()->json('data.id');
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $record = $this->savedRecord($id);
         $this->assertSame($map, $record['curriculum_map']);
         $this->assertSame($extraction, $record['extraction']);
         $this->assertTrue(Storage::disk('local')->exists($record['source']['pdf_path']));

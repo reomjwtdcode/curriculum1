@@ -19,9 +19,11 @@ use Illuminate\Validation\ValidationException;
 
 class ProposalStore
 {
-    public function stage(string $id, User $actor, bool $unfinished = false): string
+    /** Saves a newly entered or imported record as a draft proposal (no JSON file involved). */
+    public function stage(array $record, User $actor, bool $unfinished = false): string
     {
-        $plan = app(Publisher::class)->plan($id, unfinished: $unfinished);
+        $plan = app(Publisher::class)->plan($record, unfinished: $unfinished);
+        $id = $plan->record['id'];
         abort_unless(app(AccessScope::class)->canCreate($actor, $plan->record['program_id']), 403);
 
         return DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $actor, $plan, $unfinished) {

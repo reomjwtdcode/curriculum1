@@ -18,9 +18,9 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
-        <env name="CURRICULUM_DATABASE_CATALOG" value="false" force="true"/>
-        <env name="CURRICULUM_PUBLICATION_ENABLED" value="false" force="true"/>
+        <env name="CURRICULUM_PUBLICATION_ENABLED" value="true" force="true"/>
         <env name="CURRICULUM_LOCAL_MAPPINGS" value="false" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_DRIVER" value="array"/>

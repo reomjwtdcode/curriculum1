@@ -583,7 +583,7 @@ There are several different uses of JSON:
 |---|---|
 | `database/imports/clsu-programs.json` | Supplied program/college inventory |
 | Other BSIT JSON files in `database/imports/` | Explicit regression/reference datasets |
-| `storage/app/curriculum-imports/records/` | Saved source snapshots for manual/PDF curricula |
+| `storage/app/curriculum-imports/records/` | Old saved snapshots (backup only; since Nov 16, 2026 new saves go to `curriculum_proposals`) |
 | `source_record` in `curriculum_publications` | Database-stored reviewed snapshot |
 | Local reference mapping file under private storage | Explicit local manifest-to-database mapping |
 
@@ -591,15 +591,14 @@ JSON is a data format. A JSON field stored in MySQL is still database data.
 
 The source snapshot preserves details that do not map neatly to existing subject columns, including provenance and curriculum editing information.
 
-There are configuration switches:
+The catalog always uses the database (`curriculum_proposals` and `curriculum_publications`); there is no file-storage mode. There are configuration switches:
 
-- `CURRICULUM_DATABASE_CATALOG`: use database publications for the saved catalog and publish through the save workflow.
 - `CURRICULUM_PUBLICATION_ENABLED`: permit publication writes.
 - `CURRICULUM_LOCAL_MAPPINGS`: permit the configured local reference mapping path.
 
 These settings must be consistent with the intended environment. This explanation does not assert your current `.env` values.
 
-In database catalog mode, a leftover private JSON file alone is not proof that a curriculum is currently visible or published.
+The catalog never reads `curriculum-imports/records/*.json`; a leftover backup JSON file alone is not proof that a curriculum is currently visible or published.
 
 ## 14. Browsing, comparing, and history
 
@@ -791,7 +790,6 @@ Located in `app/Console/Commands/`:
 | Class | Purpose |
 |---|---|
 | `PlanProgramImport` | Inspect proposed program mapping/import work |
-| `PublishCurriculum` | Plan or explicitly perform publication of a saved record |
 | `PruneCurriculumImportDrafts` | Clean expired temporary import drafts |
 
 `app/Console/Kernel.php` controls scheduled console work. Removing expired drafts is different from deleting saved curriculum versions.
@@ -898,8 +896,8 @@ Read:
 3. `EntryRequest`.
 4. `ChecklistSubmission`.
 5. `EntryService::saveManual()`.
-6. `ImportStore::saveManual()`.
-7. `ProposalStore::stage()` saves the unapproved proposal. `Publisher::publish()` runs later through approval, not on an ordinary draft save.
+6. `ImportStore::saveManual()` validates the rows and builds the record. It writes no file.
+7. `ProposalStore::stage()` receives that record and saves it as an unapproved proposal row. `Publisher::publish()` runs later through approval, not on an ordinary draft save.
 
 Ask one question per step: **What information comes in, and what comes out?**
 

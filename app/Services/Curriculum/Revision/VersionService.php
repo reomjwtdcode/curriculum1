@@ -7,10 +7,7 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class VersionService
@@ -18,22 +15,6 @@ class VersionService
     public function set(string $id, VersionChange $change): void
     {
         abort_unless(preg_match('/\A(?:manual|import)-[a-f0-9]{64}\z/', $id), 404);
-        if (! config('curriculum_publication.catalog')) {
-            Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $change) {
-                $disk = Storage::disk('local');
-                $path = 'curriculum-imports/records/'.$id.'.json';
-                abort_unless($disk->exists($path), 404);
-                $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
-                abort_unless(($record['id'] ?? null) === $id && empty($record['removed_at']), 404);
-                $updated = $this->change($record, $change);
-                if ($updated !== $record) {
-                    File::replace($disk->path($path), json_encode($updated, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
-                }
-            });
-
-            return;
-        }
-
         DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $change) {
             $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->firstOrFail();
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();

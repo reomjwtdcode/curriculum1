@@ -21,18 +21,20 @@ class CurriculumPublicationTest extends TestCase
 
     private const PEO_ID = '11111111-1111-4111-8111-111111111111';
 
+    /** In-memory fixture records keyed by record ID (no JSON files). */
+    private array $fixtures = [];
+
     public function test_admin_deletes_parent_remarks_and_resets_approval_without_changing_versions_or_subjects(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $first = $this->record('review-admin-first', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
             'approval_remarks' => 'Remove this remark.', 'approval_history' => [
                 ['from' => 'submitted', 'to' => 'returned', 'remarks' => 'Retain this remark.', 'at' => '2026-11-01T00:00:00Z'],
                 ['from' => 'submitted', 'to' => 'approved', 'remarks' => 'Remove this remark.', 'at' => '2026-11-02T00:00:00Z'],
             ]]);
-        app(Publisher::class)->publish($first);
+        app(Publisher::class)->publish($this->fixture($first));
         $second = $this->record('review-admin-second', ['version' => 2, 'series_id' => $first, 'revision_of' => $first,
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
-        app(Publisher::class)->publish($second);
+        app(Publisher::class)->publish($this->fixture($second));
         $publication = CurriculumPublication::where('record_id', $first)->firstOrFail();
         $subjects = Subject::all()->toArray();
         $admin = \App\Models\User::factory()->create();
@@ -76,7 +78,6 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_admin_resets_proposal_status_and_deletes_legacy_remarks_without_creating_publications(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $admin = \App\Models\User::factory()->create();
         $admin->assignRole('ADMIN');
         $this->actingAs($admin);
@@ -106,14 +107,13 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_admin_can_reset_after_deleting_old_versions_and_next_approval_uses_the_reset_number(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $first = $this->record('reset-first', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
-        app(Publisher::class)->publish($first);
+        app(Publisher::class)->publish($this->fixture($first));
         $second = $this->record('reset-second', ['version' => 2, 'series_id' => $first, 'revision_of' => $first]);
-        app(Publisher::class)->publish($second);
+        app(Publisher::class)->publish($this->fixture($second));
         $third = $this->record('reset-third', ['version' => 3, 'series_id' => $first, 'revision_of' => $second,
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
-        app(Publisher::class)->publish($third);
+        app(Publisher::class)->publish($this->fixture($third));
         $admin = \App\Models\User::factory()->create();
         $admin->assignRole('ADMIN');
         $this->actingAs($admin)->put('/curricula/'.$third.'/version', ['version' => 1, 'expected_version' => 3])
@@ -147,9 +147,8 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_admin_sets_and_resets_versions_without_editing_content_or_scheduling(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $id = $this->record('admin-version', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $publication = CurriculumPublication::firstOrFail();
         $original = $publication->source_record;
         $subjects = Subject::all()->toArray();
@@ -189,11 +188,10 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_admin_cannot_duplicate_versions_and_can_delete_proposals_with_their_series(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $id = $this->record('version-one');
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $second = $this->record('version-two', ['version' => 2, 'series_id' => $id, 'revision_of' => $id]);
-        app(Publisher::class)->publish($second);
+        app(Publisher::class)->publish($this->fixture($second));
         $admin = \App\Models\User::factory()->create();
         $admin->assignRole('ADMIN');
         $this->actingAs($admin)->putJson('/curricula/'.$second.'/version', ['version' => 1, 'expected_version' => 2])
@@ -219,7 +217,6 @@ class CurriculumPublicationTest extends TestCase
     public function test_user_defined_sections_can_be_renamed_and_reordered_in_a_revision_without_reassigning_outcomes(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $first = (string) \Illuminate\Support\Str::uuid();
         $second = (string) \Illuminate\Support\Str::uuid();
         $objectives = $this->objectives();
@@ -239,7 +236,7 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null,
             ]],
         ]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $original = CurriculumPublication::firstOrFail()->source_record;
         $editor = \App\Models\User::factory()->create();
         $editor->assignRole('Department Chair');
@@ -264,7 +261,6 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_a_saved_proposal_with_an_unchecked_outcome_cannot_be_submitted(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $outcomes = $this->outcomes();
         $outcomes['ite_disciplines'][0]['peo_ids'] = [];
         $id = $this->record('unlinked-outcome', [
@@ -276,7 +272,8 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null,
             ]],
         ]);
-        app(\App\Services\Curriculum\Draft\ProposalStore::class)->stage($id, auth()->user());
+        $fixture = $this->fixture($id);
+        app(\App\Services\Curriculum\Draft\ProposalStore::class)->stage($fixture, auth()->user());
         $this->postJson('/curricula/'.$id.'/approval', ['action' => 'submit', 'confirmed' => true])
             ->assertUnprocessable()->assertJsonValidationErrors('programOutcomes.ite_disciplines.0.peo_ids');
         $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $id)->firstOrFail();
@@ -287,7 +284,6 @@ class CurriculumPublicationTest extends TestCase
     public function test_a_peo_only_edit_creates_a_revision_and_preserves_approved_objectives_and_relationships(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $id = $this->record('peo-only', [
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
             'subjects' => [[
@@ -297,7 +293,7 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null,
             ]],
         ]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $original = CurriculumPublication::firstOrFail()->source_record;
         $editor = \App\Models\User::factory()->create();
         $editor->assignRole('Department Chair');
@@ -353,7 +349,6 @@ class CurriculumPublicationTest extends TestCase
     public function test_outcome_only_revision_preserves_approved_history_and_requires_complete_groups_to_submit(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $id = $this->record('outcome-revision', [
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
             'subjects' => [[
@@ -363,7 +358,7 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null,
             ]],
         ]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $original = CurriculumPublication::firstOrFail()->source_record;
         $subjectIds = CurriculumPublication::firstOrFail()->subject_ids;
         $editor = \App\Models\User::factory()->create();
@@ -416,7 +411,7 @@ class CurriculumPublicationTest extends TestCase
     {
         $publisher = app(Publisher::class);
         $id = $this->record('source-order');
-        $publisher->publish($id);
+        $publisher->publish($this->fixture($id));
         $source = CurriculumPublication::first()->source_record;
         $record = [...$source, 'approved_proposal' => true, 'version' => 2,
             'revision_of' => $id, 'series_id' => $id, 'base_version' => 1];
@@ -448,7 +443,7 @@ class CurriculumPublicationTest extends TestCase
         DB::table('tbl_course')->where('course_id', 10)->update([
             'course_name' => 'BSAS', 'course_desc' => 'Bachelor of Science in Agricultural Systems',
         ]);
-        config(['curriculum_publication.colleges' => ['agriculture' => 1], 'curriculum_publication.catalog' => true]);
+        config(['curriculum_publication.colleges' => ['agriculture' => 1]]);
         $this->post('/curricula/programs', ['college' => 'agriculture', 'name' => 'Bachelor of Science in Agricultural Systems'])->assertRedirect();
         $program = \App\Models\Curriculum\ProgramRequest::firstOrFail();
         $url = '/curricula/programs/'.$program->id.'/review';
@@ -553,9 +548,15 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => null, 'source_page' => null,
             ]],
         ], $changes);
-        Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode($record));
+        $this->fixtures[$id] = $record;
 
         return $id;
+    }
+
+    /** The approved fixture record created by record(); publish()/plan() take the record itself. */
+    private function fixture(string $id): array
+    {
+        return $this->fixtures[$id];
     }
 
     private function outcomes(): array
@@ -591,10 +592,9 @@ class CurriculumPublicationTest extends TestCase
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
             'subjects' => [$row, [...$row, 'code' => 'TEST 1101', 'entry_type' => 'Elective option', 'specialization' => 'Track Alpha']],
         ]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $saved = CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record;
         $this->assertSame('Track Alpha', $saved['subjects'][1]['specialization']);
-        config(['curriculum_publication.catalog' => true]);
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('Major / Specialization: Track Alpha');
         $grouped = app(\App\Services\Curriculum\Catalog\CatalogExplorer::class)->groupChecklist(
             array_map(fn ($subject) => [...$subject, 'curriculum_id' => $id], $saved['subjects']),
@@ -607,7 +607,6 @@ class CurriculumPublicationTest extends TestCase
     public function test_explicit_revision_permission_proposals_save_in_place_lock_on_submission_and_only_approval_creates_version_two(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $editor = \App\Models\User::factory()->create();
         $editor->assignRole('Department Chair');
         $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
@@ -624,7 +623,7 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null,
             ]],
         ]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $original = CurriculumPublication::first()->toArray();
         $this->actingAs($chair)->get('/curricula/'.$id.'/edit')->assertForbidden();
         $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
@@ -704,7 +703,6 @@ class CurriculumPublicationTest extends TestCase
     public function test_approving_a_legacy_draft_revision_replaces_its_catalog_entry_without_deleting_history(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $chair = auth()->user();
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
@@ -718,7 +716,7 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null,
             ]],
         ]);
-        app(Publisher::class)->publish($id, retainRemoved: true);
+        app(Publisher::class)->publish($this->fixture($id), retainRemoved: true);
         $original = CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray();
         $page = $this->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
@@ -750,14 +748,13 @@ class CurriculumPublicationTest extends TestCase
             'approval_status' => 'draft', 'effective_year' => null, 'college_id' => 'agriculture',
             'review_notes' => [], 'semester_totals' => [], 'label' => 'Corrected legacy curriculum',
         ]);
-        app(Publisher::class)->publish($independent, retainRemoved: true);
+        app(Publisher::class)->publish($this->fixture($independent), retainRemoved: true);
         $this->assertEqualsCanonicalizing([$proposalId, $independent], $snapshots->active($snapshots->all())->pluck('record_id')->all());
     }
 
     public function test_map_only_revisions_keep_approved_history_and_validate_the_legend_before_submission(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $subjectId = (string) \Illuminate\Support\Str::uuid();
         $outcomes = $this->outcomes();
         foreach ($outcomes as &$rows) {
@@ -776,7 +773,7 @@ class CurriculumPublicationTest extends TestCase
                 'code' => 'TEST 101', 'title' => 'Mapped subject', 'units' => '3', 'lecture_units' => '3', 'laboratory_units' => '0',
                 'prerequisites' => 'None', 'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
                 'elective_group' => '', 'source_page' => null]]]);
-        app(Publisher::class)->publish($id);
+        app(Publisher::class)->publish($this->fixture($id));
         $original = CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray();
         $editor = \App\Models\User::factory()->create();
         $editor->assignRole('Department Chair');
@@ -816,12 +813,11 @@ class CurriculumPublicationTest extends TestCase
     public function test_unfinished_pdf_proposal_retains_source_and_failed_approval_rolls_back(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $chair = auth()->user();
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
         $fixture = $this->record('pdf-proposal-fixture');
-        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row = $this->fixture($fixture)['subjects'][0];
         $row = [...$row, 'source_page' => 1, 'lecture_units' => '3', 'laboratory_units' => '0'];
         $this->mock(\App\Services\Curriculum\Import\ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn([
             'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
@@ -877,10 +873,10 @@ class CurriculumPublicationTest extends TestCase
     {
         $id = $this->record();
         $publisher = app(Publisher::class);
-        $publisher->plan($id);
+        $publisher->plan($this->fixture($id));
         $this->assertSame(0, Curriculum::query()->count());
-        $curriculumId = $publisher->publish($id);
-        $this->assertSame($curriculumId, $publisher->publish($id));
+        $curriculumId = $publisher->publish($this->fixture($id));
+        $this->assertSame($curriculumId, $publisher->publish($this->fixture($id)));
         $this->assertSame(1, Curriculum::query()->count());
         $this->assertSame(0, CurriculumVersion::query()->first()->status);
         $this->assertNotNull(Curriculum::query()->first()->approved_date);
@@ -891,30 +887,41 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame($published->subject_ids[0], $published->curriculum->subjects->first()->id);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
         $this->assertSame('schedule-old', Subject::query()->findOrFail(900)->sched_id);
-        Storage::disk('local')->assertExists('curriculum-imports/records/'.$id.'.json');
-        $other = $publisher->publish($this->record('two'));
+        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
+        $other = $publisher->publish($this->fixture($this->record('two')));
         $this->assertNotSame($curriculumId, $other);
         $this->assertSame([1, 1], CurriculumVersion::query()->pluck('version_number')->all());
     }
 
     public function test_missing_mapping_and_disabled_publication_do_not_write(): void
     {
-        $id = $this->record();
+        $publisher = app(Publisher::class);
+        $record = $this->fixture($this->record());
         config(['curriculum_publication.programs' => []]);
-        $this->artisan('curriculum:publish', ['record' => $id])->assertFailed();
+        $this->assertPublicationRejected(fn () => $publisher->plan($record));
         config(['curriculum_publication.enabled' => false]);
-        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        $this->assertPublicationRejected(fn () => $publisher->publish($record));
         $this->assertSame(0, Curriculum::query()->count());
+    }
+
+    private function assertPublicationRejected(\Closure $publish): void
+    {
+        try {
+            $publish();
+            $this->fail('Publication should have been rejected.');
+        } catch (ValidationException) {
+            $this->addToAssertionCount(1);
+        }
     }
 
     public function test_changed_published_record_is_rejected_without_overwriting_subjects(): void
     {
         $publisher = app(Publisher::class);
         $id = $this->record();
-        $publisher->publish($id);
+        $publisher->publish($this->fixture($id));
         $this->record('one', ['label' => 'Changed']);
         try {
-            $publisher->publish($id);
+            $publisher->publish($this->fixture($id));
             $this->fail('Changed content must not silently replace published history.');
         } catch (ValidationException) {
             $this->assertSame('Reviewed curriculum', Curriculum::query()->first()->code);
@@ -926,7 +933,7 @@ class CurriculumPublicationTest extends TestCase
     {
         Subject::creating(fn () => throw new \RuntimeException('Simulated write failure'));
         try {
-            app(Publisher::class)->publish($this->record());
+            app(Publisher::class)->publish($this->fixture($this->record()));
             $this->fail('Simulated failure should propagate.');
         } catch (\RuntimeException $exception) {
             $this->assertSame('Simulated write failure', $exception->getMessage());
@@ -941,18 +948,17 @@ class CurriculumPublicationTest extends TestCase
     public function test_unknown_effectivity_and_removed_records_are_not_published(): void
     {
         foreach ([['removed_at' => '2026-10-19']] as $index => $changes) {
-            $this->artisan('curriculum:publish', ['record' => $this->record((string) $index, $changes), '--write' => true])->assertFailed();
+            $record = $this->fixture($this->record((string) $index, $changes));
+            $this->assertPublicationRejected(fn () => app(Publisher::class)->publish($record));
         }
         $this->assertSame(0, Curriculum::query()->count());
         $this->assertSame('publication_test', (new Program())->getConnectionName());
     }
 
-    public function test_database_catalog_survives_missing_json_and_withdrawal_retains_subjects(): void
+    public function test_database_catalog_lists_publications_and_withdrawal_retains_subjects(): void
     {
         $id = $this->record('catalog', ['effective_year' => null, 'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
-        app(Publisher::class)->publish($id);
-        config(['curriculum_publication.catalog' => true]);
-        Storage::disk('local')->delete('curriculum-imports/records/'.$id.'.json');
+        app(Publisher::class)->publish($this->fixture($id));
         $catalog = app(\App\Services\Curriculum\Catalog\CatalogRepository::class)->load();
         $this->assertCount(1, $catalog['curricula']);
         $this->assertNull($catalog['curricula'][0]['effective_year']);
@@ -966,11 +972,10 @@ class CurriculumPublicationTest extends TestCase
     public function test_browser_manual_save_stages_a_proposal_until_oloi_approval(): void
     {
         $this->withCredentials();
-        config(['curriculum_publication.catalog' => true]);
         $page = $this->get('/curricula/create')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $fixture = $this->record('http');
-        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row = $this->fixture($fixture)['subjects'][0];
         $row['lecture_units'] = '3';
         $row['laboratory_units'] = '0';
         $row['code'] = 'GEELC 1';
@@ -1005,10 +1010,9 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_withdrawn_pdf_can_be_reimported_without_overwriting_archive(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $store = app(\App\Services\Curriculum\Import\ImportStore::class);
         $fixture = $this->record('fixture');
-        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row = $this->fixture($fixture)['subjects'][0];
         $row['source_page'] = 1;
         $row['lecture_units'] = '3';
         $row['laboratory_units'] = '0';
@@ -1019,17 +1023,18 @@ class CurriculumPublicationTest extends TestCase
         $metadata = ['program' => self::PROGRAM, 'title' => 'Repeat PDF', 'effectiveYear' => '2024'];
         $first = $store->preview($pdf(), $metadata, 'owner');
         $old = $store->save($first['token'], 'owner', $first['subjects']);
-        app(Publisher::class)->publish($old, approvedRecord: [...json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$old.'.json'), true), 'approval_status' => 'approved']);
-        $archive = Storage::disk('local')->get('curriculum-imports/records/'.$old.'.json');
+        $approved = ['approval_status' => 'approved', 'version' => 1, 'is_proposal' => false];
+        app(Publisher::class)->publish([...$this->savedRecord($old), ...$approved]);
         app(\App\Services\Curriculum\Revision\RemovalService::class)->remove($old);
+        $archive = $this->savedRecord($old);
         $next = $store->preview($pdf(), $metadata, 'owner');
         $parallel = $store->preview($pdf(), $metadata, 'another-owner');
         $new = $store->save($next['token'], 'owner', $next['subjects']);
         $this->assertNotSame($old, $new);
         $this->assertSame($new, $store->draft($parallel['token'], 'another-owner')['id']);
         $this->assertSame($new, $store->save($next['token'], 'owner', $next['subjects']));
-        app(Publisher::class)->publish($new, approvedRecord: [...json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$new.'.json'), true), 'approval_status' => 'approved']);
-        $this->assertSame($archive, Storage::disk('local')->get('curriculum-imports/records/'.$old.'.json'));
+        app(Publisher::class)->publish([...$this->savedRecord($new), ...$approved]);
+        $this->assertSame($archive, $this->savedRecord($old));
         $this->assertSame(2, CurriculumPublication::query()->count());
         $this->assertSame(1, CurriculumPublication::query()->whereNull('removed_at')->count());
         $this->expectException(ValidationException::class);
@@ -1038,26 +1043,22 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_fractional_units_and_unrelated_majors_are_rejected(): void
     {
-        $id = $this->record();
-        $path = 'curriculum-imports/records/'.$id.'.json';
-        $record = json_decode(Storage::disk('local')->get($path), true);
+        $record = $this->fixture($this->record());
         $record['subjects'][0]['units'] = 2.5;
-        Storage::disk('local')->put($path, json_encode($record));
-        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        $this->assertPublicationRejected(fn () => app(Publisher::class)->publish($record));
         $specialization = collect(app(\App\Services\Curriculum\Reference\ProgramManifest::class)->reference()['programs'])
             ->first(fn ($entry) => $entry['major_name'] !== null);
         config(['curriculum_publication.programs.'.$specialization['id'] => ['course_id' => 10, 'major_id' => 20]]);
         DB::table('tbl_major')->insert(['major_id' => 20, 'course_id' => 99]);
-        $id = $this->record('specialization', ['program_id' => $specialization['id']]);
-        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        $record = $this->fixture($this->record('specialization', ['program_id' => $specialization['id']]));
+        $this->assertPublicationRejected(fn () => app(Publisher::class)->publish($record));
         $this->assertSame(0, Curriculum::query()->count());
     }
 
     public function test_retained_file_without_publication_does_not_block_reimport(): void
     {
-        config(['curriculum_publication.catalog' => true]);
         $fixture = $this->record('orphan-row');
-        $row = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$fixture.'.json'), true)['subjects'][0];
+        $row = $this->fixture($fixture)['subjects'][0];
         $row['source_page'] = 1;
         $row['lecture_units'] = '3';
         $row['laboratory_units'] = '0';
@@ -1082,19 +1083,18 @@ class CurriculumPublicationTest extends TestCase
     public function test_pdf_publication_checks_source_and_retains_original_file(): void
     {
         $manualId = $this->record();
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$manualId.'.json'), true);
+        $record = $this->fixture($manualId);
         $id = 'import-'.hash('sha256', 'pdf');
         $record['id'] = $id;
         $record['subjects'][0]['source_page'] = 1;
         $pdfPath = 'curriculum-imports/sources/'.$id.'.pdf';
         $record['source'] = ['pdf_path' => $pdfPath, 'sha256' => hash('sha256', 'original-pdf'), 'pages' => [1]];
-        Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode($record));
-        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertFailed();
+        // Without the retained PDF the checksum check fails; with it, publication succeeds.
+        $this->assertPublicationRejected(fn () => app(Publisher::class)->publish($record));
         Storage::disk('local')->put($pdfPath, 'original-pdf');
-        $this->artisan('curriculum:publish', ['record' => $id, '--write' => true])->assertSuccessful();
+        app(Publisher::class)->publish($record);
         $this->assertSame('original-pdf', Storage::disk('local')->get($pdfPath));
         $this->assertSame($record, CurriculumPublication::query()->first()->source_record);
-        config(['curriculum_publication.catalog' => true]);
         auth()->user()->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
         auth()->user()->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
         $owner = 'pdf-revision-owner';

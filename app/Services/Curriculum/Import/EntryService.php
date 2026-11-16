@@ -7,7 +7,6 @@ use App\Data\Curriculum\PdfExtraction;
 use App\Exceptions\CurriculumOperationFailed;
 use App\Models\Curriculum\WorkingDraft;
 use App\Models\User;
-use App\Services\Curriculum\Draft\ProposalStore;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -17,7 +16,6 @@ class EntryService
     public function __construct(
         private readonly ImportStore $store,
         private readonly ManualDraftIdentity $identity,
-        private readonly ProposalStore $proposals,
     ) {
     }
 
@@ -49,8 +47,8 @@ class EntryService
                 $submission->programOutcomes ?? [],
                 $submission->programObjectives ?? [],
                 $submission->curriculumMap ?? [],
+                $actor,
             );
-            $this->stageProposalIfEnabled($id);
             if ($workingDraftId !== null) {
                 WorkingDraft::ownedBy($actor)->whereKey($workingDraftId)->delete();
             }
@@ -68,13 +66,6 @@ class EntryService
         }
     }
 
-    private function stageProposalIfEnabled(string $id, bool $unfinished = false): void
-    {
-        if (config('curriculum_publication.catalog')) {
-            $this->proposals->stage($id, auth()->user(), $unfinished);
-        }
-    }
-
     public function saveImport(ChecklistSubmission $submission, bool $unfinished = false): string
     {
         try {
@@ -87,7 +78,6 @@ class EntryService
                 $submission->programObjectives ?? [],
                 $submission->curriculumMap ?? [],
             );
-            $this->stageProposalIfEnabled($id, $unfinished);
 
             return $id;
         } catch (ValidationException $exception) {

@@ -166,17 +166,21 @@ class NativeCurriculumTest extends TestCase
         ]]);
         $response = $this->postJson('/curricula/manual', $form)->assertOk()->assertJsonPath('success', true);
         $id = $response->json('data.id');
-        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $saved = $this->savedRecord($id);
         $this->assertSame(' Original  Title ', $saved['subjects'][0]['title']);
         $this->assertSame('0', $saved['subjects'][0]['laboratory_units']);
         $this->assertSame('-', $saved['subjects'][0]['prerequisites']);
         $this->assertNull($saved['source']['pdf_path']);
         $this->assertNull($saved['subjects'][0]['source_page']);
-        $this->assertSame(1, $saved['version']);
+        // A new save is a draft proposal; it gets a version number when OLOI approves it.
+        $this->assertNull($saved['version']);
+        $this->assertSame('draft', $saved['approval_status']);
         $this->assertNull($saved['effective_year']);
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('5 checklist units')->assertSee('Manual entry');
         $this->postJson('/curricula/manual', array_replace($form, ['title' => 'Changed retry']))->assertOk()->assertJsonPath('data.id', $id);
-        $this->assertCount(1, Storage::disk('local')->files('curriculum-imports/records'));
+        $this->assertSame(1, \App\Models\Cais\CurriculumProposal::where('record_id', $id)->count());
+        $this->assertSame('Manual curriculum', $this->savedRecord($id)['label']);
+        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
     }
 
     public function test_manual_multiple_prerequisites_and_specific_text_are_saved_and_displayed(): void
@@ -195,7 +199,7 @@ class NativeCurriculumTest extends TestCase
                 'prerequisites' => 'untrusted display text']),
         ]]);
         $id = $this->postJson('/curricula/manual', $form)->assertOk()->json('data.id');
-        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $saved = $this->savedRecord($id);
         $this->assertSame([$first, $second], $saved['subjects'][2]['prerequisite_subjects']);
         $this->assertSame('  Third-year standing  ', $saved['subjects'][2]['prerequisite_text']);
         $this->assertSame('IT 1100, IT 1101;   Third-year standing  ', $saved['subjects'][2]['prerequisites']);
@@ -210,7 +214,7 @@ class NativeCurriculumTest extends TestCase
             $this->row(['lecture_units' => '1', 'laboratory_units' => '2', 'units' => '12']),
         ]]);
         $id = $this->postJson('/curricula/manual', $form)->assertOk()->json('data.id');
-        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $saved = $this->savedRecord($id);
         $this->assertSame(['4', '0', '3'], array_column($saved['subjects'], 'units'));
         $this->assertSame('0', $saved['subjects'][1]['laboratory_units']);
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('7 checklist units');
@@ -250,12 +254,12 @@ class NativeCurriculumTest extends TestCase
             $this->postJson('/curricula/manual', array_replace($form, ['major' => $major]))->assertUnprocessable()->assertJsonValidationErrors('major');
         }
         $response = $this->postJson('/curricula/manual', array_replace($form, ['major' => self::BOTANY]))->assertOk();
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$response->json('data.id').'.json'), true);
+        $record = $this->savedRecord($response->json('data.id'));
         $this->assertSame(self::BOTANY, $record['program_id']);
         $this->assertSame(self::BIOLOGY, $record['base_program_id']);
         $this->assertSame('Botany', $record['major_name']);
         $response = $this->postJson('/curricula/manual', $this->form(['program' => self::BIOLOGY, 'major' => '']))->assertOk();
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$response->json('data.id').'.json'), true);
+        $record = $this->savedRecord($response->json('data.id'));
         $this->assertSame(self::BIOLOGY, $record['program_id']);
         $this->assertNull($record['major_name']);
         $this->extract(['program' => self::BIOLOGY])->assertUnprocessable()->assertJsonValidationErrors('pdf');
@@ -274,7 +278,7 @@ class NativeCurriculumTest extends TestCase
         $response = $this->postJson('/curricula/imports', $body)->assertOk();
         $id = $response->json('data.id');
         $this->postJson('/curricula/imports', $body)->assertOk()->assertJsonPath('data.id', $id);
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $record = $this->savedRecord($id);
         $this->assertSame(' Corrected  Title ', $record['subjects'][0]['title']);
         $this->assertSame('0', $record['subjects'][0]['laboratory_units']);
         $this->assertSame('2', $record['subjects'][0]['units']);
@@ -297,7 +301,7 @@ class NativeCurriculumTest extends TestCase
         $this->postJson('/curricula/imports', $body)->assertUnprocessable()->assertJsonValidationErrors('rows.1.prerequisite_subjects');
         $body['rows'][1]['semester'] = 2;
         $id = $this->postJson('/curricula/imports', $body)->assertOk()->json('data.id');
-        $saved = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $saved = $this->savedRecord($id);
         $this->assertSame('-', $saved['extraction']['subjects'][0]['prerequisites']);
         $this->assertSame('-', $saved['subjects'][0]['prerequisites']);
         $this->assertSame('IT 1100; Consent of instructor', $saved['subjects'][1]['prerequisites']);

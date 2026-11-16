@@ -115,7 +115,7 @@ The editor has three unfinished-save cases: a new manual working draft, an impor
 | Publication and host consumers | `Publisher`, `Models/Cais/`, `database/migrations/cais/` | Host checklist/scheduling joins and preservation of historical subject IDs |
 | Host layout and asset URL | `resources/views/index.blade.php`, workspace component, `CurriculumScripts` | Mount path and shared host layout; retain Laravel asset base/import map handling |
 
-`curriculum_publication.catalog` chooses database-backed catalog/proposal behavior. `curriculum_publication.enabled` gates publication. `local_mappings` is a local reference facility, not permission to invent production identifiers. These settings are distinct; enabling one does not complete integration. Do not point tests or unreviewed migrations at production.
+The catalog and proposals are always database-backed (the old file-storage switch was removed on November 16, 2026). `curriculum_publication.enabled` gates publication. `local_mappings` is a local reference facility, not permission to invent production identifiers. These settings are distinct; enabling one does not complete integration. Do not point tests or unreviewed migrations at production.
 
 The table target is settled as `tbl_subjects`. The host scheduling/checklist queries and major-aware effective selection still require verification. Keep entry/import endpoints inside their existing Gate-protected route group. Preserve transaction locks, duplicate checks, stale-edit checks and record-level authorization during integration.
 

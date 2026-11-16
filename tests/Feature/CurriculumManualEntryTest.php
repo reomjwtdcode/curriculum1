@@ -101,8 +101,9 @@ class CurriculumManualEntryTest extends TestCase
         $this->assertNotSame($id, $nextId);
         $records = collect(app(CatalogRepository::class)->load()['curricula'])->where('source_kind', 'manual');
         $this->assertCount(2, $records);
-        $this->assertSame([1], $records->pluck('version')->unique()->values()->all());
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        // Both forms are independent draft proposals; versions are assigned on OLOI approval.
+        $this->assertSame([null], $records->pluck('version')->unique()->values()->all());
+        $record = $this->savedRecord($id);
         $this->assertSame('3', $record['subjects'][0]['units']);
     }
 

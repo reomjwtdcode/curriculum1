@@ -2,10 +2,13 @@
 
 namespace App\Services\Curriculum\Import;
 
+use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
+use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Approval\Remarks;
 use App\Services\Curriculum\Catalog\Snapshots;
+use App\Services\Curriculum\Draft\ProposalStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\ChecklistPrerequisites;
 use App\Services\Curriculum\Validation\ChecklistUnits;
@@ -15,7 +18,6 @@ use App\Services\Curriculum\Validation\Filename;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -56,32 +58,29 @@ class ImportStore
         $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
         app(Filename::class)->validate($pdf->getClientOriginalName(), $program);
         $hash = hash_file('sha256', $pdf->getRealPath());
-        if (config('curriculum_publication.catalog')) {
-            foreach (app(Snapshots::class)->all() as $active) {
-                $record = $active->source_record;
-                if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
-                    throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
-                }
+        foreach (app(Snapshots::class)->all() as $active) {
+            $record = $active->source_record;
+            if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
+                throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
             }
         }
         $id = 'import-'.hash('sha256', $metadata['program'].'|'.$hash);
         // Retain each withdrawn generation; a replacement gets a distinct stable ID.
         // Concurrent previews resolve to the same replacement, keeping save locking effective.
         while (true) {
-            $publication = config('curriculum_publication.catalog')
-                ? CurriculumPublication::query()->where('record_id', $id)->first()
-                : null;
-            $recordPath = 'curriculum-imports/records/'.$id.'.json';
-            $disk = Storage::disk('local');
-            $exists = $disk->exists($recordPath);
-            if (! $publication && ! $exists) {
+            $publication = CurriculumPublication::query()->where('record_id', $id)->first();
+            $proposal = $publication ? null : CurriculumProposal::query()->where('record_id', $id)->first();
+            // Old backup JSON files (from before Nov 16, 2026) are not catalog entries,
+            // but they keep their IDs reserved so a new upload never reuses one.
+            $backupExists = Storage::disk('local')->exists('curriculum-imports/records/'.$id.'.json');
+            if (! $publication && ! $proposal && ! $backupExists) {
                 break;
             }
-            // In database mode, retained files without publications are not
-            // catalog entries. Reserve their IDs but allow a new generation.
-            $removed = config('curriculum_publication.catalog')
-                ? (! $publication || $publication->removed_at !== null)
-                : ! empty(json_decode($disk->get($recordPath), true, 512, JSON_THROW_ON_ERROR)['removed_at']);
+            $removed = match (true) {
+                $publication !== null => $publication->removed_at !== null,
+                $proposal !== null => $proposal->removed_at !== null,
+                default => true,
+            };
             if (! $removed) {
                 throw ValidationException::withMessages(['pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.']);
             }
@@ -217,8 +216,10 @@ class ImportStore
         return app(ChecklistUnits::class)->validate($rows, calculate: true);
     }
 
-    public function saveManual(string $token, string $owner, array $metadata, mixed $rows, array $outcomes = [], array $objectives = [], array $map = []): string
+    /** Saves a manual curriculum as a database proposal. Retrying the same form returns the same ID. */
+    public function saveManual(string $token, string $owner, array $metadata, mixed $rows, array $outcomes = [], array $objectives = [], array $map = [], ?User $actor = null): string
     {
+        $actor = $this->actor($actor);
         $objectives = app(ProgramOutcomes::class)->validateObjectives($objectives);
         $outcomes = app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
         Validator::make(['token' => $token, 'owner' => $owner], [
@@ -235,10 +236,8 @@ class ImportStore
         // A signed, locked form token and session identity make retries idempotent.
         $id = 'manual-'.hash('sha256', $owner.'|'.$token);
 
-        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows, $outcomes, $objectives, $map) {
-            $disk = Storage::disk('local');
-            $recordPath = 'curriculum-imports/records/'.$id.'.json';
-            if ($disk->exists($recordPath)) {
+        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows, $outcomes, $objectives, $map, $actor) {
+            if ($this->savedRecord($id) !== null) {
                 return $id;
             }
             $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
@@ -257,15 +256,15 @@ class ImportStore
                 'program_objectives' => $objectives,
                 'review_notes' => [], 'semester_totals' => [],
             ];
-            $disk->makeDirectory('curriculum-imports/records');
-            File::replace($disk->path($recordPath), json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
 
-            return $id;
+            return app(ProposalStore::class)->stage($record, $actor);
         });
     }
 
-    public function save(string $token, string $owner, mixed $rows, bool $unfinished = false, array $outcomes = [], array $objectives = [], array $map = []): string
+    /** Saves a reviewed PDF import as a database proposal and retains the PDF in sources/. */
+    public function save(string $token, string $owner, mixed $rows, bool $unfinished = false, array $outcomes = [], array $objectives = [], array $map = [], ?User $actor = null): string
     {
+        $actor = $this->actor($actor);
         $objectives = app(ProgramOutcomes::class)->validateObjectives($objectives);
         $outcomes = app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
         $draft = $this->draft($token, $owner);
@@ -275,12 +274,11 @@ class ImportStore
         $rows = app(ChecklistUnits::class)->validate($rows);
         $map = app(CurriculumMap::class)->validate($map, $rows, $outcomes, $objectives);
 
-        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished, $outcomes, $objectives, $map) {
+        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished, $outcomes, $objectives, $map, $actor) {
             $disk = Storage::disk('local');
-            $recordPath = 'curriculum-imports/records/'.$draft['id'].'.json';
-            if ($disk->exists($recordPath)) {
-                $existing = json_decode($disk->get($recordPath), true, 512, JSON_THROW_ON_ERROR);
-                if ($existing['draft_token'] !== $draft['token']) {
+            $existing = $this->savedRecord($draft['id']);
+            if ($existing !== null) {
+                if (($existing['draft_token'] ?? null) !== $draft['token']) {
                     throw ValidationException::withMessages(['pdf' => 'This PDF was already imported for this program.']);
                 }
                 return $draft['id'];
@@ -310,41 +308,55 @@ class ImportStore
                 'review_notes' => $draft['extraction']['review_notes'],
                 'semester_totals' => $draft['extraction']['semester_totals'],
             ];
-            if (! $disk->copy($draft['path'], $record['source']['pdf_path'])) {
+            // Retain the PDF before saving the row: Publisher::plan() checks its checksum.
+            // Remember whether this save created the file, so a failure never deletes
+            // a PDF that was already there.
+            $sourcePath = $record['source']['pdf_path'];
+            $createdSource = ! $disk->exists($sourcePath);
+            if ($createdSource && ! $disk->copy($draft['path'], $sourcePath)) {
                 throw new \RuntimeException('Unable to retain curriculum source.');
             }
-            $disk->makeDirectory('curriculum-imports/records');
-            // Publish the complete manifest atomically, after the original PDF is retained.
-            File::replace($disk->path($recordPath), json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+            try {
+                app(ProposalStore::class)->stage($record, $actor, $unfinished);
+            } catch (\Throwable $exception) {
+                if ($createdSource) {
+                    $disk->delete($sourcePath);
+                }
+                throw $exception;
+            }
             $disk->delete($draft['path']);
 
             return $draft['id'];
         });
     }
 
+    /** The saved record for an ID (open, removed, or published), or null when nothing is saved yet. */
+    private function savedRecord(string $id): ?array
+    {
+        $saved = CurriculumPublication::query()->where('record_id', $id)->first()
+            ?? CurriculumProposal::query()->where('record_id', $id)->first();
+
+        return $saved?->source_record;
+    }
+
+    private function actor(?User $actor): User
+    {
+        $actor ??= auth()->user();
+        abort_unless($actor instanceof User, 403);
+
+        return $actor;
+    }
+
     public function appendToCatalog(array $catalog): array
     {
-        $disk = Storage::disk('local');
-        $records = [];
-        $activeRecordIds = null;
-        if (config('curriculum_publication.catalog')) {
-            $snapshots = app(Snapshots::class);
-            $publications = $snapshots->all();
-            $activeRecordIds = $snapshots->active($publications)->keyBy('record_id')->all();
-            $records = $publications->map(fn ($publication) => $publication->source_record)->all();
-        } else {
-            foreach ($disk->files('curriculum-imports/records') as $path) {
-                if (! str_ends_with($path, '.json')) {
-                    continue;
-                }
-                $record = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
-                $records[] = $record;
-            }
-        }
+        $snapshots = app(Snapshots::class);
+        $publications = $snapshots->all();
+        $activeRecordIds = $snapshots->active($publications)->keyBy('record_id')->all();
+        $records = $publications->map(fn ($publication) => $publication->source_record)->all();
         $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
             && (! request()->route() || app(AccessScope::class)->canView(auth()->user(), $record)))
             ->keyBy('id')->all();
-        $activeRecords = $activeRecordIds === null ? $permittedRecords : array_intersect_key($permittedRecords, $activeRecordIds);
+        $activeRecords = array_intersect_key($permittedRecords, $activeRecordIds);
         $latestVersions = [];
         foreach ($activeRecords as $candidate) {
             $series = $candidate['series_id'] ?? $candidate['id'];

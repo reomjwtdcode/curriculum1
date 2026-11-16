@@ -76,22 +76,20 @@ class CurriculumMajorSelectionTest extends TestCase
 
     public function test_older_specialized_records_still_load_without_rewriting_them(): void
     {
-        $disk = Storage::disk('local');
         $id = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', [
             'program' => self::BOTANY, 'title' => 'Older Botany curriculum',
         ], [$this->row()]);
-        $path = 'curriculum-imports/records/'.$id.'.json';
-        $record = json_decode($disk->get($path), true);
+        $record = $this->savedRecord($id);
         foreach (['base_program_id', 'base_program_name', 'major_key', 'major_name'] as $field) {
             unset($record[$field]);
         }
-        $original = json_encode($record);
-        $disk->put($path, $original);
+        $this->replaceSavedRecord($id, $record);
+        $original = $this->savedRecord($id);
         $catalog = app(CatalogRepository::class)->load();
         $curriculum = collect($catalog['curricula'])->firstWhere('id', $id);
         $this->assertSame('Botany', $curriculum['major_name']);
         $this->assertSame(self::BIOLOGY, $curriculum['base_program_id']);
         $this->assertSame('Botany', collect($catalog['subjects'])->firstWhere('curriculum_id', $id)['major_name']);
-        $this->assertSame($original, $disk->get($path));
+        $this->assertSame($original, $this->savedRecord($id));
     }
 }

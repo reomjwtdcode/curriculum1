@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Cais\CurriculumProposal;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
 use App\Services\Curriculum\Import\ImportStore;
@@ -35,7 +36,7 @@ class CurriculumImportTest extends TestCase
             'programOutcomes' => $outcomes,
             'programObjectives' => $objectives,
         ])->assertOk()->json('data.id');
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $record = $this->savedRecord($id);
         $this->assertSame($outcomes['all_programs'], $record['program_outcomes']['all_programs']);
         $this->assertSame($objectives, $record['program_objectives']);
         $this->assertSame($this->extraction(), $record['extraction']);
@@ -116,7 +117,8 @@ class CurriculumImportTest extends TestCase
         $data = app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
         $imported = collect($data['curricula'])->whereIn('id', $ids);
         $this->assertCount(3, $imported);
-        $this->assertSame([1], $imported->pluck('version')->unique()->values()->all());
+        // Each upload is a separate draft proposal; versions are assigned on OLOI approval.
+        $this->assertSame([null], $imported->pluck('version')->unique()->values()->all());
         $this->assertSame([true], $imported->pluck('is_latest')->unique()->values()->all());
         $this->assertSame([null], $imported->pluck('effective_year')->unique()->values()->all());
         $this->assertSame([self::AGRICULTURE, self::BSIT], $imported->pluck('program_id')->unique()->values()->sort()->values()->all());
@@ -135,9 +137,48 @@ class CurriculumImportTest extends TestCase
         $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
         $id = $store->save($preview['token'], 'owner', $preview['subjects']);
         $this->assertSame($id, $store->save($preview['token'], 'owner', $preview['subjects']));
-        $this->assertCount(1, Storage::disk('local')->files('curriculum-imports/records'));
+        $this->assertSame(1, CurriculumProposal::where('record_id', $id)->count());
+        $this->assertSame([], Storage::disk('local')->files('curriculum-imports/records'));
+        // Retrying a successful save leaves the retained PDF in place.
+        Storage::disk('local')->assertExists('curriculum-imports/sources/'.$id.'.pdf');
         $this->expectException(ValidationException::class);
         $store->preview($this->pdf(), $this->metadata(), 'owner');
+    }
+
+    public function test_failed_save_deletes_only_the_pdf_this_save_created(): void
+    {
+        $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
+        $store = app(ImportStore::class);
+        $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
+        $draft = $store->draft($preview['token'], 'owner');
+        $source = 'curriculum-imports/sources/'.$draft['id'].'.pdf';
+        config(['curriculum_publication.programs' => []]); // Makes saving the database row fail.
+        try {
+            $store->save($preview['token'], 'owner', $preview['subjects']);
+            $this->fail('The save should fail without a program mapping.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('publication', $exception->errors());
+        }
+        Storage::disk('local')->assertMissing($source);
+        Storage::disk('local')->assertExists($draft['path']); // The upload stays so the user can retry.
+        $this->assertSame(0, CurriculumProposal::count());
+    }
+
+    public function test_failed_save_keeps_a_pdf_that_already_existed(): void
+    {
+        $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andReturn($this->extraction());
+        $store = app(ImportStore::class);
+        $preview = $store->preview($this->pdf(), $this->metadata(), 'owner');
+        $source = 'curriculum-imports/sources/'.$store->draft($preview['token'], 'owner')['id'].'.pdf';
+        Storage::disk('local')->put($source, 'retained before this save');
+        config(['curriculum_publication.programs' => []]); // Makes saving the database row fail.
+        try {
+            $store->save($preview['token'], 'owner', $preview['subjects']);
+            $this->fail('The save should fail without a program mapping.');
+        } catch (ValidationException) {
+        }
+        $this->assertSame('retained before this save', Storage::disk('local')->get($source));
+        $this->assertSame(0, CurriculumProposal::count());
     }
 
     public function test_draft_owner_and_expiry_are_checked(): void

@@ -43,8 +43,6 @@ class RevisionService
 
     public function find(string $id): CurriculumPublication|CurriculumProposal
     {
-        abort_unless(config('curriculum_publication.catalog'), 404);
-
         return app(Snapshots::class)->find($id);
     }
 

@@ -74,7 +74,6 @@ class CurriculumDownloadTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        config(['curriculum_publication.catalog' => false]);
         $row = [
             'code' => 'IT 1100', 'title' => 'Computing & Society', 'units' => '3',
             'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => '-',
@@ -92,9 +91,7 @@ class CurriculumDownloadTest extends TestCase
 
     private function record(array $changes): void
     {
-        $path = 'curriculum-imports/records/'.$this->id.'.json';
-        $record = json_decode(Storage::disk('local')->get($path), true);
-        Storage::disk('local')->put($path, json_encode([...$record, ...$changes]));
+        $this->changeSavedRecord($this->id, $changes);
     }
 
     public function test_all_roles_download_approved_curricula_and_see_the_action(): void
@@ -150,9 +147,7 @@ class CurriculumDownloadTest extends TestCase
 
     public function test_multi_page_pdf_preserves_source_values_and_escapes_markup(): void
     {
-        $path = 'curriculum-imports/records/'.$this->id.'.json';
-        $record = json_decode(Storage::disk('local')->get($path), true);
-        $row = $record['subjects'][0];
+        $row = $this->savedRecord($this->id)['subjects'][0];
         $rows = [];
         for ($i = 0; $i < 70; $i++) {
             $rows[] = [...$row, 'code' => 'IT '.(1100 + $i),

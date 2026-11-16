@@ -24,22 +24,18 @@ class Publisher
     {
     }
 
-    public function plan(string $recordId, bool $retainRemoved = false, ?array $snapshot = null, bool $unfinished = false): PublicationPlan
+    /** Validates a curriculum record (passed in by the caller) and resolves its CAIS program mapping. */
+    public function plan(array $record, bool $retainRemoved = false, bool $unfinished = false): PublicationPlan
     {
-        Validator::make(['record' => $recordId], ['record' => ['required', 'regex:/^(manual|import)-[a-f0-9]{64}$/']])->validate();
         $disk = Storage::disk('local');
-        $path = 'curriculum-imports/records/'.$recordId.'.json';
-        if ($snapshot === null && ! $disk->exists($path)) {
-            $this->reject('Saved curriculum record was not found.');
-        }
-        $raw = $snapshot === null ? $disk->get($path) : json_encode($snapshot, JSON_THROW_ON_ERROR);
-        $record = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        $raw = json_encode($record, JSON_THROW_ON_ERROR);
         Validator::make($record, [
-            'id' => ['required', 'in:'.$recordId], 'program_id' => ['required', 'string'],
+            'id' => ['required', 'string', 'regex:/^(manual|import)-[a-f0-9]{64}$/'], 'program_id' => ['required', 'string'],
             'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'min:1'],
             'effective_year' => ['nullable', 'string', 'max:32'],
             'subjects' => ['present', 'array', $unfinished ? 'min:0' : 'min:1', 'max:500'], 'source' => ['required', 'array'],
         ])->validate();
+        $recordId = $record['id'];
         if (! $retainRemoved && ! empty($record['removed_at'])) {
             $this->reject('Removed curricula cannot be published.');
         }
@@ -76,14 +72,16 @@ class Publisher
         return new PublicationPlan($record, hash('sha256', $raw), $courseId, $majorId);
     }
 
-    public function publish(string $recordId, bool $retainRemoved = false, ?array $approvedRecord = null): int
+    /** Writes an approved record to the CAIS tables as an inactive curriculum. Retrying the same record is idempotent. */
+    public function publish(array $approvedRecord, bool $retainRemoved = false): int
     {
         if (! config('curriculum_publication.enabled')) {
             $this->reject('Database publication is disabled. Review the target and mappings before enabling it.');
         }
 
-        return DB::connection(config('curriculum.connection'))->transaction(function () use ($recordId, $retainRemoved, $approvedRecord) {
-            $plan = $this->plan($recordId, $retainRemoved, $approvedRecord);
+        return DB::connection(config('curriculum.connection'))->transaction(function () use ($retainRemoved, $approvedRecord) {
+            $plan = $this->plan($approvedRecord, $retainRemoved);
+            $recordId = $plan->record['id'];
             if (! $retainRemoved && ($plan->record['approval_status'] ?? '') !== 'approved') {
                 $this->reject('Save a proposal and obtain OLOI approval before creating an official version.');
             }

@@ -89,7 +89,7 @@ class ApprovalService
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;
                 $record['approved_proposal'] = true;
-                app(Publisher::class)->publish($id, approvedRecord: $record);
+                app(Publisher::class)->publish($record);
                 $publication->official_record_id = $id;
                 $publication->open_series_id = null;
             } elseif ($next === 'approved') {

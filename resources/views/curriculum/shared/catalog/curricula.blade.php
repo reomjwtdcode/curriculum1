@@ -47,7 +47,7 @@
                     @can('download-curriculum', [$selectedCurriculum])
                         <a class="button-secondary" href="{{ route('curricula.download', $selectedCurriculum['id']) }}" download>Download checklist (PDF)</a>
                     @endcan
-                    @if (config('curriculum_publication.catalog') && ($selectedCurriculum['imported'] ?? false))
+                    @if ($selectedCurriculum['imported'] ?? false)
                         @can ('edit-curriculum', [$selectedCurriculum])
                             <a
                                 class="button-primary"

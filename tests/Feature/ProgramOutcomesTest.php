@@ -318,7 +318,7 @@ class ProgramOutcomesTest extends TestCase
         $token = (string) Str::uuid();
         $id = $store->saveManual($token, 'owner', $metadata, $rows, $outcomes);
         $this->assertSame($id, $store->saveManual($token, 'owner', $metadata, $rows, []));
-        $record = json_decode(Storage::disk('local')->get('curriculum-imports/records/'.$id.'.json'), true);
+        $record = $this->savedRecord($id);
         $this->assertSame('Original outcome.', $record['program_outcomes']['all_programs'][0]['description']);
         $this->assertNull($record['source']['pdf_path']);
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('Original outcome.')
