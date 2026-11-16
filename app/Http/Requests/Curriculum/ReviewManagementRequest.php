@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ReviewChange;
+use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ReviewManagementRequest extends FormRequest
@@ -19,7 +20,7 @@ class ReviewManagementRequest extends FormRequest
             'review_token' => ['required', 'regex:/\A[a-f0-9]{64}\z/'],
             'remark_key' => ['required_if:action,delete-remark', 'nullable', 'regex:/\A(?:current|[0-9]+)\z/'],
             'confirmed' => ['accepted'],
-            'catalog_curriculum' => ['sometimes', 'regex:/\A(?:manual|import)-[a-f0-9]{64}\z/'],
+            'catalog_curriculum' => ['sometimes', 'regex:'.CurriculumId::REGEX],
             'return_filters' => ['sometimes', 'array:'.implode(',', RemovalRequest::RETURN_FILTERS)],
             'return_filters.*' => ['nullable', 'string', 'max:180'],
         ];

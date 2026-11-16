@@ -39,11 +39,11 @@
             </details>
         </x-slot:collegeFilters>
         <main class="workspace-page">
-            @if (session('curriculum-removal-error'))
-                <p class="border-brand-brown text-brand-brown mb-5 rounded-lg border p-4" role="alert">{{ session('curriculum-removal-error') }}</p>
+            @if (session('curriculum-error'))
+                <p class="border-brand-brown text-brand-brown mb-5 rounded-lg border p-4" role="alert">{{ session('curriculum-error') }}</p>
             @endif
-            @if (session('curriculum-imported'))
-                <p class="bg-cobra-green/10 text-cobra-green mb-5 rounded-lg p-4" role="status">{{ session('curriculum-imported') }}</p>
+            @if (session('curriculum-success'))
+                <p class="bg-cobra-green/10 text-cobra-green mb-5 rounded-lg p-4" role="status">{{ session('curriculum-success') }}</p>
             @endif
             <div class="workspace-page-heading catalog-introduction">
                 <div>

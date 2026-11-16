@@ -22,6 +22,6 @@ class AccessController extends Controller
         $input = $request->validated();
         $manager->assignDepartment($request->user(), $user, $input['role'], $input['college'] ?? null, $input['department'] ?? null);
 
-        return redirect()->route('curricula.access')->with('access-saved', 'Role and program access updated.');
+        return redirect()->route('curricula.access')->with('curriculum-success', 'Role and program access updated.');
     }
 }

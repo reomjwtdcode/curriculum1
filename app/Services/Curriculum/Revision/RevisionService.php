@@ -9,8 +9,8 @@ use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Catalog\Snapshots;
-use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
+use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
 use App\Services\Curriculum\Validation\CurriculumMap;
@@ -22,6 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 class RevisionService
 {
+    public function __construct(private readonly ChecklistRows $checklistRows)
+    {
+    }
+
     /** Resume an existing proposal instead of starting another revision of its source. */
     public function editingRecord(User $actor, string $id): array
     {
@@ -85,11 +89,11 @@ class RevisionService
             }
             $rows = app(CourseIdentity::class)->validate($submission->rows, $identitySource, $parentId, $unfinished);
             if ($unfinished) {
-                $rows = app(ImportStore::class)->validateUnfinishedRows($rows);
+                $rows = $this->checklistRows->validateUnfinished($rows);
             }
             $rows = app(ChecklistUnits::class)->validate($rows, calculate: true, unfinished: $unfinished);
             if (! $unfinished) {
-                $rows = app(ImportStore::class)->validateRows(
+                $rows = $this->checklistRows->validate(
                     $rows,
                     ($original['source']['kind'] ?? '') === 'manual' ? null : $original['source']['pages'],
                     true,
@@ -160,7 +164,7 @@ class RevisionService
             }
         }
         $rows = array_map(static fn ($row) => [
-            ...array_intersect_key($row, array_flip(ImportStore::FIELDS)),
+            ...array_intersect_key($row, array_flip(ChecklistRows::FIELDS)),
             'prerequisite_subjects' => array_map(static fn ($key) => $positions[$key] ?? $key, $row['prerequisite_subjects'] ?? []),
             'prerequisite_text' => $row['prerequisite_text'] ?? $row['prerequisites'] ?? null,
         ], $record['subjects']);

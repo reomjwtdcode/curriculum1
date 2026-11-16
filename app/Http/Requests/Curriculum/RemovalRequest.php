@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Curriculum;
 
+use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
@@ -19,7 +20,7 @@ class RemovalRequest extends FormRequest
         return [
                 'scope' => ['sometimes', 'required', 'in:selected,all'],
                 'versions' => ['required_if:scope,selected', 'array', 'min:1', 'max:500'],
-                'versions.*' => ['required', 'string', 'distinct', 'regex:/\A(?:manual|import)-[a-f0-9]{64}\z/'],
+                'versions.*' => ['required', 'string', 'distinct', 'regex:'.CurriculumId::REGEX],
                 'return_filters' => ['sometimes', 'array:'.implode(',', self::RETURN_FILTERS)],
                 'return_filters.*' => ['nullable', 'string', 'max:180'],
             ];

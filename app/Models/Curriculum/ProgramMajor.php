@@ -27,6 +27,6 @@ class ProgramMajor extends Model
 
     public function programRequest(): BelongsTo
     {
-        return $this->belongsTo(ProgramRequest::class, 'program_request_id');
+        return $this->belongsTo(RequestedProgram::class, 'program_request_id');
     }
 }

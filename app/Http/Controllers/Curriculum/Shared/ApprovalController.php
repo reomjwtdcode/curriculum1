@@ -15,6 +15,6 @@ class ApprovalController extends Controller
         $approval->transition($request->user(), $curriculum, $input['action'], $input['remarks'] ?? null);
 
         return redirect()->route('curricula.index', ['curriculum' => $curriculum])
-            ->with('curriculum-imported', 'Curriculum approval status updated.');
+            ->with('curriculum-success', 'Curriculum approval status updated.');
     }
 }

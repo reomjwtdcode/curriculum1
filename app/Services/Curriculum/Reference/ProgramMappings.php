@@ -2,7 +2,7 @@
 
 namespace App\Services\Curriculum\Reference;
 
-use App\Models\Curriculum\ProgramRequest;
+use App\Models\Curriculum\RequestedProgram;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,18 +32,18 @@ class ProgramMappings
     public function program(array $entry): ?array
     {
         if (isset($entry['program_request_id'])) {
-            $request = ProgramRequest::approved()->find($entry['program_request_id']);
-            if (! $request || $request->mapping_database !== DB::connection(config('curriculum.connection'))->getDatabaseName()) {
+            $requestedProgram = RequestedProgram::approved()->find($entry['program_request_id']);
+            if (! $requestedProgram || $requestedProgram->mapping_database !== DB::connection(config('curriculum.connection'))->getDatabaseName()) {
                 return null;
             }
 
             $major = $entry['major_name'] === null ? null
-                : $request->majors()->whereKey($entry['program_major_id'] ?? '')->first();
+                : $requestedProgram->majors()->whereKey($entry['program_major_id'] ?? '')->first();
             if ($entry['major_name'] !== null && (! $major || $major->entry_key !== $entry['id'])) {
                 return null;
             }
 
-            return ['course_id' => $request->course_id, 'major_id' => $major?->major_id];
+            return ['course_id' => $requestedProgram->course_id, 'major_id' => $major?->major_id];
         }
         $mappings = array_replace($this->local()['programs'] ?? [], config('curriculum_publication.programs', []));
         if (isset($mappings[$entry['id']])) {

@@ -445,7 +445,7 @@ class CurriculumPublicationTest extends TestCase
         ]);
         config(['curriculum_publication.colleges' => ['agriculture' => 1]]);
         $this->post('/curricula/programs', ['college' => 'agriculture', 'name' => 'Bachelor of Science in Agricultural Systems'])->assertRedirect();
-        $program = \App\Models\Curriculum\ProgramRequest::firstOrFail();
+        $program = \App\Models\Curriculum\RequestedProgram::firstOrFail();
         $url = '/curricula/programs/'.$program->id.'/review';
         $this->post($url, ['action' => 'submit', 'confirmed' => true, 'revision' => 1])->assertRedirect();
         $this->actingAs($oloi)->post($url, ['action' => 'approve', 'confirmed' => true, 'revision' => 1, 'course_id' => 10])->assertRedirect();

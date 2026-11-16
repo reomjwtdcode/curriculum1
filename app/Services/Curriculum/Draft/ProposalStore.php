@@ -7,8 +7,8 @@ use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
-use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Publication\Publisher;
+use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
 use App\Services\Curriculum\Validation\CurriculumMap;
@@ -19,6 +19,10 @@ use Illuminate\Validation\ValidationException;
 
 class ProposalStore
 {
+    public function __construct(private readonly ChecklistRows $checklistRows)
+    {
+    }
+
     /** Saves a newly entered or imported record as a draft proposal (no JSON file involved). */
     public function stage(array $record, User $actor, bool $unfinished = false): string
     {
@@ -64,10 +68,9 @@ class ProposalStore
             && ($record['edit_count'] ?? 0) <= ($record['returned_edit_count'] ?? 0)) {
             throw ValidationException::withMessages(['approval' => 'Save your corrections before submitting to OLOI again.']);
         }
-        $store = app(ImportStore::class);
         Validator::make($record, ['label' => ['required', 'string', 'max:180']])->validate();
         app(CourseIdentity::class)->validate($record['subjects'], $record['subjects'], $record['id']);
-        $store->validateRows($record['subjects'], ($record['source']['kind'] ?? '') === 'manual' ? null : $record['source']['pages'], true);
+        $this->checklistRows->validate($record['subjects'], ($record['source']['kind'] ?? '') === 'manual' ? null : $record['source']['pages'], true);
         app(ChecklistUnits::class)->validate($record['subjects'], calculate: true);
     }
 }

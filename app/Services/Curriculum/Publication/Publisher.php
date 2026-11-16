@@ -9,9 +9,10 @@ use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Major;
 use App\Models\Cais\Program;
 use App\Models\Cais\Subject;
-use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Reference\ProgramMappings;
+use App\Services\Curriculum\Validation\ChecklistRows;
+use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -20,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 /** Explicit publication only: never called by the live catalog as a fallback. */
 class Publisher
 {
-    public function __construct(private readonly ImportStore $store, private readonly ProgramManifest $manifest)
+    public function __construct(private readonly ChecklistRows $checklistRows, private readonly ProgramManifest $manifest)
     {
     }
 
@@ -30,7 +31,7 @@ class Publisher
         $disk = Storage::disk('local');
         $raw = json_encode($record, JSON_THROW_ON_ERROR);
         Validator::make($record, [
-            'id' => ['required', 'string', 'regex:/^(manual|import)-[a-f0-9]{64}$/'], 'program_id' => ['required', 'string'],
+            'id' => ['required', 'string', 'regex:'.CurriculumId::REGEX], 'program_id' => ['required', 'string'],
             'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'min:1'],
             'effective_year' => ['nullable', 'string', 'max:32'],
             'subjects' => ['present', 'array', $unfinished ? 'min:0' : 'min:1', 'max:500'], 'source' => ['required', 'array'],
@@ -51,8 +52,8 @@ class Publisher
             $this->reject('The major mapping must match the selected manifest specialization.');
         }
         $this->checkMapping($courseId, $majorId);
-        $rows = $unfinished ? $this->store->validateUnfinishedRows($record['subjects'])
-            : $this->store->validateRows($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null, isset($record['revision_of']));
+        $rows = $unfinished ? $this->checklistRows->validateUnfinished($record['subjects'])
+            : $this->checklistRows->validate($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null, isset($record['revision_of']));
         foreach ($rows as $index => $row) {
             if ((float) $row['units'] !== (float) (int) $row['units']) {
                 $this->reject('Row '.($index + 1).': CAIS currently stores integer subject units; fractional units need a schema decision.');

@@ -6,6 +6,7 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
+use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -15,11 +16,11 @@ class RemovalService
     public function remove(string $id, string $scope = 'selected', ?array $selected = null): void
     {
         abort_unless(config('curriculum.temporary_removal_enabled'), 403);
-        abort_unless(preg_match('/\A(?:manual|import)-[a-f0-9]{64}\z/', $id), 404);
+        abort_unless(preg_match(CurriculumId::REGEX, $id), 404);
         $selected ??= [$id];
         Validator::make(['scope' => $scope, 'versions' => $selected], [
             'scope' => ['required', 'in:selected,all'], 'versions' => ['required', 'array', 'min:1', 'max:500'],
-            'versions.*' => ['required', 'string', 'distinct', 'regex:/\A(?:manual|import)-[a-f0-9]{64}\z/'],
+            'versions.*' => ['required', 'string', 'distinct', 'regex:'.CurriculumId::REGEX],
         ])->validate();
 
         DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $scope, $selected) {

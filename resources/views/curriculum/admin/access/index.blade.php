@@ -17,8 +17,8 @@
             >{{ $users->total() }} users</span
         >
     </header>
-    @if (session('access-saved'))
-        <p class="border-clsu-green/20 bg-clsu-green/5 text-cobra-green mb-5 rounded-xl border px-5 py-4 text-sm" role="status">{{ session('access-saved') }}</p>
+    @if (session('curriculum-success'))
+        <p class="border-clsu-green/20 bg-clsu-green/5 text-cobra-green mb-5 rounded-xl border px-5 py-4 text-sm" role="status">{{ session('curriculum-success') }}</p>
     @endif
     @if ($errors->any())
         <p class="border-clsu-gold/30 bg-clsu-yellow/10 text-brand-brown mb-5 rounded-xl border px-5 py-4 text-sm" role="alert">{{ $errors->first() }}</p>

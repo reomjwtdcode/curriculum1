@@ -7,6 +7,7 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
+use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,7 +15,7 @@ class VersionService
 {
     public function set(string $id, VersionChange $change): void
     {
-        abort_unless(preg_match('/\A(?:manual|import)-[a-f0-9]{64}\z/', $id), 404);
+        abort_unless(preg_match(CurriculumId::REGEX, $id), 404);
         DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $change) {
             $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->firstOrFail();
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();

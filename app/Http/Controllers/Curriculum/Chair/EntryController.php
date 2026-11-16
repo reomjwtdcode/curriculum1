@@ -51,7 +51,7 @@ class EntryController extends Controller
 
     private function saved(string $id): ModuleResponse
     {
-        session()->flash('curriculum-imported', 'Draft proposal saved. Submit it when ready for OLOI review.');
+        session()->flash('curriculum-success', 'Draft proposal saved. Submit it when ready for OLOI review.');
 
         return new ModuleResponse(
             ['id' => $id, 'redirect' => url('/').'?curriculum='.rawurlencode($id)],

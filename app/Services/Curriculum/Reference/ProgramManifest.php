@@ -2,7 +2,7 @@
 
 namespace App\Services\Curriculum\Reference;
 
-use App\Models\Curriculum\ProgramRequest;
+use App\Models\Curriculum\RequestedProgram;
 use App\Services\Curriculum\Access\AccessScope;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
@@ -127,7 +127,7 @@ class ProgramManifest
                 $ids[] = $entry['base_program_id'];
             }
         }
-        $model = new ProgramRequest();
+        $model = new RequestedProgram();
         if ($model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
             foreach ($model->newQuery()->with('majors')->approved()->orderBy('name')->get() as $program) {
                 array_push($reference['programs'], ...$program->referenceEntries());

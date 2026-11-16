@@ -5,12 +5,10 @@ namespace App\Services\Curriculum\Import;
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\User;
-use App\Services\Curriculum\Access\AccessScope;
-use App\Services\Curriculum\Approval\Remarks;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\Draft\ProposalStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
-use App\Services\Curriculum\Validation\ChecklistPrerequisites;
+use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
 use App\Services\Curriculum\Validation\CurriculumMap;
@@ -24,14 +22,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+/** Saves new curricula: the PDF upload preview, reviewed PDF imports, and manual entries. */
 class ImportStore
 {
-    public const FIELDS = [
-        'code', 'title', 'lecture_units', 'laboratory_units', 'units', 'prerequisites',
-        'year_level', 'semester', 'entry_type', 'elective_group', 'specialization', 'source_page',
-    ];
-
-    private const PREREQUISITE_FIELDS = ['row_key', 'prerequisite_subjects', 'prerequisite_text'];
+    public function __construct(private readonly ChecklistRows $checklistRows)
+    {
+    }
 
     public function metadataRules(): array
     {
@@ -121,88 +117,6 @@ class ImportStore
         return $draft;
     }
 
-    public function validateRows(mixed $rows, ?array $pages = null, bool $revision = false): array
-    {
-        $rules = [
-            'rows' => ['required', 'array', 'min:1', 'max:500'],
-            'rows.*' => ['required', 'array:'.implode(',', [...self::FIELDS, ...self::PREREQUISITE_FIELDS])],
-            'rows.*.code' => ['required', 'string', 'max:100'],
-            'rows.*.title' => ['required', 'string', 'max:1000'],
-            'rows.*.units' => ['required', 'numeric', 'min:0', 'max:100'],
-            'rows.*.lecture_units' => ['present', 'nullable', function ($attribute, $value, $fail) {
-                if ((! is_string($value) && ! is_int($value)) || strlen((string) $value) > 40) {
-                    $fail('Enter units as a whole number from 0 to 12.');
-                }
-            }],
-            'rows.*.laboratory_units' => ['present', 'nullable', function ($attribute, $value, $fail) {
-                if ((! is_string($value) && ! is_int($value)) || strlen((string) $value) > 40) {
-                    $fail('Enter units as a whole number from 0 to 12.');
-                }
-            }],
-            'rows.*.prerequisites' => ['present', 'nullable', 'string', 'max:2000'],
-            'rows.*.row_key' => ['sometimes', 'required', 'uuid', 'distinct:strict'],
-            'rows.*.prerequisite_subjects' => ['sometimes', 'array', 'max:500'],
-            'rows.*.prerequisite_subjects.*' => ['required', 'string', 'uuid'],
-            'rows.*.prerequisite_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            'rows.*.year_level' => ['present', 'nullable', 'integer', 'between:1,6'],
-            'rows.*.semester' => ['present', 'nullable', 'integer', 'between:1,3'],
-            'rows.*.entry_type' => ['required', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
-            'rows.*.specialization' => ['nullable', 'string', 'max:100'],
-            'rows.*.elective_group' => ['present', 'nullable', 'string', 'max:255'],
-            'rows.*.source_page' => $pages === null
-                ? ['present', 'nullable', 'integer', 'prohibited']
-                : [$revision ? 'nullable' : 'required', 'integer', Rule::in($pages)],
-        ];
-        $validated = Validator::make(['rows' => $rows], $rules)->validate()['rows'];
-        $errors = [];
-        foreach ($validated as $index => $row) {
-            if (filled($row['specialization'] ?? null) && $row['entry_type'] !== 'Elective option') {
-                $errors['rows.'.$index.'.specialization'] = 'Assign a specialization to an elective choice. Common checklist courses and elective slots are counted once.';
-            }
-            if ($row['entry_type'] === 'Elective option') {
-                if (blank($row['elective_group'])) {
-                    $errors['rows.'.$index.'.elective_group'] = 'Enter the elective option group from the Program of Study.';
-                }
-            } else {
-                foreach (['year_level', 'semester'] as $field) {
-                    if (blank($row[$field])) {
-                        $errors['rows.'.$index.'.'.$field] = 'Enter the checklist year and semester.';
-                    }
-                }
-            }
-        }
-        if ($errors) {
-            throw ValidationException::withMessages($errors);
-        }
-        if (! collect($validated)->contains(fn ($row) => $row['entry_type'] !== 'Elective option')) {
-            throw ValidationException::withMessages(['rows' => 'Include the Program of Study checklist, not only elective options.']);
-        }
-
-        return app(ChecklistPrerequisites::class)->resolve(array_values($validated));
-    }
-
-    public function validateUnfinishedRows(array $rows): array
-    {
-        return Validator::make(['rows' => $rows], [
-            'rows' => ['present', 'array', 'max:500'],
-            'rows.*' => ['array:'.implode(',', [...self::FIELDS, ...self::PREREQUISITE_FIELDS])],
-            'rows.*.code' => ['nullable', 'string', 'max:100'],
-            'rows.*.title' => ['nullable', 'string', 'max:1000'],
-            'rows.*.lecture_units' => ['present'], 'rows.*.laboratory_units' => ['present'], 'rows.*.units' => ['present'],
-            'rows.*.prerequisites' => ['nullable', 'string', 'max:2000'],
-            'rows.*.prerequisite_text' => ['nullable', 'string', 'max:2000'],
-            'rows.*.row_key' => ['nullable', 'uuid'],
-            'rows.*.prerequisite_subjects' => ['nullable', 'array', 'max:500'],
-            'rows.*.prerequisite_subjects.*' => ['string', 'uuid'],
-            'rows.*.year_level' => ['nullable', 'integer', 'between:1,6'],
-            'rows.*.semester' => ['nullable', 'integer', 'between:1,3'],
-            'rows.*.entry_type' => ['nullable', Rule::in(['Checklist course', 'Elective slot', 'Elective option'])],
-            'rows.*.specialization' => ['nullable', 'string', 'max:100'],
-            'rows.*.elective_group' => ['nullable', 'string', 'max:180'],
-            'rows.*.source_page' => ['nullable', 'integer', 'between:1,150'],
-        ])->validate()['rows'];
-    }
-
     public function manualMetadataRules(): array
     {
         return [
@@ -227,7 +141,7 @@ class ImportStore
         ])->validate();
         $metadata = Validator::make($metadata, $this->manualMetadataRules())->validate();
         $rows = app(CourseIdentity::class)->validate($rows);
-        $rows = $this->calculateManualUnits($this->validateRows($rows));
+        $rows = $this->calculateManualUnits($this->checklistRows->validate($rows));
         $map = app(CurriculumMap::class)->validate($map, $rows, $outcomes, $objectives);
         foreach ($rows as &$row) {
             $row['source_page'] = null;
@@ -270,7 +184,7 @@ class ImportStore
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
         $rows = app(CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
-        $rows = $unfinished ? $this->validateUnfinishedRows($rows) : $this->validateRows($rows, $draft['extraction']['pages']);
+        $rows = $unfinished ? $this->checklistRows->validateUnfinished($rows) : $this->checklistRows->validate($rows, $draft['extraction']['pages']);
         $rows = app(ChecklistUnits::class)->validate($rows);
         $map = app(CurriculumMap::class)->validate($map, $rows, $outcomes, $objectives);
 
@@ -345,95 +259,5 @@ class ImportStore
         abort_unless($actor instanceof User, 403);
 
         return $actor;
-    }
-
-    public function appendToCatalog(array $catalog): array
-    {
-        $snapshots = app(Snapshots::class);
-        $publications = $snapshots->all();
-        $activeRecordIds = $snapshots->active($publications)->keyBy('record_id')->all();
-        $records = $publications->map(fn ($publication) => $publication->source_record)->all();
-        // Same canView() rule, with the user's assignment rows loaded once for the whole list.
-        $canView = request()->route() ? app(AccessScope::class)->viewChecker(auth()->user()) : null;
-        $permittedRecords = collect($records)->filter(fn ($record) => empty($record['removed_at'])
-            && (! $canView || $canView($record)))
-            ->keyBy('id')->all();
-        $activeRecords = array_intersect_key($permittedRecords, $activeRecordIds);
-        // The first open proposal (in list order) for each series, found in one pass instead of
-        // searching every record once per curriculum (cleanup Step 5).
-        $proposalBySeries = [];
-        foreach ($permittedRecords as $item) {
-            if ($item['is_proposal'] ?? false) {
-                $proposalBySeries[$item['series_id'] ?? $item['id']] ??= $item['id'];
-            }
-        }
-        $latestVersions = [];
-        foreach ($activeRecords as $candidate) {
-            $series = $candidate['series_id'] ?? $candidate['id'];
-            if (! isset($latestVersions[$series]) || (int) ($candidate['version'] ?? 0) > (int) ($latestVersions[$series]['version'] ?? 0)) {
-                $latestVersions[$series] = $candidate;
-            }
-        }
-        foreach ($activeRecords as $record) {
-            $latest = $latestVersions[$record['series_id'] ?? $record['id']];
-            $proposal = $record['is_proposal'] ?? false;
-            $versionLabel = $proposal ? 'Proposal' : 'V'.$record['version'];
-            $manual = ($record['source']['kind'] ?? 'pdf') === 'manual';
-            $program = collect($catalog['programs'])->firstWhere('id', $record['program_id']);
-            // Resolve older records by their unchanged inventory entry; do not rewrite stored files.
-            $majorName = array_key_exists('major_name', $record) ? $record['major_name'] : ($program['major_name'] ?? null);
-            $baseProgramName = $record['base_program_name'] ?? $program['base_program_name'] ?? null;
-            $catalog['has_imports'] = true;
-            $catalog['curricula'][] = [
-                'id' => $record['id'], 'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
-                'series_id' => $record['series_id'] ?? $record['id'],
-                'is_proposal' => $proposal, 'proposal_owner_id' => $record['proposal_owner_id'] ?? null,
-                'reviewed' => $record['reviewed'] ?? true,
-                'edit_count' => $record['edit_count'] ?? 0, 'returned_edit_count' => $record['returned_edit_count'] ?? 0,
-                'proposal_id' => $proposalBySeries[$record['series_id'] ?? $record['id']] ?? null,
-                'approval_status' => $record['approval_status'] ?? 'draft',
-                'created_at' => $record['created_at'] ?? null,
-                'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
-                'approval_remarks' => $record['approval_remarks'] ?? null,
-                'approval_feedback' => app(Remarks::class)->collect($record, $permittedRecords),
-                'newer_version_id' => (int) ($latest['version'] ?? 1) > (int) ($record['version'] ?? 1) ? $latest['id'] : null,
-                'newer_version_number' => $latest['version'] ?? 1,
-                'newer_version_status' => $latest['approval_status'] ?? 'draft',
-                'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
-                'base_program_name' => $baseProgramName, 'major_name' => $majorName,
-                'effective_year' => $record['effective_year'], 'version' => $record['version'],
-                'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record),
-                'label' => $record['label'].' ('.$versionLabel.')', 'imported' => true,
-                'source_kind' => $manual ? 'manual' : 'pdf',
-                'source_name' => $manual ? ($record['source']['reference'] ?: 'Manual entry') : $record['source']['filename'],
-                'source_note' => $manual ? 'Manually entered Program of Study checklist. No source PDF is attached.'
-                    : 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
-                'metadata_note' => $proposal ? 'Draft proposal. OLOI approval creates the official version; saving progress does not consume a version number.'
-                    : 'Version '.$record['version'].' for this curriculum. Approval does not automatically activate a curriculum.',
-                'review_notes' => $record['review_notes'],
-                'printed_semester_totals' => $record['semester_totals'],
-                'program_outcomes' => $record['program_outcomes'] ?? [],
-                'program_objectives' => $record['program_objectives'] ?? [],
-                'curriculum_map' => $record['curriculum_map'] ?? [],
-            ];
-            foreach ($record['subjects'] as $index => $row) {
-                $catalog['subjects'][] = [
-                    ...$row,
-                    'id' => $record['id'].':'.$index, 'curriculum_id' => $record['id'],
-                    'program_id' => $record['program_id'], 'college_id' => $record['college_id'],
-                    'major_name' => $majorName,
-                    'department_id' => 'unassigned', 'effective_year' => $record['effective_year'],
-                    'version' => $record['version'], 'curriculum_label' => $record['label'].' ('.$versionLabel.')',
-                    'position' => $index + 1, 'provenance' => $manual ? 'Manual entry' : 'Uploaded PDF checklist',
-                    'prerequisite_units' => null, 'class_type' => null, 'lab_type' => null,
-                ];
-            }
-        }
-
-        if ($catalog['has_imports'] ?? false) {
-            $catalog['message'] = 'Draft proposals can be saved and reviewed before submission. Only OLOI approval creates an official version; activation is separate.';
-        }
-
-        return $catalog;
     }
 }

@@ -3,14 +3,13 @@
 namespace App\Services\Curriculum\Catalog;
 
 use App\Services\Curriculum\Access\AccessScope;
-use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class CatalogRepository
 {
-    public function __construct(private ProgramManifest $manifest)
+    public function __construct(private ProgramManifest $manifest, private SavedCurricula $savedCurricula)
     {
     }
 
@@ -27,7 +26,7 @@ class CatalogRepository
                 $reference['colleges'] = array_values(array_filter($reference['colleges'], fn ($college) => in_array($college['id'], $colleges, true)));
                 $reference['departments'] = array_values(array_filter($reference['departments'], fn ($department) => in_array($department['college_id'], $colleges, true)));
             }
-            return app(ImportStore::class)->appendToCatalog([
+            return $this->savedCurricula->addTo([
                 ...$reference,
                 'curricula' => [],
                 'subjects' => [],

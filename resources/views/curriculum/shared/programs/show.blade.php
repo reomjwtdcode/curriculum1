@@ -13,8 +13,8 @@
             <x-curriculum-status :status="$programRequest->status" />
         @endif
     </header>
-    @if (session('program-message'))
-        <p role="status" class="bg-cobra-green/10 text-cobra-green rounded-xl p-4 text-sm">{{ session('program-message') }}</p>
+    @if (session('curriculum-success'))
+        <p role="status" class="bg-cobra-green/10 text-cobra-green rounded-xl p-4 text-sm">{{ session('curriculum-success') }}</p>
     @endif
     @if ($errors->any())
         <div

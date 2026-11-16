@@ -333,11 +333,38 @@ Memory did not change (27 MB at 100, ~100 MB at 300, **260–340 MB at 1000**). 
 still builds and decorates every subject (60,000 at 1000 curricula). That is exactly what 5e (single-record pages)
 and 5b–5d (list pages) would remove. The developer's local database has 49 curricula today.
 
-## Step 6 — Clean up names and repeats
-- Split `ImportStore` (it saves, validates, and builds the catalog).
-- Rename `Models\Curriculum\ProgramRequest` (clashes with the form request of the same name).
-- Define the curriculum ID pattern once with `Route::pattern` instead of 14 regex copies.
-- Use one flash key for success messages instead of `curriculum-imported` for everything.
+## Step 6 — Clean up names and repeats ✅ DONE (Nov 17)
+- ✅ Split `ImportStore` (it saves, validates, and builds the catalog). Done Nov 17, code moved without changes:
+  - `Validation/ChecklistRows` now holds the row checks: `validate()` (was `validateRows()`),
+    `validateUnfinished()` (was `validateUnfinishedRows()`) and the `FIELDS` constant.
+  - `Catalog/SavedCurricula::addTo()` (was `ImportStore::appendToCatalog()`) builds catalog lines from saved records.
+  - `ImportStore` keeps only saving: the PDF preview, `save()`, `saveManual()` and the metadata rules.
+  - Both new classes are injected through constructors (Step 8 item 4), as are their users: `ImportStore`,
+    `Publisher`, `ProposalStore`, `RevisionService` and `CatalogRepository`. Tests: 189 passed, 2 skipped (unchanged).
+- ✅ Rename `Models\Curriculum\ProgramRequest` (clashes with the form request of the same name). Done Nov 17:
+  the model is now `Models\Curriculum\RequestedProgram`, and the form check keeps the name `Http\Requests\Curriculum\ProgramRequest`.
+  The table (`curriculum_program_requests`), the `program_request_id` columns, `ProgramRequestService` and the URLs are
+  unchanged, so no migration was needed. Variables that held the model under the name `$request` are now `$requestedProgram`.
+  Tests: 189 passed, 2 skipped (unchanged).
+- ✅ Define the curriculum ID pattern once instead of 14 regex copies. Done Nov 17:
+  - `Validation/CurriculumId` holds `PATTERN` (for routes) and `REGEX` (for `preg_match()` and `'regex:'` rules).
+  - The curriculum module's route group in `routes/web.php` applies `->where(['curriculum' => CurriculumId::PATTERN])`
+    once, replacing 7 per-route copies. `Route::pattern` was **not** used on purpose: it would apply app-wide, and
+    this module will be merged into CAIS.
+  - The 7 code copies (`ReviewManagement`, `VersionService`, `RemovalService` ×2, `RemovalRequest`,
+    `ReviewManagementRequest`, `Publisher`) use the constant. `Publisher` changed from `^…$` to the stricter `\A…\z`
+    like the others (no visible effect).
+  - Checked that all 7 `{curriculum}` routes still carry the pattern. Tests: 189 passed, 2 skipped (unchanged).
+- ✅ Use one flash key for success messages instead of `curriculum-imported` for everything. Done Nov 17:
+  - Every success message now uses `curriculum-success`, replacing `curriculum-imported` (6 controllers),
+    `access-saved` (`AccessController`) and `program-message` (`ProgramController` ×2).
+  - The only error flash, `curriculum-removal-error`, is now `curriculum-error`.
+  - The `curriculum-` prefix avoids clashes with other CAIS modules after the merge. Each page keeps its own
+    message box and styling; only the key changed.
+  - Tests check the key on all three pages: the catalog (`CurriculumRemovalTest`), access (`CurriculumAccessTest`)
+    and program requests (`CurriculumProgramRequestTest`).
+  - New test `test_failed_html_removal_shows_the_error_on_the_catalog` covers the error path, which had no test before.
+  - Tests: 190 passed, 2 skipped.
 
 ## Step 7 — Remove the duplicate JSON fields (after Step 5)
 Since Step 3, `approval_status`, `version`, `series_id` and `program_id` exist both in `source_record` and as columns,

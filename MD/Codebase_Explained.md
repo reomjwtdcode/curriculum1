@@ -75,7 +75,7 @@ Views under `resources/views/curriculum/` use matching lowercase `admin/`, `chai
 
 Keep `Curriculum` as the module folder within Laravel's controller, request, service, factory, DTO and resource layers. Inside that namespace, name classes by their responsibility: `AccessRequest`, `ApprovalController`, `EntryService`, `PageFactory` and `PageData`. The catalog entry controller is `CatalogController`; permission scoping is `AccessScope`; the shared JSON envelope is `ModuleResponse`. This removes the repeated `Curriculum` prefix from 35 filenames and their class references.
 
-The four module access/workflow models now live in `Models/Curriculum/`: `ProgramAssignment`, `ProgramRequest`, `ProgramMajor` and `WorkingDraft`. Each explicitly maps to its existing `curriculum_*` table. Their relationships, user references, connection selection, keys and stored values are preserved. `Models/Cais/` continues to hold the integration models; shared authentication models remain in `Models/`. Middleware, commands, Blade components and test classes retain their domain-specific names. Database tables, stored records, route names, URLs and permissions retain their existing identifiers. The tables and examples below use the new PHP class names. The reference archive recorded for the earlier architectural review is `CLSU-CAIS-main`; these naming changes preserve the existing Laravel layers and CAIS technical standard.
+The four module access/workflow models now live in `Models/Curriculum/`: `ProgramAssignment`, `RequestedProgram` (a chair's request for a new program; renamed from `ProgramRequest` on Nov 17, 2026 so it no longer shares a name with the `ProgramRequest` form request), `ProgramMajor` and `WorkingDraft`. Each explicitly maps to its existing `curriculum_*` table. Their relationships, user references, connection selection, keys and stored values are preserved. `Models/Cais/` continues to hold the integration models; shared authentication models remain in `Models/`. Middleware, commands, Blade components and test classes retain their domain-specific names. Database tables, stored records, route names, URLs and permissions retain their existing identifiers. The tables and examples below use the new PHP class names. The reference archive recorded for the earlier architectural review is `CLSU-CAIS-main`; these naming changes preserve the existing Laravel layers and CAIS technical standard.
 
 Paths below are relative to the project root.
 
@@ -423,8 +423,9 @@ Follow this sequence when studying the import:
 | File | Purpose |
 |---|---|
 | `Import/EntryService.php` | Coordinates extraction/save and handles failures |
-| `Import/ImportStore.php` | Drafts, row validation, private records, duplicates, and catalog loading |
+| `Import/ImportStore.php` | PDF preview drafts, duplicate checks, and saving new curricula as proposals |
 | `Import/ProgramOfStudyExtractor.php` | PDF text/table interpretation |
+| `Validation/ChecklistRows.php` | Subject row checks (finished and unfinished) and the list of row fields; used by imports, manual entry, revisions, and publication |
 | `Validation/Filename.php` | Program/major filename matching |
 | `Validation/ChecklistPrerequisites.php` | Structured prerequisite validation |
 
@@ -615,12 +616,13 @@ The catalog classes live in `app/Services/Curriculum/Catalog/`.
 | Class | Job |
 |---|---|
 | `CatalogRepository` | Loads reference data and saved curricula |
+| `SavedCurricula` | Turns the saved records the user may see into catalog curricula and subject lines |
 | `CatalogExplorer` | Helps organize, filter, and present catalog information |
 | `CatalogPage` | Interprets query/filter state and prepares catalog view data |
 | `CatalogComparison` | Compares subject identities and recorded fields |
 | `CaisCatalogReader` | Prepared reader for the mapped CAIS schema |
 
-The live repository obtains saved catalog data through `ImportStore`. It does not automatically substitute demonstration curricula when the database fails.
+The live repository obtains saved catalog data through `SavedCurricula`. It does not automatically substitute demonstration curricula when the database fails.
 
 `CaisCatalogReader` is integration code, not a separate “CAIS mode” button. Do not assume that every visible screen directly queries `tbl_subjects` through this class.
 

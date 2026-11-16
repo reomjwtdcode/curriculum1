@@ -7,6 +7,7 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
+use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +23,7 @@ class ReviewManagement
 
     public function update(string $id, ReviewChange $change): void
     {
-        abort_unless(preg_match('/\A(?:manual|import)-[a-f0-9]{64}\z/', $id), 404);
+        abort_unless(preg_match(CurriculumId::REGEX, $id), 404);
         DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $change) {
             $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->first()
                 ?? CurriculumProposal::open()->where('record_id', $id)->firstOrFail();

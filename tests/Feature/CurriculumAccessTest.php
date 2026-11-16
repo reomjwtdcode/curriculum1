@@ -133,7 +133,9 @@ class CurriculumAccessTest extends TestCase
         $this->putJson($url, ['role' => Roles::CHAIR, 'college' => 'unknown'])->assertUnprocessable();
         $this->putJson($url, ['role' => Roles::CHAIR, 'college' => 'agriculture'])->assertUnprocessable();
         $this->putJson($url, ['role' => Roles::CHAIR, 'college' => 'agriculture', 'department' => 'engineering:information-technology'])->assertUnprocessable();
-        $this->put($url, ['role' => Roles::CHAIR, 'college' => 'agriculture', 'department' => 'agriculture:agri-management'])->assertRedirect();
+        $this->put($url, ['role' => Roles::CHAIR, 'college' => 'agriculture', 'department' => 'agriculture:agri-management'])
+            ->assertRedirect()->assertSessionHas('curriculum-success', 'Role and program access updated.');
+        $this->get('/curricula/access')->assertOk()->assertSee('Role and program access updated.');
         $chair->refresh();
         $this->assertSame('agriculture:agri-management', $chair->curriculum_department_key);
         $reference = app(\App\Services\Curriculum\Reference\ProgramManifest::class)->reference();

@@ -23,9 +23,9 @@ class RemovalController extends Controller
             report($exception);
 
             return redirect()->to($request->catalogUrl(), 303)
-                ->with('curriculum-removal-error', $exception->getMessage());
+                ->with('curriculum-error', $exception->getMessage());
         }
-        session()->flash('curriculum-imported', 'Curriculum removed from the catalog.');
+        session()->flash('curriculum-success', 'Curriculum removed from the catalog.');
 
         if (!$request->expectsJson()) {
             return redirect()->to($request->catalogUrl(), 303);

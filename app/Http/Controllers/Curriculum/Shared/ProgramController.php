@@ -28,7 +28,7 @@ class ProgramController extends Controller
     {
         $saved = $programs->save($request->user(), ProgramSubmission::fromValidated($request->validated()), $program);
 
-        return redirect()->route('curricula.programs.show', $saved->id)->with('program-message', 'Program draft saved.');
+        return redirect()->route('curricula.programs.show', $saved->id)->with('curriculum-success', 'Program draft saved.');
     }
 
     public function transition(ProgramTransitionRequest $request, string $program, ProgramRequestService $programs): RedirectResponse
@@ -44,6 +44,6 @@ class ProgramController extends Controller
             $input['major_mappings'] ?? [],
         );
 
-        return redirect()->route('curricula.programs.show', $program)->with('program-message', 'Program status updated.');
+        return redirect()->route('curricula.programs.show', $program)->with('curriculum-success', 'Program status updated.');
     }
 }

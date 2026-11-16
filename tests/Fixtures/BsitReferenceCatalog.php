@@ -3,7 +3,7 @@
 namespace Tests\Fixtures;
 
 use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Import\ImportStore;
+use App\Services\Curriculum\Catalog\SavedCurricula;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -15,7 +15,7 @@ class BsitReferenceCatalog extends CatalogRepository
     public const BASELINE = 'bsit-checklist-baseline';
     public const REVISION = 'bsit-fictional-revision';
 
-    public function __construct(private ProgramManifest $manifest)
+    public function __construct(private ProgramManifest $manifest, private SavedCurricula $savedCurricula)
     {
     }
 
@@ -26,7 +26,7 @@ class BsitReferenceCatalog extends CatalogRepository
             $fiction = $this->readDocument('bsit-fictional-revision.json');
             $this->validateDocuments($document, $fiction);
 
-            return app(ImportStore::class)->appendToCatalog(
+            return $this->savedCurricula->addTo(
                 $this->buildCatalog($document, $fiction, $this->manifest->reference()),
             );
         } catch (Throwable $exception) {

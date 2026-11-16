@@ -6,6 +6,7 @@ use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
 use App\Services\Curriculum\Import\ImportStore;
+use App\Services\Curriculum\Validation\ChecklistRows;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -168,7 +169,7 @@ class CurriculumManualEntryTest extends TestCase
             $invalid = $rows;
             $invalid[$index] = array_replace($invalid[$index], $overrides);
             try {
-                app(ImportStore::class)->validateRows($invalid);
+                app(ChecklistRows::class)->validate($invalid);
                 $this->fail('Invalid prerequisite selection must be rejected.');
             } catch (ValidationException $exception) {
                 $this->assertArrayHasKey("rows.$index.$field", $exception->errors());
@@ -178,15 +179,15 @@ class CurriculumManualEntryTest extends TestCase
         $rows[0]['entry_type'] = 'Elective option';
         $rows[0]['elective_group'] = 'Options';
         $this->expectException(ValidationException::class);
-        app(ImportStore::class)->validateRows($rows);
+        app(ChecklistRows::class)->validate($rows);
     }
 
     public function test_structured_prerequisite_text_preserves_blank_null_dash_and_length_limits(): void
     {
-        $store = app(ImportStore::class);
+        $checklistRows = app(ChecklistRows::class);
         foreach (['', null, '-', '  Consent of instructor  '] as $text) {
             $row = $this->row(['row_key' => (string) Str::uuid(), 'prerequisite_subjects' => [], 'prerequisite_text' => $text]);
-            $this->assertSame($text, $store->validateRows([$row])[0]['prerequisites']);
+            $this->assertSame($text, $checklistRows->validate([$row])[0]['prerequisites']);
         }
         $first = (string) Str::uuid();
         $rows = [
@@ -194,14 +195,14 @@ class CurriculumManualEntryTest extends TestCase
             $this->row(['row_key' => (string) Str::uuid(), 'semester' => 2, 'prerequisite_subjects' => [$first], 'prerequisite_text' => str_repeat('x', 1999)]),
         ];
         try {
-            $store->validateRows($rows);
+            $checklistRows->validate($rows);
             $this->fail('Combined prerequisite text must respect the limit.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('rows.1.prerequisite_subjects', $exception->errors());
         }
         unset($rows[0]['prerequisite_subjects']);
         try {
-            $store->validateRows($rows);
+            $checklistRows->validate($rows);
             $this->fail('Partial prerequisite structure must be rejected.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('rows.0.prerequisite_subjects', $exception->errors());

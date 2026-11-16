@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Services\Curriculum\Catalog\CatalogRepository;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
+use App\Services\Curriculum\Validation\ChecklistRows;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -55,15 +56,15 @@ class CurriculumMajorSelectionTest extends TestCase
 
     public function test_shared_specialization_options_remain_separate_and_do_not_inflate_units(): void
     {
-        $store = app(ImportStore::class);
+        $checklistRows = app(ChecklistRows::class);
         $slot = [...$this->row(), 'entry_type' => 'Elective slot', 'elective_group' => 'Professional Elective One'];
         $choices = [
             [...$this->row(), 'entry_type' => 'Elective option', 'elective_group' => 'Professional Elective One', 'specialization' => 'Track Alpha'],
             [...$this->row(), 'entry_type' => 'Elective option', 'elective_group' => 'Professional Elective One', 'specialization' => 'Track Beta'],
         ];
-        $rows = $store->validateRows([$slot, ...$choices]);
+        $rows = $checklistRows->validate([$slot, ...$choices]);
         $this->assertSame('Track Alpha', $rows[1]['specialization']);
-        $this->assertSame('Track Beta', $store->validateUnfinishedRows($rows)[2]['specialization']);
+        $this->assertSame('Track Beta', $checklistRows->validateUnfinished($rows)[2]['specialization']);
         $subjects = array_map(fn ($row) => [...$row, 'curriculum_id' => 'shared', 'position' => 1], $rows);
         $grouped = app(\App\Services\Curriculum\Catalog\CatalogExplorer::class)->groupChecklist($subjects, 'shared');
         $this->assertCount(2, $grouped['electiveOptions']);
@@ -71,7 +72,7 @@ class CurriculumMajorSelectionTest extends TestCase
         $this->assertSame(3, $grouped['semesterSummaries']->sum('units'));
         $this->assertSame('shared', app(ProgramManifest::class)->entryOptions(self::BSIT)['checklistStructure']);
         $this->expectException(\Illuminate\Validation\ValidationException::class);
-        $store->validateRows([[...$slot, 'specialization' => 'Track Alpha']]);
+        $checklistRows->validate([[...$slot, 'specialization' => 'Track Alpha']]);
     }
 
     public function test_older_specialized_records_still_load_without_rewriting_them(): void

@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\CurriculumOperationFailed;
 use App\Models\Cais\CurriculumProposal;
 use App\Services\Curriculum\Catalog\CatalogRepository;
+use App\Services\Curriculum\Revision\RemovalService;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -31,9 +34,25 @@ class CurriculumRemovalTest extends TestCase
         $this->assertStringContainsString('action="/curricula/'.$id.'"', $markup);
         $this->assertStringContainsString('Review &lt;title&gt;', $markup);
         $this->post('/curricula/'.$id, ['_method' => 'DELETE'])
-            ->assertStatus(303)->assertRedirect('/')->assertSessionHas('curriculum-imported');
+            ->assertStatus(303)->assertRedirect('/')->assertSessionHas('curriculum-success', 'Curriculum removed from the catalog.');
         $this->assertNotNull(CurriculumProposal::where('record_id', $id)->value('removed_at'));
         $this->get('/')->assertOk()->assertDontSee('Confirm removal');
+    }
+
+    public function test_failed_html_removal_shows_the_error_on_the_catalog(): void
+    {
+        Storage::fake('local');
+        $id = 'manual-'.str_repeat('d', 64);
+        // The service is mocked, so no saved row is needed to reach the error path.
+        $this->mock(RemovalService::class)->shouldReceive('remove')->once()->andThrow(new CurriculumOperationFailed(
+            'versions', 'The curriculum could not be removed. Try again.', 'Removal test failure.', new \RuntimeException('private detail'),
+        ));
+        Log::shouldReceive('error')->once()->with('Removal test failure.', ['exception' => 'RuntimeException']);
+        $this->post('/curricula/'.$id, ['_method' => 'DELETE'])
+            ->assertStatus(303)->assertRedirect('/')
+            ->assertSessionHas('curriculum-error', 'The curriculum could not be removed. Try again.')
+            ->assertSessionMissing('curriculum-success');
+        $this->get('/')->assertOk()->assertSee('The curriculum could not be removed. Try again.');
     }
 
     public function test_removal_is_idempotent_and_preserves_private_source_files(): void

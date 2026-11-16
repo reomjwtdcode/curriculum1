@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Curriculum\ProgramAssignment;
-use App\Models\Curriculum\ProgramRequest;
+use App\Models\Curriculum\RequestedProgram;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Reference\ProgramManifest;
@@ -44,16 +44,16 @@ class CurriculumProgramRequestTest extends TestCase
         $db->table('tbl_major')->insert(['major_id' => 3, 'course_id' => 10, 'name' => 'Technology']);
     }
 
-    private function draft(?string $major = null): ProgramRequest
+    private function draft(?string $major = null): RequestedProgram
     {
         $this->actingAs($this->chair)->post('/curricula/programs', [
             'college' => 'agriculture', 'name' => 'Bachelor of Science in Agricultural Systems', 'majors' => $major === null ? [] : [['name' => $major]],
         ])->assertRedirect();
 
-        return ProgramRequest::firstOrFail();
+        return RequestedProgram::firstOrFail();
     }
 
-    private function decision(ProgramRequest $program, string $action, array $input = [])
+    private function decision(RequestedProgram $program, string $action, array $input = [])
     {
         return $this->postJson('/curricula/programs/'.$program->id.'/review', [
             'action' => $action, 'confirmed' => true, 'revision' => $program->fresh()->edit_count, ...$input,
@@ -71,7 +71,7 @@ class CurriculumProgramRequestTest extends TestCase
         $this->get('/curricula/programs/'.$program->id)->assertOk()->assertSee('Submit program to OLOI');
         $this->postJson('/curricula/programs', ['college' => 'agriculture', 'name' => ' bachelor OF science in agricultural systems '])
             ->assertUnprocessable()->assertJsonValidationErrors('name');
-        $this->assertSame(1, ProgramRequest::count());
+        $this->assertSame(1, RequestedProgram::count());
         $this->assertFalse(collect(app(ProgramManifest::class)->reference()['programs'])->contains('id', $program->programKey()));
         foreach (['ADMIN', 'OLOI'] as $role) {
             $user = User::factory()->create();
@@ -152,12 +152,12 @@ class CurriculumProgramRequestTest extends TestCase
         $this->post('/curricula/programs', [
             'college' => 'agriculture', 'name' => 'Bachelor of Science in Agricultural Systems',
             'majors' => [['name' => ' Technology '], ['name' => 'Management'], ['name' => '']],
-        ])->assertRedirect();
-        $program = ProgramRequest::firstOrFail();
+        ])->assertRedirect()->assertSessionHas('curriculum-success', 'Program draft saved.');
+        $program = RequestedProgram::firstOrFail();
         $this->assertSame(['Technology', 'Management'], $program->majors->pluck('name')->all());
         $this->get('/curricula/programs/'.$program->id)->assertOk()->assertSee('+ Add major')
-            ->assertSee('majors[1][name]', false)->assertSee('Management');
-        $this->decision($program, 'submit')->assertRedirect();
+            ->assertSee('majors[1][name]', false)->assertSee('Management')->assertSee('Program draft saved.');
+        $this->decision($program, 'submit')->assertRedirect()->assertSessionHas('curriculum-success', 'Program status updated.');
         $this->actingAs($this->oloi)->get('/curricula/programs/'.$program->id)->assertOk()
             ->assertSee('CAIS major for Technology')->assertSee('CAIS major for Management');
         $first = $program->majors[0];
@@ -216,10 +216,10 @@ class CurriculumProgramRequestTest extends TestCase
             $this->postJson('/curricula/programs', [...$body, 'majors' => [['name' => $invalid]]])
                 ->assertUnprocessable()->assertJsonValidationErrors('majors.0.name');
         }
-        $this->assertSame(0, ProgramRequest::count());
+        $this->assertSame(0, RequestedProgram::count());
         $this->post('/curricula/programs', [...$body, 'majors' => [['name' => 'Español'], ['name' => '']]])
             ->assertRedirect()->assertSessionHasNoErrors();
-        $program = ProgramRequest::firstOrFail();
+        $program = RequestedProgram::firstOrFail();
         $this->assertSame('Español', $program->majors()->firstOrFail()->name);
         $this->putJson('/curricula/programs/'.$program->id, [
             ...$body, 'revision' => $program->edit_count, 'name' => 'Studies 2',
@@ -235,7 +235,7 @@ class CurriculumProgramRequestTest extends TestCase
             'college' => 'agriculture', 'name' => 'Bachelor of Science in Agricultural Systems',
             'checklist_structure' => 'shared', 'majors' => [['name' => 'Technology']],
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $program = ProgramRequest::firstOrFail();
+        $program = RequestedProgram::firstOrFail();
         $this->assertSame('shared', $program->checklist_structure);
         $this->decision($program, 'submit')->assertRedirect();
         $this->actingAs($this->oloi)->get('/curricula/programs/'.$program->id)
@@ -260,7 +260,7 @@ class CurriculumProgramRequestTest extends TestCase
         $db = DB::connection('role_fixture');
         $db->getSchemaBuilder()->drop('curriculum_program_majors');
         $id = (string) \Illuminate\Support\Str::uuid();
-        $program = ProgramRequest::create([
+        $program = RequestedProgram::create([
             'id' => $id, 'user_id' => $this->chair->id, 'college_key' => 'agriculture',
             'name' => 'Bachelor of Science in Agricultural Systems', 'major_name' => 'Technology',
             'identity_hash' => hash('sha256', $id), 'status' => 'approved', 'history' => [],

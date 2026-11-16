@@ -28,7 +28,7 @@ class RevisionController extends Controller
         Gate::authorize('edit-curriculum', [$revisions->find($curriculum)->source_record]);
         $unfinished = $request->boolean('unfinished');
         $id = $revisions->save($curriculum, $request->submission(), $unfinished, $request->validated('expectedRevision'));
-        session()->flash('curriculum-imported', $unfinished ? 'Unfinished proposal saved.' : 'Draft proposal saved. Submit it when ready for OLOI review.');
+        session()->flash('curriculum-success', $unfinished ? 'Unfinished proposal saved.' : 'Draft proposal saved. Submit it when ready for OLOI review.');
         return new ModuleResponse([
             'id' => $id, 'redirect' => $unfinished ? route('curricula.edit', $id) : route('curricula.index', ['curriculum' => $id, 'scope' => 'all']),
         ], 'Draft proposal saved.');

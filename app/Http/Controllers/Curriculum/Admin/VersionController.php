@@ -18,6 +18,6 @@ class VersionController extends Controller
 
         return $request->expectsJson()
             ? new ModuleResponse(['redirect' => $url], $message)
-            : redirect()->to($url, 303)->with('curriculum-imported', $message);
+            : redirect()->to($url, 303)->with('curriculum-success', $message);
     }
 }
