@@ -54,8 +54,17 @@ class CurriculumAccessTest extends TestCase
         $program = 'bachelor-of-science-in-agriculture';
         $draft = ['program_id' => $program, 'approval_status' => 'draft'];
         $approved = [...$draft, 'approval_status' => 'approved'];
-        $this->assertFalse($access->canView($admin, $draft));
-        $this->assertTrue($access->canEdit($admin, $approved));
+        $this->assertTrue($access->canView($admin, $draft));
+        $this->assertFalse($access->canEdit($admin, $approved));
+        foreach (['draft', 'submitted', 'returned', 'approved'] as $status) {
+            $record = [...$draft, 'approval_status' => $status];
+            $this->assertTrue($access->canView($admin, $record));
+            $this->assertFalse($access->canEdit($admin, $record));
+        }
+        $this->assertTrue($admin->can('curricula.manage-version'));
+        $this->assertTrue($admin->can('curricula.remove'));
+        $this->assertFalse($admin->can('import-curricula'));
+        $this->assertFalse($admin->can('manage-curriculum-drafts'));
         $this->assertFalse($access->canCreate($admin, $program));
         $this->assertTrue($access->canView($oloi, $draft));
         $this->assertFalse($access->canEdit($oloi, $draft));

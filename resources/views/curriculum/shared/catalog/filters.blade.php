@@ -14,6 +14,34 @@
         </button>
     </div>
     <div class="grid items-end gap-4 p-5 md:grid-cols-3">
+        <div>
+            <label class="field-label" for="college">College</label>
+            <select
+                class="control"
+                id="college"
+                name="college"
+                data-filter
+                aria-invalid="{{ $errors->has('college') ? 'true' : 'false' }}"
+                @error ('college')
+                    aria-describedby="college-error"
+                @enderror
+            >
+                <option value="">All colleges</option>
+                @foreach ($data['colleges'] as $item)
+                    <option value="{{ $item['id'] }}" @selected($college === $item['id'])>
+                        {{ $item['name'] }}
+                    </option>
+                @endforeach
+            </select>
+            <x-field-error field="college" />
+        </div>
+        <x-searchable-select
+            id="department"
+            :label="$tab === 'curricula' ? 'Program department' : 'Subject department'"
+            model="department"
+            :options="$departmentOptions"
+            placeholder="All departments"
+        />
         <x-searchable-select
             id="program"
             label="Program"
@@ -21,6 +49,8 @@
             :options="$programOptions"
             placeholder="All programs"
         />
+    </div>
+    <div class="grid items-end gap-4 border-t border-stone-100 p-5 sm:grid-cols-2 xl:grid-cols-4">
         <div>
             <label class="field-label" for="curriculum-status">Status</label>
             <select
@@ -42,6 +72,47 @@
                 @endforeach
             </select>
             <x-field-error field="status" />
+        </div>
+        <div>
+            <label class="field-label" for="effective-year"
+                >Effective year</label
+            >
+            <select
+                class="control"
+                id="effective-year"
+                name="effectiveYear"
+                data-filter
+                aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
+                @error ('effectiveYear')
+                    aria-describedby="effectiveYear-error"
+                @enderror
+            >
+                <option value="">All effective years</option>
+                @foreach ($yearOptions as $year)
+                    <option value="{{ $year }}">{{ $year }}</option>
+                @endforeach
+            </select>
+            <x-field-error field="effectiveYear" />
+        </div>
+        <div>
+            <label class="field-label" for="version-scope">Versions</label>
+            <select
+                class="control"
+                id="version-scope"
+                name="scope"
+                data-filter
+                aria-invalid="{{ $errors->has('scope') ? 'true' : 'false' }}"
+                @error ('scope')
+                    aria-describedby="scope-error"
+                @enderror
+            >
+                @if ($supportsActiveScope)
+                    <option value="active">Active curriculum</option>
+                @endif
+                <option value="latest">Latest per effective year</option>
+                <option value="all">All versions</option>
+            </select>
+            <x-field-error field="scope" />
         </div>
         @if ($tab === 'curricula')
             <div>
@@ -67,80 +138,6 @@
             </div>
         @endif
     </div>
-    <details class="catalog-more-filters border-t border-stone-200" @if ($department !== '' || $effectiveYear !== '' || $scope !== ($tab === 'catalog' ? 'all' : 'latest') || $college !== '' || $errors->any()) open @endif>
-        <summary class="disclosure-summary text-sm font-medium text-cobra-green">More filters <span class="text-xs font-normal text-muted">College, department, effective year and versions</span></summary>
-        <div class="grid gap-4 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="lg:hidden">
-                <label class="field-label" for="college">College</label>
-                <select
-                    class="control"
-                    id="college"
-                    name="college"
-                    data-filter
-                    aria-invalid="{{ $errors->has('college') ? 'true' : 'false' }}"
-                    @error ('college')
-                        aria-describedby="college-error"
-                    @enderror
-                >
-                    <option value="">All colleges</option>
-                    @foreach ($data['colleges'] as $item)
-                        <option value="{{ $item['id'] }}">
-                            {{ $item['name'] }}
-                        </option>
-                    @endforeach
-                </select>
-                <x-field-error field="college" />
-            </div>
-            <x-searchable-select
-                id="department"
-                :label="$tab === 'curricula' ? 'Program department' : 'Subject department'"
-                model="department"
-                :options="$departmentOptions"
-                placeholder="All departments"
-            />
-            <div>
-                <label class="field-label" for="effective-year"
-                    >Effective year</label
-                >
-                <select
-                    class="control"
-                    id="effective-year"
-                    name="effectiveYear"
-                    data-filter
-                    aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
-                    @error ('effectiveYear')
-                        aria-describedby="effectiveYear-error"
-                    @enderror
-                >
-                    <option value="">All effective years</option>
-                    @foreach ($yearOptions as $year)
-                        <option value="{{ $year }}">{{ $year }}</option>
-                    @endforeach
-                </select>
-                <x-field-error field="effectiveYear" />
-            </div>
-            <div>
-                <label class="field-label" for="version-scope">Versions</label>
-                <select
-                    class="control"
-                    id="version-scope"
-                    name="scope"
-                    data-filter
-                    aria-invalid="{{ $errors->has('scope') ? 'true' : 'false' }}"
-                    @error ('scope')
-                        aria-describedby="scope-error"
-                    @enderror
-                >
-                    @if ($supportsActiveScope)
-                        <option value="active">Active curriculum</option>
-                    @endif
-                    <option value="latest">Latest per effective year</option>
-                    <option value="all">All versions</option>
-                </select>
-                <x-field-error field="scope" />
-            </div>
-        </div>
-    </details>
     @if ($tab === 'catalog')
         <form data-search-form class="border-t border-stone-100 p-5">
             <div

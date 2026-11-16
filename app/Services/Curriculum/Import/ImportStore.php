@@ -381,6 +381,7 @@ class ImportStore
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],
+                'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record),
                 'label' => $record['label'].' ('.$versionLabel.')', 'imported' => true,
                 'source_kind' => $manual ? 'manual' : 'pdf',
                 'source_name' => $manual ? ($record['source']['reference'] ?: 'Manual entry') : $record['source']['filename'],

@@ -28,6 +28,7 @@ class ProposalStore
             Program::whereKey($plan->courseId)->lockForUpdate()->firstOrFail();
             $existing = CurriculumProposal::where('record_id', $id)->first();
             if ($existing) {
+                abort_if($existing->removed_at !== null, 409, 'This curriculum was deleted. Start a new entry.');
                 abort_unless(app(AccessScope::class)->canView($actor, $existing->source_record), 403);
                 return $id;
             }

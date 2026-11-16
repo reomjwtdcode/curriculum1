@@ -29,6 +29,9 @@ class CatalogPageFactory
 
     public function make(array $input, bool $expectsJson): PageData
     {
+        if (auth()->user()?->hasRole(\App\Services\Curriculum\Access\Roles::ADMIN)) {
+            $input += ['scope' => 'all'];
+        }
         $catalog = $this->explorer->decorate($this->catalog->load());
         $comparisonCurricula = array_values(array_filter(
             $catalog['curricula'],

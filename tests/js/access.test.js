@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initializeAccess } from '../../public/js/access/access-page.js';
+
+test('department choices follow college and program preview includes only linked programs', () => {
+    const previousDocument = globalThis.document;
+    const previousWindow = globalThis.window;
+    const control = (value) => ({ value, addEventListener(type, callback) { this[type] = callback; } });
+    const role = control('Department Chair');
+    const college = control('agriculture');
+    const department = control('agriculture:agri-management');
+    const options = [
+        { value: 'agriculture:agri-management', dataset: { college: 'agriculture' } },
+        { value: 'engineering:information-technology', dataset: { college: 'engineering' } },
+    ];
+    department.querySelectorAll = () => options;
+    Object.defineProperty(department, 'selectedOptions', { get: () => options.filter(option => option.value === department.value) });
+    const programs = [
+        { dataset: { programDepartments: '["agriculture:agri-management"]' } },
+        { dataset: { programDepartments: '["engineering:information-technology"]' } },
+    ];
+    const assignments = {};
+    const empty = {};
+    const elements = {
+        '[name="role"]': role, '[data-program-assignments]': assignments,
+        '[data-role-scope]': {}, '[data-college-select]': college,
+        '[data-department-select]': department, '[data-no-programs]': empty,
+    };
+    const form = { querySelector: selector => elements[selector], querySelectorAll: () => programs };
+    globalThis.document = { querySelectorAll: () => [form], addEventListener() {} };
+    globalThis.window = { addEventListener() {} };
+    try {
+        initializeAccess();
+        assert.equal(programs[0].hidden, false);
+        assert.equal(programs[1].hidden, true);
+        assert.equal(department.required, true);
+        college.value = 'engineering';
+        college.change();
+        assert.equal(department.value, '');
+        assert.equal(options[0].disabled, true);
+        assert.equal(programs[0].hidden, true);
+        department.value = 'engineering:information-technology';
+        department.change();
+        assert.equal(programs[1].hidden, false);
+        role.value = 'OLOI';
+        role.change();
+        assert.equal(assignments.disabled, true);
+        assert.equal(department.required, false);
+    } finally {
+        globalThis.document = previousDocument;
+        globalThis.window = previousWindow;
+    }
+});

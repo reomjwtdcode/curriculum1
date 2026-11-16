@@ -22,16 +22,7 @@ yarn-error.log
 /output/pdf/curriculum-map-preview.pdf
 /.phpunit.result.cache
 /database/curriculum-access.sqlite*
-/tests/*
-!/tests/Feature/
-/tests/Feature/*
-!/tests/Feature/CurriculumDownloadTest.php
-!/tests/Feature/ProgramOutcomesTest.php
-!/tests/Feature/CurriculumMapTest.php
-!/tests/js/
-/tests/js/*
-!/tests/js/program-outcomes.test.js
-!/tests/js/curriculum-map.test.js
 /.impeccable
 /.agents
 /.agent
+

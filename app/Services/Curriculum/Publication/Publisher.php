@@ -140,17 +140,17 @@ class Publisher
     {
         if ($record['approved_proposal'] ?? false) {
             $series = $record['series_id'] ?? $record['id'];
-            $approved = CurriculumPublication::where('course_id', $courseId)->get()->filter(function ($publication) use ($series) {
+            $approved = CurriculumPublication::where('course_id', $courseId)->whereNull('removed_at')->get()->filter(function ($publication) use ($series) {
                 $source = $publication->source_record;
                 return ($source['series_id'] ?? $source['id']) === $series
-                    && ($source['approval_status'] ?? '') === 'approved';
+                    && (($source['approval_status'] ?? '') === 'approved' || ! empty($source['approval_reset_at']));
             });
             $latest = $approved->sortByDesc(fn ($publication) => (int) $publication->source_record['version'])->first();
             if ((int) $record['version'] !== (int) ($latest?->source_record['version'] ?? 0) + 1) {
                 $this->reject('The official version changed. Refresh the proposal before approving it.');
             }
             if (isset($record['revision_of'])) {
-                $parent = CurriculumPublication::where('record_id', $record['revision_of'])->where('course_id', $courseId)->firstOrFail();
+                $parent = CurriculumPublication::where('record_id', $record['revision_of'])->where('course_id', $courseId)->whereNull('removed_at')->firstOrFail();
                 $source = $parent->source_record;
                 if ($record['program_id'] !== $source['program_id'] || $this->canonicalSource($record['source']) !== $this->canonicalSource($source['source'])
                     || $series !== ($source['series_id'] ?? $source['id'])
@@ -176,7 +176,7 @@ class Publisher
             || $this->canonicalSource($record['source']) !== $this->canonicalSource($source['source'])) {
             $this->reject('The revision must retain its program, source and parent version.');
         }
-        foreach (CurriculumPublication::query()->where('course_id', $courseId)->get() as $publication) {
+        foreach (CurriculumPublication::query()->where('course_id', $courseId)->whereNull('removed_at')->get() as $publication) {
             $other = $publication->source_record;
             if (($other['series_id'] ?? $other['id']) === $record['series_id']
                 && (int) $other['version'] >= (int) $record['version']) {

@@ -1,5 +1,17 @@
 # CLSU design reference
 
+## Admin review controls
+
+Review and approval includes Admin-only confirmation disclosures for Delete remark (beside each remark) and Remove approval/status (below the review section). Reset explicitly names Draft and explains deactivation and approval-date clearing. Each form requires a confirmation checkbox and uses existing brand controls. Review errors are shown in the review section; catalog filters and the current record are retained on return. These controls do not add content editing or approval privileges.
+
+## November 16 catalog filter hierarchy
+
+The first filter row is College, Program department, then Program. College is visible on desktop as well as mobile. Status, effective year, versions and sort follow in a second row; these controls no longer require opening More filters. Smaller screens stack the same reading order. The subject catalog retains its distinct Subject department label. Existing college-dependent option validation and clearing behavior remain unchanged.
+
+## November 16 Admin controls
+
+Admin curriculum details reuse the existing branded native controls and confirmation disclosure: Set version / Reset to V1 appears in a labelled disclosure with inline validation, and Delete curriculum offers selected versions or all versions with retained-source wording. Proposal rows say Proposal rather than showing a blank version. Admin has no edit button or draft navigation. The initial catalog includes all versions and statuses. The existing brand tokens and responsive wrapping are retained.
+
 Curriculum-map tables start with one header row containing Subjects and grouped outcome-section titles. The separate initial a/b/c code row is removed; codes appear on main heading rows only, in both web and print tables.
 
 The map's single/bulk add actions show one inline, politely announced confirmation with the subject title/count and destination. Filter and subject selection reset after success, focus returns to the filter, and the destination remains selected. Main table heading rows repeat the outcome codes in centered columns; subheadings retain a single full-width title. The editor, saved view and PDF follow the same heading distinction.

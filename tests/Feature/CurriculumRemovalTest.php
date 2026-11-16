@@ -13,9 +13,10 @@ class CurriculumRemovalTest extends TestCase
     {
         parent::setUp();
         // Retain regression coverage for the legacy withdrawal implementation.
-        // No application role is seeded with this permission.
+        // Isolate storage behavior; the role matrix is covered by access tests.
         Gate::define('curricula.remove', fn ($user) => true);
     }
+
     public function test_html_confirmation_form_removes_without_javascript_and_redirects(): void
     {
         Storage::fake('local');
@@ -58,6 +59,34 @@ class CurriculumRemovalTest extends TestCase
         $this->assertSame([], app(CatalogRepository::class)->load()['subjects']);
     }
 
+    public function test_deletion_retains_catalog_filters_for_forms_and_json_without_accepting_redirect_urls(): void
+    {
+        Storage::fake('local');
+        $filters = ['view' => 'curricula', 'college' => 'agriculture', 'department' => 'agriculture:animal-science',
+            'program' => 'bachelor-of-science-in-agriculture', 'status' => 'draft', 'scope' => 'all',
+            'sort' => 'name_asc', 'keyword' => 'A & B', 'page' => '2'];
+        foreach (['selected', 'all'] as $scope) {
+            $id = 'manual-'.hash('sha256', $scope);
+            Storage::disk('local')->put('curriculum-imports/records/'.$id.'.json', json_encode(['id' => $id, 'subjects' => []]));
+            $markup = view('curriculum.shared.catalog.partials.remove-button', [
+                'record' => ['id' => $id, 'imported' => true, 'version' => 1, 'label' => 'Filtered record'],
+                'state' => [...$filters, 'curriculum' => $id, 'left' => $id, 'history' => 'old-subject'],
+            ])->render();
+            $this->assertSame(2, substr_count($markup, 'name="return_filters[college]"'));
+            $this->assertStringNotContainsString('return_filters[curriculum]', $markup);
+            $this->assertStringNotContainsString('return_filters[left]', $markup);
+            $payload = ['scope' => $scope, 'versions' => [$id], 'return_filters' => $filters];
+            $target = route('curricula.index', $filters, false);
+            $this->post('/curricula/'.$id, ['_method' => 'DELETE', ...$payload])
+                ->assertStatus(303)->assertRedirect($target);
+            $this->deleteJson('/curricula/'.$id, $payload)->assertOk()->assertJsonPath('data.redirect', $target);
+            $this->deleteJson('/curricula/'.$id, ['return_filters' => ['redirect' => 'https://example.com']])
+                ->assertUnprocessable()->assertJsonValidationErrors('return_filters');
+            $this->deleteJson('/curricula/'.$id, ['return_filters' => ['college' => ['nested']]])
+                ->assertUnprocessable()->assertJsonValidationErrors('return_filters.college');
+        }
+    }
+
     public function test_unknown_ids_disabled_feature_and_denied_permissions_cannot_remove_records(): void
     {
         Storage::fake('local');
@@ -67,7 +96,7 @@ class CurriculumRemovalTest extends TestCase
         config(['curriculum.temporary_removal_enabled' => false]);
         $this->deleteJson($url)->assertForbidden();
         config(['curriculum.temporary_removal_enabled' => true]);
-        Gate::define('import-curricula', fn ($user = null) => false);
+        Gate::define('curricula.remove', fn ($user = null) => false);
         $this->deleteJson($url)->assertForbidden();
     }
 

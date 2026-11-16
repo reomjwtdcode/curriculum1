@@ -58,7 +58,7 @@ class Snapshots
                     || ($series !== null && ($source['series_id'] ?? $parent->record_id) !== $series)) {
                     break;
                 }
-                if (($source['approval_status'] ?? 'draft') !== 'approved') {
+                if (($source['approval_status'] ?? 'draft') !== 'approved' && empty($source['approval_reset_at'])) {
                     $superseded[$parentId] = true;
                 }
                 $parentId = $source['revision_of'] ?? null;

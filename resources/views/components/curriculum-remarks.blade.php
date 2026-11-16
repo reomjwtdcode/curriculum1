@@ -1,4 +1,4 @@
-@props (['remarks' => [], 'showEmpty' => false])
+@props (['remarks' => [], 'showEmpty' => false, 'manageCurriculum' => null, 'filterState' => []])
 @if ($remarks)
     <section
         class="border-clsu-gold/40 bg-clsu-yellow/10 my-5 rounded-xl border p-5 sm:p-6"
@@ -15,6 +15,26 @@
                         @if ($remark['at']) &middot;{{ \Illuminate\Support\Carbon::parse($remark['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}@endif
                     </p>
                     <p class="text-base leading-relaxed break-words text-ink"><span class="whitespace-pre-wrap">{{ $remark['text'] }}</span></p>
+                    @if ($manageCurriculum && isset($remark['record_id'], $remark['review_token']))
+                        @can('curricula.manage-review')
+                            <details class="mt-3">
+                                <summary class="cursor-pointer text-sm font-semibold text-brand-brown">Delete remark</summary>
+                                <form method="POST" action="{{ route('curricula.review.manage', $remark['record_id']) }}" class="mt-3 space-y-3">
+                                    @csrf
+                                    <input type="hidden" name="action" value="delete-remark" />
+                                    <input type="hidden" name="review_token" value="{{ $remark['review_token'] }}" />
+                                    <input type="hidden" name="remark_key" value="{{ $remark['remark_key'] }}" />
+                                    <input type="hidden" name="catalog_curriculum" value="{{ $manageCurriculum }}" />
+                                    @include('curriculum.shared.catalog.partials.removal-filters', ['state' => $filterState])
+                                    <label class="flex items-start gap-2 text-sm">
+                                        <input type="checkbox" name="confirmed" value="1" required />
+                                        <span>Delete this remark from the curriculum and its displayed review history.</span>
+                                    </label>
+                                    <button type="submit" class="button-secondary text-brand-brown">Confirm delete remark</button>
+                                </form>
+                            </details>
+                        @endcan
+                    @endif
                 </div>
             @endforeach
         </div>

@@ -56,6 +56,7 @@ class RevisionService
         return DB::connection(config('curriculum.connection'))->transaction(function () use ($source, $parentId, $submission, $unfinished, $expectedRevision) {
             Program::whereKey($source->course_id)->lockForUpdate()->firstOrFail();
             $source = $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
+            abort_if($source->removed_at !== null || ($source instanceof CurriculumProposal && $source->official_record_id !== null), 409);
             $original = $source->source_record;
             abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $original), 403);
             if ($source instanceof CurriculumProposal && $expectedRevision !== (int) $original['edit_count']) {
@@ -68,10 +69,10 @@ class RevisionService
                     abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $open->source_record), 403);
                     throw ValidationException::withMessages(['rows' => 'A proposal already exists. Open the saved proposal to continue editing.']);
                 }
-                $newer = CurriculumPublication::where('course_id', $source->course_id)->get()->contains(function ($publication) use ($original, $series) {
+                $newer = CurriculumPublication::where('course_id', $source->course_id)->whereNull('removed_at')->get()->contains(function ($publication) use ($original, $series) {
                     $record = $publication->source_record;
                     return ($record['series_id'] ?? $record['id']) === $series
-                        && ($record['approval_status'] ?? '') === 'approved'
+                        && (($record['approval_status'] ?? '') === 'approved' || ! empty($record['approval_reset_at']))
                         && (int) $record['version'] > (int) ($original['version'] ?? 0);
                 });
                 if ($newer) {

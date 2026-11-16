@@ -86,7 +86,7 @@ class AccessScope
 
     public function canEdit(?User $user, array $record): bool
     {
-        if (! $this->canView($user, $record)) {
+        if (! $this->canView($user, $record) || $user->hasRole(Roles::ADMIN)) {
             return false;
         }
         $status = $record['approval_status'] ?? 'draft';

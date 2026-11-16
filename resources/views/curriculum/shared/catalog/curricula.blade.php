@@ -70,11 +70,16 @@
                 </div>
             </div>
         </div>
-        @can ('import-curricula')
+        @can ('curricula.remove')
             @if (config('curriculum.temporary_removal_enabled') && ($selectedCurriculum['imported'] ?? false))
                 <div class="border-t border-stone-100 px-5 py-3 sm:px-7">
                     @include ('curriculum.shared.catalog.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
                 </div>
+            @endif
+        @endcan
+        @can ('curricula.manage-version')
+            @if (($selectedCurriculum['imported'] ?? false) && ! ($selectedCurriculum['is_proposal'] ?? false) && $selectedCurriculum['version'] !== null)
+                @include ('curriculum.shared.catalog.partials.version-controls', ['record' => $selectedCurriculum])
             @endif
         @endcan
     </section>

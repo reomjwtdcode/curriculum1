@@ -21,6 +21,201 @@ class CurriculumPublicationTest extends TestCase
 
     private const PEO_ID = '11111111-1111-4111-8111-111111111111';
 
+    public function test_admin_deletes_parent_remarks_and_resets_approval_without_changing_versions_or_subjects(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $first = $this->record('review-admin-first', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'approval_remarks' => 'Remove this remark.', 'approval_history' => [
+                ['from' => 'submitted', 'to' => 'returned', 'remarks' => 'Retain this remark.', 'at' => '2026-11-01T00:00:00Z'],
+                ['from' => 'submitted', 'to' => 'approved', 'remarks' => 'Remove this remark.', 'at' => '2026-11-02T00:00:00Z'],
+            ]]);
+        app(Publisher::class)->publish($first);
+        $second = $this->record('review-admin-second', ['version' => 2, 'series_id' => $first, 'revision_of' => $first,
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        app(Publisher::class)->publish($second);
+        $publication = CurriculumPublication::where('record_id', $first)->firstOrFail();
+        $subjects = Subject::all()->toArray();
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $this->actingAs($admin)->get('/?curriculum='.$second)->assertOk()->assertSee('Delete remark')->assertSee('Remove approval/status');
+        $token = \App\Services\Curriculum\Approval\ReviewManagement::token($publication->source_record);
+        $url = '/curricula/'.$first.'/review-management';
+        $payload = ['action' => 'delete-remark', 'review_token' => $token, 'remark_key' => '1',
+            'confirmed' => true, 'catalog_curriculum' => $second, 'return_filters' => ['college' => 'agriculture', 'scope' => 'all']];
+        foreach (['Department Chair', 'OLOI'] as $role) {
+            $user = \App\Models\User::factory()->create();
+            $user->assignRole($role);
+            $this->actingAs($user)->postJson($url, $payload)->assertForbidden();
+        }
+        $this->actingAs($admin)->postJson($url, [...$payload, 'confirmed' => false])->assertUnprocessable();
+        $this->post($url, $payload)->assertStatus(303)->assertRedirect(route('curricula.index', [
+            'college' => 'agriculture', 'scope' => 'all', 'curriculum' => $second,
+        ], false));
+        $saved = $publication->fresh()->source_record;
+        $this->assertNull($saved['approval_remarks']);
+        $this->assertNull($saved['approval_history'][1]['remarks']);
+        $this->assertSame('approved', $saved['approval_history'][1]['to']);
+        $this->assertSame('Retain this remark.', $saved['approval_history'][0]['remarks']);
+        $this->get('/?curriculum='.$second)->assertOk()->assertDontSee('Remove this remark.')->assertSee('Retain this remark.');
+        $this->postJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('review_management');
+
+        CurriculumVersion::where('curriculum_id', $publication->curriculum_id)->update(['status' => 1]);
+        $this->postJson($url, ['action' => 'reset-status', 'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($saved), 'confirmed' => true])->assertOk();
+        $saved = $publication->fresh()->source_record;
+        $this->assertSame('draft', $saved['approval_status']);
+        $this->assertSame(1, $saved['version']);
+        $this->assertSame('Retain this remark.', $saved['approval_history'][0]['remarks']);
+        $this->assertNull($publication->fresh()->curriculum->approved_date);
+        $this->assertSame(0, (int) CurriculumVersion::where('curriculum_id', $publication->curriculum_id)->value('status'));
+        $this->assertSame($subjects, Subject::all()->toArray());
+        $this->assertSame($first, app(\App\Services\Curriculum\Catalog\Snapshots::class)->find($first)->record_id);
+        $this->get('/?curriculum='.$first)->assertOk()->assertSee('Draft')->assertDontSee('Edit curriculum');
+        $this->get('/curricula/'.$first.'/download')->assertForbidden();
+        $this->assertSame('approved', CurriculumPublication::where('record_id', $second)->firstOrFail()->source_record['approval_status']);
+    }
+
+    public function test_admin_resets_proposal_status_and_deletes_legacy_remarks_without_creating_publications(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $this->actingAs($admin);
+        foreach (['submitted', 'returned'] as $status) {
+            $id = 'manual-'.hash('sha256', 'review-'.$status);
+            $record = ['id' => $id, 'version' => null, 'is_proposal' => true, 'approval_status' => $status,
+                'approval_remarks' => 'Legacy remark', 'edit_count' => 4, 'returned_edit_count' => 4, 'subjects' => []];
+            $proposal = \App\Models\Cais\CurriculumProposal::create(['record_id' => $id, 'course_id' => 10, 'open_series_id' => $id, 'source_record' => $record]);
+            $url = '/curricula/'.$id.'/review-management';
+            $this->postJson($url, ['action' => 'reset-status', 'confirmed' => true,
+                'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record)])->assertOk();
+            $record = $proposal->fresh()->source_record;
+            $this->assertSame('draft', $record['approval_status']);
+            $this->assertNull($record['version']);
+            $this->assertSame(4, $record['edit_count']);
+            $this->assertArrayNotHasKey('returned_edit_count', $record);
+            $this->postJson($url, ['action' => 'delete-remark', 'remark_key' => 'current', 'confirmed' => true,
+                'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record)])->assertOk();
+            $this->assertSame([], app(\App\Services\Curriculum\Approval\Remarks::class)->collect($proposal->fresh()->source_record));
+            $proposal->removed_at = now();
+            $proposal->save();
+            $this->postJson($url, ['action' => 'reset-status', 'confirmed' => true,
+                'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($proposal->fresh()->source_record)])->assertNotFound();
+        }
+        $this->assertSame(0, CurriculumPublication::count());
+    }
+
+    public function test_admin_can_reset_after_deleting_old_versions_and_next_approval_uses_the_reset_number(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $first = $this->record('reset-first', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        app(Publisher::class)->publish($first);
+        $second = $this->record('reset-second', ['version' => 2, 'series_id' => $first, 'revision_of' => $first]);
+        app(Publisher::class)->publish($second);
+        $third = $this->record('reset-third', ['version' => 3, 'series_id' => $first, 'revision_of' => $second,
+            'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        app(Publisher::class)->publish($third);
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $this->actingAs($admin)->put('/curricula/'.$third.'/version', ['version' => 1, 'expected_version' => 3])
+            ->assertSessionHasErrors('version');
+        $this->deleteJson('/curricula/'.$first, ['scope' => 'selected', 'versions' => [$first, $second]])->assertOk();
+        $archives = CurriculumPublication::whereNotNull('removed_at')->get()->toArray();
+        $subjects = Subject::all()->toArray();
+        $response = $this->post('/curricula/'.$third.'/version', ['_method' => 'PUT', 'version' => '1', 'expected_version' => '3'])
+            ->assertStatus(303)->assertSessionHasNoErrors();
+        $this->get($response->headers->get('Location'))->assertOk()->assertSee('Version 1')->assertDontSee('Version 3');
+        $publication = CurriculumPublication::where('record_id', $third)->firstOrFail();
+        $this->assertSame(1, $publication->source_record['version']);
+        $this->assertSame(1, (int) CurriculumVersion::where('curriculum_id', $publication->curriculum_id)->value('version_number'));
+        $this->assertSame($archives, CurriculumPublication::whereNotNull('removed_at')->get()->toArray());
+        $this->assertSame($subjects, Subject::all()->toArray());
+
+        $id = 'manual-'.hash('sha256', 'after-reset');
+        $record = [...$publication->source_record, 'id' => $id, 'version' => null, 'is_proposal' => true,
+            'revision_of' => $third, 'base_version' => 1, 'approval_status' => 'submitted', 'reviewed' => true, 'edit_count' => 1];
+        $record['subjects'][0]['lecture_units'] = '3';
+        $record['subjects'][0]['laboratory_units'] = '0';
+        \App\Models\Cais\CurriculumProposal::create([
+            'record_id' => $id, 'course_id' => 10, 'open_series_id' => $first, 'source_record' => $record,
+        ]);
+        $oloi = \App\Models\User::factory()->create();
+        $oloi->assignRole('OLOI');
+        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['action' => 'approve', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(2, CurriculumPublication::where('record_id', $id)->firstOrFail()->source_record['version']);
+        $this->assertSame($archives, CurriculumPublication::whereNotNull('removed_at')->get()->toArray());
+    }
+
+    public function test_admin_sets_and_resets_versions_without_editing_content_or_scheduling(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $id = $this->record('admin-version', ['college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
+        app(Publisher::class)->publish($id);
+        $publication = CurriculumPublication::firstOrFail();
+        $original = $publication->source_record;
+        $subjects = Subject::all()->toArray();
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $this->actingAs($admin)->get('/?curriculum='.$id)->assertOk()
+            ->assertSee('Set or reset version number')->assertSee('Delete curriculum')->assertDontSee('Edit curriculum')
+            ->assertViewHas('scope', 'all');
+        $this->get('/curricula/'.$id.'/edit')->assertForbidden();
+        $this->postJson('/curricula/'.$id.'/revisions', [])->assertForbidden();
+        $url = '/curricula/'.$id.'/version';
+        $this->putJson($url, ['version' => 7, 'expected_version' => 1])->assertOk();
+        $this->assertSame(7, (int) CurriculumVersion::firstOrFail()->version_number);
+        $updated = $publication->fresh()->source_record;
+        $this->assertSame($original['subjects'], $updated['subjects']);
+        $this->assertSame($original['approval_status'], $updated['approval_status']);
+        $this->assertSame((string) $admin->id, $updated['version_history'][0]['actor_id']);
+        $this->putJson($url, ['version' => 2, 'expected_version' => 1])->assertUnprocessable();
+        foreach ([0, -1, 1.5, 'bad', 2147483648] as $invalid) {
+            $this->putJson($url, ['version' => $invalid, 'expected_version' => 7])->assertUnprocessable();
+        }
+        $this->put($url, ['version' => 1, 'expected_version' => 7])->assertStatus(303);
+        $this->assertSame(1, (int) CurriculumVersion::firstOrFail()->version_number);
+        $this->assertSame($subjects, Subject::all()->toArray());
+        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
+        foreach (['Department Chair', 'OLOI'] as $role) {
+            $user = \App\Models\User::factory()->create();
+            $user->assignRole($role);
+            $this->actingAs($user)->putJson($url, ['version' => 2, 'expected_version' => 1])->assertForbidden();
+            $this->deleteJson('/curricula/'.$id)->assertForbidden();
+        }
+        $this->actingAs($admin)->deleteJson('/curricula/'.$id)->assertOk();
+        $this->assertNotNull($publication->fresh()->removed_at);
+        $this->putJson($url, ['version' => 2, 'expected_version' => 1])->assertNotFound();
+        $this->assertSame($subjects, Subject::all()->toArray());
+    }
+
+    public function test_admin_cannot_duplicate_versions_and_can_delete_proposals_with_their_series(): void
+    {
+        config(['curriculum_publication.catalog' => true]);
+        $id = $this->record('version-one');
+        app(Publisher::class)->publish($id);
+        $second = $this->record('version-two', ['version' => 2, 'series_id' => $id, 'revision_of' => $id]);
+        app(Publisher::class)->publish($second);
+        $admin = \App\Models\User::factory()->create();
+        $admin->assignRole('ADMIN');
+        $this->actingAs($admin)->putJson('/curricula/'.$second.'/version', ['version' => 1, 'expected_version' => 2])
+            ->assertUnprocessable()->assertJsonValidationErrors('version');
+        $proposalId = 'manual-'.hash('sha256', 'admin-delete-proposal');
+        $proposal = \App\Models\Cais\CurriculumProposal::create([
+            'record_id' => $proposalId, 'course_id' => 10, 'open_series_id' => $id,
+            'source_record' => [...CurriculumPublication::where('record_id', $second)->firstOrFail()->source_record,
+                'id' => $proposalId, 'is_proposal' => true, 'version' => null, 'approval_status' => 'submitted'],
+        ]);
+        $this->putJson('/curricula/'.$second.'/version', ['version' => 3, 'expected_version' => 2])->assertUnprocessable();
+        $this->putJson('/curricula/'.$proposalId.'/version', ['version' => 1, 'expected_version' => 1])->assertNotFound();
+        $this->deleteJson('/curricula/'.$id, ['scope' => 'selected', 'versions' => [$proposalId]])->assertOk();
+        $this->assertNotNull($proposal->fresh()->removed_at);
+        $this->assertNull($proposal->fresh()->open_series_id);
+        $this->assertSame(2, CurriculumPublication::whereNull('removed_at')->count());
+        $this->deleteJson('/curricula/'.$id, ['scope' => 'all'])->assertOk();
+        $this->assertSame(0, CurriculumPublication::whereNull('removed_at')->count());
+        $this->assertSame(2, CurriculumPublication::count());
+        $this->assertSame(0, CurriculumVersion::where('status', 1)->count());
+    }
+
     public function test_user_defined_sections_can_be_renamed_and_reordered_in_a_revision_without_reassigning_outcomes(): void
     {
         $this->withCredentials();
@@ -46,9 +241,11 @@ class CurriculumPublicationTest extends TestCase
         ]);
         app(Publisher::class)->publish($id);
         $original = CurriculumPublication::firstOrFail()->source_record;
-        $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
-        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $editor = \App\Models\User::factory()->create();
+        $editor->assignRole('Department Chair');
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
+        $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $objectives['sections'] = array_reverse($objectives['sections']);
         $objectives['sections'][0]['title'] = 'User renamed discipline outcomes';
@@ -102,9 +299,11 @@ class CurriculumPublicationTest extends TestCase
         ]);
         app(Publisher::class)->publish($id);
         $original = CurriculumPublication::firstOrFail()->source_record;
-        $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
-        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $editor = \App\Models\User::factory()->create();
+        $editor->assignRole('Department Chair');
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
+        $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $legacyObjectives = $original['program_objectives'];
         $legacyObjectives['number'] = '';
@@ -167,12 +366,14 @@ class CurriculumPublicationTest extends TestCase
         app(Publisher::class)->publish($id);
         $original = CurriculumPublication::firstOrFail()->source_record;
         $subjectIds = CurriculumPublication::firstOrFail()->subject_ids;
-        $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $editor = \App\Models\User::factory()->create();
+        $editor->assignRole('Department Chair');
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
         $this->actingAs($oloi)->get('/curricula/'.$id.'/edit')->assertForbidden();
-        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $this->assertSame($original['program_outcomes'], $page->viewData('revision')['program_outcomes']);
         $outcomes = $original['program_outcomes'];
@@ -403,12 +604,14 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(1, $grouped['electiveOptionCount']);
     }
 
-    public function test_admin_proposals_save_in_place_lock_on_submission_and_only_approval_creates_version_two(): void
+    public function test_explicit_revision_permission_proposals_save_in_place_lock_on_submission_and_only_approval_creates_version_two(): void
     {
         $this->withCredentials();
         config(['curriculum_publication.catalog' => true]);
-        $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $editor = \App\Models\User::factory()->create();
+        $editor->assignRole('Department Chair');
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
         $chair = auth()->user();
@@ -424,7 +627,7 @@ class CurriculumPublicationTest extends TestCase
         app(Publisher::class)->publish($id);
         $original = CurriculumPublication::first()->toArray();
         $this->actingAs($chair)->get('/curricula/'.$id.'/edit')->assertForbidden();
-        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $body = ['draftToken' => $page->viewData('draftToken'), 'title' => 'Proposed edit',
             'effectiveYear' => '2024', 'rows' => $page->viewData('revision')['subjects'], 'reviewed' => true];
@@ -472,7 +675,7 @@ class CurriculumPublicationTest extends TestCase
         $this->actingAs($chair)->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertForbidden();
         $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Please correct it.'])->assertRedirect();
         $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Duplicate'])->assertUnprocessable();
-        $this->actingAs($admin)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
+        $this->actingAs($editor)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
         $body = $edit();
         $body['rows'][0]['title'] = 'Final correction';
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertOk();
@@ -575,9 +778,11 @@ class CurriculumPublicationTest extends TestCase
                 'elective_group' => '', 'source_page' => null]]]);
         app(Publisher::class)->publish($id);
         $original = CurriculumPublication::where('record_id', $id)->firstOrFail()->toArray();
-        $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
-        $page = $this->actingAs($admin)->get('/curricula/'.$id.'/edit')->assertOk();
+        $editor = \App\Models\User::factory()->create();
+        $editor->assignRole('Department Chair');
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
+        $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $map['title'] = 'Revised curriculum map';
         $proposalId = $this->postJson('/curricula/'.$id.'/revisions', [
@@ -890,7 +1095,8 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame('original-pdf', Storage::disk('local')->get($pdfPath));
         $this->assertSame($record, CurriculumPublication::query()->first()->source_record);
         config(['curriculum_publication.catalog' => true]);
-        auth()->user()->syncRoles(['ADMIN']);
+        auth()->user()->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        auth()->user()->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
         $owner = 'pdf-revision-owner';
         $token = app(\App\Services\Curriculum\Import\ManualDraftIdentity::class)->create($owner);
         $rows = $record['subjects'];

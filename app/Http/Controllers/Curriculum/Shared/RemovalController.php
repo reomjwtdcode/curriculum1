@@ -22,15 +22,15 @@ class RemovalController extends Controller
             }
             report($exception);
 
-            return redirect()->to(route('curricula.index', [], false), 303)
+            return redirect()->to($request->catalogUrl(), 303)
                 ->with('curriculum-removal-error', $exception->getMessage());
         }
         session()->flash('curriculum-imported', 'Curriculum removed from the catalog.');
 
         if (!$request->expectsJson()) {
-            return redirect()->to(route('curricula.index', [], false), 303);
+            return redirect()->to($request->catalogUrl(), 303);
         }
 
-        return new ModuleResponse(['redirect' => url('/')], 'Curriculum removed from the catalog.');
+        return new ModuleResponse(['redirect' => $request->catalogUrl()], 'Curriculum removed from the catalog.');
     }
 }

@@ -1,5 +1,15 @@
 # Curriculum module
 
+## November 16 Admin management
+
+Admin can now delete individual remarks and reset an approval/review status to Draft from the curriculum detail. Reset clears approval date and activation, while retaining version numbers, content and remarks. Remark deletion removes the selected text from its source record, including inherited history, and retains decision metadata and an action audit. Confirmations, permission checks and stale-review tokens protect both actions. Previously approved versions reset to Draft remain visible and retain their version-number reservation. See [Admin management](../MD/26_Admin_Curriculum_Management.md).
+
+Version reset now ignores deleted versions when checking duplicate numbers. Archived records remain unchanged, and subsequent approval numbering follows the remaining live version numbers. This fixes resetting a remaining V3 to V1 after deleting its earlier versions.
+
+Deleting curricula preserves the current catalog filters, sorting and page instead of returning to the unfiltered list. Both deletion forms carry the rendered state; the server builds an internal catalog destination from allowlisted filters and clears record-specific selections.
+
+Admin now sees all catalog statuses and defaults to All versions. It cannot edit curriculum contents or create revisions. Curriculum details provide Set version / Reset to V1 for numbered records and Delete curriculum for selected versions or a whole series, including open proposals. Deletion archives records and retains subjects, source PDFs and scheduling references. Version changes preserve approval and activation, reject duplicate numbers among non-deleted records within the same series and stale requests, and record the actor/time. Open proposals must be resolved before their series is renumbered; proposals themselves receive official versions on approval. The local role seeder has been applied. This supersedes older Admin revision descriptions below; see [Admin management](../MD/26_Admin_Curriculum_Management.md).
+
 ## November 11 main program-component numbering
 
 Number/heading pairs now share grid rows to align inputs despite wrapped labels or validation errors. The main Program Outcomes number matches the other number-field widths on desktop; mobile fields stack at full width. Placeholder-only defaults are unchanged.

@@ -82,9 +82,9 @@ class ApprovalService
             if ($proposal && $next === 'approved') {
                 app(ProposalStore::class)->validateSubmission($record);
                 $series = $record['series_id'] ?? $id;
-                $version = CurriculumPublication::where('course_id', $publication->course_id)->get()
+                $version = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')->get()
                     ->filter(fn ($item) => ($item->source_record['series_id'] ?? $item->record_id) === $series
-                        && ($item->source_record['approval_status'] ?? '') === 'approved')
+                        && (($item->source_record['approval_status'] ?? '') === 'approved' || ! empty($item->source_record['approval_reset_at'])))
                     ->max(fn ($item) => (int) $item->source_record['version']) ?? 0;
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;

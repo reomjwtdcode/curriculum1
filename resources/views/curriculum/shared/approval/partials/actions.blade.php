@@ -9,7 +9,9 @@
     @endcan
     <div class="grid items-start gap-6 xl:grid-cols-2">
     <div>
-        <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" />
+        <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" :manage-curriculum="$record['id']" :filter-state="$state ?? []" />
+        <x-field-error field="review_management" />
+        <x-field-error field="confirmed" />
     </div>
     <div class="review-next-action">
     @if ($approvalStatus === 'approved')
@@ -91,4 +93,23 @@
     @endif
     </div>
     </div>
+    @can('curricula.manage-review')
+        @if ($approvalStatus !== 'draft' && isset($record['review_token']))
+            <details class="mt-5 border-t border-stone-200 pt-4">
+                <summary class="cursor-pointer font-semibold text-brand-brown">Remove approval/status</summary>
+                <form method="POST" action="{{ route('curricula.review.manage', $record['id']) }}" class="mt-4 space-y-3">
+                    @csrf
+                    <input type="hidden" name="action" value="reset-status" />
+                    <input type="hidden" name="review_token" value="{{ $record['review_token'] }}" />
+                    @include('curriculum.shared.catalog.partials.removal-filters')
+                    <p class="text-muted">Reset this curriculum to Draft. Any active selection and approval date will be cleared. Its version number, subjects and remarks remain unchanged.</p>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" name="confirmed" value="1" required />
+                        <span>I confirm resetting this curriculum to Draft.</span>
+                    </label>
+                    <button type="submit" class="button-secondary text-brand-brown">Reset status to Draft</button>
+                </form>
+            </details>
+        @endif
+    @endcan
 </section>

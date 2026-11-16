@@ -32,6 +32,15 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])->gro
     Route::get('/curricula/access', [AccessController::class, 'index'])->middleware('can:curricula.manage-access')->name('curricula.access');
     Route::put('/curricula/access/{user}', [AccessController::class, 'update'])->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])->name('curricula.access.update');
     Route::get('/', [CatalogController::class, 'index'])->name('curricula.index');
+    Route::post('/curricula/{curriculum}/review-management', [\App\Http\Controllers\Curriculum\Admin\ReviewManagementController::class, 'update'])
+        ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
+        ->middleware(['can:curricula.manage-review', 'throttle:curriculum-save'])->name('curricula.review.manage');
+    Route::put('/curricula/{curriculum}/version', [\App\Http\Controllers\Curriculum\Admin\VersionController::class, 'update'])
+        ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
+        ->middleware(['can:curricula.manage-version', 'throttle:curriculum-save'])->name('curricula.version.update');
+    Route::delete('/curricula/{curriculum}', [RemovalController::class, 'destroy'])
+        ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
+        ->middleware(['can:curricula.remove', 'throttle:curriculum-save'])->name('curricula.destroy');
     Route::get('/curricula/{curriculum}/download', [CatalogController::class, 'download'])
         ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
         ->middleware('throttle:20,1')->name('curricula.download');
@@ -52,9 +61,6 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])->gro
         Route::get('/drafts/{draft}/edit', [DraftController::class, 'edit'])->whereUuid('draft')->middleware('can:curricula.create')->name('curricula.drafts.edit');
         Route::get('/{curriculum}/edit', [RevisionController::class, 'edit'])->where('curriculum', '(manual|import)-[a-f0-9]{64}')->name('curricula.edit');
         Route::post('/{curriculum}/revisions', [RevisionController::class, 'revise'])->where('curriculum', '(manual|import)-[a-f0-9]{64}')->middleware('throttle:curriculum-save')->name('curricula.revisions.store');
-        Route::delete('/{curriculum}', [RemovalController::class, 'destroy'])
-            ->where('curriculum', '(manual|import)-[a-f0-9]{64}')
-            ->middleware('throttle:curriculum-save')->name('curricula.destroy');
         Route::get('/create', [EntryController::class, 'create'])->middleware('can:curricula.create')->name('curricula.create');
         Route::get('/import', [EntryController::class, 'import'])->middleware('can:curricula.create')->name('curricula.import');
         Route::get('/majors', [EntryController::class, 'majors'])->name('curricula.majors');

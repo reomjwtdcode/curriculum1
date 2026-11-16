@@ -3,6 +3,7 @@
 namespace App\Services\Curriculum\Revision;
 
 use App\Exceptions\CurriculumOperationFailed;
+use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
@@ -29,17 +30,20 @@ class RemovalService
 
         if (config('curriculum_publication.catalog')) {
             DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $scope, $selected) {
-                $publication = CurriculumPublication::query()->where('record_id', $id)->firstOrFail();
+                $publication = CurriculumPublication::query()->where('record_id', $id)->first()
+                    ?? CurriculumProposal::query()->whereNull('official_record_id')->where('record_id', $id)->firstOrFail();
                 // Use the same program lock as revision saves to avoid a new version
                 // appearing while its curriculum is being withdrawn.
                 Program::query()->whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
                 $source = $publication->source_record;
                 $series = $source['series_id'] ?? $source['id'];
-                $versions = CurriculumPublication::query()->where('course_id', $publication->course_id)->lockForUpdate()->get()->filter(function ($version) use ($series) {
-                    $record = $version->source_record;
+                $versions = CurriculumPublication::query()->where('course_id', $publication->course_id)->lockForUpdate()->get()->toBase()
+                    ->concat(CurriculumProposal::query()->where('course_id', $publication->course_id)->whereNull('official_record_id')->lockForUpdate()->get())
+                    ->filter(function ($version) use ($series) {
+                        $record = $version->source_record;
 
-                    return ($record['series_id'] ?? $record['id']) === $series;
-                });
+                        return ($record['series_id'] ?? $record['id']) === $series;
+                    });
                 if ($scope === 'selected' && array_diff($selected, $versions->pluck('record_id')->all())) {
                     throw ValidationException::withMessages(['versions' => 'Choose versions belonging to this curriculum only.']);
                 }
@@ -49,7 +53,12 @@ class RemovalService
                     }
                     $version->removed_at ??= now();
                     $version->save();
-                    CurriculumVersion::query()->where('curriculum_id', $version->curriculum_id)->update(['status' => 0]);
+                    if ($version instanceof CurriculumPublication) {
+                        CurriculumVersion::query()->where('curriculum_id', $version->curriculum_id)->update(['status' => 0]);
+                    } else {
+                        $version->open_series_id = null;
+                        $version->save();
+                    }
                 }
             });
 
