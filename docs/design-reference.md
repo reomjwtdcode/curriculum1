@@ -1,5 +1,25 @@
 # CLSU design reference
 
+## November 18 opened-curriculum hierarchy
+
+From the meeting item "Fix the UI/UX hierarchy (double-check)". The opened curriculum now reads, top to bottom:
+header → **Review and approval** (the next step for every role) → **Admin tools** (Admin only) → Curriculum overview →
+source notes and review checks → program components → curriculum map → semesters → elective options.
+
+- **Header actions by importance:** Edit curriculum (primary), Compare, Change log, then the two downloads with the OAD
+  status line under them. "Active curriculum for this program" is a filled green badge beside the status and version
+  badges, not loose text between panels.
+- **Admin tools panel:** OAD details, Set or reset version number, and Delete curriculum moved out of the header card
+  into one panel with an h3 heading; each tool is still its own disclosure.
+- **Headings:** the page title is h2 and each panel h3. Inside Review and approval, its notices ("A proposal is in
+  progress", "Viewing an earlier version", "Corrections must be saved before resubmission") and OLOI remarks are h4.
+  The `<x-curriculum.remarks>` component takes `heading-tag="h4"` there and keeps h3 elsewhere.
+- **Overview card:** the totals note sits under the totals; the department list has its own "Program departments"
+  heading, separated by a rule.
+- **Separators:** "12 subjects · Some units missing" and "Major / Specialization: … · …" use a middle dot. The question
+  mark there was a typo from Oct 21, 2026 (it also showed in the Program of Study PDF's elective headings).
+- Test: `tests/Feature/CurriculumPageLayoutTest.php`. Not checked in a browser.
+
 ## November 17 redesign foundation
 
 The CLSU swatches below are unchanged. `resources/css/app.css` adds derived status roles (`success`, `warning`, `danger` = `#9A3412`, each with a soft background, plus disabled fill/text), one radius scale (badge 6px, control 10px, panel 12px, dialog 16px) and three elevations (panel, raised, dialog). The font is self-hosted Public Sans; the smallest text step is 13px. All single-value dropdowns share one Cobra chevron, and disabled controls/buttons are grey with a dashed edge, distinct from read-only fields. Yellow and Gold are used as markers and highlights rather than large fills. Details and the phased plan are in `DESIGN.md`.

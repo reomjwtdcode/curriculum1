@@ -1,10 +1,12 @@
-@props (['remarks' => [], 'showEmpty' => false, 'manageCurriculum' => null, 'filterState' => []])
+{{-- headingTag: h3 by default; h4 inside the curriculum page's "Review and approval" panel (itself an h3). --}}
+@props (['remarks' => [], 'showEmpty' => false, 'manageCurriculum' => null, 'filterState' => [], 'headingTag' => 'h3'])
+@php($headingTag = in_array($headingTag, ['h3', 'h4'], true) ? $headingTag : 'h3')
 @if ($remarks)
     <section
         class="border-clsu-gold/40 bg-clsu-yellow/10 my-5 rounded-xl border p-5 sm:p-6"
         aria-label="OLOI remarks"
     >
-        <h3 class="text-brand-brown text-lg font-semibold">OLOI remarks</h3>
+        <{{ $headingTag }} class="text-brand-brown text-lg font-semibold">OLOI remarks</{{ $headingTag }}>
         <div class="mt-4 space-y-4">
             @foreach ($remarks as $remark)
                 <div
@@ -47,7 +49,7 @@
         class="my-5 rounded-xl border border-stone-200 bg-white p-5 sm:p-6"
         aria-label="OLOI remarks"
     >
-        <h3 class="text-cobra-green text-lg font-semibold">OLOI remarks</h3>
+        <{{ $headingTag }} class="text-cobra-green text-lg font-semibold">OLOI remarks</{{ $headingTag }}>
         <p class="mt-3 text-base leading-relaxed text-muted">No OLOI remarks have been saved for this curriculum yet.</p>
     </section>
 @endif

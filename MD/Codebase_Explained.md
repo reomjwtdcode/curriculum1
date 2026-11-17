@@ -284,7 +284,7 @@ Which programs a Chair may touch: `AccessScope::assigned()`. A department chair 
 | PDF reading | `Import/ProgramOfStudyExtractor`, then `ImportStore::preview` |
 | Program of Study PDF | `Export/ProgramOfStudyPdf`, `Export/ProgramOfStudyPageFrame`, `catalog/program-of-study-pdf.blade.php`, `catalog/program-of-study-table.blade.php` |
 | OAD Checklist PDF | `Export/OadChecklistPdf`, `Export/OadChecklistRows`, `Export/OadPageFrame`, `catalog/oad-checklist-pdf.blade.php` |
-| Admin tools on a curriculum | `catalog/partials/version-controls.blade.php`, `oad-details.blade.php`, `remove-button.blade.php` |
+| Admin tools on a curriculum | The "Admin tools" panel in `catalog/curricula.blade.php`, which includes `catalog/partials/oad-details.blade.php`, `version-controls.blade.php`, `remove-button.blade.php` |
 | Layout and navigation | `resources/views/components/curriculum/workspace.blade.php` |
 | Colors and shared styles | `resources/css/app.css` (tokens; see `docs/design-reference.md`) |
 

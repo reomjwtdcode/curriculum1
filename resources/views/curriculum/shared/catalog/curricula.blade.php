@@ -34,6 +34,9 @@
                             class="bg-cobra-green/10 text-cobra-green rounded-full px-3 py-1.5 font-semibold"
                             >{{ ($selectedCurriculum['is_proposal'] ?? false) ? 'Proposal' : ($selectedCurriculum['version'] === null ? 'Unversioned' : 'Version '.$selectedCurriculum['version']) }}</span
                         >
+                        @if ($selectedCurriculum['is_active'] ?? false)
+                            <span class="bg-cobra-green rounded-full px-3 py-1.5 font-semibold text-white">Active curriculum for this program</span>
+                        @endif
                         <span
                             class="rounded-full bg-stone-100 px-3 py-1.5 text-muted"
                             >{{ $selectedCurriculum['subject_count'] }} subjects</span
@@ -44,14 +47,8 @@
                         >
                     </div>
                 </div>
+                {{-- Actions by importance: Edit (the main action), then Compare and Change log, then the downloads. --}}
                 <div class="flex flex-wrap items-center gap-2">
-                    @can('download-curriculum', [$selectedCurriculum])
-                        <a class="button-secondary" href="{{ route('curricula.download.program-of-study', $selectedCurriculum['id']) }}" download>Download Program of Study (PDF)</a>
-                        <a class="button-secondary" href="{{ route('curricula.download.oad-checklist', $selectedCurriculum['id']) }}" download>Download OAD Checklist (PDF)</a>
-                        <div class="basis-full">
-                            @include ('curriculum.shared.catalog.partials.oad-status', ['record' => $selectedCurriculum])
-                        </div>
-                    @endcan
                     @if ($selectedCurriculum['imported'] ?? false)
                         @can ('edit-curriculum', [$selectedCurriculum])
                             <a
@@ -75,27 +72,46 @@
                     @can('view-change-log', [$selectedCurriculum])
                         <a class="button-secondary" href="{{ route('curricula.change-log', $selectedCurriculum['id']) }}">Change log</a>
                     @endcan
+                    @can('download-curriculum', [$selectedCurriculum])
+                        <a class="button-secondary" href="{{ route('curricula.download.program-of-study', $selectedCurriculum['id']) }}" download>Download Program of Study (PDF)</a>
+                        <a class="button-secondary" href="{{ route('curricula.download.oad-checklist', $selectedCurriculum['id']) }}" download>Download OAD Checklist (PDF)</a>
+                        <div class="basis-full">
+                            @include ('curriculum.shared.catalog.partials.oad-status', ['record' => $selectedCurriculum])
+                        </div>
+                    @endcan
                 </div>
             </div>
         </div>
-        @can ('curricula.remove')
-            @if (config('curriculum.temporary_removal_enabled') && ($selectedCurriculum['imported'] ?? false))
-                <div class="border-t border-stone-100 px-5 py-3 sm:px-7">
+    </section>
+    {{-- The next step for everyone (submit, OLOI's decision, corrections) comes right after the header. --}}
+    @include ('curriculum.shared.approval.partials.actions', ['record' => $selectedCurriculum])
+    @php
+        $showRemoval = auth()->user()?->can('curricula.remove') && config('curriculum.temporary_removal_enabled') && ($selectedCurriculum['imported'] ?? false);
+        $showVersion = auth()->user()?->can('curricula.manage-version') && ($selectedCurriculum['imported'] ?? false)
+            && ! ($selectedCurriculum['is_proposal'] ?? false) && $selectedCurriculum['version'] !== null;
+        $showOadDetails = auth()->user()?->can('manage-oad-details', [$selectedCurriculum]);
+    @endphp
+    @if ($showRemoval || $showVersion || $showOadDetails)
+        <section class="panel mb-6 overflow-hidden" aria-labelledby="admin-tools-heading">
+            <div class="px-5 pt-5 pb-4 sm:px-7">
+                <h3 id="admin-tools-heading" class="text-lg font-semibold text-cobra-green">Admin tools</h3>
+                <p class="mt-1 text-sm text-muted">Only Admin sees these. Open a section to use it.</p>
+            </div>
+            @if ($showOadDetails)
+                @include ('curriculum.shared.catalog.partials.oad-details', ['record' => $selectedCurriculum])
+            @endif
+            @if ($showVersion)
+                @include ('curriculum.shared.catalog.partials.version-controls', ['record' => $selectedCurriculum])
+            @endif
+            @if ($showRemoval)
+                <div class="border-t border-stone-100 px-5 py-4 sm:px-7">
                     @include ('curriculum.shared.catalog.partials.remove-button', ['record' => $selectedCurriculum, 'compact' => true])
                 </div>
             @endif
-        @endcan
-        @can ('curricula.manage-version')
-            @if (($selectedCurriculum['imported'] ?? false) && ! ($selectedCurriculum['is_proposal'] ?? false) && $selectedCurriculum['version'] !== null)
-                @include ('curriculum.shared.catalog.partials.version-controls', ['record' => $selectedCurriculum])
-            @endif
-        @endcan
-        @can ('manage-oad-details', [$selectedCurriculum])
-            @include ('curriculum.shared.catalog.partials.oad-details', ['record' => $selectedCurriculum])
-        @endcan
-    </section>
-    <section class="panel mb-6 p-5" aria-label="Curriculum overview">
-        <h3 class="text-cobra-green text-lg font-semibold">
+        </section>
+    @endif
+    <section class="panel mb-6 p-5" aria-labelledby="curriculum-overview-heading">
+        <h3 id="curriculum-overview-heading" class="text-cobra-green text-lg font-semibold">
             Curriculum overview
         </h3>
         <dl class="mt-4 grid gap-4 sm:grid-cols-3">
@@ -122,6 +138,9 @@
                 </dd>
             </div>
         </dl>
+        <p class="mt-3 text-sm text-muted">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
+        <div class="mt-5 border-t border-stone-100 pt-4">
+            <h4 class="text-sm font-semibold text-ink">Program departments</h4>
             <dl class="mt-2 space-y-2 text-sm">
                 @forelse ($selectedCurriculum['program_departments'] ?? [] as $programDepartment)
                     <div>
@@ -129,16 +148,12 @@
                         <dd class="text-muted">{{ $programDepartment['name'] }}</dd>
                     </div>
                 @empty
-                    <div><dt class="font-medium">Program departments</dt><dd class="text-muted">Not yet mapped.</dd></div>
+                    <div><dt class="sr-only">Program departments</dt><dd class="text-muted">Not yet mapped.</dd></div>
                 @endforelse
             </dl>
             <p class="mt-2 text-sm text-muted">Program departments do not determine individual subject ownership.</p>
-        <p class="mt-4 text-sm text-muted">Checklist courses and elective slots count toward the total. Elective options are choices for those slots and do not add units.</p>
+        </div>
     </section>
-    @include ('curriculum.shared.approval.partials.actions', ['record' => $selectedCurriculum])
-    @if ($selectedCurriculum['is_active'] ?? false)
-        <p class="text-cobra-green mb-4 text-sm font-semibold">Active curriculum for this program</p>
-    @endif
     @if (($selectedCurriculum['testing'] ?? false) || ($selectedCurriculum['imported'] ?? false))
         <div class="panel mb-5 p-5 text-sm leading-relaxed">
             <h3 class="text-cobra-green font-semibold">
@@ -210,7 +225,7 @@
                 <h3 class="text-cobra-green font-semibold">{{ $placement }}</h3>
                 <div class="semester-metrics">
                     <span class="text-xs text-muted"
-                        >{{ $semesterSummaries[$placement]['count'] }} subjects{{ $semesterSummaries[$placement]['has_missing_units'] ? ' ? Some units missing' : '' }}</span
+                        >{{ $semesterSummaries[$placement]['count'] }} subjects{{ $semesterSummaries[$placement]['has_missing_units'] ? ' · Some units missing' : '' }}</span
                     >
                 </div>
             </div>

@@ -11,7 +11,7 @@
     @endcan
     <div class="grid items-start gap-6 xl:grid-cols-2">
     <div>
-        <x-curriculum.remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" :manage-curriculum="$record['id']" :filter-state="$state ?? []" />
+        <x-curriculum.remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" :manage-curriculum="$record['id']" :filter-state="$state ?? []" heading-tag="h4" />
         <x-ui.forms.field-error field="review_management" />
         <x-ui.forms.field-error field="confirmed" />
     </div>
@@ -30,14 +30,14 @@
     @endif
     @if (!empty($record['proposal_id']) && !($record['is_proposal'] ?? false))
         <div class="panel mb-4 space-y-3 p-5">
-            <h3 class="font-semibold text-cobra-green">A proposal is in progress</h3>
+            <h4 class="font-semibold text-cobra-green">A proposal is in progress</h4>
             <p class="text-muted">Open the saved proposal to view its status and continue the review.</p>
             <a class="button-secondary" href="{{ route('curricula.index', ['curriculum' => $record['proposal_id'], 'scope' => 'all']) }}">Open proposal</a>
         </div>
     @endif
     @if ($record['newer_version_id'] ?? null)
         <div class="panel mb-4 space-y-3 border border-clsu-green/30 p-5 text-base">
-            <h3 class="text-lg font-semibold text-cobra-green">Viewing an earlier version</h3>
+            <h4 class="text-lg font-semibold text-cobra-green">Viewing an earlier version</h4>
             <p class="leading-relaxed text-muted">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ ApprovalStatus::LABELS[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
             @if ($record['newer_version_status'] === ApprovalStatus::SUBMITTED)
                 <p class="leading-relaxed text-muted">Corrections have been saved and submitted to OLOI. Approval and return actions are available to OLOI on Version {{ $record['newer_version_number'] }}.</p>
@@ -49,7 +49,7 @@
     @endif
     @if ($approvalStatus === ApprovalStatus::RETURNED && empty($record['newer_version_id']))
         <div class="panel mb-4 space-y-3 p-5 text-base">
-            <h3 class="font-semibold text-brand-brown">Corrections must be saved before resubmission</h3>
+            <h4 class="font-semibold text-brand-brown">Corrections must be saved before resubmission</h4>
             <p class="leading-relaxed text-muted">Review OLOI's remarks, edit the checklist, and save your corrections in the proposal before submitting it again.</p>
             @can('edit-curriculum', [$record])
                 <a class="button-primary" href="{{ route('curricula.edit', $record['id']) }}">Edit corrections</a>
