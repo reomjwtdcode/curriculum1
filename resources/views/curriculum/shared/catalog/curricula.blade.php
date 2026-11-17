@@ -224,6 +224,7 @@
                     <span class="semester-total-label">Total units</span>
                 </span>
             </div>
+            @include ('curriculum.shared.catalog.partials.semester-comment')
         </section>
     @endforeach
     @if ($electiveOptions->isNotEmpty())

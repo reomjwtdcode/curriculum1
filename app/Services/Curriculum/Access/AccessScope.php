@@ -190,6 +190,14 @@ class AccessScope
         return ! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $this->program($record));
     }
 
+    /** Semester comments: only while OLOI has returned the curriculum, by someone who may edit its corrections. */
+    public function canCommentOnSemesters(?User $user, CurriculumRecord|array $record): bool
+    {
+        $record = CurriculumRecord::from($record);
+
+        return $record->status === ApprovalStatus::RETURNED && $this->canEdit($user, $record);
+    }
+
     /** OAD (Admin) enters the BOR Resolution No. and form code on records it can download. */
     public function canManageOadDetails(?User $user, CurriculumRecord|array $record): bool
     {

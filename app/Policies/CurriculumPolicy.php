@@ -53,6 +53,11 @@ class CurriculumPolicy
         return $this->access->canViewChangeLog($user, $this->record($curriculum));
     }
 
+    public function commentOnSemesters(User $user, CurriculumProposal|CurriculumPublication|array $curriculum): bool
+    {
+        return $this->access->canCommentOnSemesters($user, $this->record($curriculum));
+    }
+
     private function record(CurriculumProposal|CurriculumPublication|array $curriculum): CurriculumRecord
     {
         return is_array($curriculum) ? CurriculumRecord::fromArray($curriculum) : CurriculumRecord::fromModel($curriculum);

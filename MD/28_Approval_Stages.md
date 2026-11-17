@@ -36,6 +36,7 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
 
 - If OLOI returns a curriculum:
   - Then remarks are required (both reasons).
+  - Then the Department Chair may add a comment to each semester ([30_Semester_Comments.md](30_Semester_Comments.md)).
   - Then the reason is saved as `return_reason` on the record and on its `approval_history` entry.
   - Then the page shows, for example, *Returned for draft corrections by OLOI.*; the remarks and the approval history show
     the reason too.
@@ -72,5 +73,4 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
 
 ## Not yet built (from the same meeting)
 
-- Per-semester comments by the Department Chair while a curriculum is returned.
 - The Contents Noted checklist sent to CHED, with those comments. Waiting for the standard form of the output.

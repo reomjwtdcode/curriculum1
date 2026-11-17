@@ -9,6 +9,7 @@ use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Approval\ApprovalStatus;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\ChangeLog\ChangeLog;
 use App\Services\Curriculum\ChangeLog\ChangeSummary;
@@ -36,6 +37,7 @@ class RevisionService
         private readonly CurriculumMap $curriculumMap,
         private readonly ChangeLog $changeLog,
         private readonly ChangeSummary $changeSummary,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
@@ -162,6 +164,11 @@ class RevisionService
             $record['edited_at'] = now()->toIso8601String();
             $proposal->source_record = $record;
             $proposal->save();
+            // An older (non-proposal) curriculum that OLOI returned keeps its corrections in this new proposal,
+            // so its semester comments move along. A revision of an approved curriculum starts without comments.
+            if (! $source instanceof CurriculumProposal && ApprovalStatus::of($original) === ApprovalStatus::RETURNED) {
+                $this->semesterComments->copy($parentId, $proposal->record_id);
+            }
             // A save without content changes (for example only finishing an unfinished draft) is not logged.
             if ($changed) {
                 $startsProposal = ! $source instanceof CurriculumProposal;

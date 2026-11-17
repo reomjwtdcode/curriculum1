@@ -2,6 +2,24 @@
 
 Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
 
+## November 18, 2026 semester comments (applied to the local CAIS database on November 18, batch 8)
+
+`database/migrations/cais/2026_11_18_000002_create_curriculum_semester_comments.php` adds `curriculum_semester_comments`:
+the Department Chair's comment on one semester of a returned curriculum (see `MD/30_Semester_Comments.md`). Kept out
+of the hashed `source_record`. No foreign key: the record can be a proposal or a publication.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint, PK | |
+| `record_id` | varchar(80) | the proposal or publication |
+| `year_level` | unsigned smallint | |
+| `semester` | unsigned tinyint | 1, 2, or 3 (Mid Year/Summer) |
+| `comment` | text | up to 2,000 characters (checked by the form) |
+| `updated_by` | varchar(64), nullable | user ID of the last editor |
+| `created_at`, `updated_at` | timestamps | |
+
+Unique (`record_id`, `year_level`, `semester`).
+
 ## November 18, 2026 change log (applied to the local CAIS database on November 18, batch 7)
 
 `database/migrations/cais/2026_11_18_000001_create_curriculum_change_log.php` adds `curriculum_change_log`: one row

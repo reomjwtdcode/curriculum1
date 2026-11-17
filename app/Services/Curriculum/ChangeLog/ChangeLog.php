@@ -14,7 +14,8 @@ use Illuminate\Support\Collection;
  *
  * Services call add() inside the database transaction that makes the change, so a failed change leaves no line.
  * Lines are never edited or deleted. Private working drafts ("Save unfinished draft") are not logged.
- * Remark text is not copied (Admin can delete remarks); the line only says that remarks were given.
+ * OLOI remark text is not copied (Admin can delete remarks); the line only says that remarks were given.
+ * The Chair's semester comments are copied: only the Chair writes them and nobody else deletes them.
  */
 class ChangeLog
 {
@@ -42,6 +43,9 @@ class ChangeLog
 
     public const REMOVE = 'remove';
 
+    /** The Chair's comment on a semester of a returned curriculum (details: change, semester, comment text). */
+    public const SEMESTER_COMMENT = 'semester-comment';
+
     /** Added once per series by the migration that created the log: earlier edits were not recorded. */
     public const LOG_START = 'log-start';
 
@@ -58,6 +62,7 @@ class ChangeLog
         self::SET_VERSION => 'Version number changed',
         self::OAD_DETAILS => 'OAD details changed',
         self::REMOVE => 'Removed from the catalog',
+        self::SEMESTER_COMMENT => 'Semester comment changed',
         self::LOG_START => 'Change log started',
     ];
 
@@ -114,6 +119,9 @@ class ChangeLog
         if ($action === self::APPROVE && ($details['from'] ?? null) === ApprovalStatus::AWAITING_CHED) {
             return 'Approved by CHED (recorded by OLOI)';
         }
+        if ($action === self::SEMESTER_COMMENT && in_array($details['change'] ?? null, ['added', 'removed'], true)) {
+            return 'Semester comment '.$details['change'];
+        }
 
         return self::LABELS[$action] ?? $action;
     }
@@ -143,6 +151,10 @@ class ChangeLog
         }
         foreach ($details['fields'] ?? [] as $label => [$was, $is]) {
             $lines[] = $label.': '.($was ?? 'empty').' changed to '.($is ?? 'empty').'.';
+        }
+        if ($action === self::SEMESTER_COMMENT && isset($details['semester'])) {
+            // The Chair's own words are kept (unlike OLOI remarks, which Admin can delete).
+            $lines[] = $details['semester'].(isset($details['comment']) ? ': "'.$details['comment'].'"' : '.');
         }
         if (! empty($details['scope'])) {
             $lines[] = $details['scope'] === 'all' ? 'All versions of this curriculum were removed.' : 'This version was removed.';

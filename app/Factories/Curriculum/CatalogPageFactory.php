@@ -6,6 +6,7 @@ use App\Data\Curriculum\CatalogPageQuery;
 use App\Data\Curriculum\PageData;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Approval\ApprovalStatus;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
@@ -27,6 +28,7 @@ class CatalogPageFactory
         private readonly CatalogQueryValidator $validator,
         private readonly ProgramOutcomes $programOutcomes,
         private readonly CurriculumMap $curriculumMap,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
@@ -129,6 +131,10 @@ class CatalogPageFactory
                 $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] ?? 'the selected program',
                 $selectedCurriculum['program_objectives']['sections'] ?? null,
             ),
+            // The Chair's semester comments, keyed "{year}-{semester}". Hidden once finally approved (they belong to
+            // the Contents Noted checklist only); never passed to the Program of Study or OAD Checklist PDFs.
+            'semesterComments' => $selectedCurriculum && ApprovalStatus::of($selectedCurriculum) !== ApprovalStatus::APPROVED
+                ? $this->semesterComments->forRecord($selectedCurriculum['id']) : [],
             'historyData' => $historyData,
             'comparison' => $comparison,
             'comparisonRows' => $comparisonRows,

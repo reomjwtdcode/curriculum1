@@ -37,22 +37,6 @@ class ChangeLogTest extends TestCase
         return $user;
     }
 
-    /** A saved draft proposal with the program outcomes a submission needs. */
-    private function submittableDraft(array $rows): string
-    {
-        $id = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', ['program' => self::BSIT, 'title' => 'BSIT 2024'], $rows);
-        $peo = '11111111-1111-4111-8111-111111111111';
-        $outcomes = [];
-        foreach (['all_programs', 'ite_disciplines', 'program_specific'] as $group) {
-            $outcomes[$group] = [['code' => 'a', 'description' => 'Outcome.', 'statement' => 'Outcome statement.', 'peo_ids' => [$peo]]];
-        }
-        $this->changeSavedRecord($id, ['program_outcomes' => $outcomes, 'program_objectives' => [
-            'introduction' => '', 'outcome_introduction' => '', 'items' => [['id' => $peo, 'description' => 'Professional competence.']],
-        ]]);
-
-        return $id;
-    }
-
     /** @return list<array{change: string, details: list<string>, who: string, version: string}> newest first */
     private function lines(string $id): array
     {

@@ -91,6 +91,7 @@ Learn these first; most of the code is built around them.
 | **Program of Study** | The first PDF: outcomes, curriculum map and the subject tables (OVPAA/CHED format). | `Export/ProgramOfStudyPdf` |
 | **OAD Checklist** | The second PDF: the Office of Admissions grade checklist. | `Export/OadChecklistPdf` |
 | **OAD details** | The BOR Resolution No. and form code that Admin enters for the OAD Checklist. | `curriculum_oad_details`, model `Models/Cais/OadDetail` |
+| **Semester comment** | The Department Chair's optional comment on one semester, written only while OLOI has returned the curriculum. Hidden after final approval; not on the Program of Study or OAD Checklist. See [30_Semester_Comments.md](30_Semester_Comments.md). | `curriculum_semester_comments`, model `Models/Cais/SemesterComment`, `Approval/SemesterComments` |
 | **Change log** | The logsheet of a curriculum series: one line per change, with who and when. Written by the services, never edited. Page and PDF. See [29_Change_Log.md](29_Change_Log.md). | `curriculum_change_log`, model `Models/Cais/ChangeLogEntry`, `Services/Curriculum/ChangeLog/` |
 | **AccessScope** | The one class that answers "may this user see/edit/download *this* curriculum?" | `Services/Curriculum/Access/AccessScope` |
 

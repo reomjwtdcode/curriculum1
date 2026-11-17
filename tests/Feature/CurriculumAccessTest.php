@@ -185,6 +185,7 @@ class CurriculumAccessTest extends TestCase
         (require database_path('migrations/cais/2026_10_21_000004_create_curriculum_proposals.php'))->up();
         (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
         (require database_path('migrations/cais/2026_11_18_000001_create_curriculum_change_log.php'))->up();
+        (require database_path('migrations/cais/2026_11_18_000002_create_curriculum_semester_comments.php'))->up();
         $admin = $this->user(Roles::ADMIN);
         $chair = $this->user(Roles::CHAIR);
         $oloi = $this->user(Roles::OLOI);

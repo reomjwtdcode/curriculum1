@@ -38,6 +38,7 @@ One line per change, for the whole curriculum **series** (every version and prop
 | Version number changed | Admin | From and to |
 | OAD details changed | Admin, only when a value really changes | Old and new value |
 | Removed from the catalog | Admin | One line per removed version |
+| Semester comment added / changed / removed | Department Chair, while returned | The semester and the comment text ([30_Semester_Comments.md](30_Semester_Comments.md)) |
 | Change log started | Once per series, when the migration ran | Earlier edits were not recorded |
 
 ## Conditions (If / Then)
@@ -91,5 +92,5 @@ because edits saved before then were never recorded and cannot be rebuilt.
 - `app/Services/Curriculum/Export/ChangeLogPdf.php`, `app/Http/Controllers/Curriculum/Shared/ChangeLogController.php`
 - Views: `resources/views/curriculum/shared/change-log/index.blade.php` (page), `pdf.blade.php` (PDF).
 - Writers: `ProposalStore::stage`, `RevisionService::save`, `ApprovalService::transition`, `ReviewManagement::update`,
-  `VersionService::set`, `OadDetailsService::save`, `RemovalService::remove`.
+  `VersionService::set`, `OadDetailsService::save`, `RemovalService::remove`, `SemesterComments::save`.
 - Tests: `tests/Feature/ChangeLogTest.php`, `tests/Unit/ChangeSummaryTest.php`.
