@@ -7,7 +7,7 @@
             <input type="checkbox" data-map-enabled class="h-4 w-4 accent-cobra-green" aria-controls="curriculum-map-contents" />
             Include a curriculum map in this version
         </label>
-        <x-field-error field="curriculumMap" />
+        <x-ui.forms.field-error field="curriculumMap" />
         <p data-map-source-note role="status" class="mt-3 text-sm text-brand-brown" hidden></p>
         <div id="curriculum-map-contents" data-map-contents hidden>
             <p data-map-guidance role="status" class="mt-4 text-sm font-medium text-cobra-green"></p>
@@ -15,32 +15,32 @@
                 <div class="map-field">
                     <label for="map-section-number" class="field-label">Section number (optional)</label>
                     <input id="map-section-number" name="curriculumMap.number" data-map-path="number" class="control" maxlength="32" placeholder="e.g. 3.4" />
-                    <x-field-error field="curriculumMap.number" />
+                    <x-ui.forms.field-error field="curriculumMap.number" />
                 </div>
                 <div class="map-field">
                     <label for="map-section-title" class="field-label">Section heading</label>
                     <input id="map-section-title" name="curriculumMap.title" data-map-path="title" class="control" maxlength="255" />
-                    <x-field-error field="curriculumMap.title" />
+                    <x-ui.forms.field-error field="curriculumMap.title" />
                 </div>
             </div>
             <section class="mt-6 border-t border-workspace-line pt-5" aria-labelledby="map-legend-heading">
                 <h3 id="map-legend-heading" class="font-semibold">1. Define the legend</h3>
                 <p class="mt-2 text-sm text-muted">Add a symbol and its meaning. These become the choices in each map cell; cells can also stay blank.</p>
-                <x-field-error field="curriculumMap.legend" />
+                <x-ui.forms.field-error field="curriculumMap.legend" />
                 <div data-map-legend class="mt-4 space-y-3"></div>
                 <button type="button" data-map-action="add-legend" class="button-secondary mt-3">Add legend symbol</button>
             </section>
             <section class="mt-6 border-t border-workspace-line pt-5" aria-labelledby="map-groups-heading">
                 <h3 id="map-groups-heading" class="font-semibold">2. Create subject headings</h3>
                 <p class="mt-2 text-sm text-muted">Create a main heading, such as A. General Education. Use Add subheading beneath it for a group such as A.1. GE Core Courses.</p>
-                <x-field-error field="curriculumMap.groups" />
+                <x-ui.forms.field-error field="curriculumMap.groups" />
                 <div data-map-groups class="mt-3 space-y-4"></div>
                 <button type="button" data-map-action="add-group" class="button-secondary mt-3">Add heading</button>
             </section>
             <section class="mt-6 border-t border-workspace-line pt-5" aria-labelledby="map-subjects-heading">
                 <h3 id="map-subjects-heading" class="font-semibold">3. Add subjects to a heading</h3>
                 <p class="mt-2 text-sm text-muted">Choose where the subjects belong, then pick one subject or add all matching subjects.</p>
-                <x-field-error field="curriculumMap.rows" />
+                <x-ui.forms.field-error field="curriculumMap.rows" />
                 <div class="mt-4 grid gap-3 sm:grid-cols-2">
                     <div><label for="map-subject-group" class="field-label">Add under heading</label><select id="map-subject-group" data-map-subject-group class="control"></select></div>
                     <div><label for="map-subject-search" class="field-label">Filter subjects (optional)</label><input id="map-subject-search" data-map-subject-search class="control" type="search" placeholder="Search by title or code" /></div>

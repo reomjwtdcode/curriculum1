@@ -22,7 +22,7 @@ class CurriculumRemarksTest extends TestCase
         $this->assertSame(['Correct <title>.', 'Check the units.'], array_column($remarks, 'text'));
         $this->assertSame([2, 1], array_column($remarks, 'version'));
         $this->assertCount(1, $service->collect($record));
-        $html = view('components.curriculum-remarks', ['remarks' => $remarks])->render();
+        $html = view('components.curriculum.remarks', ['remarks' => $remarks])->render();
         $this->assertStringContainsString('Correct &lt;title&gt;.', $html);
         $this->assertStringContainsString('text-base', $html);
         $this->assertStringContainsString('Version 1', $html);

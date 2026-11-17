@@ -25,9 +25,12 @@ class CatalogPageFactory
         private readonly CatalogComparison $comparison,
         private readonly AccessScope $access,
         private readonly CatalogQueryValidator $validator,
+        private readonly ProgramOutcomes $programOutcomes,
+        private readonly CurriculumMap $curriculumMap,
     ) {
     }
 
+    /** Prepares the catalog page: loads what the user may see, checks the filters, then builds the list, subjects, comparison or history. */
     public function make(array $input, bool $expectsJson): PageData
     {
         if (auth()->user()?->hasRole(\App\Services\Curriculum\Access\Roles::ADMIN)) {
@@ -102,14 +105,14 @@ class CatalogPageFactory
             'filteredCurricula' => $filteredCurricula,
             'supportsActiveScope' => $supportsActiveScope,
             'selectedCurriculum' => $selectedCurriculum,
-            'programObjectives' => app(ProgramOutcomes::class)->objectivesForDisplay($selectedCurriculum['program_objectives'] ?? []),
-            'curriculumMap' => app(CurriculumMap::class)->forDisplay(
+            'programObjectives' => $this->programOutcomes->objectivesForDisplay($selectedCurriculum['program_objectives'] ?? []),
+            'curriculumMap' => $this->curriculumMap->forDisplay(
                 $selectedCurriculum['curriculum_map'] ?? [],
                 array_values(array_filter($data['subjects'], fn ($row) => $row['curriculum_id'] === ($selectedCurriculum['id'] ?? null))),
                 $selectedCurriculum['program_outcomes'] ?? [],
                 $selectedCurriculum['program_objectives'] ?? [],
             ),
-            'outcomeGroups' => app(ProgramOutcomes::class)->forDisplay(
+            'outcomeGroups' => $this->programOutcomes->forDisplay(
                 $selectedCurriculum['program_outcomes'] ?? [],
                 $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] ?? 'the selected program',
                 $selectedCurriculum['program_objectives']['sections'] ?? null,

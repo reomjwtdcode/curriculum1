@@ -26,6 +26,7 @@ class CatalogController extends Controller
         return $this->attachment($pdf->make($curriculum));
     }
 
+    /** The catalog page; when the page's JavaScript asks (JSON), only the updated HTML and filter state. */
     public function index(Request $request, PageFactory $pages): View|ModuleResponse
     {
         $page = $pages->catalog($request->query(), $request->expectsJson());

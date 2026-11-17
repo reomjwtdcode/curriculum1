@@ -17,18 +17,27 @@ use Illuminate\Validation\ValidationException;
 
 class ProgramRequestService
 {
+    public function __construct(
+        private readonly AccessScope $accessScope,
+        private readonly ProgramManifest $programManifest,
+        private readonly ProgramMappings $programMappings,
+    ) {
+    }
+
+    /** The colleges this user may request programs for. */
     public function colleges(User $actor): array
     {
         // Scope comes from the same assignment rule as the catalog (AccessScope), never from a
         // college posted by the browser. Only inventory programs count, so this never recurses
         // into program-request entries (whose access depends on these colleges).
-        $scope = app(AccessScope::class);
+        $scope = $this->accessScope;
 
-        return collect(app(ProgramManifest::class)->inventoryPrograms())
+        return collect($this->programManifest->inventoryPrograms())
             ->filter(fn ($entry) => $scope->assigned($actor, $entry['id']) || $scope->assigned($actor, $entry['base_program_id']))
             ->pluck('college_id')->unique()->values()->all();
     }
 
+    /** Whether the user may see this program request. */
     public function canView(User $actor, RequestedProgram $program): bool
     {
         return $actor->can('curricula.view-all')
@@ -37,6 +46,7 @@ class ProgramRequestService
                 && in_array($program->college_key, $this->colleges($actor), true));
     }
 
+    /** Whether the user may edit this program request (its author, while draft or returned). */
     public function canEdit(User $actor, RequestedProgram $program): bool
     {
         return $actor->can('curricula.create')
@@ -45,12 +55,13 @@ class ProgramRequestService
             && in_array($program->status, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true);
     }
 
+    /** Saves a new or edited program request as a draft. */
     public function save(User $actor, ProgramSubmission $input, ?string $id = null): RequestedProgram
     {
         abort_unless($actor->can('curricula.create'), 403);
         abort_unless(in_array($input->college, $this->colleges($actor), true), 403);
         $normalize = static fn ($name) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)));
-        foreach (app(ProgramManifest::class)->inventoryPrograms() as $entry) {
+        foreach ($this->programManifest->inventoryPrograms() as $entry) {
             if (in_array($normalize($input->name), array_map($normalize, [
                 $entry['base_program_name'], $entry['source_base_program_name'] ?? $entry['base_program_name'],
             ]), true)) {
@@ -90,6 +101,7 @@ class ProgramRequestService
         }
     }
 
+    /** Submits, approves (with its CAIS mapping) or returns a program request. */
     public function transition(
         User $actor,
         string $id,
@@ -177,7 +189,7 @@ class ProgramRequestService
 
     private function validateMapping(RequestedProgram $program, ?int $courseId, array $majorMappings): void
     {
-        $collegeId = app(ProgramMappings::class)->college($program->college_key);
+        $collegeId = $this->programMappings->college($program->college_key);
         $course = $courseId ? Program::find($courseId) : null;
         if (! $collegeId || ! $course || (int) $course->college_id !== $collegeId
             || mb_strtolower(trim($course->course_desc)) !== mb_strtolower(trim($program->name))) {

@@ -9,8 +9,14 @@ use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Reference\ProgramRequestService;
 
+/**
+ * The one place for record-level permission rules (may this user see / edit / download this curriculum or program?).
+ * ProgramManifest and ProgramRequestService are looked up with app() when needed instead of being constructor-injected:
+ * both of them depend on AccessScope too, and two classes that need each other cannot both be built first.
+ */
 class AccessScope
 {
+    /** Whether the user may open the curriculum module at all. */
     public function canEnter(?User $user): bool
     {
         return $user && $user->canAny([
@@ -80,6 +86,7 @@ class AccessScope
         return false;
     }
 
+    /** Whether the user may create a curriculum for this program (a Chair assigned to it). */
     public function canCreate(?User $user, string $program): bool
     {
         return $user && $user->can('curricula.create') && $this->assigned($user, $program);
@@ -160,6 +167,7 @@ class AccessScope
             && $this->canDownload($user, $record);
     }
 
+    /** Whether the user may edit this record (drafts/returned for assigned Chairs, approved ones with the revise permission). */
     public function canEdit(?User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);
@@ -179,6 +187,7 @@ class AccessScope
             && $this->assigned($user, $this->program($record));
     }
 
+    /** Whether the user may compare this record (a Chair only within their own programs). */
     public function canCompare(?User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);
@@ -187,6 +196,7 @@ class AccessScope
             && (! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $this->program($record)));
     }
 
+    /** Whether the user may submit this record to OLOI. */
     public function canSubmit(User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);

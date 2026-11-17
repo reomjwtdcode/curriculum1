@@ -14,6 +14,7 @@ class Program extends CaisModel
 
     protected $fillable = ['college_id', 'course_name', 'course_desc'];
 
+    /** The CAIS majors (tbl_major) of this program. */
     public function majors(): HasMany
     {
         return $this->hasMany(Major::class, 'course_id', 'course_id');

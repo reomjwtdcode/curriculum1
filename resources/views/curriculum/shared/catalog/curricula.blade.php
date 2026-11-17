@@ -27,7 +27,7 @@
                         <p class="text-cobra-green mt-2 text-sm font-medium">{{ $selectedCurriculum['major_name'] }}</p>
                     @endif
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                        <x-curriculum-status
+                        <x-curriculum.status
                             :status="ApprovalStatus::of($selectedCurriculum)"
                         />
                         <span
@@ -254,7 +254,7 @@
                     <option value="{{ $value }}" @selected ($sort === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <x-field-error field="sort" />
+            <x-ui.forms.field-error field="sort" />
         </div>
     </div>
     @if ($recordCount > 0)
@@ -288,7 +288,7 @@
                             </th>
                             <td data-label="Status">
                                 <span class="records-status">
-                                    <x-curriculum-status :status="ApprovalStatus::of($item)" />
+                                    <x-curriculum.status :status="ApprovalStatus::of($item)" />
                                     @if ($item['is_active'] ?? false)
                                         <span class="badge bg-clsu-yellow/40 text-cobra-green">Active</span>
                                     @endif

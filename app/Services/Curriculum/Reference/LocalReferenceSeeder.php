@@ -14,6 +14,7 @@ class LocalReferenceSeeder
     {
     }
 
+    /** Local/testing only: fills the CAIS reference tables from the manifest (never real CAIS IDs). */
     public function run(): array
     {
         if (! app()->environment(['local', 'testing'])) {

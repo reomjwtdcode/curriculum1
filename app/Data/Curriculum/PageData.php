@@ -11,6 +11,7 @@ final class PageData
     ) {
     }
 
+    /** The values for Blade, plus which screen `index.blade.php` should include. */
     public function viewData(): array
     {
         return [...$this->values, 'screen' => $this->screen];

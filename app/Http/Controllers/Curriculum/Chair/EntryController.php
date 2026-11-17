@@ -19,21 +19,25 @@ class EntryController extends Controller
 {
     use RespondsAfterSaving;
 
+    /** Opens the manual-entry editor for a new curriculum. */
     public function create(Request $request, PageFactory $pages): View
     {
         return view('index', $pages->manual(hash('sha256', $request->session()->getId()))->viewData());
     }
 
+    /** Opens the PDF import page. */
     public function import(PageFactory $pages): View
     {
         return view('index', $pages->pdf()->viewData());
     }
 
+    /** The majors/tracks of the chosen program, for the editor's dropdown. */
     public function majors(MajorsRequest $request, ProgramManifest $manifest): ModuleResponse
     {
         return new ModuleResponse($manifest->entryOptions($request->validated('program')));
     }
 
+    /** Reads an uploaded PDF and returns its rows for the Chair to review before saving. */
     public function extract(EntryRequest $request, EntryService $entries): ModuleResponse
     {
         return new ModuleResponse(

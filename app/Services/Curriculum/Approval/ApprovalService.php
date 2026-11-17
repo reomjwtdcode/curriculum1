@@ -17,10 +17,21 @@ use Illuminate\Validation\ValidationException;
 
 class ApprovalService
 {
+    public function __construct(
+        private readonly Snapshots $snapshots,
+        private readonly AccessScope $accessScope,
+        private readonly ProgramOutcomes $programOutcomes,
+        private readonly CurriculumMap $curriculumMap,
+        private readonly ProposalStore $proposalStore,
+        private readonly Publisher $publisher,
+    ) {
+    }
+
+    /** Submits, approves or returns a curriculum; approving a proposal publishes it as the next official version. */
     public function transition(User $actor, string $id, string $action, ?string $remarks): void
     {
         DB::connection(config('curriculum.connection'))->transaction(function () use ($actor, $id, $action, $remarks) {
-            $publication = app(Snapshots::class)->find($id);
+            $publication = $this->snapshots->find($id);
             if ($publication->course_id) {
                 Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
             }
@@ -28,7 +39,7 @@ class ApprovalService
             abort_if($publication->removed_at !== null || $publication->official_record_id !== null, 409);
             $record = $publication->record();
             $proposal = $publication instanceof CurriculumProposal;
-            $access = app(AccessScope::class);
+            $access = $this->accessScope;
             abort_unless($access->canView($actor, $record), 403);
             $status = ApprovalStatus::of($record);
             if ($action === 'submit') {
@@ -40,11 +51,17 @@ class ApprovalService
                 }
                 $valid = $status === ApprovalStatus::DRAFT || ($proposal && $status === ApprovalStatus::RETURNED);
                 if ($valid && ! $proposal) {
-                    app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
-                    app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'] ?? [], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
+                    $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+                    $this->curriculumMap->validate(
+                        $record['curriculum_map'] ?? [],
+                        $record['subjects'] ?? [],
+                        $record['program_outcomes'] ?? [],
+                        $record['program_objectives'] ?? [],
+                        complete: true,
+                    );
                 }
                 if ($proposal && $valid) {
-                    app(ProposalStore::class)->validateSubmission($record);
+                    $this->proposalStore->validateSubmission($record);
                 }
                 $next = ApprovalStatus::SUBMITTED;
             } elseif ($action === 'approve') {
@@ -52,8 +69,14 @@ class ApprovalService
                 $valid = $status === ApprovalStatus::SUBMITTED;
                 $next = ApprovalStatus::APPROVED;
                 if ($valid && ! $proposal) {
-                    app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
-                    app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'] ?? [], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
+                    $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+                    $this->curriculumMap->validate(
+                        $record['curriculum_map'] ?? [],
+                        $record['subjects'] ?? [],
+                        $record['program_outcomes'] ?? [],
+                        $record['program_objectives'] ?? [],
+                        complete: true,
+                    );
                 }
             } elseif ($action === 'return') {
                 abort_unless($actor->can('curricula.return'), 403);
@@ -80,14 +103,14 @@ class ApprovalService
                 'at' => now()->toIso8601String(), 'remarks' => $record['approval_remarks'],
             ];
             if ($proposal && $next === ApprovalStatus::APPROVED) {
-                app(ProposalStore::class)->validateSubmission($record);
+                $this->proposalStore->validateSubmission($record);
                 $series = $record['series_id'] ?? $id;
                 $version = CurriculumPublication::officialVersions((int) $publication->course_id, $series)
                     ->max(fn ($item) => (int) $item->version) ?? 0;
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;
                 $record['approved_proposal'] = true;
-                app(Publisher::class)->publish($record);
+                $this->publisher->publish($record);
                 $publication->official_record_id = $id;
                 $publication->open_series_id = null;
             } elseif ($next === ApprovalStatus::APPROVED) {

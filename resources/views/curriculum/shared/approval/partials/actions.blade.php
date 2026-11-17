@@ -3,16 +3,16 @@
 <section class="review-workspace panel mb-6 p-5 text-sm sm:p-6" aria-labelledby="review-workspace-heading">
     <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h3 id="review-workspace-heading" class="text-lg font-semibold text-cobra-green">Review and approval</h3>
-        <x-curriculum-status :status="$approvalStatus" />
+        <x-curriculum.status :status="$approvalStatus" />
     </header>
     @can('curricula.approve')
         <a href="{{ route('curricula.approvals') }}" class="text-link mb-4 inline-block"><span aria-hidden="true">&larr;</span> Back to curriculum approvals</a>
     @endcan
     <div class="grid items-start gap-6 xl:grid-cols-2">
     <div>
-        <x-curriculum-remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" :manage-curriculum="$record['id']" :filter-state="$state ?? []" />
-        <x-field-error field="review_management" />
-        <x-field-error field="confirmed" />
+        <x-curriculum.remarks :remarks="$record['approval_feedback'] ?? []" :show-empty="true" :manage-curriculum="$record['id']" :filter-state="$state ?? []" />
+        <x-ui.forms.field-error field="review_management" />
+        <x-ui.forms.field-error field="confirmed" />
     </div>
     <div class="review-next-action">
     @if ($approvalStatus === ApprovalStatus::APPROVED)
@@ -64,7 +64,7 @@
                         <span>I confirm submission to OLOI. Editing will be locked while this curriculum is For Approval.</span>
                     </label>
                 </noscript>
-                <x-field-error field="confirmed" />
+                <x-ui.forms.field-error field="confirmed" />
                 <button class="button-primary" type="submit">Submit to OLOI for approval</button>
             </form>
         @endcan
@@ -83,7 +83,7 @@
                             <span>I confirm applying the approval or return action selected below to this curriculum.</span>
                         </label>
                     </noscript>
-                    <x-field-error field="confirmed" />
+                    <x-ui.forms.field-error field="confirmed" />
                     <div class="flex flex-wrap gap-3">
                         <button class="button-primary" type="submit" name="action" value="approve">Approve curriculum</button>
                         <button class="button-secondary" type="submit" name="action" value="return">Return for corrections</button>

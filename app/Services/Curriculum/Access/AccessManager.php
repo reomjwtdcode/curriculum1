@@ -11,22 +11,32 @@ use Illuminate\Validation\Rule;
 
 class AccessManager
 {
+    public function __construct(
+        private readonly ProgramManifest $programManifest,
+    ) {
+    }
+
+    /** Admin gives a user a role; a Chair also gets a department, which decides their programs. */
     public function assignDepartment(User $actor, User $target, string $role, ?string $college, ?string $department): void
     {
         abort_unless($actor->can('curricula.manage-access'), 403);
-        $reference = app(ProgramManifest::class)->reference();
+        $reference = $this->programManifest->reference();
         $departments = array_filter($reference['departments'], fn ($entry) => $entry['college_id'] === $college);
         Validator::make(compact('college', 'department'), [
             'college' => [$role === Roles::CHAIR ? 'required' : 'nullable', Rule::in(array_column($reference['colleges'], 'id'))],
             'department' => [$role === Roles::CHAIR ? 'required' : 'nullable', Rule::in(array_column($departments, 'id'))],
         ])->validate();
         $programs = $role === Roles::CHAIR
-            ? array_column(array_filter($reference['programs'], fn ($program) => in_array($department, array_column($program['departments'] ?? [], 'id'), true)), 'id')
+            ? array_column(array_filter(
+                $reference['programs'],
+                fn ($program) => in_array($department, array_column($program['departments'] ?? [], 'id'), true),
+            ), 'id')
             : [];
 
         $this->assign($actor, $target, $role, $programs, $role === Roles::CHAIR ? $department : null);
     }
 
+    /** Admin gives a user a role and (for a Chair) programs; other CAIS modules' roles are kept. */
     public function assign(User $actor, User $target, string $role, array $programs, ?string $department = null): void
     {
         abort_unless($actor->can('curricula.manage-access'), 403);
@@ -35,7 +45,7 @@ class AccessManager
         Validator::make(compact('role', 'programs'), [
             'role' => [Rule::in(array_keys(Roles::PERMISSIONS))],
             'programs' => ['array', 'max:100'],
-            'programs.*' => ['string', 'distinct', Rule::in(array_column(app(ProgramManifest::class)->reference()['programs'], 'id'))],
+            'programs.*' => ['string', 'distinct', Rule::in(array_column($this->programManifest->reference()['programs'], 'id'))],
         ])->validate();
         DB::connection($target->getConnectionName())->transaction(function () use ($target, $role, $programs, $department) {
             User::whereKey($target->getKey())->lockForUpdate()->firstOrFail();

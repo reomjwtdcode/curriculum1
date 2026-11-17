@@ -7,6 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class CourseIdentity
 {
+    /** Rows for the editor, each with an encrypted token that remembers which saved subject it came from. */
     public function editorRows(string $recordId, array $rows): array
     {
         return array_map(fn ($row, $index) => [
@@ -15,6 +16,7 @@ class CourseIdentity
         ], $rows, array_keys($rows));
     }
 
+    /** Splits a course code into its letters, number and suffix (null if it is not a valid code). */
     public function split(string $code): ?array
     {
         if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_*|_+)(\s*[A-Za-z]*)$/D', $code, $parts)) {
@@ -60,7 +62,8 @@ class CourseIdentity
             $placeholder = $parts !== null && str_contains($parts['number'], '_');
             if ($placeholder && (($row['entry_type'] ?? '') !== 'Elective slot'
                 || strlen($parts['number']) > 12 || $parts['suffix'] !== '')) {
-                $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
+                $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. '
+                    .'Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
             }
             if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^[0-9]{1,4}$/D', $parts['number'])) {
                 $errors["rows.$index.code"] = 'The catalog number must contain 1 to 4 digits.';

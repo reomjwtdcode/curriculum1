@@ -15,7 +15,7 @@ class CurriculumStatusBadgeTest extends TestCase
             'approved' => ['Approved', 'status-badge-approved'],
             'returned' => ['For Revision', 'status-badge-returned'],
         ] as $status => [$label, $class]) {
-            $html = Blade::render('<x-curriculum-status :status="$status" />', ['status' => $status]);
+            $html = Blade::render('<x-curriculum.status :status="$status" />', ['status' => $status]);
             $this->assertStringContainsString($label, $html);
             $this->assertStringContainsString($class, $html);
         }
@@ -23,7 +23,7 @@ class CurriculumStatusBadgeTest extends TestCase
 
     public function test_an_unexpected_status_is_shown_as_is_not_as_draft(): void
     {
-        $html = Blade::render('<x-curriculum-status :status="$status" />', ['status' => 'archived']);
+        $html = Blade::render('<x-curriculum.status :status="$status" />', ['status' => 'archived']);
         $this->assertStringContainsString('archived', $html);
         $this->assertStringNotContainsString('Draft', $html);
     }

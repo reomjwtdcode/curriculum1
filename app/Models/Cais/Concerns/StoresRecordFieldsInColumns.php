@@ -23,6 +23,7 @@ use App\Services\Curriculum\Approval\ApprovalStatus;
  */
 trait StoresRecordFieldsInColumns
 {
+    /** Laravel runs this when the model boots: before every save, the column fields move out of the JSON. */
     public static function bootStoresRecordFieldsInColumns(): void
     {
         static::saving(function (self $model) {

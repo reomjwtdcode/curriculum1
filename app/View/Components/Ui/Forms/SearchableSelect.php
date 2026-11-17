@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Components;
+namespace App\View\Components\Ui\Forms;
 
 use Illuminate\View\Component;
 use Illuminate\View\View;
@@ -24,6 +24,6 @@ class SearchableSelect extends Component
 
     public function render(): View
     {
-        return view('components.searchable-select');
+        return view('components.ui.forms.searchable-select');
     }
 }

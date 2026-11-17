@@ -20,7 +20,8 @@ class ChecklistReview
             if (! $valid) {
                 $messages[] = 'Check missing or invalid unit values. Original cells retained; enter 0 explicitly when appropriate.';
             } elseif ((int) $units[0] + (int) $units[1] !== (int) $units[2]) {
-                $messages[] = "Lecture ({$units[0]}) plus laboratory ({$units[1]}) units differ from the entered total ({$units[2]}). Verify against the source; values retained.";
+                $messages[] = "Lecture ({$units[0]}) plus laboratory ({$units[1]}) units differ from the entered total ({$units[2]}). "
+                    .'Verify against the source; values retained.';
             }
             if (($row['entry_type'] ?? '') !== 'Elective option' && (empty($row['year_level']) || empty($row['semester']))) {
                 $messages[] = 'Assign the missing year and semester.';

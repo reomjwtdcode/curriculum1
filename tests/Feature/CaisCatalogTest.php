@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Services\Curriculum\Catalog\CaisCatalogReader;
-use App\Services\Curriculum\Catalog\CatalogRepository;
-use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogComparison;
+use App\Services\Curriculum\Catalog\CatalogExplorer;
+use App\Services\Curriculum\Catalog\CatalogRepository;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

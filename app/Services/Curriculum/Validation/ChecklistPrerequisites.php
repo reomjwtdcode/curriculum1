@@ -6,6 +6,7 @@ use Illuminate\Validation\ValidationException;
 
 class ChecklistPrerequisites
 {
+    /** Turns the editor's chosen prerequisite subjects and free text into the saved prerequisite text. */
     public function resolve(array $rows): array
     {
         $subjects = collect($rows)->filter(fn ($row) => isset($row['row_key']))->keyBy('row_key');
@@ -32,7 +33,8 @@ class ChecklistPrerequisites
                 $subject = $subjects->get($key);
                 if (! $subject || $key === $row['row_key'] || $subject['entry_type'] === 'Elective option'
                     || ! $this->isEarlier($subject, $row)) {
-                    $errors["rows.$index.prerequisite_subjects"] = 'Choose subjects from an earlier semester in this checklist. Remove missing or ineligible selections.';
+                    $errors["rows.$index.prerequisite_subjects"] = 'Choose subjects from an earlier semester in this checklist. '
+                        .'Remove missing or ineligible selections.';
                     continue;
                 }
                 $codes[] = $subject['code'];

@@ -14,6 +14,7 @@ class Subject extends CaisModel
 
     protected $fillable = ['curriculum_id', 'course_id', 'college_id', 'code', 'description', 'units', 'year', 'semester', 'pre_req_subject'];
 
+    /** The CAIS curriculum this subject belongs to. */
     public function curriculum(): BelongsTo
     {
         return $this->belongsTo(Curriculum::class, 'curriculum_id');

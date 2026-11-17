@@ -77,5 +77,4 @@ class BsitTestCatalogTest extends TestCase
         $this->assertSame($data, $this->catalog());
         $this->assertSame(153, $data['curricula'][1]['total_units']);
     }
-
 }

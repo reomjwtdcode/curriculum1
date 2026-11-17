@@ -28,7 +28,7 @@
                     <p class="mt-2 text-xs text-muted">Draft proposal · Saved {{ $proposal->updated_at->diffForHumans() }}</p>
                     </div>
                     <div class="request-record-action">
-                        <x-curriculum-status :status="$proposal->record()['approval_status']" />
+                        <x-curriculum.status :status="$proposal->record()['approval_status']" />
                         <a
                             class="button-primary"
                             href="{{ route('curricula.edit', $proposal->record_id) }}"

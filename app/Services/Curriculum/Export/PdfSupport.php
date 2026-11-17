@@ -36,6 +36,7 @@ class PdfSupport
         return ['catalog' => $catalog, 'record' => collect($catalog['curricula'])->firstWhere('id', $id)];
     }
 
+    /** A Dompdf instance with the module's safe settings (no remote files, no PHP, no JavaScript), A4. */
     public function dompdf(): Dompdf
     {
         $pdf = new Dompdf(new Options([

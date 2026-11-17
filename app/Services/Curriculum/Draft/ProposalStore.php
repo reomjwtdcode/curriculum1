@@ -20,23 +20,30 @@ use Illuminate\Validation\ValidationException;
 
 class ProposalStore
 {
-    public function __construct(private readonly ChecklistRows $checklistRows)
-    {
+    public function __construct(
+        private readonly ChecklistRows $checklistRows,
+        private readonly Publisher $publisher,
+        private readonly AccessScope $accessScope,
+        private readonly CurriculumMap $curriculumMap,
+        private readonly ProgramOutcomes $programOutcomes,
+        private readonly CourseIdentity $courseIdentity,
+        private readonly ChecklistUnits $checklistUnits,
+    ) {
     }
 
     /** Saves a newly entered or imported record as a draft proposal (no JSON file involved). */
     public function stage(array $record, User $actor, bool $unfinished = false): string
     {
-        $plan = app(Publisher::class)->plan($record, unfinished: $unfinished);
+        $plan = $this->publisher->plan($record, unfinished: $unfinished);
         $id = $plan->record['id'];
-        abort_unless(app(AccessScope::class)->canCreate($actor, $plan->record['program_id']), 403);
+        abort_unless($this->accessScope->canCreate($actor, $plan->record['program_id']), 403);
 
         return DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $actor, $plan, $unfinished) {
             Program::whereKey($plan->courseId)->lockForUpdate()->firstOrFail();
             $existing = CurriculumProposal::where('record_id', $id)->first();
             if ($existing) {
                 abort_if($existing->removed_at !== null, 409, 'This curriculum was deleted. Start a new entry.');
-                abort_unless(app(AccessScope::class)->canView($actor, $existing->record()), 403);
+                abort_unless($this->accessScope->canView($actor, $existing->record()), 403);
                 return $id;
             }
             if (CurriculumPublication::where('record_id', $id)->exists()) {
@@ -58,10 +65,17 @@ class ProposalStore
         });
     }
 
+    /** Checks that a proposal is complete enough to submit (outcomes, map, units, course codes). */
     public function validateSubmission(array $record): void
     {
-        app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
-        app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+        $this->curriculumMap->validate(
+            $record['curriculum_map'] ?? [],
+            $record['subjects'],
+            $record['program_outcomes'] ?? [],
+            $record['program_objectives'] ?? [],
+            complete: true,
+        );
+        $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
         if (empty($record['reviewed'])) {
             throw ValidationException::withMessages(['approval' => 'Finish and review the saved draft before submitting it.']);
         }
@@ -70,8 +84,8 @@ class ProposalStore
             throw ValidationException::withMessages(['approval' => 'Save your corrections before submitting to OLOI again.']);
         }
         Validator::make($record, ['label' => ['required', 'string', 'max:180']])->validate();
-        app(CourseIdentity::class)->validate($record['subjects'], $record['subjects'], $record['id']);
+        $this->courseIdentity->validate($record['subjects'], $record['subjects'], $record['id']);
         $this->checklistRows->validate($record['subjects'], ($record['source']['kind'] ?? '') === 'manual' ? null : $record['source']['pages'], true);
-        app(ChecklistUnits::class)->validate($record['subjects'], calculate: true);
+        $this->checklistUnits->validate($record['subjects'], calculate: true);
     }
 }

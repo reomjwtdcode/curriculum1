@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class VersionService
 {
+    /** Admin sets an approved curriculum's version number (refuses numbers used by another visible version). */
     public function set(string $id, VersionChange $change): void
     {
         abort_unless(preg_match(CurriculumId::REGEX, $id), 404);
@@ -27,12 +28,16 @@ class VersionService
             }
             $series = $record['series_id'] ?? $id;
             if (CurriculumProposal::open()->where('open_series_id', $series)->exists()) {
-                throw ValidationException::withMessages(['version' => 'This curriculum has an open proposal. Complete its review or delete the proposal before changing version numbers.']);
+                throw ValidationException::withMessages([
+                    'version' => 'This curriculum has an open proposal. Complete its review or delete the proposal before changing version numbers.',
+                ]);
             }
             $duplicate = CurriculumPublication::where('course_id', $publication->course_id)->notRemoved()->where('record_id', '!=', $id)
                 ->where('series_id', $series)->where('version', $change->version)->exists();
             if ($duplicate) {
-                throw ValidationException::withMessages(['version' => 'That version number belongs to another visible version of this curriculum. Choose another number.']);
+                throw ValidationException::withMessages([
+                    'version' => 'That version number belongs to another visible version of this curriculum. Choose another number.',
+                ]);
             }
             $mapping = CurriculumVersion::where('curriculum_id', $publication->curriculum_id)
                 ->where('course_id', $publication->course_id)->lockForUpdate()->firstOrFail();

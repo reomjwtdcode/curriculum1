@@ -1,12 +1,12 @@
 <?php
 
-namespace App\View\Components;
+namespace App\View\Components\Curriculum;
 
 use Illuminate\Support\Facades\File;
 use Illuminate\View\Component;
 use Illuminate\View\View;
 
-class CurriculumScripts extends Component
+class Scripts extends Component
 {
     public array $imports = [];
 
@@ -27,6 +27,6 @@ class CurriculumScripts extends Component
 
     public function render(): View
     {
-        return view('components.curriculum-scripts');
+        return view('components.curriculum.scripts');
     }
 }

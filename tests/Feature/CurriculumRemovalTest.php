@@ -45,7 +45,10 @@ class CurriculumRemovalTest extends TestCase
         $id = 'manual-'.str_repeat('d', 64);
         // The service is mocked, so no saved row is needed to reach the error path.
         $this->mock(RemovalService::class)->shouldReceive('remove')->once()->andThrow(new CurriculumOperationFailed(
-            'versions', 'The curriculum could not be removed. Try again.', 'Removal test failure.', new \RuntimeException('private detail'),
+            'versions',
+            'The curriculum could not be removed. Try again.',
+            'Removal test failure.',
+            new \RuntimeException('private detail'),
         ));
         Log::shouldReceive('error')->once()->with('Removal test failure.', ['exception' => 'RuntimeException']);
         $this->post('/curricula/'.$id, ['_method' => 'DELETE'])

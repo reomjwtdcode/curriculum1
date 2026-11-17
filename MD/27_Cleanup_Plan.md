@@ -413,7 +413,7 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 
 ---
 
-## Step 8 — Close the gaps with the CAIS Technical Standard (in progress: items 1–2 done, item 3 first slice done Nov 17)
+## Step 8 — Close the gaps with the CAIS Technical Standard (items 1, 2, 4, 5 done; item 3 first slice done; item 6 open)
 Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
 `ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
 safe file uploads, `$fillable` on models. Gaps, in order:
@@ -509,9 +509,9 @@ safe file uploads, `$fillable` on models. Gaps, in order:
      - Full suite: 204 passed, 2 skipped.
    - **Next slices** (each separately): `Remarks::collect`, `ProposalStore::validateSubmission`,
      `Publisher::plan`/`checkRevision`. Blade views and catalog arrays come after Step 5's remaining work.
-4. **SOLID / dependency injection.** Replace `app(SomeService::class)` calls (about 111) with constructor injection,
+4. ✅ **SOLID / dependency injection** (done Nov 17, Step 10 item 5c). Replace `app(SomeService::class)` calls (about 111) with constructor injection,
    one class at a time. This makes classes testable and shows their dependencies at the top.
-5. **PSR-12 line length.** About 48 lines exceed 160 characters (PSR-12 soft limit is 120). Run `vendor/bin/pint`,
+5. ✅ **PSR-12 line length** (done Nov 17, Step 10 item 5e). About 48 lines exceed 160 characters (PSR-12 soft limit is 120). Run `vendor/bin/pint`,
    then wrap remaining long lines by hand. Do this last so it doesn't create noisy diffs during other steps.
 6. **Rate limiting by user, not only IP.** `curriculum-extract` and `curriculum-save` limit by `$request->ip()`.
    On a campus network many users share one IP. Limit by user ID when signed in, IP as fallback.
@@ -525,13 +525,13 @@ safe file uploads, `$fillable` on models. Gaps, in order:
 
 ---
 
-## Step 9 — Match the CAIS directory conventions (not started)
+## Step 9 — Match the CAIS directory conventions ✅ DONE (Nov 17, Step 10 item 5)
 On Nov 17 the guidelines gained conventions taken from the old CLSU-CAIS prototype's folder layout (only where
 they agree with the Technical Standard): role folders, `tbl_` host-table models, grouped routes, grouped Blade
 components and method docblocks. New code follows them already; these items bring the existing code in line.
 Do each item separately, with the full test suite before and after.
 
-1. **Group the routes in `routes/web.php`.** (`04-security-and-validation.md`, "Route groups")
+1. ✅ **Group the routes in `routes/web.php`.** (`04-security-and-validation.md`, "Route groups")
    - Today it is one flat list with long inline middleware and fully qualified class names
      (`\App\Http\Controllers\Curriculum\Admin\ReviewManagementController`).
    - Import every controller at the top.
@@ -539,7 +539,7 @@ Do each item separately, with the full test suite before and after.
      sub-groups for routes that share a guard (for example the admin `can:curricula.manage-*` routes).
    - **Must not change:** URLs, route names, the guard on each route, and its `throttle:` limiter.
    - Check with `php artisan route:list` before and after; the two lists must match.
-2. **Move shared Blade components into type folders.** (`05-frontend-ui.md`, "Components and partials")
+2. ✅ **Move shared Blade components into type folders.** (`05-frontend-ui.md`, "Components and partials")
    - Today the 7 components sit directly in `resources/views/components/`.
    - Generic UI goes under `ui/{buttons,forms,data-display,layout,notifications}/`. Module-specific pieces go
      under `curriculum/`: `curriculum-status` → `curriculum/status`, `curriculum-workspace` →
@@ -547,7 +547,7 @@ Do each item separately, with the full test suite before and after.
    - Moving a file changes its tag (`<x-curriculum-status>` → `<x-curriculum.status>`), so update every usage in
      the same change and search for the old tag names afterwards.
    - Check the class-based components in `app/View/Components/` too.
-3. **Add the missing method docblocks.** (`02-coding-standards.md`, "Formatting")
+3. ✅ **Add the missing method docblocks.** (`02-coding-standards.md`, "Formatting")
    - Every public method on controllers, services, models and DTOs gets a one-line docblock.
    - Do it one folder at a time (controllers, then each `Services/Curriculum/{Domain}`, then models and `Data`).
      Combine it with Step 8 item 5 (Pint/line length) where they touch the same files, so the diffs stay small.
@@ -565,7 +565,7 @@ order; each is explained to the developer and approved before it starts:
 4. ✅ **One reply helper and one permission rule:** the copy-pasted "JSON or redirect" block in 4 controllers
    (and mixed 302/303 redirects); `hasPermissionTo` (throws when a permission is not seeded) vs `checkPermissionTo`.
    Done Nov 17.
-5. Then the remaining Step 8 and Step 9 items.
+5. ✅ Then the remaining Step 8 and Step 9 items. Done Nov 17 (results below).
 
 ### Item 1 results (Nov 17)
 - `MD/Codebase_Explained.md` went from ~1,100 lines to ~400, in two parts:
@@ -668,6 +668,33 @@ Developer's choices: 303 for all save redirects, and `can()` as the one permissi
     for every record (`AccessScope::viewChecker`). Checking them once per list would save far more than `can()` costs.
 - **Tests:** 260 passed, 2 skipped (+6 new: `SavedResponseTest`, `PermissionChecksTest`). The access tests
   (`CurriculumPolicyTest`, `CurriculumChairScopeTest`) give the same answers as before.
+
+### Item 5 results (Nov 17) — remaining Step 8 and Step 9 items, no behaviour change
+Done as five separate parts, each followed by the full suite (260 passed, 2 skipped every time; JavaScript 59/59).
+- **5a, grouped routes (Step 9.1):** `routes/web.php` imports every controller and groups routes by feature
+  (`prefix('curricula')->name('curricula.')`, sub-groups for shared guards and throttles), with short comments.
+  A script listing every route's method, URL, name, controller, guards (sorted) and URL patterns gave **identical**
+  output before and after (36 routes).
+- **5b, component folders (Step 9.2):** `curriculum/` for module pieces (`<x-curriculum.status>`, `.remarks`,
+  `.workspace`, `.scripts`) and `ui/forms/` (`field-error`, `searchable-select`), `ui/notifications/`
+  (`confirmation-dialog`). Class components moved to `App\View\Components\Curriculum\Scripts` and
+  `App\View\Components\Ui\Forms\SearchableSelect`. All tags updated (no old tag left); Tailwind still scans the
+  moved files (`@source "../**/*.blade.php"`). Docs and the guideline examples use the new tags.
+- **5c, dependency injection (Step 8.4):** 75 `app(X::class)` lookups in 16 services/factories became constructor
+  parameters. **Kept on purpose (28):** Form Requests (Laravel builds them specially), the Gate closure in
+  `AppServiceProvider`, and the `AccessScope` ↔ `ProgramManifest`/`ProgramRequestService` lookups (they depend on
+  each other, which constructors cannot do; commented in both classes). `ProgramManifest` is `scoped`, so injection
+  gets the same per-request instance as before.
+  - Three tests built a service before swapping in a fake (or built `CatalogRepository`/`ImportStore` with the old
+    arguments); they now create the fake first or pass every constructor argument.
+- **5d, docblocks (Step 9.3):** every public method on controllers, services, page factories, DTOs and models
+  (about 130) has a one-line explanation. Form Requests' standard `rules()`/`authorize()` and framework files
+  were left, as the guideline lists only controllers, services, models and DTOs.
+- **5e, formatting (Step 8.5):** Pint (`pint.json`, PSR-12) run on `app/`, `routes/`, `tests/` and the seeders, not
+  on already-applied migrations. All **50 PHP lines over 160 characters** were wrapped by hand (long messages split
+  into joined strings with the same text, long signatures one parameter per line). One four-level nested `?:` in
+  `PlanProgramImport` became an equivalent `match (true)`. 281 lines between 121 and 160 characters remain
+  (PSR-12's soft limit; wrap them when the code is next touched).
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)

@@ -14,6 +14,7 @@ use Throwable;
 class CaisCatalogReader
 {
     // Integration reader, retained for mapping verification; not a separate user mode.
+    /** Reads curricula straight from the CAIS tables (prepared for the CAIS integration; not used by the catalog yet). */
     public function load(): array
     {
         $empty = ['colleges' => [], 'departments' => [], 'programs' => [], 'curricula' => [], 'subjects' => []];
@@ -24,19 +25,31 @@ class CaisCatalogReader
                 throw new InvalidArgumentException('Unsupported CAIS subject table.');
             }
             if (! $connection->getSchemaBuilder()->hasColumn($table, 'curriculum_id')) {
-                return [...$empty, 'status' => 'unmapped', 'message' => 'The CAIS curriculum migration must add tbl_subjects.curriculum_id before database curricula can be displayed.'];
+                return [
+                    ...$empty, 'status' => 'unmapped',
+                    'message' => 'The CAIS curriculum migration must add tbl_subjects.curriculum_id before database curricula can be displayed.',
+                ];
             }
 
-            $colleges = $connection->table('tbl_college')->orderBy('college_id')->get()->map(fn ($r) => ['id' => (string) $r->college_id, 'name' => $r->college_desc ?: $r->college_name])->all();
-            $departments = $connection->table('tbl_department')->orderBy('dept_id')->get()->map(fn ($r) => ['id' => (string) $r->dept_id, 'college_id' => (string) $r->college_id, 'name' => $r->dept_desc ?: $r->dept_name])->all();
-            $programs = Program::query()->orderBy('course_id')->get()->map(fn ($r) => ['id' => (string) $r->course_id, 'college_id' => (string) $r->college_id, 'name' => $r->course_desc ?: $r->course_name])->all();
+            $colleges = $connection->table('tbl_college')->orderBy('college_id')->get()
+                ->map(fn ($r) => ['id' => (string) $r->college_id, 'name' => $r->college_desc ?: $r->college_name])
+                ->all();
+            $departments = $connection->table('tbl_department')->orderBy('dept_id')->get()
+                ->map(fn ($r) => ['id' => (string) $r->dept_id, 'college_id' => (string) $r->college_id, 'name' => $r->dept_desc ?: $r->dept_name])
+                ->all();
+            $programs = Program::query()->orderBy('course_id')->get()
+                ->map(fn ($r) => ['id' => (string) $r->course_id, 'college_id' => (string) $r->college_id, 'name' => $r->course_desc ?: $r->course_name])
+                ->all();
             $legacyCurricula = Curriculum::query()->get()->keyBy('id');
             $programIndex = collect($programs)->keyBy('id');
             $versions = collect();
             $effective = collect();
             if ($connection->getSchemaBuilder()->hasTable(config('curriculum.version_table'))) {
                 if (! $connection->getSchemaBuilder()->hasColumn(config('curriculum.version_table'), 'status')) {
-                    return [...$empty, 'status' => 'unmapped', 'message' => 'Apply the CAIS version-status migration before database curricula can be displayed.'];
+                    return [
+                        ...$empty, 'status' => 'unmapped',
+                        'message' => 'Apply the CAIS version-status migration before database curricula can be displayed.',
+                    ];
                 }
                 $versions = CurriculumVersion::query()->get()->keyBy(fn ($v) => $v->curriculum_id.':'.$v->course_id);
                 // Curriculum IDs determine effectivity, not mapping IDs, years,
@@ -86,7 +99,8 @@ class CaisCatalogReader
             $status = $subjects === [] ? 'empty' : ($hasUnmapped ? 'unversioned' : 'connected');
             $message = match ($status) {
                 'empty' => 'No curriculum-linked subjects are available in the local CAIS database.',
-                'unversioned' => 'Some subjects have no curriculum version mapping. Missing values are shown as unversioned; select All versions to review them.',
+                'unversioned' => 'Some subjects have no curriculum version mapping. '
+                    .'Missing values are shown as unversioned; select All versions to review them.',
                 default => null,
             };
 

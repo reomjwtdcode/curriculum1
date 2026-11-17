@@ -10,6 +10,7 @@ class ProgramAssignment extends Model
 
     protected $fillable = ['user_id', 'program_key'];
 
+    /** The access database connection (config `curriculum_access.connection`) when one is set. */
     public function getConnectionName()
     {
         return config('curriculum_access.connection') ?: parent::getConnectionName();

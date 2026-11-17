@@ -8,7 +8,7 @@
     >
         @if ($programRequest)
             <x-slot:actions>
-                <x-curriculum-status :status="$programRequest->status" />
+                <x-curriculum.status :status="$programRequest->status" />
             </x-slot:actions>
         @endif
     </x-ui.layout.page-header>
@@ -66,7 +66,7 @@
                         </option>
                     @endforeach
                 </select>
-                <x-field-error field="college" />
+                <x-ui.forms.field-error field="college" />
             </div>
             <div>
                 <label for="program-name" class="field-label"
@@ -84,7 +84,7 @@
                     placeholder="e.g. Bachelor of Science in Data Science"
                 />
                 <p class="mt-2 text-xs text-muted">Letters and spaces only. No numbers or special characters.</p>
-                <x-field-error field="name" />
+                <x-ui.forms.field-error field="name" />
             </div>
             <div>
                 <label for="checklist-structure" class="field-label"
@@ -110,7 +110,7 @@
                     </option>
                 </select>
                 <p class="mt-2 text-sm text-muted">Separate: each major has its own subjects, approval and versions. Shared: one checklist contains common subjects and elective slots, with choices grouped by major or specialization.</p>
-                <x-field-error field="checklist_structure" />
+                <x-ui.forms.field-error field="checklist_structure" />
             </div>
             @include ('curriculum.shared.programs.partials.majors')
             <button type="submit" class="button-primary">
@@ -166,7 +166,7 @@
                     <div
                         class="flex flex-wrap items-center justify-between gap-3"
                     >
-                        <x-curriculum-status :status="$decision['to']" />
+                        <x-curriculum.status :status="$decision['to']" />
                         <time
                             class="text-xs text-muted"
                             >{{ \Carbon\Carbon::parse($decision['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</time

@@ -10,6 +10,7 @@ use JsonException;
 
 class ManualDraftIdentity
 {
+    /** A new encrypted form identity, tied to this session, for a manual entry form. */
     public function create(string $owner): string
     {
         return Crypt::encryptString(json_encode([
@@ -17,6 +18,7 @@ class ManualDraftIdentity
         ], JSON_THROW_ON_ERROR));
     }
 
+    /** Reads a form identity back; refuses tampered ones or ones from another session. */
     public function resolve(string $draftToken, string $owner): string
     {
         try {

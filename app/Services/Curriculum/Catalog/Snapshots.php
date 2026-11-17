@@ -34,6 +34,7 @@ class Snapshots
         return $publications->reject(fn ($publication) => isset($superseded[$publication->record_id]));
     }
 
+    /** One visible proposal or publication by record ID (404 if removed or replaced). */
     public function find(string $id): CurriculumPublication|CurriculumProposal
     {
         $publication = CurriculumPublication::where('record_id', $id)->notRemoved()->first();

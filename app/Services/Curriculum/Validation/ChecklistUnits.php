@@ -6,6 +6,7 @@ use Illuminate\Validation\ValidationException;
 
 class ChecklistUnits
 {
+    /** Checks lecture/lab units (whole numbers) and, if asked, fills in each row's total units. */
     public function validate(array $rows, bool $calculate = false, bool $unfinished = false): array
     {
         $errors = [];
@@ -21,7 +22,8 @@ class ChecklistUnits
                 // Digit strings are the browser/source representation of whole numbers.
                 if ((! is_int($value) && ! is_string($value))
                     || ! preg_match('/^[0-9]{1,2}$/D', (string) $value) || (int) $value > 12) {
-                    $errors["rows.$index.$field"] = 'Use whole numbers from 0 to 12, with at most two digits. Letters, decimals, signs, and special characters are not allowed.';
+                    $errors["rows.$index.$field"] = 'Use whole numbers from 0 to 12, with at most two digits. '
+                        .'Letters, decimals, signs, and special characters are not allowed.';
                     continue;
                 }
                 if ($field !== 'units') {

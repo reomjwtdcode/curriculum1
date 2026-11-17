@@ -14,6 +14,7 @@ class CurriculumVersion extends CaisModel
 
     protected $fillable = ['curriculum_id', 'course_id', 'effective_year', 'version_number', 'status'];
 
+    /** The CAIS curriculum this version mapping belongs to. */
     public function curriculum(): BelongsTo
     {
         return $this->belongsTo(Curriculum::class, 'curriculum_id');

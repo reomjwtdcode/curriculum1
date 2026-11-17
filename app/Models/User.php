@@ -18,11 +18,13 @@ class User extends Authenticatable
     use Notifiable;
     use HasRoles;
 
+    /** The access database connection (config `curriculum_access.connection`) when one is set. */
     public function getConnectionName()
     {
         return config('curriculum_access.connection') ?: parent::getConnectionName();
     }
 
+    /** The programs explicitly assigned to this user (for chairs without a department). */
     public function curriculumPrograms(): HasMany
     {
         return $this->hasMany(ProgramAssignment::class);

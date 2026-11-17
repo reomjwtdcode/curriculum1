@@ -10,19 +10,19 @@
                 <div>
                     <label for="peo-section-number" class="field-label">Section number (optional)</label>
                     <input id="peo-section-number" name="programObjectives.number" data-objective-number class="control" maxlength="32" placeholder="e.g. 3.1" />
-                    <x-field-error field="programObjectives.number" />
+                    <x-ui.forms.field-error field="programObjectives.number" />
                 </div>
                 <div>
                     <label for="peo-section-heading" class="field-label">Section heading</label>
                     <input id="peo-section-heading" name="programObjectives.title" data-objective-title class="control" maxlength="255" placeholder="e.g. Program Educational Objectives" />
-                    <x-field-error field="programObjectives.title" />
+                    <x-ui.forms.field-error field="programObjectives.title" />
                 </div>
             </div>
             <label for="peo-introduction" class="field-label mt-4">Introduction (optional)</label>
             <textarea id="peo-introduction" name="programObjectives.introduction" data-objective-introduction class="control" rows="2" maxlength="4000"></textarea>
-            <x-field-error field="programObjectives.introduction" />
-            <x-field-error field="programObjectives" />
-            <x-field-error field="programObjectives.items" />
+            <x-ui.forms.field-error field="programObjectives.introduction" />
+            <x-ui.forms.field-error field="programObjectives" />
+            <x-ui.forms.field-error field="programObjectives.items" />
             <div data-objective-rows class="mt-4 space-y-5"></div>
             <p data-objective-empty class="mt-3 text-sm text-muted">No PEOs entered. Add the first objective to begin.</p>
             <button type="button" data-add-objective class="button-secondary mt-4">Add PEO</button>
@@ -34,13 +34,13 @@
             <div class="component-section-number mt-4">
                 <label for="outcome-section-number" class="field-label">Section number (optional)</label>
                 <input id="outcome-section-number" name="programObjectives.outcome_number" data-outcome-number class="control" maxlength="32" placeholder="e.g. 3.2" />
-                <x-field-error field="programObjectives.outcome_number" />
+                <x-ui.forms.field-error field="programObjectives.outcome_number" />
             </div>
             <label for="outcome-introduction" class="field-label mt-4">Introduction (optional)</label>
             <textarea id="outcome-introduction" name="programObjectives.outcome_introduction" data-outcome-introduction class="control" rows="2" maxlength="4000"></textarea>
-            <x-field-error field="programObjectives.outcome_introduction" />
-            <x-field-error field="programOutcomes" />
-            <x-field-error field="programObjectives.sections" />
+            <x-ui.forms.field-error field="programObjectives.outcome_introduction" />
+            <x-ui.forms.field-error field="programOutcomes" />
+            <x-ui.forms.field-error field="programObjectives.sections" />
             <div data-outcome-sections class="mt-5 space-y-6"></div>
             <p data-sections-empty class="mt-4 text-sm text-muted">No outcome sections yet. Add a section and enter its heading to begin.</p>
             <button type="button" data-add-outcome-section class="button-secondary mt-4">Add outcome section</button>

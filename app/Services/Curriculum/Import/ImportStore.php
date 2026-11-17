@@ -29,12 +29,22 @@ class ImportStore
     public function __construct(
         private readonly ChecklistRows $checklistRows,
         private readonly AccessScope $access,
+        private readonly ProgramManifest $programManifest,
+        private readonly Filename $filename,
+        private readonly Snapshots $snapshots,
+        private readonly ProgramOfStudyExtractor $programOfStudyExtractor,
+        private readonly CourseIdentity $courseIdentity,
+        private readonly ChecklistUnits $checklistUnits,
+        private readonly ProgramOutcomes $programOutcomes,
+        private readonly CurriculumMap $curriculumMap,
+        private readonly ProposalStore $proposalStore,
     ) {
     }
 
+    /** Validation rules for the PDF import's curriculum details. */
     public function metadataRules(): array
     {
-        $programs = app(ProgramManifest::class)->reference()['programs'];
+        $programs = $this->programManifest->reference()['programs'];
 
         return [
             'program' => ['required', 'string', Rule::in(array_column($programs, 'id'))],
@@ -45,6 +55,7 @@ class ImportStore
         ];
     }
 
+    /** Checks and reads an uploaded PDF, keeps it privately, and returns its rows for review (refuses duplicates). */
     public function preview(UploadedFile $pdf, array $metadata, string $owner): array
     {
         $metadata = Validator::make($metadata, $this->metadataRules())->validate();
@@ -56,13 +67,15 @@ class ImportStore
         if (strtolower($pdf->getClientOriginalExtension()) !== 'pdf') {
             throw ValidationException::withMessages(['pdf' => 'Choose a file with the .pdf extension.']);
         }
-        $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
-        app(Filename::class)->validate($pdf->getClientOriginalName(), $program);
+        $program = collect($this->programManifest->reference()['programs'])->firstWhere('id', $metadata['program']);
+        $this->filename->validate($pdf->getClientOriginalName(), $program);
         $hash = hash_file('sha256', $pdf->getRealPath());
-        foreach (app(Snapshots::class)->all() as $active) {
+        foreach ($this->snapshots->all() as $active) {
             $record = $active->record();
             if (($record['program_id'] ?? null) === $metadata['program'] && ($record['source']['sha256'] ?? null) === $hash) {
-                throw ValidationException::withMessages(['pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.']);
+                throw ValidationException::withMessages([
+                    'pdf' => 'This PDF has an existing curriculum version for this program. Open it or remove its remaining versions before reimporting.',
+                ]);
             }
         }
         $id = 'import-'.hash('sha256', $metadata['program'].'|'.$hash);
@@ -83,11 +96,13 @@ class ImportStore
                 default => true,
             };
             if (! $removed) {
-                throw ValidationException::withMessages(['pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.']);
+                throw ValidationException::withMessages([
+                    'pdf' => 'This PDF has already been imported for this program. Open its existing curriculum instead.',
+                ]);
             }
             $id = 'import-'.hash('sha256', $id.'|replacement');
         }
-        $result = app(ProgramOfStudyExtractor::class)->extract(
+        $result = $this->programOfStudyExtractor->extract(
             $pdf->getRealPath(),
             empty($metadata['startPage']) ? null : (int) $metadata['startPage'],
             empty($metadata['endPage']) ? null : (int) $metadata['endPage'],
@@ -108,10 +123,11 @@ class ImportStore
         }
 
         return ['token' => $token, ...$result,
-            'subjects' => app(CourseIdentity::class)->editorRows($id, $result['subjects']),
+            'subjects' => $this->courseIdentity->editorRows($id, $result['subjects']),
         ];
     }
 
+    /** The PDF preview saved for this token, if it belongs to this session. */
     public function draft(string $token, string $owner): array
     {
         $draft = Cache::get('curriculum-import:'.$token);
@@ -122,6 +138,7 @@ class ImportStore
         return $draft;
     }
 
+    /** Validation rules for the manual entry's curriculum details. */
     public function manualMetadataRules(): array
     {
         return [
@@ -132,22 +149,30 @@ class ImportStore
 
     private function calculateManualUnits(array $rows): array
     {
-        return app(ChecklistUnits::class)->validate($rows, calculate: true);
+        return $this->checklistUnits->validate($rows, calculate: true);
     }
 
     /** Saves a manual curriculum as a database proposal. Retrying the same form returns the same ID. */
-    public function saveManual(string $token, string $owner, array $metadata, mixed $rows, array $outcomes = [], array $objectives = [], array $map = [], ?User $actor = null): string
-    {
+    public function saveManual(
+        string $token,
+        string $owner,
+        array $metadata,
+        mixed $rows,
+        array $outcomes = [],
+        array $objectives = [],
+        array $map = [],
+        ?User $actor = null,
+    ): string {
         $actor = $this->actor($actor);
-        $objectives = app(ProgramOutcomes::class)->validateObjectives($objectives);
-        $outcomes = app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
+        $objectives = $this->programOutcomes->validateObjectives($objectives);
+        $outcomes = $this->programOutcomes->validate($outcomes, objectives: $objectives);
         Validator::make(['token' => $token, 'owner' => $owner], [
             'token' => ['required', 'uuid'], 'owner' => ['required', 'string'],
         ])->validate();
         $metadata = Validator::make($metadata, $this->manualMetadataRules())->validate();
-        $rows = app(CourseIdentity::class)->validate($rows);
+        $rows = $this->courseIdentity->validate($rows);
         $rows = $this->calculateManualUnits($this->checklistRows->validate($rows));
-        $map = app(CurriculumMap::class)->validate($map, $rows, $outcomes, $objectives);
+        $map = $this->curriculumMap->validate($map, $rows, $outcomes, $objectives);
         foreach ($rows as &$row) {
             $row['source_page'] = null;
         }
@@ -159,7 +184,7 @@ class ImportStore
             if ($this->savedRecord($id) !== null) {
                 return $id;
             }
-            $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
+            $program = collect($this->programManifest->reference()['programs'])->firstWhere('id', $metadata['program']);
             $record = [
                 'id' => $id, 'program_id' => $program['id'], 'college_id' => $program['college_id'],
                 'base_program_id' => $program['base_program_id'], 'base_program_name' => $program['base_program_name'],
@@ -176,24 +201,41 @@ class ImportStore
                 'review_notes' => [], 'semester_totals' => [],
             ];
 
-            return app(ProposalStore::class)->stage($record, $actor);
+            return $this->proposalStore->stage($record, $actor);
         });
     }
 
     /** Saves a reviewed PDF import as a database proposal and retains the PDF in sources/. */
-    public function save(string $token, string $owner, mixed $rows, bool $unfinished = false, array $outcomes = [], array $objectives = [], array $map = [], ?User $actor = null): string
-    {
+    public function save(
+        string $token,
+        string $owner,
+        mixed $rows,
+        bool $unfinished = false,
+        array $outcomes = [],
+        array $objectives = [],
+        array $map = [],
+        ?User $actor = null,
+    ): string {
         $actor = $this->actor($actor);
-        $objectives = app(ProgramOutcomes::class)->validateObjectives($objectives);
-        $outcomes = app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
+        $objectives = $this->programOutcomes->validateObjectives($objectives);
+        $outcomes = $this->programOutcomes->validate($outcomes, objectives: $objectives);
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
-        $rows = app(CourseIdentity::class)->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
+        $rows = $this->courseIdentity->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
         $rows = $unfinished ? $this->checklistRows->validateUnfinished($rows) : $this->checklistRows->validate($rows, $draft['extraction']['pages']);
-        $rows = app(ChecklistUnits::class)->validate($rows);
-        $map = app(CurriculumMap::class)->validate($map, $rows, $outcomes, $objectives);
+        $rows = $this->checklistUnits->validate($rows);
+        $map = $this->curriculumMap->validate($map, $rows, $outcomes, $objectives);
 
-        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use ($draft, $metadata, $rows, $unfinished, $outcomes, $objectives, $map, $actor) {
+        return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use (
+            $draft,
+            $metadata,
+            $rows,
+            $unfinished,
+            $outcomes,
+            $objectives,
+            $map,
+            $actor,
+        ) {
             $disk = Storage::disk('local');
             $existing = $this->savedRecord($draft['id']);
             if ($existing !== null) {
@@ -205,7 +247,7 @@ class ImportStore
             if (! $disk->exists($draft['path']) || hash_file('sha256', $disk->path($draft['path'])) !== $draft['sha256']) {
                 throw ValidationException::withMessages(['pdf' => 'The source upload is unavailable. Extract the PDF again.']);
             }
-            $program = collect(app(ProgramManifest::class)->reference()['programs'])->firstWhere('id', $metadata['program']);
+            $program = collect($this->programManifest->reference()['programs'])->firstWhere('id', $metadata['program']);
             $record = [
                 'id' => $draft['id'], 'draft_token' => $draft['token'], 'reviewed' => ! $unfinished,
                 'program_id' => $program['id'], 'college_id' => $program['college_id'],
@@ -236,7 +278,7 @@ class ImportStore
                 throw new \RuntimeException('Unable to retain curriculum source.');
             }
             try {
-                app(ProposalStore::class)->stage($record, $actor, $unfinished);
+                $this->proposalStore->stage($record, $actor, $unfinished);
             } catch (\Throwable $exception) {
                 if ($createdSource) {
                     $disk->delete($sourcePath);

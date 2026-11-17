@@ -57,7 +57,8 @@ class ChecklistRows
         $errors = [];
         foreach ($validated as $index => $row) {
             if (filled($row['specialization'] ?? null) && $row['entry_type'] !== 'Elective option') {
-                $errors['rows.'.$index.'.specialization'] = 'Assign a specialization to an elective choice. Common checklist courses and elective slots are counted once.';
+                $errors['rows.'.$index.'.specialization'] = 'Assign a specialization to an elective choice. '
+                    .'Common checklist courses and elective slots are counted once.';
             }
             if ($row['entry_type'] === 'Elective option') {
                 if (blank($row['elective_group'])) {

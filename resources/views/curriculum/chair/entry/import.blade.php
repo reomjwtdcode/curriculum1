@@ -27,7 +27,7 @@
         <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">Select a college and program before extracting the checklist.</p>
         <fieldset class="mt-5 grid gap-5 sm:grid-cols-2">
             <div class="sm:col-span-2">
-                <x-searchable-select
+                <x-ui.forms.searchable-select
                     id="import-college"
                     label="College (required)"
                     model="college"
@@ -49,7 +49,7 @@
                     aria-invalid="{{ $errors->has('title') ? 'true' : 'false' }}"
                     aria-describedby="title-error"
                 />
-                <x-field-error field="title" />
+                <x-ui.forms.field-error field="title" />
             </div>
             <div>
                 <label for="import-year" class="field-label"
@@ -64,7 +64,7 @@
                     aria-describedby="year-help effectiveYear-error"
                 />
                 <p id="year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. The document date is not automatically its effective year.</p>
-                <x-field-error field="effectiveYear" />
+                <x-ui.forms.field-error field="effectiveYear" />
             </div>
             <div>
                 <label for="curriculum-pdf" class="field-label"
@@ -88,7 +88,7 @@
                     <p class="mt-2 text-xs text-muted">A matching filename does not verify the document’s contents. Review the extracted checklist before saving.</p>
                 </div>
 
-                <x-field-error field="pdf" />
+                <x-ui.forms.field-error field="pdf" />
             </div>
             <details
                 class="sm:col-span-2"
@@ -114,7 +114,7 @@
                             class="control"
                             aria-describedby="startPage-error"
                         />
-                        <x-field-error field="startPage" />
+                        <x-ui.forms.field-error field="startPage" />
                     </div>
                     <div>
                         <label for="end-page" class="field-label"
@@ -129,7 +129,7 @@
                             class="control"
                             aria-describedby="endPage-error"
                         />
-                        <x-field-error field="endPage" />
+                        <x-ui.forms.field-error field="endPage" />
                     </div>
                 </div>
             </details>
@@ -146,7 +146,7 @@
     </form>
 
     <div data-review-panel hidden>
-        <x-field-error field="draftToken" />
+        <x-ui.forms.field-error field="draftToken" />
         <form
             data-save-form
             action="{{ route('curricula.imports.store') }}"
@@ -219,7 +219,7 @@
                     @if ($errors->any())
                         <p class="text-brand-brown mt-4 text-sm font-semibold" role="alert">Check the highlighted fields. Open the rows below to see their errors.</p>
                     @endif
-                    <x-field-error field="rows" />
+                    <x-ui.forms.field-error field="rows" />
                     <div data-rows class="mt-5 space-y-3"></div>
                 </section>
                 <section
@@ -248,7 +248,7 @@
                             PDF.</span
                         >
                     </label>
-                    <x-field-error field="reviewed" />
+                    <x-ui.forms.field-error field="reviewed" />
                     <div class="mt-5 flex items-center gap-4">
                         <button
                             type="button"

@@ -28,6 +28,7 @@ class PageFactory
     ) {
     }
 
+    /** The Chair's page that tracks their curricula through review. */
     public function approvalStatus(User $user, array $query = []): PageData
     {
         return new PageData('curriculum.chair.approval-status.index', [
@@ -38,6 +39,7 @@ class PageFactory
         ]);
     }
 
+    /** OLOI's review queue page. */
     public function approvals(User $user, array $query = []): PageData
     {
         return new PageData('curriculum.oloi.approval.index', [
@@ -47,6 +49,7 @@ class PageFactory
         ]);
     }
 
+    /** The Admin page for roles and department assignments. */
     public function access(): PageData
     {
         $reference = $this->manifest->reference();
@@ -61,6 +64,7 @@ class PageFactory
         ]);
     }
 
+    /** The page listing the user's unfinished drafts. */
     public function workingDrafts(User $user): PageData
     {
         $programs = collect($this->manifest->reference()['programs']);
@@ -84,11 +88,13 @@ class PageFactory
         ]);
     }
 
+    /** The catalog page (built by CatalogPageFactory). */
     public function catalog(array $query, bool $expectsJson): PageData
     {
         return $this->catalogPages->make($query, $expectsJson);
     }
 
+    /** The empty manual-entry editor for a new curriculum. */
     public function manual(string $owner): PageData
     {
         return new PageData('curriculum.shared.entry.manual', [
@@ -100,6 +106,7 @@ class PageFactory
         ]);
     }
 
+    /** The PDF import page. */
     public function pdf(): PageData
     {
         return new PageData('curriculum.chair.entry.import', [
@@ -111,6 +118,7 @@ class PageFactory
         ]);
     }
 
+    /** The editor filled with an existing curriculum, for saving a proposal (the next version). */
     public function revision(string $id, string $owner): PageData
     {
         $record = $this->revisions->find($id)->record();

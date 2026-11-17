@@ -13,10 +13,14 @@ use App\Services\Curriculum\Reference\ProgramRequestService;
 
 class ProgramPageFactory
 {
-    public function __construct(private readonly ProgramRequestService $programs, private readonly ProgramManifest $manifest)
-    {
+    public function __construct(
+        private readonly ProgramRequestService $programs,
+        private readonly ProgramManifest $manifest,
+        private readonly ProgramMappings $programMappings,
+    ) {
     }
 
+    /** The list of program requests this user may see. */
     public function listing(User $actor): PageData
     {
         $query = RequestedProgram::query()->with(['author', 'majors'])->latest('updated_at');
@@ -34,6 +38,7 @@ class ProgramPageFactory
         ]);
     }
 
+    /** One program request (or an empty form for a new one) with what this user may do on it. */
     public function form(User $actor, ?string $id): PageData
     {
         $program = $id ? RequestedProgram::with(['author', 'majors'])->findOrFail($id) : null;
@@ -46,7 +51,7 @@ class ProgramPageFactory
         $choices = $colleges->whereIn('id', $this->programs->colleges($actor))->values()->all();
         $courses = collect();
         if ($program?->status === ApprovalStatus::SUBMITTED && $actor->can('curricula.approve')) {
-            $collegeId = app(ProgramMappings::class)->college($program->college_key);
+            $collegeId = $this->programMappings->college($program->college_key);
             if ($collegeId) {
                 $courses = Program::with('majors')->where('college_id', $collegeId)
                     ->whereRaw('LOWER(TRIM(course_desc)) = ?', [mb_strtolower(trim($program->name))])

@@ -51,16 +51,16 @@
                     </option>
                 @endforeach
             </select>
-            <x-field-error field="college" />
+            <x-ui.forms.field-error field="college" />
         </div>
-        <x-searchable-select
+        <x-ui.forms.searchable-select
             id="department"
             :label="$tab === 'curricula' ? 'Program department' : 'Subject department'"
             model="department"
             :options="$departmentOptions"
             placeholder="All departments"
         />
-        <x-searchable-select
+        <x-ui.forms.searchable-select
             id="program"
             label="Program"
             model="program"
@@ -89,7 +89,7 @@
                     @endif
                 @endforeach
             </select>
-            <x-field-error field="status" />
+            <x-ui.forms.field-error field="status" />
         </div>
         <div>
             <label class="field-label" for="effective-year"
@@ -110,7 +110,7 @@
                     <option value="{{ $year }}">{{ $year }}</option>
                 @endforeach
             </select>
-            <x-field-error field="effectiveYear" />
+            <x-ui.forms.field-error field="effectiveYear" />
         </div>
         <div>
             <label class="field-label" for="version-scope">Versions</label>
@@ -130,7 +130,7 @@
                 <option value="latest">Latest per effective year</option>
                 <option value="all">All versions</option>
             </select>
-            <x-field-error field="scope" />
+            <x-ui.forms.field-error field="scope" />
         </div>
     </div>
     @if ($tab === 'catalog')
@@ -157,7 +157,7 @@
                             <option value="{{ $value }}">{{ $value }}</option>
                         @endforeach
                     </select>
-                    <x-field-error field="prefix" />
+                    <x-ui.forms.field-error field="prefix" />
                 </div>
                 <div>
                     <label class="field-label" for="code">Code or number</label>
@@ -173,7 +173,7 @@
                             aria-describedby="code-error"
                         @enderror
                     />
-                    <x-field-error field="code" />
+                    <x-ui.forms.field-error field="code" />
                 </div>
                 <div>
                     <label class="field-label" for="keyword"
@@ -192,7 +192,7 @@
                             aria-describedby="keyword-error"
                         @enderror
                     />
-                    <x-field-error field="keyword" />
+                    <x-ui.forms.field-error field="keyword" />
                 </div>
                 <button type="submit" class="button-primary self-end">
                     Search subjects <span aria-hidden="true">&rarr;</span>
@@ -215,7 +215,7 @@
                         />
                         Match whole word or phrase
                     </label>
-                    <x-field-error field="wholePhrase" />
+                    <x-ui.forms.field-error field="wholePhrase" />
                 </div>
                 <div>
                     <label class="flex cursor-pointer items-center gap-2">
@@ -232,7 +232,7 @@
                         />
                         Include close spellings
                     </label>
-                    <x-field-error field="similarSpellings" />
+                    <x-ui.forms.field-error field="similarSpellings" />
                 </div>
                 <p class="text-muted">Filters work together. All versions are included by default in this view.</p>
             </div>

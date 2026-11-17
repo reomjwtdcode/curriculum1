@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class ReviewManagement
 {
+    /** A fingerprint of the record's review state, so an Admin action fails if someone changed the review meanwhile. */
     public static function token(array $record): string
     {
         return hash('sha256', json_encode([
@@ -21,6 +22,7 @@ class ReviewManagement
         ], JSON_THROW_ON_ERROR));
     }
 
+    /** Admin deletes a review remark or resets a curriculum's status to draft (keeping its version number). */
     public function update(string $id, ReviewChange $change): void
     {
         abort_unless(preg_match(CurriculumId::REGEX, $id), 404);

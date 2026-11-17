@@ -23,6 +23,7 @@ class CurriculumPublication extends CaisModel
 
     protected $casts = ['source_record' => 'array', 'subject_ids' => 'array', 'version' => 'integer'];
 
+    /** The CAIS curriculum row (tbl_curriculum) that this approved version created. */
     public function curriculum(): BelongsTo
     {
         return $this->belongsTo(Curriculum::class, 'curriculum_id');

@@ -83,7 +83,7 @@ Optimize only after finding a real bottleneck. Prefer, in order: better queries,
 | Migrations | snake_case, descriptive | `add_status_to_users_table` |
 | Web routes / route names | kebab-case / dot.notation | `/curricula/approval-status`, `curricula.approval-status` |
 | Blade views and new partials | kebab-case, page partials in a nearby `partials/` | `partials/edit-modal.blade.php` |
-| Shared Blade components | `resources/views/components/`, grouped | `<x-curriculum-status />` |
+| Shared Blade components | `resources/views/components/`, grouped | `<x-curriculum.status />` |
 | JS files, CSS classes, CSS tokens | kebab-case (tokens prefixed by purpose) | `checklist.js`, `card-header`, `--color-primary` |
 | JSON data and Markdown files | kebab-case (numbered MD docs: `##_Short_Name.md`) | `clsu-programs.json` |
 | Uploaded files | generated (uuid/hash), never the original name | `import-<sha256>.pdf` |

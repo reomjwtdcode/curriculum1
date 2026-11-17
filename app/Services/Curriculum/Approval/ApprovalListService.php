@@ -18,9 +18,11 @@ class ApprovalListService
         private readonly ProgramManifest $manifest,
         private readonly Remarks $remarks,
         private readonly ListService $lists,
+        private readonly AccessScope $accessScope,
     ) {
     }
 
+    /** The filtered, paginated list for OLOI's queue or the Chair's status page. */
     public function listing(User $user, array $input, string $defaultStatus): array
     {
         $criteria = $this->validateFilters($input, $defaultStatus);
@@ -29,7 +31,7 @@ class ApprovalListService
         if (! $user->can('curricula.view-all')) {
             abort_unless($user->can('curricula.view-assigned'), 403);
             // Same rule as the catalog (AccessScope), not the assignment snapshot rows.
-            $assigned = app(AccessScope::class)->programKeys($user);
+            $assigned = $this->accessScope->programKeys($user);
         }
         // The database filters by status and assigned programs (WHERE status = ? AND program_key IN (...)).
         $matches = $this->snapshots->all($status, $assigned);

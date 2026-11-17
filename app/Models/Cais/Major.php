@@ -14,6 +14,7 @@ class Major extends CaisModel
 
     protected $fillable = ['course_id', 'name'];
 
+    /** The CAIS program (tbl_course) this major belongs to. */
     public function program(): BelongsTo
     {
         return $this->belongsTo(Program::class, 'course_id', 'course_id');

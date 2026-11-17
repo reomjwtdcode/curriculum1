@@ -11,6 +11,7 @@ class ListService
         'edited_desc' => 'Edited date: newest first', 'edited_asc' => 'Edited date: oldest first',
     ];
 
+    /** Sorts curriculum rows by name or by created/edited date; rows without a date go last. */
     public function sort(array $rows, string $sort): array
     {
         usort($rows, function ($left, $right) use ($sort) {

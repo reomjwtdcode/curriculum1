@@ -7,6 +7,7 @@ use Dompdf\Dompdf;
 /** Program of Study page frame: the CLSU letterhead at the top and the program/major/year footer on every page. */
 class ProgramOfStudyPageFrame
 {
+    /** The footer text (program, major, effective year) wrapped to the page width. */
     public function footerLines(Dompdf $pdf, array $record): array
     {
         $text = $record['base_program_name'] ?? $record['program_name'];
@@ -46,6 +47,7 @@ class ProgramOfStudyPageFrame
         return $lines;
     }
 
+    /** Draws the letterhead and footer on every page. */
     public function draw(Dompdf $pdf, array $footerLines): void
     {
         $pdf->getCanvas()->page_script(function ($pageNumber, $pageCount, $canvas, $metrics) use ($footerLines) {

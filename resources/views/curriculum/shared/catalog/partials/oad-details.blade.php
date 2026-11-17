@@ -15,6 +15,6 @@
         </div>
         <button type="submit" class="button-secondary">Save OAD details</button>
     </form>
-    <x-field-error field="bor_resolution" />
-    <x-field-error field="form_code" />
+    <x-ui.forms.field-error field="bor_resolution" />
+    <x-ui.forms.field-error field="form_code" />
 </details>

@@ -18,6 +18,7 @@ class SavedCurricula
     ) {
     }
 
+    /** Adds the saved curricula this user may see (and their subject lines) to the catalog. */
     public function addTo(array $catalog): array
     {
         $publications = $this->snapshots->all();
@@ -103,7 +104,8 @@ class SavedCurricula
         }
 
         if ($catalog['has_imports'] ?? false) {
-            $catalog['message'] = 'Draft proposals can be saved and reviewed before submission. Only OLOI approval creates an official version; activation is separate.';
+            $catalog['message'] = 'Draft proposals can be saved and reviewed before submission. '
+                .'Only OLOI approval creates an official version; activation is separate.';
         }
 
         return $catalog;

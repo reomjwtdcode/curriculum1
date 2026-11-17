@@ -18,6 +18,6 @@
         <input type="hidden" name="version" value="1" />
         <button type="submit" class="button-secondary" @disabled((int) $record['version'] === 1)>Reset to V1</button>
     </form>
-    <x-field-error field="version" />
-    <x-field-error field="expected_version" />
+    <x-ui.forms.field-error field="version" />
+    <x-ui.forms.field-error field="expected_version" />
 </details>

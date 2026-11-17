@@ -22,8 +22,11 @@ use Illuminate\Validation\ValidationException;
 /** Explicit publication only: never called by the live catalog as a fallback. */
 class Publisher
 {
-    public function __construct(private readonly ChecklistRows $checklistRows, private readonly ProgramManifest $manifest)
-    {
+    public function __construct(
+        private readonly ChecklistRows $checklistRows,
+        private readonly ProgramManifest $manifest,
+        private readonly ProgramMappings $programMappings,
+    ) {
     }
 
     /** Validates a curriculum record (passed in by the caller) and resolves its CAIS program mapping. */
@@ -42,11 +45,14 @@ class Publisher
             $this->reject('Removed curricula cannot be published.');
         }
         $entry = collect($this->manifest->reference()['programs'])->firstWhere('id', $record['program_id']);
-        $mapping = $entry ? app(ProgramMappings::class)->program($entry) : null;
+        $mapping = $entry ? $this->programMappings->program($entry) : null;
         if (! $entry || ! is_array($mapping) || ! array_key_exists('major_id', $mapping)) {
             $this->reject('Confirm the program and major mapping in curriculum_publication.php first.');
         }
-        Validator::make($mapping, ['course_id' => ['required', 'integer', 'min:1', 'max:2147483647'], 'major_id' => ['nullable', 'integer', 'min:1']])->validate();
+        Validator::make($mapping, [
+            'course_id' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'major_id' => ['nullable', 'integer', 'min:1'],
+        ])->validate();
         $courseId = (int) $mapping['course_id'];
         $majorId = $mapping['major_id'] === null ? null : (int) $mapping['major_id'];
         if (($entry['major_name'] === null) !== ($majorId === null)) {
@@ -54,7 +60,11 @@ class Publisher
         }
         $this->checkMapping($courseId, $majorId);
         $rows = $unfinished ? $this->checklistRows->validateUnfinished($record['subjects'])
-            : $this->checklistRows->validate($record['subjects'], str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null, isset($record['revision_of']));
+            : $this->checklistRows->validate(
+                $record['subjects'],
+                str_starts_with($recordId, 'import-') ? ($record['source']['pages'] ?? []) : null,
+                isset($record['revision_of']),
+            );
         foreach ($rows as $index => $row) {
             if ((float) $row['units'] !== (float) (int) $row['units']) {
                 $this->reject('Row '.($index + 1).': CAIS currently stores integer subject units; fractional units need a schema decision.');
@@ -136,11 +146,14 @@ class Publisher
         }, 3);
     }
 
+    /** For an approved proposal: checks it gets the next version number and keeps its parent's program and source. */
     public function checkRevision(array $record, int $courseId): void
     {
         if ($record['approved_proposal'] ?? false) {
             $series = $record['series_id'] ?? $record['id'];
-            $latest = CurriculumPublication::officialVersions($courseId, $series)->sortByDesc(fn ($publication) => (int) $publication->record()['version'])->first();
+            $latest = CurriculumPublication::officialVersions($courseId, $series)
+                ->sortByDesc(fn ($publication) => (int) $publication->record()['version'])
+                ->first();
             if ((int) $record['version'] !== (int) ($latest?->record()['version'] ?? 0) + 1) {
                 $this->reject('The official version changed. Refresh the proposal before approving it.');
             }

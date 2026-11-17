@@ -25,36 +25,43 @@ class RequestedProgram extends Model
 
     protected $casts = ['history' => 'array', 'edit_count' => 'integer', 'returned_edit_count' => 'integer'];
 
+    /** The access database connection (config `curriculum_access.connection`) when one is set. */
     public function getConnectionName()
     {
         return config('curriculum_access.connection') ?: parent::getConnectionName();
     }
 
+    /** The Chair who requested the program. */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** Only approved program requests. */
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', ApprovalStatus::APPROVED);
     }
 
+    /** This request's key in the program lists (`program-<id>`), used like a manifest program ID. */
     public function programKey(): string
     {
         return 'program-'.$this->id;
     }
 
+    /** Its majors, in the order they were entered. */
     public function majors(): HasMany
     {
         return $this->hasMany(ProgramMajor::class, 'program_request_id')->orderBy('position')->orderBy('id');
     }
 
+    /** Its majors as id/name pairs for the program form. */
     public function majorFields(): array
     {
         return $this->majors->map(fn ($major) => ['id' => $major->id, 'name' => $major->name])->all();
     }
 
+    /** Its program-list entries in the manifest's shape: the base program, plus one per major unless majors share one checklist. */
     public function referenceEntries(): array
     {
         $base = [

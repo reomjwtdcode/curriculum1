@@ -29,17 +29,30 @@ class PlanProgramImport extends Command
         $normalize = fn ($text) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($text ?? '')));
         $rows = [];
         foreach ($manifest->data()['colleges'] as $college) {
-            $collegeIds = $existingColleges->filter(fn ($c) => in_array($normalize($college['name']), [$normalize($c->college_name), $normalize($c->college_desc)], true))->pluck('college_id');
+            $collegeIds = $existingColleges->filter(fn ($c) => in_array(
+                $normalize($college['name']),
+                [$normalize($c->college_name), $normalize($c->college_desc)],
+                true,
+            ))->pluck('college_id');
             foreach ($college['programs'] as $program) {
-                $matches = $existingPrograms->filter(fn ($p) => $collegeIds->contains($p->college_id) && in_array($normalize($program['name']), [$normalize($p->course_name), $normalize($p->course_desc)], true));
+                $matches = $existingPrograms->filter(fn ($p) => $collegeIds->contains($p->college_id)
+                    && in_array($normalize($program['name']), [$normalize($p->course_name), $normalize($p->course_desc)], true));
                 $majors = $existingMajors->filter(fn ($m) => $matches->pluck('course_id')->contains($m->course_id))->pluck('major_id');
-                $action = ! $available ? 'database_matching_pending' : ($collegeIds->count() !== 1 ? 'college_mapping_required' : ($matches->count() > 1 ? 'ambiguous_program_match' : ($matches->count() === 1 ? 'existing_program_review' : 'program_mapping_required')));
+                $action = match (true) {
+                    ! $available => 'database_matching_pending',
+                    $collegeIds->count() !== 1 => 'college_mapping_required',
+                    $matches->count() > 1 => 'ambiguous_program_match',
+                    $matches->count() === 1 => 'existing_program_review',
+                    default => 'program_mapping_required',
+                };
                 $rows[] = [
                     'college' => $college['name'], 'program_entry' => $program['name'], 'reference_key' => $program['key'],
                     'candidate_college_ids' => $collegeIds->implode('|'), 'candidate_course_ids' => $matches->pluck('course_id')->implode('|'),
                     'related_major_ids' => $majors->implode('|'), 'action' => $action,
                     'department_mapping' => 'Pending confirmation',
-                    'specialization_mapping' => str_contains($program['name'], ' - ') || str_contains($program['name'], '(') ? 'Review base program versus major/track' : 'Review CAIS representation',
+                    'specialization_mapping' => str_contains($program['name'], ' - ') || str_contains($program['name'], '(')
+                        ? 'Review base program versus major/track'
+                        : 'Review CAIS representation',
                     'required_cais_values' => 'Confirm course_name abbreviation, course_type, course_variant, course_status; preserve existing IDs',
                 ];
             }

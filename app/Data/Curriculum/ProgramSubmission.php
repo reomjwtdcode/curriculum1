@@ -13,6 +13,7 @@ final class ProgramSubmission
     ) {
     }
 
+    /** Builds the submission from the program form's validated input. */
     public static function fromValidated(array $input): self
     {
         return new self(

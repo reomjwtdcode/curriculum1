@@ -1,4 +1,4 @@
-<x-searchable-select
+<x-ui.forms.searchable-select
     :id="$selectorPrefix.'-program'"
     model="program"
     label="Program (required)"
@@ -6,7 +6,7 @@
     placeholder="Choose a program"
 />
 <div data-major-container>
-    <x-searchable-select
+    <x-ui.forms.searchable-select
         :id="$selectorPrefix.'-major'"
         model="major"
         label="Major / Track (optional)"

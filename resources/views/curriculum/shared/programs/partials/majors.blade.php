@@ -17,8 +17,8 @@
                     <input data-major-name pattern="[\p{L}\p{M} ]+" title="Use letters and spaces only; no numbers or special characters." id="program-major-{{ $index }}" name="majors[{{ $index }}][name]" class="control min-w-0 flex-1" maxlength="100" placeholder="e.g. Biotechnology" value="{{ is_string($fields['name'] ?? null) ? $fields['name'] : '' }}" aria-describedby="majors.{{ $index }}.name-error">
                     <button data-remove-major type="button" class="button-secondary shrink-0 text-brand-brown" aria-label="Remove major {{ $index + 1 }}">Remove</button>
                 </div>
-                <x-field-error :field="'majors.'.$index.'.name'" />
-                <x-field-error :field="'majors.'.$index.'.id'" />
+                <x-ui.forms.field-error :field="'majors.'.$index.'.name'" />
+                <x-ui.forms.field-error :field="'majors.'.$index.'.id'" />
             </div>
         @endforeach
     </div>
@@ -34,6 +34,6 @@
     </template>
     <button data-add-major type="button" class="button-secondary mt-4">+ Add major</button>
     <p data-major-limit role="status" class="mt-2 text-xs text-muted" hidden>Maximum of 50 majors per program request.</p>
-    <x-field-error field="majors" />
+    <x-ui.forms.field-error field="majors" />
     <noscript><p class="mt-3 text-xs text-brand-brown">Enable JavaScript to add more major fields.</p></noscript>
 </fieldset>

@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class RemovalService
 {
+    /** Hides the selected versions (or the whole series) from the catalog; rows stay in the database. */
     public function remove(string $id, string $scope = 'selected', ?array $selected = null): void
     {
         abort_unless(config('curriculum.temporary_removal_enabled'), 403);

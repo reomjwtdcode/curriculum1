@@ -67,7 +67,7 @@
                         {{ $program['name'] ?? 'Program not mapped' }}
                     </h2>
                     <p class="text-cobra-green mt-2 text-sm">{{ $record['label'] ?? 'Curriculum' }} &middot; {{ ($record['is_proposal'] ?? false) ? 'Proposal — version assigned on approval' : 'Version '.($record['version'] ?? 1) }}</p>
-                    <x-curriculum-remarks
+                    <x-curriculum.remarks
                         :remarks="$publication->review_remarks ?? []"
                     />
                     <details class="approval-history text-muted text-sm">
@@ -92,7 +92,7 @@
                     </details>
                 </div>
                 <div class="request-record-action">
-                    <x-curriculum-status
+                    <x-curriculum.status
                         :status="ApprovalStatus::of($record)"
                     />
                     @if (ApprovalStatus::of($record) === ApprovalStatus::SUBMITTED)

@@ -7,6 +7,12 @@ use Illuminate\Validation\ValidationException;
 
 class CurriculumMap
 {
+    public function __construct(
+        private readonly ProgramOutcomes $programOutcomes,
+    ) {
+    }
+
+    /** Validation rules for the curriculum map. */
     public function rules(): array
     {
         return [
@@ -33,6 +39,7 @@ class CurriculumMap
         ];
     }
 
+    /** Readable field names for curriculum map validation messages. */
     public function attributes(): array
     {
         return [
@@ -74,8 +81,11 @@ class CurriculumMap
             'number' => trim($map['number'] ?? ''), 'title' => trim($map['title'] ?? ''),
             'legend' => array_map(fn ($item) => ['id' => strtolower($item['id']), 'code' => trim($item['code'] ?? ''),
                 'description' => trim($item['description'] ?? '')], $map['legend'] ?? []),
-            'groups' => array_map(fn ($group) => ['id' => strtolower($group['id']), 'number' => trim($group['number'] ?? ''),
-                'title' => trim($group['title'] ?? ''), 'parent_id' => filled($group['parent_id'] ?? null) ? strtolower($group['parent_id']) : null], $map['groups'] ?? []),
+            'groups' => array_map(fn ($group) => [
+                'id' => strtolower($group['id']), 'number' => trim($group['number'] ?? ''),
+                'title' => trim($group['title'] ?? ''),
+                'parent_id' => filled($group['parent_id'] ?? null) ? strtolower($group['parent_id']) : null,
+            ], $map['groups'] ?? []),
             'rows' => array_map(fn ($row) => ['subject_key' => strtolower($row['subject_key']),
                 'group_id' => filled($row['group_id'] ?? null) ? strtolower($row['group_id']) : null,
                 'cells' => array_change_key_case(array_map('strtolower', $row['cells'] ?? []))], $map['rows'] ?? []),
@@ -149,7 +159,7 @@ class CurriculumMap
     private function columns(array $outcomes, array $objectives): array
     {
         $columns = [];
-        foreach ($objectives['sections'] ?? app(ProgramOutcomes::class)->legacySections($outcomes) as $section) {
+        foreach ($objectives['sections'] ?? $this->programOutcomes->legacySections($outcomes) as $section) {
             foreach ($outcomes[$section['id']] ?? [] as $row) {
                 $columns[] = ['id' => strtolower($row['id'] ?? ''), 'code' => $row['code'] ?? '',
                     'section_id' => $section['id'], 'section' => trim(($section['number'] ?? '').' '.$section['title'])];
@@ -159,6 +169,7 @@ class CurriculumMap
         return $columns;
     }
 
+    /** The curriculum map arranged for the catalog page and the PDF (null when none is saved). */
     public function forDisplay(array $map, array $subjects, array $outcomes, array $objectives): ?array
     {
         if ($map === []) {

@@ -43,7 +43,7 @@
         method="post"
     >
         @csrf
-        <x-field-error field="draftToken" />
+        <x-ui.forms.field-error field="draftToken" />
         <fieldset class="min-w-0">
             <section
                 class="panel p-5 sm:p-7"
@@ -73,7 +73,7 @@
                         </div>
                     @else
                         <div class="sm:col-span-2">
-                            <x-searchable-select
+                            <x-ui.forms.searchable-select
                                 id="manual-college"
                                 label="College (required)"
                                 model="college"
@@ -97,7 +97,7 @@
                             aria-invalid="{{ $errors->has('title') ? 'true' : 'false' }}"
                             aria-describedby="title-error"
                         />
-                        <x-field-error field="title" />
+                        <x-ui.forms.field-error field="title" />
                     </div>
                     <div>
                         <label for="manual-year" class="field-label"
@@ -114,7 +114,7 @@
                             aria-describedby="manual-year-help effectiveYear-error"
                         />
                         <p id="manual-year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. Do not use the document date as an assumed effective year.</p>
-                        <x-field-error field="effectiveYear" />
+                        <x-ui.forms.field-error field="effectiveYear" />
                     </div>
                     <div>
                         <label for="manual-reference" class="field-label"
@@ -131,7 +131,7 @@
                             aria-invalid="{{ $errors->has('sourceReference') ? 'true' : 'false' }}"
                             aria-describedby="sourceReference-error"
                         />
-                        <x-field-error field="sourceReference" />
+                        <x-ui.forms.field-error field="sourceReference" />
                     </div>
                 </div>
             </section>
@@ -191,7 +191,7 @@
                 @if ($errors->any())
                     <p class="text-brand-brown mt-4 text-sm font-semibold" role="alert">Check the highlighted fields. Rows with errors are opened below.</p>
                 @endif
-                <x-field-error field="rows" />
+                <x-ui.forms.field-error field="rows" />
                 <div data-rows class="mt-5 space-y-3"></div>
                 </fieldset>
             </section>
@@ -228,7 +228,7 @@
                         Study.</span
                     >
                 </label>
-                <x-field-error field="reviewed" />
+                <x-ui.forms.field-error field="reviewed" />
                 <div class="mt-5 flex flex-wrap items-center gap-4">
                     <button
                         type="button"

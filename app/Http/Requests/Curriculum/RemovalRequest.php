@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Gate;
 
 class RemovalRequest extends FormRequest
 {
-    public const RETURN_FILTERS = ['view', 'college', 'department', 'program', 'effectiveYear', 'scope', 'status', 'sort', 'prefix', 'code', 'keyword', 'wholePhrase', 'similarSpellings', 'differencesOnly', 'page'];
+    public const RETURN_FILTERS = [
+        'view', 'college', 'department', 'program', 'effectiveYear', 'scope', 'status', 'sort',
+        'prefix', 'code', 'keyword', 'wholePhrase', 'similarSpellings', 'differencesOnly', 'page',
+    ];
 
     public function authorize(): bool
     {

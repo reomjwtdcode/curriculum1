@@ -7,6 +7,13 @@ use App\Services\Curriculum\Validation\ChecklistReview;
 
 class CatalogExplorer
 {
+    public function __construct(
+        private readonly ListService $listService,
+        private readonly ChecklistReview $checklistReview,
+    ) {
+    }
+
+    /** Adds names, totals and "latest version" flags to the loaded catalog. */
     public function decorate(array $data): array
     {
         $programs = collect($data['programs'])->keyBy('id');
@@ -59,6 +66,7 @@ class CatalogExplorer
         return $data;
     }
 
+    /** The subject lines that match the catalog filters. */
     public function filterSubjects(array $subjects, array $filters): array
     {
         $results = [];
@@ -66,7 +74,10 @@ class CatalogExplorer
             if (($filters['status'] ?? '') !== '' && ApprovalStatus::of($subject) !== $filters['status']) {
                 continue;
             }
-            foreach (['college' => 'college_id', 'department' => 'department_id', 'program' => 'program_id', 'effectiveYear' => 'effective_year'] as $filter => $field) {
+            foreach ([
+                'college' => 'college_id', 'department' => 'department_id',
+                'program' => 'program_id', 'effectiveYear' => 'effective_year',
+            ] as $filter => $field) {
                 if ($filter === 'department' && ($filters['departmentScope'] ?? 'subject') === 'program') {
                     if (($filters['department'] ?? '') !== '' && ! in_array($filters['department'], $subject['program_department_ids'] ?? [], true)) {
                         continue 2;
@@ -105,24 +116,28 @@ class CatalogExplorer
             }
             $results[] = $subject;
         }
-        usort($results, fn ($a, $b) => [$a['department_name'], $a['code'], -((int) $a['effective_year']), -($a['version'] ?? 0), $a['program_name']] <=> [$b['department_name'], $b['code'], -((int) $b['effective_year']), -($b['version'] ?? 0), $b['program_name']]);
+        usort($results, fn ($a, $b) => [$a['department_name'], $a['code'], -((int) $a['effective_year']), -($a['version'] ?? 0), $a['program_name']]
+            <=> [$b['department_name'], $b['code'], -((int) $b['effective_year']), -($b['version'] ?? 0), $b['program_name']]);
 
         return $results;
     }
 
+    /** The curricula that have matching subjects, sorted as chosen. */
     public function filterCurricula(array $data, array $filters, ?array $subjects = null): array
     {
         $subjects ??= $this->filterSubjects($data['subjects'], $filters);
         $ids = array_unique(array_column($subjects, 'curriculum_id'));
         $curricula = array_values(array_filter($data['curricula'], fn ($c) => in_array($c['id'], $ids, true)));
-        return app(ListService::class)->sort($curricula, $filters['sort'] ?? 'name_asc');
+        return $this->listService->sort($curricula, $filters['sort'] ?? 'name_asc');
     }
 
+    /** The letters before a course number (e.g. "COMSCI" in "COMSCI 1100"). */
     public static function prefix(string $code): string
     {
         return preg_match('/^([^\d]+?)\s*\d/u', trim($code), $matches) ? trim($matches[1], ' -') : trim($code);
     }
 
+    /** The choices for the college, program and other filter dropdowns. */
     public function filterOptions(array $catalog, mixed $college, mixed $program): array
     {
         $programOptions = array_values(array_filter(
@@ -147,6 +162,7 @@ class CatalogExplorer
         return compact('programOptions', 'departmentOptions', 'yearOptions', 'prefixOptions');
     }
 
+    /** One curriculum's subjects grouped by year and semester, with totals, elective options and review notes. */
     public function groupChecklist(array $subjects, string $curriculumId): array
     {
         $selectedSubjects = collect($subjects)->where('curriculum_id', $curriculumId);
@@ -169,7 +185,7 @@ class CatalogExplorer
             'has_missing_units' => $items->contains(fn ($subject) => $subject['units'] === null),
         ]);
         $electiveOptionCount = $electiveOptions->flatten(1)->count();
-        $reviewChecks = app(ChecklistReview::class)->notes($selectedSubjects->values()->all());
+        $reviewChecks = $this->checklistReview->notes($selectedSubjects->values()->all());
 
         return compact('curriculumSubjects', 'electiveOptions', 'semesterSummaries', 'electiveOptionCount', 'reviewChecks');
     }
@@ -181,7 +197,9 @@ class CatalogExplorer
         foreach ($tokens as $token) {
             $found = false;
             foreach ($words as $word) {
-                if ($token === $word || (strlen($token) >= 5 && strlen($token) <= 40 && strlen($word) <= 40 && levenshtein($token, $word) <= (strlen($token) >= 9 ? 2 : 1))) {
+                // Exact word, or (for words of 5–40 letters) a near spelling: 1 typo allowed, 2 for words of 9+ letters.
+                if ($token === $word || (strlen($token) >= 5 && strlen($token) <= 40 && strlen($word) <= 40
+                    && levenshtein($token, $word) <= (strlen($token) >= 9 ? 2 : 1))) {
                     $found = true;
                     break;
                 }

@@ -31,7 +31,7 @@
     <meta name="curriculum-js-base" content="{{ asset('js') }}" />
     <title>CLSU Curriculum Module</title>
     @vite (['resources/css/app.css'])
-    <x-curriculum-scripts />
+    <x-curriculum.scripts />
 </head>
 <body
     class="bg-workspace-ground font-sans text-ink antialiased"
@@ -67,14 +67,14 @@
     ></div>
     <div id="page-content">
         @if ($useWorkspace)
-            <x-curriculum-workspace :active="$workspacePage[0]" :title="$workspacePage[1]">
+            <x-curriculum.workspace :active="$workspacePage[0]" :title="$workspacePage[1]">
                 @include ($screen)
-            </x-curriculum-workspace>
+            </x-curriculum.workspace>
         @else
             @include ($screen)
         @endif
     </div>
-    <x-confirmation-dialog />
+    <x-ui.notifications.confirmation-dialog />
     <div
         id="request-loading"
         class="request-loading"

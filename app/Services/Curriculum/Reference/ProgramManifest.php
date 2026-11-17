@@ -14,6 +14,7 @@ class ProgramManifest
 {
     private ?array $inventory = null;
 
+    /** The checked contents of database/imports/clsu-programs.json. */
     public function data(): array
     {
         $manifest = json_decode(File::get(database_path('imports/clsu-programs.json')), true, 512, JSON_THROW_ON_ERROR);
@@ -53,7 +54,9 @@ class ProgramManifest
             $pair = $link['program_key'].'|'.$link['department_key'];
             if (! in_array($link['program_key'], $programKeys, true)
                 || ! in_array($link['department_key'], $departmentKeys, true) || isset($pairs[$pair])) {
-                throw ValidationException::withMessages(['program_departments' => 'Relationships must use unique program/department pairs within their college.']);
+                throw ValidationException::withMessages([
+                    'program_departments' => 'Relationships must use unique program/department pairs within their college.',
+                ]);
             }
             $pairs[$pair] = true;
             if ($link['role'] === 'primary') {
@@ -87,7 +90,10 @@ class ProgramManifest
             $colleges[] = ['id' => $college['key'], 'name' => $college['name']];
             $collegeDepartments = [];
             foreach ($college['departments'] as $department) {
-                $collegeDepartments[$department['key']] = ['id' => $college['key'].':'.$department['key'], 'college_id' => $college['key'], 'name' => $department['display_name'] ?? $department['name']];
+                $collegeDepartments[$department['key']] = [
+                    'id' => $college['key'].':'.$department['key'], 'college_id' => $college['key'],
+                    'name' => $department['display_name'] ?? $department['name'],
+                ];
             }
             array_push($departments, ...array_values($collegeDepartments));
             $relationships = [];
@@ -98,7 +104,8 @@ class ProgramManifest
                 $programs[] = [
                     'id' => $program['key'], 'college_id' => $college['key'], 'name' => $program['display_name'] ?? $program['name'],
                     'base_program_id' => $this->baseKey($program),
-                    'base_program_name' => $program['base_program_display_name'] ?? $program['base_program_name'] ?? $program['display_name'] ?? $program['name'],
+                    'base_program_name' => $program['base_program_display_name'] ?? $program['base_program_name']
+                        ?? $program['display_name'] ?? $program['name'],
                     'source_base_program_name' => $program['base_program_name'] ?? $program['name'],
                     'departments' => $relationships[$this->baseKey($program)],
                     'major_name' => $program['specialization_name'] ?? null,
@@ -111,11 +118,13 @@ class ProgramManifest
         return $this->inventory = compact('colleges', 'departments', 'programs');
     }
 
+    /** Every program and major from the manifest and approved program requests. */
     public function inventoryPrograms(): array
     {
         return $this->inventoryReference()['programs'];
     }
 
+    /** Colleges, departments and programs (with their base programs) as the rest of the module uses them. */
     public function reference(): array
     {
         $reference = $this->inventoryReference();
@@ -147,6 +156,7 @@ class ProgramManifest
     {
         $programOptions = $majorOptions = [];
         foreach ($this->reference()['programs'] as $entry) {
+            // AccessScope is looked up here (not injected): AccessScope also uses ProgramManifest.
             if ($onlyAssigned && request()->route() && auth()->user()?->can('curricula.create')
                 && ! app(AccessScope::class)->assigned(auth()->user(), $entry['id'])) {
                 continue;
@@ -182,6 +192,7 @@ class ProgramManifest
         ];
     }
 
+    /** The program entry for a chosen program and major (validated). */
     public function resolveSelection(mixed $program, mixed $major): array
     {
         Validator::make(compact('program', 'major'), $this->selectionRules($program))->validate();

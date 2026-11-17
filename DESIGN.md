@@ -123,7 +123,7 @@ Supersedes the November 9 header/profile description below.
 - **Page header:** `<x-ui.layout.page-header>` (`resources/views/components/ui/layout/page-header.blade.php`) gives every wrapped page the same Green Cobra title with the yellow underline, description (72ch max), optional `count`/`count-label` pill, optional `back`/`back-label` link and an `actions` slot. Used by the explorer, approvals/status, drafts, program requests and detail, access, manual entry and import.
 - **Navigation:** "Back to curricula" links are removed from pages the sidebar already reaches. Detail pages keep a back link (`back` prop or `.text-link`).
 - **Content width:** wrapped pages no longer set their own `max-w-6xl` and padding; `.workspace-content main` caps at 90rem. The program-request detail form keeps `max-w-4xl`.
-- **Status badge:** `<x-curriculum-status>` uses `.status-badge-*` classes on the status tokens (smaller 6px-radius badge with dot and label).
+- **Status badge:** `<x-curriculum.status>` uses `.status-badge-*` classes on the status tokens (smaller 6px-radius badge with dot and label).
 - **Alerts:** `.alert` with `.alert-success` / `.alert-danger` for flash and validation messages on the pages above.
 
 ## November 17 curriculum explorer (phase 3)
@@ -211,7 +211,7 @@ These rules take precedence over older gradient, pill-button and floating-rail d
 
 Soft framing gives curriculum work a calm, coherent home: a pale workspace, a quiet navigation rail, white work surfaces and restrained green gradients. The user-selected dashboard reference informs this material language; CLSU identity and the existing curriculum tasks determine its application.
 
-Compact system typography and distinct status, content and action areas support long checklists. The same navigation shell serves the catalog, entry, drafts, review, program requests and access screens. Source files ground this record: `resources/css/app.css`, `resources/views/components/curriculum-workspace.blade.php`, the catalog view and the root Blade view. Visual acceptance remains open; no desktop or mobile captures were obtained for this redesign.
+Compact system typography and distinct status, content and action areas support long checklists. The same navigation shell serves the catalog, entry, drafts, review, program requests and access screens. Source files ground this record: `resources/css/app.css`, `resources/views/components/curriculum/workspace.blade.php`, the catalog view and the root Blade view. Visual acceptance remains open; no desktop or mobile captures were obtained for this redesign.
 
 **Key Characteristics:**
 

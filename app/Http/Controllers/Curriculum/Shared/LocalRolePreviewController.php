@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 
 class LocalRolePreviewController extends Controller
 {
+    /** Local development only: the page for signing in as a sample Admin, Chair or OLOI. */
     public function index(): View
     {
         $this->ensureLocal();
@@ -19,6 +20,7 @@ class LocalRolePreviewController extends Controller
         return view('index', ['screen' => 'curriculum.shared.access.role-preview', 'mode' => 'manual']);
     }
 
+    /** Local development only: signs in as the chosen sample user. */
     public function store(Request $request): RedirectResponse
     {
         $this->ensureLocal();

@@ -41,8 +41,11 @@ class CurriculumChairScopeTest extends TestCase
     public function test_a_program_added_to_the_department_later_shows_on_the_catalog_and_approval_status(): void
     {
         $this->addProgramToDepartment();
-        $this->assertNotContains(self::NEW_PROGRAM, $this->chair->curriculumPrograms()->pluck('program_key')->all(),
-            'The saved assignment snapshot predates the new program.');
+        $this->assertNotContains(
+            self::NEW_PROGRAM,
+            $this->chair->curriculumPrograms()->pluck('program_key')->all(),
+            'The saved assignment snapshot predates the new program.'
+        );
         config(['curriculum_publication.programs.'.self::NEW_PROGRAM => ['course_id' => 1001, 'major_id' => null]]);
 
         $id = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', [

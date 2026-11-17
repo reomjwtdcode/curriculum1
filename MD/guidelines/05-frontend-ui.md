@@ -10,7 +10,7 @@ UI-specific rules on top of `03-review-checklist.md`. Colors: follow `docs/desig
 - Keep the module's palette everywhere. Simple, low-vocabulary labels — design for the least technical user.
 - Predictable navigation with clear active states and few clicks; breadcrumbs only where the hierarchy needs them.
 - Every workspace page starts with `<x-ui.layout.page-header>` (title, description, optional count, actions). Don't add "Back to …" links to pages the sidebar already reaches; detail pages use its `back` prop.
-- Status uses `<x-curriculum-status>`; page messages use `.alert-success` / `.alert-danger`; inline links use `.text-link`.
+- Status uses `<x-curriculum.status>`; page messages use `.alert-success` / `.alert-danger`; inline links use `.text-link`.
 
 ## Forms
 

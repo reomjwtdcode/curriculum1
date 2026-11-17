@@ -337,15 +337,18 @@ class NativeCurriculumTest extends TestCase
     public function test_failed_save_and_extraction_return_safe_retryable_errors(): void
     {
         $form = $this->form();
-        // A partial mock built with the real constructor, so preview() keeps its injected services.
-        $store = \Mockery::mock(ImportStore::class, [
-            app(\App\Services\Curriculum\Validation\ChecklistRows::class), app(\App\Services\Curriculum\Access\AccessScope::class),
-        ])->makePartial();
+        // Services receive their helpers when they are built, so the failing PDF reader is set up first.
+        $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andThrow(new \RuntimeException('private PDF'));
+        // A partial mock built with the real constructor (each argument from the container), so preview() keeps its services.
+        $arguments = array_map(
+            fn (\ReflectionParameter $parameter) => app($parameter->getType()->getName()),
+            (new \ReflectionMethod(ImportStore::class, '__construct'))->getParameters(),
+        );
+        $store = \Mockery::mock(ImportStore::class, $arguments)->makePartial();
         $store->shouldReceive('saveManual')->once()->andThrow(new \RuntimeException('private path'));
         $this->instance(ImportStore::class, $store);
         Log::shouldReceive('error')->once()->with('Manual curriculum could not be saved.', ['exception' => 'RuntimeException']);
         $this->postJson('/curricula/manual', $form)->assertStatus(500)->assertJsonValidationErrors('rows')->assertDontSee('private path');
-        $this->mock(ProgramOfStudyExtractor::class)->shouldReceive('extract')->once()->andThrow(new \RuntimeException('private PDF'));
         Log::shouldReceive('error')->once()->with('Curriculum extraction failed.', ['exception' => 'RuntimeException']);
         $this->extract()->assertStatus(500)->assertJsonValidationErrors('pdf')->assertDontSee('private PDF');
     }

@@ -12,11 +12,13 @@ use Illuminate\Http\Request;
 
 class DraftController extends Controller
 {
+    /** The page listing the user's unfinished drafts. */
     public function index(Request $request, PageFactory $pages): View
     {
         return view('index', $pages->workingDrafts($request->user())->viewData());
     }
 
+    /** Saves an unfinished entry form so it can be finished later. */
     public function store(DraftRequest $request, WorkingDraftStore $store): ModuleResponse
     {
         $id = $store->save($request->user(), $request->submission());
@@ -24,6 +26,7 @@ class DraftController extends Controller
         return new ModuleResponse(['id' => $id], 'Unfinished draft saved.');
     }
 
+    /** Reopens an unfinished draft in the editor. */
     public function edit(Request $request, string $draft, PageFactory $pages, WorkingDraftStore $store): View
     {
         $saved = $store->findForEditing($request->user(), $draft);

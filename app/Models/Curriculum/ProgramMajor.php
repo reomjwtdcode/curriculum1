@@ -20,11 +20,13 @@ class ProgramMajor extends Model
 
     protected $casts = ['position' => 'integer', 'major_id' => 'integer'];
 
+    /** The access database connection (config `curriculum_access.connection`) when one is set. */
     public function getConnectionName()
     {
         return config('curriculum_access.connection') ?: parent::getConnectionName();
     }
 
+    /** The program request this major belongs to. */
     public function programRequest(): BelongsTo
     {
         return $this->belongsTo(RequestedProgram::class, 'program_request_id');

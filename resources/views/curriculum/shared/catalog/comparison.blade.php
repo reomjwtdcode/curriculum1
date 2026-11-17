@@ -14,7 +14,7 @@
                             'name' => $programName.' · '.$item['label'].' · '.($item['effective_year'] ?? 'Year not mapped').' · '.($item['version'] === null ? 'Unversioned' : 'V'.$item['version']),
                         ]))->values()->all();
                 @endphp
-                <x-searchable-select
+                <x-ui.forms.searchable-select
                     :id="'compare-'.$side"
                     :label="$label"
                     :model="$side"
@@ -53,7 +53,7 @@
                             </optgroup>
                         @endforeach
                     </select>
-                    <x-field-error :field="$side" />
+                    <x-ui.forms.field-error :field="$side" />
                 </div>
             @endif
         @endforeach

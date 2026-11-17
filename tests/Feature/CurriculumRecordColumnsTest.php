@@ -34,8 +34,10 @@ class CurriculumRecordColumnsTest extends TestCase
         $id = $this->manualProposal();
         $proposal = CurriculumProposal::where('record_id', $id)->firstOrFail();
         $this->assertJsonHasNoColumnFields($proposal);
-        $this->assertSame(['draft', null, $id, self::PROGRAM],
-            [$proposal->status, $proposal->version, $proposal->series_id, $proposal->program_key]);
+        $this->assertSame(
+            ['draft', null, $id, self::PROGRAM],
+            [$proposal->status, $proposal->version, $proposal->series_id, $proposal->program_key]
+        );
         $record = $proposal->record();
         $this->assertSame(['draft', null, self::PROGRAM], [$record['approval_status'], $record['version'], $record['program_id']]);
         // A curriculum that starts its own series has no series_id in its record, as before Step 7.
@@ -113,15 +115,33 @@ class CurriculumRecordColumnsTest extends TestCase
             $series = 'manual-'.str_repeat('a', 64);
             $revision = 'manual-'.str_repeat('b', 64);
             DB::table('curriculum_publications')->insert([
-                $this->oldRow($series, ['label' => 'V1', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
-                    'approved', 1, $series, self::PROGRAM),
-                $this->oldRow($revision, ['label' => 'V2', 'approval_status' => 'approved', 'version' => '2', 'series_id' => $series, 'program_id' => self::PROGRAM],
-                    'approved', 2, $series, self::PROGRAM),
+                $this->oldRow(
+                    $series,
+                    ['label' => 'V1', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
+                    'approved',
+                    1,
+                    $series,
+                    self::PROGRAM
+                ),
+                $this->oldRow(
+                    $revision,
+                    ['label' => 'V2', 'approval_status' => 'approved', 'version' => '2', 'series_id' => $series, 'program_id' => self::PROGRAM],
+                    'approved',
+                    2,
+                    $series,
+                    self::PROGRAM
+                ),
             ]);
             // A draft whose JSON never had a status key (the column default is 'draft').
             DB::table('curriculum_proposals')->insert([
-                $this->oldRow('manual-'.str_repeat('c', 64), ['label' => 'Draft', 'version' => null, 'program_id' => 'other-program'],
-                    'draft', null, 'manual-'.str_repeat('c', 64), 'other-program'),
+                $this->oldRow(
+                    'manual-'.str_repeat('c', 64),
+                    ['label' => 'Draft', 'version' => null, 'program_id' => 'other-program'],
+                    'draft',
+                    null,
+                    'manual-'.str_repeat('c', 64),
+                    'other-program'
+                ),
             ]);
 
             (require database_path(self::STEP7_MIGRATION))->up();
@@ -131,16 +151,20 @@ class CurriculumRecordColumnsTest extends TestCase
             $this->assertSame([['label' => 'V1'], ['label' => 'V2']], $json('curriculum_publications'));
             $this->assertSame([['label' => 'Draft']], $json('curriculum_proposals'));
             // The columns are untouched.
-            $this->assertEquals(['approved', 2, $series, self::PROGRAM],
-                array_values((array) DB::table('curriculum_publications')->where('record_id', $revision)->first(['status', 'version', 'series_id', 'program_key'])));
+            $this->assertEquals(
+                ['approved', 2, $series, self::PROGRAM],
+                array_values((array) DB::table('curriculum_publications')->where('record_id', $revision)->first(['status', 'version', 'series_id', 'program_key']))
+            );
 
             (require database_path(self::STEP7_MIGRATION))->down();
 
             [$first, $second] = $json('curriculum_publications');
             $this->assertSame(['label' => 'V1', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM], $first);
             $this->assertSame(['label' => 'V2', 'approval_status' => 'approved', 'version' => 2, 'program_id' => self::PROGRAM, 'series_id' => $series], $second);
-            $this->assertSame([['label' => 'Draft', 'approval_status' => 'draft', 'version' => null, 'program_id' => 'other-program']],
-                $json('curriculum_proposals'));
+            $this->assertSame(
+                [['label' => 'Draft', 'approval_status' => 'draft', 'version' => null, 'program_id' => 'other-program']],
+                $json('curriculum_proposals')
+            );
         });
     }
 
@@ -150,11 +174,23 @@ class CurriculumRecordColumnsTest extends TestCase
             $good = 'manual-'.str_repeat('a', 64);
             $bad = 'manual-'.str_repeat('b', 64);
             DB::table('curriculum_publications')->insert([
-                $this->oldRow($good, ['label' => 'Good', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
-                    'approved', 1, $good, self::PROGRAM),
+                $this->oldRow(
+                    $good,
+                    ['label' => 'Good', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
+                    'approved',
+                    1,
+                    $good,
+                    self::PROGRAM
+                ),
                 // JSON says approved, the column says submitted.
-                $this->oldRow($bad, ['label' => 'Bad', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
-                    'submitted', 1, $bad, self::PROGRAM),
+                $this->oldRow(
+                    $bad,
+                    ['label' => 'Bad', 'approval_status' => 'approved', 'version' => 1, 'program_id' => self::PROGRAM],
+                    'submitted',
+                    1,
+                    $bad,
+                    self::PROGRAM
+                ),
             ]);
             $before = DB::table('curriculum_publications')->orderBy('id')->pluck('source_record')->all();
             try {

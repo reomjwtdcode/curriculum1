@@ -216,7 +216,7 @@ app/
     Reference/               Programs, majors, mappings, program requests
     Revision/                Editing approved curricula, version numbers, removal
     Validation/              Shared content rules (rows, units, prerequisites, outcomes, curriculum map, IDs)
-  View/Components/           Classes behind some Blade components (e.g. CurriculumScripts)
+  View/Components/           Classes behind some Blade components (e.g. `Curriculum/Scripts`, `Ui/Forms/SearchableSelect`)
 config/curriculum*.php       Module settings (see section 10)
 database/
   imports/                   The program manifest and BSIT reference data used by tests
@@ -228,7 +228,7 @@ public/fonts/, public/images/  PDF fonts (Arimo) and the CLSU letterhead and sea
 resources/views/
   index.blade.php            The page shell every screen uses
   curriculum/{admin,chair,oloi,shared}/   Screens, grouped like the controllers
-  components/                Shared Blade components (<x-curriculum-status>, <x-field-error>, …)
+  components/                Shared Blade components: curriculum/ (<x-curriculum.status>, …) and ui/{forms,layout,notifications}/ (<x-ui.forms.field-error>, …)
   vendor/pagination/         This app's pagination templates (numbered, previous-next)
 routes/web.php               Every URL of the module
 tests/                       Feature/ (whole requests), Unit/ (single classes), js/ (browser helpers), Fixtures/ (shared test data)
@@ -270,7 +270,7 @@ Which programs a Chair may touch: `AccessScope::assigned()`. A department chair 
 | Program of Study PDF | `Export/ProgramOfStudyPdf`, `Export/ProgramOfStudyPageFrame`, `catalog/program-of-study-pdf.blade.php`, `catalog/program-of-study-table.blade.php` |
 | OAD Checklist PDF | `Export/OadChecklistPdf`, `Export/OadChecklistRows`, `Export/OadPageFrame`, `catalog/oad-checklist-pdf.blade.php` |
 | Admin tools on a curriculum | `catalog/partials/version-controls.blade.php`, `oad-details.blade.php`, `remove-button.blade.php` |
-| Layout and navigation | `resources/views/components/curriculum-workspace.blade.php` |
+| Layout and navigation | `resources/views/components/curriculum/workspace.blade.php` |
 | Colors and shared styles | `resources/css/app.css` (tokens; see `docs/design-reference.md`) |
 
 ## 9. When something breaks
@@ -280,7 +280,7 @@ Which programs a Chair may touch: `AccessScope::assigned()`. A department chair 
 | A URL gives 404 or 403 | `routes/web.php` | The route's `can:` guard, then `AccessScope` |
 | The page shows the wrong content | The page factory method | `$screen` and that Blade view |
 | A button does nothing | Browser console and Network tab | `public/js/app.js`, then the page's JS module |
-| "The page scripts could not be loaded" | The failed request in the Network tab | `index.blade.php` (`curriculum-js-base`), `CurriculumScripts` |
+| "The page scripts could not be loaded" | The failed request in the Network tab | `index.blade.php` (`curriculum-js-base`), `View/Components/Curriculum/Scripts` |
 | "The request could not be completed" | `storage/logs/laravel.log` (newest entry) | The service named in the stack trace |
 | Wrong program or major choices | `Reference/ProgramManifest` (`entryOptions`) | `database/imports/clsu-programs.json`; the editor loads majors from `GET /curricula/majors` in `public/js/entry/entry-page.js` |
 | PDF filename rejected | `Validation/Filename` | The selected program and major |
@@ -332,7 +332,7 @@ Tests never touch a real database. `tests/TestCase.php` builds an in-memory copy
 | College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | The official IDs, including majors |
 | Stored PDFs | `ImportStore`, `config/filesystems.php` | Where PDFs live and how long they are kept |
 | What CAIS reads after approval | `Publisher`, `Models/Cais/`, `database/migrations/cais/` | The host's scheduling/checklist queries; old subject IDs must never be reused |
-| Host layout | `index.blade.php`, the workspace component, `CurriculumScripts` | The mount path and shared layout |
+| Host layout | `index.blade.php`, the workspace component, `View/Components/Curriculum/Scripts` | The mount path and shared layout |
 
 Also open: choosing the **active** curriculum per program, a restore screen for removed curricula, and whether some roles need the Bootstrap design (the CAIS standard mentions it; this module uses Tailwind).
 

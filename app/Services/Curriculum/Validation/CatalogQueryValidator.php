@@ -3,9 +3,9 @@
 namespace App\Services\Curriculum\Validation;
 
 use App\Data\Curriculum\CatalogPageQuery;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
-use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Catalog\ListService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -17,6 +17,7 @@ class CatalogQueryValidator
     {
     }
 
+    /** Checks the catalog URL filters against what exists and returns them as a CatalogPageQuery. */
     public function validate(array $input, array $catalog, array $comparisonCurricula): CatalogPageQuery
     {
         $query = new CatalogPageQuery();

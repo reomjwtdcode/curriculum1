@@ -24,6 +24,7 @@ class EntryService
     ) {
     }
 
+    /** Reads an uploaded PDF into reviewable rows; unexpected failures become a safe, retryable message. */
     public function extract(PdfExtraction $extraction): array
     {
         try {
@@ -40,6 +41,7 @@ class EntryService
         }
     }
 
+    /** Saves a manual entry as a draft proposal and deletes the working draft it came from. */
     public function saveManual(ChecklistSubmission $submission, User $actor, ?string $workingDraftId = null): string
     {
         $token = $this->identity->resolve($submission->draftToken, $submission->owner);
@@ -71,6 +73,7 @@ class EntryService
         }
     }
 
+    /** Saves a reviewed PDF import as a draft proposal. */
     public function saveImport(ChecklistSubmission $submission, bool $unfinished = false): string
     {
         try {

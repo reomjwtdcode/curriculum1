@@ -34,7 +34,7 @@
                     </dl>
                 </div>
                 <div class="request-record-action">
-                    <x-curriculum-status :status="$programRequest->status" />
+                    <x-curriculum.status :status="$programRequest->status" />
                     <a
                         href="{{ route('curricula.programs.show', $programRequest->id) }}"
                         class="button-primary"

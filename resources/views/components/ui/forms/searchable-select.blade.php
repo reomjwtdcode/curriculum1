@@ -56,5 +56,5 @@
         </select>
         <p data-select-empty class="text-muted p-2 text-sm" hidden>No matching options.</p>
     </div>
-    <x-field-error :field="$model" />
+    <x-ui.forms.field-error :field="$model" />
 </div>

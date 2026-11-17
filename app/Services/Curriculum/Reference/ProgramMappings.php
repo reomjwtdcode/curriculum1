@@ -8,6 +8,11 @@ use Illuminate\Support\Facades\Storage;
 
 class ProgramMappings
 {
+    public function __construct(
+        private readonly ProgramManifest $programManifest,
+    ) {
+    }
+
     private function local(): array
     {
         $disk = Storage::disk('local');
@@ -22,6 +27,7 @@ class ProgramMappings
             ? $mapping : [];
     }
 
+    /** The CAIS college ID mapped to a manifest college, if any. */
     public function college(string $key): ?int
     {
         $id = config('curriculum_publication.colleges', [])[$key] ?? ($this->local()['colleges'][$key] ?? null);
@@ -29,6 +35,7 @@ class ProgramMappings
         return $id === null ? null : (int) $id;
     }
 
+    /** The CAIS course_id/major_id mapped to a manifest program entry, if any. */
     public function program(array $entry): ?array
     {
         if (isset($entry['program_request_id'])) {
@@ -51,7 +58,7 @@ class ProgramMappings
         }
         // A no-major choice can reuse only a single, confirmed base-program mapping.
         if ($entry['major_name'] === null) {
-            $siblings = collect(app(ProgramManifest::class)->reference()['programs'])
+            $siblings = collect($this->programManifest->reference()['programs'])
                 ->where('base_program_id', $entry['base_program_id'])->whereNotNull('major_name');
             $ids = $siblings->map(fn ($sibling) => $mappings[$sibling['id']]['course_id'] ?? null);
             if ($ids->isNotEmpty() && ! $ids->contains(null) && $ids->unique()->count() === 1) {

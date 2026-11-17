@@ -1011,7 +1011,6 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_withdrawn_pdf_can_be_reimported_without_overwriting_archive(): void
     {
-        $store = app(\App\Services\Curriculum\Import\ImportStore::class);
         $fixture = $this->record('fixture');
         $row = $this->fixture($fixture)['subjects'][0];
         $row['source_page'] = 1;
@@ -1020,6 +1019,8 @@ class CurriculumPublicationTest extends TestCase
         $this->mock(\App\Services\Curriculum\Import\ProgramOfStudyExtractor::class)->shouldReceive('extract')->times(3)->andReturn([
             'pages' => [1], 'page_count' => 1, 'subjects' => [$row], 'source_rows' => [], 'review_notes' => [], 'semester_totals' => [],
         ]);
+        // Built after the mock: services receive their helpers (here the PDF reader) when they are created.
+        $store = app(\App\Services\Curriculum\Import\ImportStore::class);
         $pdf = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', '%PDF-1.4 same-content');
         $metadata = ['program' => self::PROGRAM, 'title' => 'Repeat PDF', 'effectiveYear' => '2024'];
         $first = $store->preview($pdf(), $metadata, 'owner');

@@ -34,6 +34,7 @@ final class CurriculumRecord
     ) {
     }
 
+    /** Builds the typed record from a record array; missing fields get the defaults described above. */
     public static function fromArray(array $record): self
     {
         $id = (string) ($record['id'] ?? '');

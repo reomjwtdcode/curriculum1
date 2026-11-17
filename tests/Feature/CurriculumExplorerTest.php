@@ -149,7 +149,7 @@ class CurriculumExplorerTest extends TestCase
     public function test_chair_comparison_options_and_urls_are_limited_to_assigned_programs(): void
     {
         $this->app->bind(\App\Services\Curriculum\Catalog\CatalogRepository::class, function () {
-            return new class (app(ProgramManifest::class), app(\App\Services\Curriculum\Catalog\SavedCurricula::class)) extends \App\Services\Curriculum\Catalog\CatalogRepository {
+            return new class (app(ProgramManifest::class), app(\App\Services\Curriculum\Catalog\SavedCurricula::class), app(\App\Services\Curriculum\Access\AccessScope::class)) extends \App\Services\Curriculum\Catalog\CatalogRepository {
                 public function load(): array
                 {
                     return app(DemoCatalog::class)->load();

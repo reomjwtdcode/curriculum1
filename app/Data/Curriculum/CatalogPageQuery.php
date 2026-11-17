@@ -45,6 +45,7 @@ class CatalogPageQuery
 
     public array $errors = [];
 
+    /** The checked filter values for the catalog view (without the errors and the page number). */
     public function values(): array
     {
         $values = get_object_vars($this);
@@ -53,6 +54,7 @@ class CatalogPageQuery
         return $values;
     }
 
+    /** The filter values the page's JavaScript keeps in the URL (the tab is sent as `view`). */
     public function state(): array
     {
         $state = $this->values();

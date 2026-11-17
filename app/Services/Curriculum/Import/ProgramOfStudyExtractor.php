@@ -19,6 +19,7 @@ class ProgramOfStudyExtractor
         'sixth' => 6,
     ];
 
+    /** Reads the Program of Study table rows from a PDF's text (pages limited to the given range). */
     public function extract(string $path, ?int $startPage, ?int $endPage): array
     {
         try {
@@ -183,14 +184,16 @@ class ProgramOfStudyExtractor
             }
             $lines = $this->lines($page, $layout);
             if ($layout['laboratory'] === null) {
-                $warnings[] = ['page' => $pageNumber, 'message' => 'No Lab column is printed on this page. All printed total units are assigned to lecture and laboratory units are zero; original source cells remain unchanged.'];
+                $warnings[] = ['page' => $pageNumber, 'message' => 'No Lab column is printed on this page. '
+                    .'All printed total units are assigned to lecture and laboratory units are zero; original source cells remain unchanged.'];
             }
             foreach ($lines as $lineIndex => $line) {
                 $sourceRows[] = ['page' => $pageNumber, 'cells' => $line['cells']];
                 if (preg_match('/^\[\d+(?:\.\d+)?\]$/', $line['cells']['units'])) {
                     $warnings[] = [
                         'page' => $pageNumber,
-                        'message' => 'The PDF prints '.$line['cells']['units'].' as bracketed units. The numeric value is captured; verify whether these units count toward the printed semester total. The original notation is retained in the source rows.',
+                        'message' => 'The PDF prints '.$line['cells']['units'].' as bracketed units. The numeric value is captured; '
+                            .'verify whether these units count toward the printed semester total. The original notation is retained in the source rows.',
                     ];
                 }
                 $joined = $line['text'];

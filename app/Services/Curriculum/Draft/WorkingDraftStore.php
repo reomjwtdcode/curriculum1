@@ -14,29 +14,47 @@ use Illuminate\Support\Str;
 
 class WorkingDraftStore
 {
+    public function __construct(
+        private readonly AccessScope $accessScope,
+        private readonly ProgramOutcomes $programOutcomes,
+        private readonly ProgramManifest $programManifest,
+        private readonly ChecklistUnits $checklistUnits,
+        private readonly CurriculumMap $curriculumMap,
+    ) {
+    }
+
+    /** One of the user's own unfinished drafts (404 for anyone else's). */
     public function findForEditing(User $user, string $id): WorkingDraft
     {
         $draft = WorkingDraft::ownedBy($user)->findOrFail($id);
-        abort_unless(app(AccessScope::class)->canCreate($user, $draft->program_key), 403);
+        abort_unless($this->accessScope->canCreate($user, $draft->program_key), 403);
 
         return $draft;
     }
 
+    /** Saves (or updates) an unfinished entry form for the user. */
     public function save(User $user, WorkingDraftSubmission $submission): string
     {
         $data = $submission->payload;
-        $data['programObjectives'] = app(ProgramOutcomes::class)->validateObjectives($data['programObjectives'] ?? []);
-        $data['programOutcomes'] = app(ProgramOutcomes::class)->validate($data['programOutcomes'] ?? [], objectives: $data['programObjectives']);
+        $data['programObjectives'] = $this->programOutcomes->validateObjectives($data['programObjectives'] ?? []);
+        $data['programOutcomes'] = $this->programOutcomes->validate($data['programOutcomes'] ?? [], objectives: $data['programObjectives']);
         abort_if(strlen(json_encode($data)) > 2000000, 422, 'Draft is too large.');
-        $program = app(ProgramManifest::class)->resolveSelection($data['program'], $data['major'] ?? null);
-        abort_unless(app(AccessScope::class)->canCreate($user, $program['id']), 403);
+        $program = $this->programManifest->resolveSelection($data['program'], $data['major'] ?? null);
+        abort_unless($this->accessScope->canCreate($user, $program['id']), 403);
         foreach ($data['rows'] as $row) {
             foreach ($row as $key => $value) {
-                abort_unless(is_scalar($value) || $value === null || ($key === 'prerequisite_subjects' && is_array($value) && count($value) <= 500 && collect($value)->every(fn ($item) => is_string($item))), 422);
+                // Every field is a plain value, except the prerequisite list (up to 500 subject keys).
+                abort_unless(is_scalar($value) || $value === null || ($key === 'prerequisite_subjects' && is_array($value)
+                    && count($value) <= 500 && collect($value)->every(fn ($item) => is_string($item))), 422);
             }
         }
-        $data['rows'] = app(ChecklistUnits::class)->validate($data['rows'], unfinished: true);
-        $data['curriculumMap'] = app(CurriculumMap::class)->validate($data['curriculumMap'] ?? [], $data['rows'], $data['programOutcomes'], $data['programObjectives']);
+        $data['rows'] = $this->checklistUnits->validate($data['rows'], unfinished: true);
+        $data['curriculumMap'] = $this->curriculumMap->validate(
+            $data['curriculumMap'] ?? [],
+            $data['rows'],
+            $data['programOutcomes'],
+            $data['programObjectives'],
+        );
         $draft = !empty($data['id'])
             ? WorkingDraft::ownedBy($user)->findOrFail($data['id'])
             : new WorkingDraft(['id' => (string) Str::uuid(), 'user_id' => $user->id]);

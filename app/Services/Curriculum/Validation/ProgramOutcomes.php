@@ -14,6 +14,7 @@ class ProgramOutcomes
         'program_specific' => 'Program outcomes specific to',
     ];
 
+    /** Validation rules for program outcomes. */
     public function rules(): array
     {
         return [
@@ -63,6 +64,7 @@ class ProgramOutcomes
         ];
     }
 
+    /** Checks and cleans the Program Educational Objectives. */
     public function validateObjectives(mixed $objectives): array
     {
         $validated = Validator::make(['programObjectives' => $objectives], $this->objectiveRules(), [], $this->attributes())->validate()['programObjectives'];
@@ -92,6 +94,7 @@ class ProgramOutcomes
         return $objectives;
     }
 
+    /** Checks and cleans the program outcomes; with $complete (before submitting) nothing may be left empty and outcomes must link to objectives. */
     public function validate(mixed $outcomes, bool $complete = false, array $objectives = []): array
     {
         $validated = Validator::make(['programOutcomes' => $outcomes], $this->rules(), [], $this->attributes())->validate()['programOutcomes'];
@@ -201,6 +204,7 @@ class ProgramOutcomes
         return $groups;
     }
 
+    /** Readable field names for outcome validation messages. */
     public function attributes(): array
     {
         return [
@@ -224,6 +228,7 @@ class ProgramOutcomes
         ];
     }
 
+    /** Section headings for older records that stored outcomes in the three fixed groups. */
     public function legacySections(array $outcomes, string $programName = 'the selected program'): array
     {
         $sections = [];
@@ -237,6 +242,7 @@ class ProgramOutcomes
         return $sections;
     }
 
+    /** The outcomes grouped under their section headings, for display. */
     public function forDisplay(array $outcomes, string $programName, ?array $sections = null): array
     {
         $groups = [];
@@ -257,6 +263,7 @@ class ProgramOutcomes
         return $groups;
     }
 
+    /** The Program Educational Objectives prepared for display. */
     public function objectivesForDisplay(array $objectives): array
     {
         $title = $objectives['title'] ?? 'Program Educational Objectives';

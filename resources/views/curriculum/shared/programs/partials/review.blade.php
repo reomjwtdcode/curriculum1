@@ -25,7 +25,7 @@
                     <option value="{{ $course->course_id }}" @selected((string) old('course_id') === (string) $course->course_id)>{{ $course->course_desc }} ({{ $course->course_name }})</option>
                 @endforeach
             </select>
-            <x-field-error field="course_id" />
+            <x-ui.forms.field-error field="course_id" />
         </div>
         @foreach ($programRequest->majors as $requestedMajor)
             <div>
@@ -40,7 +40,7 @@
                         @endforeach
                     @endforeach
                 </select>
-                <x-field-error :field="'major_mappings.'.$requestedMajor->id" />
+                <x-ui.forms.field-error :field="'major_mappings.'.$requestedMajor->id" />
             </div>
         @endforeach
         <div>

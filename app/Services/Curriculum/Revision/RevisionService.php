@@ -23,8 +23,16 @@ use Illuminate\Validation\ValidationException;
 
 class RevisionService
 {
-    public function __construct(private readonly ChecklistRows $checklistRows)
-    {
+    public function __construct(
+        private readonly ChecklistRows $checklistRows,
+        private readonly Snapshots $snapshots,
+        private readonly ManualDraftIdentity $manualDraftIdentity,
+        private readonly AccessScope $accessScope,
+        private readonly CourseIdentity $courseIdentity,
+        private readonly ChecklistUnits $checklistUnits,
+        private readonly ProgramOutcomes $programOutcomes,
+        private readonly CurriculumMap $curriculumMap,
+    ) {
     }
 
     /** Resume an existing proposal instead of starting another revision of its source. */
@@ -47,14 +55,16 @@ class RevisionService
         return $record;
     }
 
+    /** The record to edit (see Snapshots::find). */
     public function find(string $id): CurriculumPublication|CurriculumProposal
     {
-        return app(Snapshots::class)->find($id);
+        return $this->snapshots->find($id);
     }
 
+    /** Saves edits as a proposal in the same series (one open proposal per series), refusing stale or newer-version edits. */
     public function save(string $parentId, ChecklistSubmission $submission, bool $unfinished = false, ?int $expectedRevision = null): string
     {
-        app(ManualDraftIdentity::class)->resolve($submission->draftToken, $submission->owner);
+        $this->manualDraftIdentity->resolve($submission->draftToken, $submission->owner);
         $source = $this->find($parentId);
 
         return DB::connection(config('curriculum.connection'))->transaction(function () use ($source, $parentId, $submission, $unfinished, $expectedRevision) {
@@ -62,7 +72,7 @@ class RevisionService
             $source = $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->firstOrFail();
             abort_if($source->removed_at !== null || ($source instanceof CurriculumProposal && $source->official_record_id !== null), 409);
             $original = $source->record();
-            abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $original), 403);
+            abort_unless($this->accessScope->canEdit(auth()->user(), $original), 403);
             if ($source instanceof CurriculumProposal && $expectedRevision !== (int) $original['edit_count']) {
                 throw ValidationException::withMessages(['rows' => 'This draft changed in another window. Reload before saving.']);
             }
@@ -70,7 +80,7 @@ class RevisionService
             if (! $source instanceof CurriculumProposal) {
                 $open = CurriculumProposal::open()->where('open_series_id', $series)->first();
                 if ($open) {
-                    abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $open->record()), 403);
+                    abort_unless($this->accessScope->canEdit(auth()->user(), $open->record()), 403);
                     throw ValidationException::withMessages(['rows' => 'A proposal already exists. Open the saved proposal to continue editing.']);
                 }
                 $newer = CurriculumPublication::officialVersions((int) $source->course_id, $series)
@@ -85,11 +95,11 @@ class RevisionService
                     unset($identitySource[$index]);
                 }
             }
-            $rows = app(CourseIdentity::class)->validate($submission->rows, $identitySource, $parentId, $unfinished);
+            $rows = $this->courseIdentity->validate($submission->rows, $identitySource, $parentId, $unfinished);
             if ($unfinished) {
                 $rows = $this->checklistRows->validateUnfinished($rows);
             }
-            $rows = app(ChecklistUnits::class)->validate($rows, calculate: true, unfinished: $unfinished);
+            $rows = $this->checklistUnits->validate($rows, calculate: true, unfinished: $unfinished);
             if (! $unfinished) {
                 $rows = $this->checklistRows->validate(
                     $rows,
@@ -98,15 +108,15 @@ class RevisionService
                 );
             }
             $record = $original;
-            $record['program_objectives'] = app(ProgramOutcomes::class)->validateObjectives(
+            $record['program_objectives'] = $this->programOutcomes->validateObjectives(
                 $submission->programObjectives ?? $original['program_objectives'] ?? [],
             );
-            $record['program_outcomes'] = app(ProgramOutcomes::class)->validate(
+            $record['program_outcomes'] = $this->programOutcomes->validate(
                 $submission->programOutcomes ?? $original['program_outcomes'] ?? [],
                 objectives: $record['program_objectives'],
             );
             $record['subjects'] = $rows;
-            $record['curriculum_map'] = app(CurriculumMap::class)->validate(
+            $record['curriculum_map'] = $this->curriculumMap->validate(
                 $submission->curriculumMap ?? $original['curriculum_map'] ?? [],
                 $rows,
                 $record['program_outcomes'],
@@ -167,10 +177,13 @@ class RevisionService
             'prerequisite_text' => $row['prerequisite_text'] ?? $row['prerequisites'] ?? null,
         ], $record['subjects']);
 
-        $objectives = array_replace(['number' => '', 'outcome_number' => '', 'title' => 'Program Educational Objectives', 'introduction' => '', 'outcome_introduction' => '', 'items' => []], $record['program_objectives'] ?? []);
+        $objectives = array_replace([
+            'number' => '', 'outcome_number' => '', 'title' => 'Program Educational Objectives',
+            'introduction' => '', 'outcome_introduction' => '', 'items' => [],
+        ], $record['program_objectives'] ?? []);
         $programName = $record['base_program_name'] ?? $record['program_id'] ?? 'the selected program';
-        $objectives['sections'] ??= app(ProgramOutcomes::class)->legacySections($record['program_outcomes'] ?? [], $programName);
-        $outcomes = app(ProgramOutcomes::class)->forDisplay($record['program_outcomes'] ?? [], $programName, $objectives['sections']);
+        $objectives['sections'] ??= $this->programOutcomes->legacySections($record['program_outcomes'] ?? [], $programName);
+        $outcomes = $this->programOutcomes->forDisplay($record['program_outcomes'] ?? [], $programName, $objectives['sections']);
 
         return [$record['label'], $record['effective_year'] ?? null, $rows, $outcomes, $objectives, $record['curriculum_map'] ?? []];
     }

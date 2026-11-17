@@ -9,10 +9,14 @@ use Throwable;
 
 class CatalogRepository
 {
-    public function __construct(private ProgramManifest $manifest, private SavedCurricula $savedCurricula)
-    {
+    public function __construct(
+        private ProgramManifest $manifest,
+        private SavedCurricula $savedCurricula,
+        private readonly AccessScope $accessScope,
+    ) {
     }
 
+    /** The program list plus every saved curriculum this user may see; "unavailable" if loading fails. */
     public function load(): array
     {
         try {
@@ -20,11 +24,14 @@ class CatalogRepository
             $user = auth()->user();
             if ($user && $user->can('curricula.view-assigned')
                 && ! $user->canAny(['curricula.view-approved', 'curricula.view-all'])) {
-                $access = app(AccessScope::class);
+                $access = $this->accessScope;
                 $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => $access->assigned($user, $program['id'])));
                 $colleges = array_column($reference['programs'], 'college_id');
                 $reference['colleges'] = array_values(array_filter($reference['colleges'], fn ($college) => in_array($college['id'], $colleges, true)));
-                $reference['departments'] = array_values(array_filter($reference['departments'], fn ($department) => in_array($department['college_id'], $colleges, true)));
+                $reference['departments'] = array_values(array_filter(
+                    $reference['departments'],
+                    fn ($department) => in_array($department['college_id'], $colleges, true),
+                ));
             }
             return $this->savedCurricula->addTo([
                 ...$reference,

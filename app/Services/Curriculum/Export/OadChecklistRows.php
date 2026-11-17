@@ -15,6 +15,7 @@ class OadChecklistRows
 
     private const SEMESTERS = [1 => 'First Semester', 2 => 'Second Semester', 3 => 'Mid Year / Summer'];
 
+    /** Whether a subject is non-credit on the OAD Checklist (NSTP: shown as [3], left out of totals). */
     public static function isNonCredit(?string $code): bool
     {
         return str_starts_with(strtoupper(ltrim((string) $code)), 'NSTP');

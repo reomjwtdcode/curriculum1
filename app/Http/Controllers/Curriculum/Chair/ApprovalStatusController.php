@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 
 class ApprovalStatusController extends Controller
 {
+    /** The Chair's page that tracks their curricula through review. */
     public function index(Request $request, PageFactory $pages): View
     {
         return view('index', $pages->approvalStatus($request->user(), $request->query())->viewData());
