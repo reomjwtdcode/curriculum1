@@ -20,8 +20,8 @@ class ProgramPageFactory
     public function listing(User $actor): PageData
     {
         $query = RequestedProgram::query()->with(['author', 'majors'])->latest('updated_at');
-        if (! $actor->hasPermissionTo('curricula.view-all')) {
-            if ($actor->hasPermissionTo('curricula.view-assigned')) {
+        if (! $actor->can('curricula.view-all')) {
+            if ($actor->can('curricula.view-assigned')) {
                 $query->whereIn('college_key', $this->programs->colleges($actor));
             } else {
                 $query->approved();
@@ -40,12 +40,12 @@ class ProgramPageFactory
         if ($program) {
             abort_unless($this->programs->canView($actor, $program), 403);
         } else {
-            abort_unless($actor->hasPermissionTo('curricula.create'), 403);
+            abort_unless($actor->can('curricula.create'), 403);
         }
         $colleges = collect($this->manifest->reference()['colleges']);
         $choices = $colleges->whereIn('id', $this->programs->colleges($actor))->values()->all();
         $courses = collect();
-        if ($program?->status === ApprovalStatus::SUBMITTED && $actor->hasPermissionTo('curricula.approve')) {
+        if ($program?->status === ApprovalStatus::SUBMITTED && $actor->can('curricula.approve')) {
             $collegeId = app(ProgramMappings::class)->college($program->college_key);
             if ($collegeId) {
                 $courses = Program::with('majors')->where('college_id', $collegeId)

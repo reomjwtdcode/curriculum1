@@ -26,8 +26,8 @@ class ApprovalListService
         $criteria = $this->validateFilters($input, $defaultStatus);
         $status = $criteria['status'] === '' ? null : $criteria['status'];
         $assigned = null;
-        if (! $user->hasPermissionTo('curricula.view-all')) {
-            abort_unless($user->hasPermissionTo('curricula.view-assigned'), 403);
+        if (! $user->can('curricula.view-all')) {
+            abort_unless($user->can('curricula.view-assigned'), 403);
             // Same rule as the catalog (AccessScope), not the assignment snapshot rows.
             $assigned = app(AccessScope::class)->programKeys($user);
         }

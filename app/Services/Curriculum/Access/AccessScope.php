@@ -13,7 +13,7 @@ class AccessScope
 {
     public function canEnter(?User $user): bool
     {
-        return $user && $user->hasAnyPermission([
+        return $user && $user->canAny([
             'curricula.view-approved', 'curricula.view-assigned', 'curricula.view-all',
         ]);
     }
@@ -82,7 +82,7 @@ class AccessScope
 
     public function canCreate(?User $user, string $program): bool
     {
-        return $user && $user->hasPermissionTo('curricula.create') && $this->assigned($user, $program);
+        return $user && $user->can('curricula.create') && $this->assigned($user, $program);
     }
 
     /*
@@ -124,17 +124,17 @@ class AccessScope
         if (! $user || $record->removedAt !== null) {
             return false;
         }
-        if ($user->hasPermissionTo('curricula.view-all')) {
+        if ($user->can('curricula.view-all')) {
             return true;
         }
-        if ($this->ownsProposal($user, $record) && $user->hasPermissionTo('curricula.revise-approved')) {
+        if ($this->ownsProposal($user, $record) && $user->can('curricula.revise-approved')) {
             return true;
         }
-        if ($record->status === ApprovalStatus::APPROVED && $user->hasPermissionTo('curricula.view-approved')) {
+        if ($record->status === ApprovalStatus::APPROVED && $user->can('curricula.view-approved')) {
             return true;
         }
 
-        return $user->hasPermissionTo('curricula.view-assigned')
+        return $user->can('curricula.view-assigned')
             && $this->assignedUsing($user, $this->program($record), $assignments);
     }
 
@@ -152,14 +152,11 @@ class AccessScope
             && $user->hasAnyRole([Roles::ADMIN, Roles::CHAIR]);
     }
 
-    /**
-     * OAD (Admin) enters the BOR Resolution No. and form code on records it can download.
-     * checkPermissionTo() answers false (instead of throwing) while the permission is not yet seeded.
-     */
+    /** OAD (Admin) enters the BOR Resolution No. and form code on records it can download. */
     public function canManageOadDetails(?User $user, CurriculumRecord|array $record): bool
     {
         return $user !== null
-            && $user->checkPermissionTo('curricula.manage-oad-details')
+            && $user->can('curricula.manage-oad-details')
             && $this->canDownload($user, $record);
     }
 
@@ -170,15 +167,15 @@ class AccessScope
             return false;
         }
         if ($record->status === ApprovalStatus::APPROVED) {
-            return $user->hasPermissionTo('curricula.revise-approved');
+            return $user->can('curricula.revise-approved');
         }
         $editable = in_array($record->status, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true);
-        if ($editable && $this->ownsProposal($user, $record) && $user->hasPermissionTo('curricula.revise-approved')) {
+        if ($editable && $this->ownsProposal($user, $record) && $user->can('curricula.revise-approved')) {
             return true;
         }
 
         return $editable
-            && $user->hasPermissionTo('curricula.edit-draft')
+            && $user->can('curricula.edit-draft')
             && $this->assigned($user, $this->program($record));
     }
 
@@ -195,7 +192,7 @@ class AccessScope
         $record = CurriculumRecord::from($record);
 
         return ($this->canEdit($user, $record) && $record->isProposal)
-            || ($user->hasPermissionTo('curricula.submit') && $this->assigned($user, $this->program($record)));
+            || ($user->can('curricula.submit') && $this->assigned($user, $this->program($record)));
     }
 
     private function ownsProposal(User $user, CurriculumRecord $record): bool

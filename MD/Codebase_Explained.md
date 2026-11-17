@@ -245,7 +245,11 @@ Ways to reach the record rules:
 - `App\Policies\CurriculumPolicy` (`view`, `edit`, `submit`, `download`, `manageOadDetails`) only forwards to `AccessScope`. It is registered for `CurriculumProposal` and `CurriculumPublication` in `AuthServiceProvider`. With a model: `$user->can('edit', $publication)`.
 - In Blade, records are arrays, so the named Gates `edit-curriculum`, `submit-curriculum`, `download-curriculum` and `manage-oad-details` (in `AppServiceProvider`) call the same Policy methods: `@can('edit-curriculum', [$record])`.
 
-Permissions per role are listed in `Services/Curriculum/Access/Roles.php`. After changing them, run `php artisan db:seed --class=CurriculumRoleSeeder`. Until then, a check with `hasPermissionTo()` on a missing permission **throws an error**; `checkPermissionTo()` just answers no.
+Every permission name is listed in `Services/Curriculum/Access/Roles.php` (per role in `PERMISSIONS`, plus `EXTRA_PERMISSIONS` that no role gets by default). After changing them, run `php artisan db:seed --class=CurriculumRoleSeeder`.
+
+**One way to check a permission:** `$user->can('curricula.approve')` / `$user->canAny([...])` in PHP, `@can('curricula.approve')` in Blade, `can:curricula.approve` on routes. All of them answer "no" (never crash) for a permission that is not in the database yet. Don't use `hasPermissionTo()`: it throws an error in that case. `tests/Unit/PermissionChecksTest.php` enforces this, and fails if code uses a permission name that `Roles` doesn't list (so a typo can't silently deny access).
+
+**After a save, controllers reply with `RespondsAfterSaving`** (`app/Http/Controllers/Curriculum/`): `saved()` gives JSON for JavaScript or a 303 redirect for a form; `savedRedirect()` is for form-only pages; `curriculumUrl($id)` is the link that opens one curriculum. Both remember the success message (`curriculum-success`) for the next page.
 
 Which programs a Chair may touch: `AccessScope::assigned()`. A department chair gets every program of their department (read live from the manifest); other chairs get their explicit list in `curriculum_program_assignments`. Details: `MD/19_Department_Program_Relationships.md`.
 

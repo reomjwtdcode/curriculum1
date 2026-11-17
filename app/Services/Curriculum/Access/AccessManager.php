@@ -13,7 +13,7 @@ class AccessManager
 {
     public function assignDepartment(User $actor, User $target, string $role, ?string $college, ?string $department): void
     {
-        abort_unless($actor->hasPermissionTo('curricula.manage-access'), 403);
+        abort_unless($actor->can('curricula.manage-access'), 403);
         $reference = app(ProgramManifest::class)->reference();
         $departments = array_filter($reference['departments'], fn ($entry) => $entry['college_id'] === $college);
         Validator::make(compact('college', 'department'), [
@@ -29,7 +29,7 @@ class AccessManager
 
     public function assign(User $actor, User $target, string $role, array $programs, ?string $department = null): void
     {
-        abort_unless($actor->hasPermissionTo('curricula.manage-access'), 403);
+        abort_unless($actor->can('curricula.manage-access'), 403);
         // Prevent accidentally removing the current administrator's access.
         abort_if($actor->is($target) && $role !== Roles::ADMIN, 422, 'Ask another administrator to change your role.');
         Validator::make(compact('role', 'programs'), [

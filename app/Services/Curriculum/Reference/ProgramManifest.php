@@ -147,7 +147,7 @@ class ProgramManifest
     {
         $programOptions = $majorOptions = [];
         foreach ($this->reference()['programs'] as $entry) {
-            if ($onlyAssigned && request()->route() && auth()->user()?->hasPermissionTo('curricula.create')
+            if ($onlyAssigned && request()->route() && auth()->user()?->can('curricula.create')
                 && ! app(AccessScope::class)->assigned(auth()->user(), $entry['id'])) {
                 continue;
             }

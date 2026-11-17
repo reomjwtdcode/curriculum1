@@ -13,8 +13,8 @@ class CurriculumRoleSeeder extends Seeder
     public function run(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        // Retain known capabilities used by integration checks without granting them to Admin.
-        foreach (['curricula.view-approved', 'curricula.revise-approved'] as $permission) {
+        // Permissions that exist but no role gets by default (given to individual users).
+        foreach (Roles::EXTRA_PERMISSIONS as $permission) {
             Permission::findOrCreate($permission, 'web');
         }
         foreach (Roles::PERMISSIONS as $role => $permissions) {

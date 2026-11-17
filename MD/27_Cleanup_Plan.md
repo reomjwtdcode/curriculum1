@@ -562,8 +562,9 @@ order; each is explained to the developer and approved before it starts:
 3. ✅ **One status list and one shared lookup:** a status list instead of ~100 hand-typed
    `'approved'`/`'draft'`/`'submitted'`/`'returned'` strings; a model query for "this record, not removed"
    (repeated in 8 services); one rule for "official versions of a series" (3c). Done Nov 17.
-4. **One reply helper and one permission rule:** the copy-pasted "JSON or redirect" block in 4 controllers
+4. ✅ **One reply helper and one permission rule:** the copy-pasted "JSON or redirect" block in 4 controllers
    (and mixed 302/303 redirects); `hasPermissionTo` (throws when a permission is not seeded) vs `checkPermissionTo`.
+   Done Nov 17.
 5. Then the remaining Step 8 and Step 9 items.
 
 ### Item 1 results (Nov 17)
@@ -638,6 +639,35 @@ matches `Roles`), and do 3c after 3a and 3b.
 - **Tests:** 254 passed, 2 skipped (242 before; +12 new: `ApprovalStatusTest`, `NoHandTypedStatusesTest`,
   `CurriculumStatusBadgeTest`, `NotRemovedScopeTest`, `OfficialVersionsTest`). Existing approval, numbering and
   revision tests pass unchanged.
+
+### Item 4 results (Nov 17)
+Developer's choices: 303 for all save redirects, and `can()` as the one permission style.
+- **4a, one reply after a save:** trait `app/Http/Controllers/Curriculum/RespondsAfterSaving` with
+  `curriculumUrl($id)` (the catalog with that curriculum open, `scope=all`), `saved()` (JSON with `redirect` for
+  JavaScript, 303 for forms) and `savedRedirect()` (303 only). Both remember the message under `curriculum-success`.
+  - Used by 11 methods: `VersionController`, `OadDetailsController`, `ReviewManagementController`, `RemovalController`,
+    `EntryController` (manual and PDF saves), `RevisionController::revise`, `AccessController`,
+    `ApprovalActionController`, `ProgramController` (save and transition). Each reply is now 1–3 lines.
+  - **Kept on purpose:** removal's error path, and the "back to where you were" links of removal and review
+    management. `AccessController`, `ApprovalActionController` and `ProgramController` stay **redirect-only**
+    (`savedRedirect`), now 303 instead of 302. Tests post the approval form as JSON and expect a redirect, so making
+    them answer JSON would have changed their contract; that was not part of the approved plan.
+  - Small differences: the 3 admin JSON replies now also remember the message (like the others did); entry and
+    revision JSON replies carry the same text as the flashed message; links always add `scope=all`, which the catalog
+    tab already assumed.
+- **4b, one permission style:** all 28 `hasPermissionTo()`, 2 `checkPermissionTo()` and 5 `hasAnyPermission()` calls
+  are now `can()` / `canAny()`, matching `can:` on routes and `@can` in Blade. None of them crash on a permission
+  that is not seeded yet.
+  - The two extra permissions moved from the seeder into `Roles::EXTRA_PERMISSIONS`; `Roles::allPermissions()` lists
+    every name.
+  - Guard test `tests/Unit/PermissionChecksTest.php`: fails on `hasPermissionTo`/`checkPermissionTo`/
+    `hasAnyPermission`, and on any `curricula.*` permission name used in routes, Blade or PHP that `Roles` doesn't
+    list (so typos are caught at test time instead of silently denying).
+  - Cost: `can()` goes through Laravel's Gate, about 0.03 ms more per check (10,000 checks: 1.66 s vs 1.31 s).
+  - **Finding for Step 5:** a permission check costs ~0.13 ms by itself, and the catalog repeats the same few checks
+    for every record (`AccessScope::viewChecker`). Checking them once per list would save far more than `can()` costs.
+- **Tests:** 260 passed, 2 skipped (+6 new: `SavedResponseTest`, `PermissionChecksTest`). The access tests
+  (`CurriculumPolicyTest`, `CurriculumChairScopeTest`) give the same answers as before.
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)

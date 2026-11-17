@@ -18,8 +18,8 @@ class CatalogRepository
         try {
             $reference = $this->manifest->reference();
             $user = auth()->user();
-            if ($user && $user->hasPermissionTo('curricula.view-assigned')
-                && ! $user->hasAnyPermission(['curricula.view-approved', 'curricula.view-all'])) {
+            if ($user && $user->can('curricula.view-assigned')
+                && ! $user->canAny(['curricula.view-approved', 'curricula.view-all'])) {
                 $access = app(AccessScope::class);
                 $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => $access->assigned($user, $program['id'])));
                 $colleges = array_column($reference['programs'], 'college_id');

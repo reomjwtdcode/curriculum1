@@ -31,15 +31,15 @@ class ProgramRequestService
 
     public function canView(User $actor, RequestedProgram $program): bool
     {
-        return $actor->hasPermissionTo('curricula.view-all')
-            || ($program->status === ApprovalStatus::APPROVED && $actor->hasPermissionTo('curricula.view-approved'))
-            || ($actor->hasPermissionTo('curricula.view-assigned')
+        return $actor->can('curricula.view-all')
+            || ($program->status === ApprovalStatus::APPROVED && $actor->can('curricula.view-approved'))
+            || ($actor->can('curricula.view-assigned')
                 && in_array($program->college_key, $this->colleges($actor), true));
     }
 
     public function canEdit(User $actor, RequestedProgram $program): bool
     {
-        return $actor->hasPermissionTo('curricula.create')
+        return $actor->can('curricula.create')
             && (string) $program->user_id === (string) $actor->getKey()
             && in_array($program->college_key, $this->colleges($actor), true)
             && in_array($program->status, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true);
@@ -47,7 +47,7 @@ class ProgramRequestService
 
     public function save(User $actor, ProgramSubmission $input, ?string $id = null): RequestedProgram
     {
-        abort_unless($actor->hasPermissionTo('curricula.create'), 403);
+        abort_unless($actor->can('curricula.create'), 403);
         abort_unless(in_array($input->college, $this->colleges($actor), true), 403);
         $normalize = static fn ($name) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)));
         foreach (app(ProgramManifest::class)->inventoryPrograms() as $entry) {
@@ -111,7 +111,7 @@ class ProgramRequestService
                 }
                 $program->status = ApprovalStatus::SUBMITTED;
             } else {
-                abort_unless($actor->hasPermissionTo($action === 'approve' ? 'curricula.approve' : 'curricula.return'), 403);
+                abort_unless($actor->can($action === 'approve' ? 'curricula.approve' : 'curricula.return'), 403);
                 if ($previous !== ApprovalStatus::SUBMITTED) {
                     throw ValidationException::withMessages(['program' => 'Only a program For Approval can receive a decision.']);
                 }

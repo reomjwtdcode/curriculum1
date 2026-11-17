@@ -8,7 +8,7 @@ class ProgramRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasPermissionTo('curricula.create') ?? false;
+        return $this->user()?->can('curricula.create') ?? false;
     }
 
     protected function prepareForValidation(): void

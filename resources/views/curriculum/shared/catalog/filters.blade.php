@@ -79,7 +79,7 @@
             >
                 <option value="">All permitted statuses</option>
                 @foreach (ApprovalStatus::LABELS as $value => $label)
-                    @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === ApprovalStatus::APPROVED)
+                    @if (auth()->user()?->canAny(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === ApprovalStatus::APPROVED)
                         <option
                             value="{{ $value }}"
                             @selected ($status === $value)

@@ -48,7 +48,7 @@ class ApprovalService
                 }
                 $next = ApprovalStatus::SUBMITTED;
             } elseif ($action === 'approve') {
-                abort_unless($actor->hasPermissionTo('curricula.approve'), 403);
+                abort_unless($actor->can('curricula.approve'), 403);
                 $valid = $status === ApprovalStatus::SUBMITTED;
                 $next = ApprovalStatus::APPROVED;
                 if ($valid && ! $proposal) {
@@ -56,7 +56,7 @@ class ApprovalService
                     app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'] ?? [], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
                 }
             } elseif ($action === 'return') {
-                abort_unless($actor->hasPermissionTo('curricula.return'), 403);
+                abort_unless($actor->can('curricula.return'), 403);
                 $valid = $status === ApprovalStatus::SUBMITTED;
                 $next = ApprovalStatus::RETURNED;
                 if (trim($remarks ?? '') === '') {

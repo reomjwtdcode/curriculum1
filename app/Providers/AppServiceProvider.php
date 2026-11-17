@@ -32,8 +32,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Coarse, user-level Gates (no record): used by route middleware and menus.
         Gate::define('access-curricula', fn ($user) => app(AccessScope::class)->canEnter($user));
-        Gate::define('import-curricula', fn ($user) => $user->hasAnyPermission(['curricula.create', 'curricula.edit-draft', 'curricula.revise-approved']));
-        Gate::define('manage-curriculum-drafts', fn ($user) => $user->hasAnyPermission(['curricula.create', 'curricula.revise-approved']));
+        Gate::define('import-curricula', fn ($user) => $user->canAny(['curricula.create', 'curricula.edit-draft', 'curricula.revise-approved']));
+        Gate::define('manage-curriculum-drafts', fn ($user) => $user->canAny(['curricula.create', 'curricula.revise-approved']));
         // Record Gates for catalog arrays (e.g. Blade @can('edit-curriculum', [$record])): the same CurriculumPolicy
         // methods that model checks use ($user->can('edit', $proposal)).
         Gate::define('edit-curriculum', [CurriculumPolicy::class, 'edit']);
