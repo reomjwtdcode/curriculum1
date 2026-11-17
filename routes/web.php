@@ -9,6 +9,7 @@ use App\Http\Controllers\Curriculum\Chair\EntryController;
 use App\Http\Controllers\Curriculum\Oloi\ApprovalQueueController;
 use App\Http\Controllers\Curriculum\Shared\ApprovalActionController;
 use App\Http\Controllers\Curriculum\Shared\CatalogController;
+use App\Http\Controllers\Curriculum\Shared\ChangeLogController;
 use App\Http\Controllers\Curriculum\Shared\DraftController;
 use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
 use App\Http\Controllers\Curriculum\Shared\ProgramController;
@@ -54,11 +55,16 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
                     ->middleware('can:curricula.remove')->name('destroy');
             });
 
-            // PDF downloads (who may download is checked per record in AccessScope::canDownload).
+            // PDF downloads, checked per record: AccessScope::canDownload (Program of Study, OAD Checklist) and
+            // AccessScope::canViewChangeLog (change log).
             Route::middleware('throttle:20,1')->group(function () {
                 Route::get('/{curriculum}/download', [CatalogController::class, 'downloadProgramOfStudy'])->name('download.program-of-study');
                 Route::get('/{curriculum}/download/oad-checklist', [CatalogController::class, 'downloadOadChecklist'])->name('download.oad-checklist');
+                Route::get('/{curriculum}/change-log/download', [ChangeLogController::class, 'download'])->name('change-log.download');
             });
+
+            // Change log of a curriculum (who may see it is checked per record in AccessScope::canViewChangeLog).
+            Route::get('/{curriculum}/change-log', [ChangeLogController::class, 'index'])->name('change-log');
 
             // Program requests: list, view and review.
             Route::get('/programs', [ProgramController::class, 'index'])->name('programs');

@@ -40,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('submit-curriculum', [CurriculumPolicy::class, 'submit']);
         Gate::define('download-curriculum', [CurriculumPolicy::class, 'download']);
         Gate::define('manage-oad-details', [CurriculumPolicy::class, 'manageOadDetails']);
+        Gate::define('view-change-log', [CurriculumPolicy::class, 'viewChangeLog']);
         RateLimiter::for('curriculum-extract', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('curriculum-save', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }

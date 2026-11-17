@@ -7,12 +7,17 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
+use App\Services\Curriculum\ChangeLog\ChangeLog;
 use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class VersionService
 {
+    public function __construct(private readonly ChangeLog $changeLog)
+    {
+    }
+
     /** Admin sets an approved curriculum's version number (refuses numbers used by another visible version). */
     public function set(string $id, VersionChange $change): void
     {
@@ -46,6 +51,9 @@ class VersionService
             $publication->source_record = $updated;
             // record_hash identifies the original published source for idempotent import retries.
             $publication->save();
+            $this->changeLog->add($publication, $change->actorId, ChangeLog::SET_VERSION, [
+                'from' => (int) $record['version'], 'to' => $change->version,
+            ]);
         }, 3);
     }
 

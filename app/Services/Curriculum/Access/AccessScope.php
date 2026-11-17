@@ -176,6 +176,20 @@ class AccessScope
             && $user->hasAnyRole([Roles::ADMIN, Roles::CHAIR]);
     }
 
+    /**
+     * The change log (page and PDF) of a record's series: Admin and OLOI for every curriculum they can view,
+     * Department Chairs only for their assigned programs. Others (for example view-approved alone) cannot.
+     */
+    public function canViewChangeLog(?User $user, CurriculumRecord|array $record): bool
+    {
+        $record = CurriculumRecord::from($record);
+        if (! $this->canView($user, $record) || ! $user->hasAnyRole([Roles::ADMIN, Roles::OLOI, Roles::CHAIR])) {
+            return false;
+        }
+
+        return ! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $this->program($record));
+    }
+
     /** OAD (Admin) enters the BOR Resolution No. and form code on records it can download. */
     public function canManageOadDetails(?User $user, CurriculumRecord|array $record): bool
     {

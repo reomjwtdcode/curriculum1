@@ -629,6 +629,9 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .records-table time { white-space: nowrap; }
     .records-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .records-actions > * { flex: 1 1 8rem; }
+    /* Change log: the details span the whole card on phones; rows align to the top on desktop. */
+    .change-log-details { grid-column: 1 / -1; }
+    .change-log-details p + p { margin-top: 0.25rem; }
     /* On phones the row actions read as outlined buttons; on desktop they are quiet text. */
     .records-actions .button-text { min-height: 2.75rem; border: 1px solid var(--color-workspace-line); }
     @media (min-width: 64rem) {
@@ -643,6 +646,8 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
         .records-table tbody tr { transition: background-color var(--workspace-motion); }
         .records-table tbody tr:hover { background: #fafbf8; }
         .records-program { display: table-cell; width: 36%; }
+        .change-log-table :is(th, td) { vertical-align: top; }
+        .change-log-details { width: 40%; }
         .records-program > span { display: block; }
         .records-name { margin-block: 0.125rem; font-size: 0.875rem; }
         .records-status { flex-direction: column; align-items: flex-start; }

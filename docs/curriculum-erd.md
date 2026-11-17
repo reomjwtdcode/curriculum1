@@ -2,6 +2,28 @@
 
 Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
 
+## November 18, 2026 change log (applied to the local CAIS database on November 18, batch 7)
+
+`database/migrations/cais/2026_11_18_000001_create_curriculum_change_log.php` adds `curriculum_change_log`: one row
+per change to a curriculum, for its whole series (see `MD/29_Change_Log.md`). Rows are only added, never changed.
+No foreign keys: a row may point to a proposal or a publication, and the log outlives removal.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint, PK | |
+| `series_id` | varchar(80) | the curriculum series; index (`series_id`, `occurred_at`) |
+| `record_id` | varchar(80) | the proposal or publication that changed |
+| `version` | unsigned int, nullable | the version at that moment; null for a proposal |
+| `action` | varchar(40) | `create`, `edit`, `submit`, `approve`, `return`, … (`ChangeLog` constants) |
+| `actor_id` | varchar(64), nullable | user ID |
+| `actor_name`, `actor_role` | varchar, nullable | saved with the row; null for rows copied from older history |
+| `details` | json, nullable | what changed (subjects, fields, reason, …); never remark text |
+| `occurred_at` | timestamp | app timezone |
+
+`up()` also copies the history the records already keep and adds one `log-start` row per series. `down()` drops the
+table (and with it every logged change). Other environments need it before the code that writes the log:
+`php artisan migrate --database=cais_migrations --path=database/migrations/cais`.
+
 ## November 17, 2026 OAD details (applied to the local CAIS database on November 17)
 
 `database/migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php` adds `curriculum_oad_details`: the

@@ -7,6 +7,7 @@
         'curriculum.chair.approval-status.index' => ['tracking', 'Approval status'],
         'curriculum.oloi.approval.index' => ['approvals', 'Curriculum approvals'],
         'curriculum.admin.access.index' => ['access', 'Curriculum access'],
+        'curriculum.shared.change-log.index' => ['catalog', 'Change log'],
         default => ['programs', 'Program requests'],
     };
 
@@ -16,6 +17,8 @@
         $browserModule = 'programs';
     } elseif ($screen === 'curriculum.admin.access.index') {
         $browserModule = 'access';
+    } elseif ($screen === 'curriculum.shared.change-log.index') {
+        $browserModule = 'static'; // A read-only page: only the shared sidebar script.
     } elseif (in_array($screen, ['curriculum.chair.approval-status.index', 'curriculum.oloi.approval.index'], true)) {
         $browserModule = 'approval';
     } elseif (isset($mode)) {

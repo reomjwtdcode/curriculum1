@@ -72,6 +72,5 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
 
 ## Not yet built (from the same meeting)
 
-- A change log (logsheet) per curriculum: a page and a PDF.
 - Per-semester comments by the Department Chair while a curriculum is returned.
 - The Contents Noted checklist sent to CHED, with those comments. Waiting for the standard form of the output.

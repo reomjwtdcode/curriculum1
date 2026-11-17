@@ -8,6 +8,7 @@ use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Catalog\Snapshots;
+use App\Services\Curriculum\ChangeLog\ChangeLog;
 use App\Services\Curriculum\Draft\ProposalStore;
 use App\Services\Curriculum\Publication\Publisher;
 use App\Services\Curriculum\Validation\CurriculumMap;
@@ -39,6 +40,7 @@ class ApprovalService
         private readonly CurriculumMap $curriculumMap,
         private readonly ProposalStore $proposalStore,
         private readonly Publisher $publisher,
+        private readonly ChangeLog $changeLog,
     ) {
     }
 
@@ -138,6 +140,10 @@ class ApprovalService
             }
             $publication->source_record = $record;
             $publication->save();
+            $this->changeLog->add($publication, $actor, $reason !== null ? ChangeLog::RETURN : $action, array_filter([
+                'from' => $status, 'to' => $next, 'reason' => $reason,
+                'with_remarks' => $record['approval_remarks'] !== null ?: null,
+            ], fn ($value) => $value !== null));
             // Approval does not set the effective/active status. That policy is unconfirmed.
         });
     }

@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Catalog\Snapshots;
+use App\Services\Curriculum\ChangeLog\ChangeLog;
+use App\Services\Curriculum\ChangeLog\ChangeSummary;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
@@ -32,6 +34,8 @@ class RevisionService
         private readonly ChecklistUnits $checklistUnits,
         private readonly ProgramOutcomes $programOutcomes,
         private readonly CurriculumMap $curriculumMap,
+        private readonly ChangeLog $changeLog,
+        private readonly ChangeSummary $changeSummary,
     ) {
     }
 
@@ -158,6 +162,15 @@ class RevisionService
             $record['edited_at'] = now()->toIso8601String();
             $proposal->source_record = $record;
             $proposal->save();
+            // A save without content changes (for example only finishing an unfinished draft) is not logged.
+            if ($changed) {
+                $startsProposal = ! $source instanceof CurriculumProposal;
+                $this->changeLog->add($proposal, auth()->user(), $startsProposal ? ChangeLog::START_PROPOSAL : ChangeLog::EDIT, [
+                    ...($startsProposal ? ['from_version' => $original['version'] ?? null] : []),
+                    ...$this->changeSummary->between($original, $record),
+                    ...($unfinished ? ['unfinished' => true] : []),
+                ]);
+            }
 
             return $proposal->record_id;
         });

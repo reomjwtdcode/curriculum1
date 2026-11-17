@@ -28,6 +28,8 @@ try {
     } else if (screen === "access") {
         const { initializeAccess } = await import(`${moduleBase}/access/access-page.js`);
         initializeAccess();
+    } else if (screen === "static") {
+        // Read-only pages (the change log) need no page script.
     } else {
         throw new Error("Unknown curriculum screen.");
     }

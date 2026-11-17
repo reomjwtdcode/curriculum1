@@ -157,6 +157,7 @@ abstract class TestCase extends BaseTestCase
         (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
         (require database_path('migrations/cais/2026_11_17_000001_remove_column_fields_from_source_record.php'))->up();
         (require database_path('migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php'))->up();
+        (require database_path('migrations/cais/2026_11_18_000001_create_curriculum_change_log.php'))->up();
         config(['database.default' => $default]);
     }
 

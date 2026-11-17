@@ -48,6 +48,11 @@ class CurriculumPolicy
         return $this->access->canManageOadDetails($user, $this->record($curriculum));
     }
 
+    public function viewChangeLog(User $user, CurriculumProposal|CurriculumPublication|array $curriculum): bool
+    {
+        return $this->access->canViewChangeLog($user, $this->record($curriculum));
+    }
+
     private function record(CurriculumProposal|CurriculumPublication|array $curriculum): CurriculumRecord
     {
         return is_array($curriculum) ? CurriculumRecord::fromArray($curriculum) : CurriculumRecord::fromModel($curriculum);

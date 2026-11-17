@@ -8,6 +8,7 @@ use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Approval\ApprovalStatus;
+use App\Services\Curriculum\ChangeLog\ChangeLog;
 use App\Services\Curriculum\Publication\Publisher;
 use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
@@ -28,6 +29,7 @@ class ProposalStore
         private readonly ProgramOutcomes $programOutcomes,
         private readonly CourseIdentity $courseIdentity,
         private readonly ChecklistUnits $checklistUnits,
+        private readonly ChangeLog $changeLog,
     ) {
     }
 
@@ -56,9 +58,14 @@ class ProposalStore
             $record['approval_status'] = ApprovalStatus::DRAFT;
             $record['edit_count'] = 1;
             $record['reviewed'] = ! $unfinished;
-            CurriculumProposal::create([
+            $proposal = CurriculumProposal::create([
                 'record_id' => $id, 'course_id' => $plan->courseId, 'major_id' => $plan->majorId,
                 'open_series_id' => $id, 'source_record' => $record,
+            ]);
+            $this->changeLog->add($proposal, $actor, ChangeLog::CREATE, [
+                'source' => ($record['source']['kind'] ?? 'pdf') === 'manual' ? 'manual' : 'pdf',
+                'subjects' => count($record['subjects'] ?? []),
+                ...($unfinished ? ['unfinished' => true] : []),
             ]);
 
             return $id;

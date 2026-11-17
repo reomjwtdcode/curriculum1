@@ -72,6 +72,9 @@
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg>
                         Compare
                     </button>
+                    @can('view-change-log', [$selectedCurriculum])
+                        <a class="button-secondary" href="{{ route('curricula.change-log', $selectedCurriculum['id']) }}">Change log</a>
+                    @endcan
                 </div>
             </div>
         </div>

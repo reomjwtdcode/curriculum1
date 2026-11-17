@@ -91,6 +91,7 @@ Learn these first; most of the code is built around them.
 | **Program of Study** | The first PDF: outcomes, curriculum map and the subject tables (OVPAA/CHED format). | `Export/ProgramOfStudyPdf` |
 | **OAD Checklist** | The second PDF: the Office of Admissions grade checklist. | `Export/OadChecklistPdf` |
 | **OAD details** | The BOR Resolution No. and form code that Admin enters for the OAD Checklist. | `curriculum_oad_details`, model `Models/Cais/OadDetail` |
+| **Change log** | The logsheet of a curriculum series: one line per change, with who and when. Written by the services, never edited. Page and PDF. See [29_Change_Log.md](29_Change_Log.md). | `curriculum_change_log`, model `Models/Cais/ChangeLogEntry`, `Services/Curriculum/ChangeLog/` |
 | **AccessScope** | The one class that answers "may this user see/edit/download *this* curriculum?" | `Services/Curriculum/Access/AccessScope` |
 
 > **Careful with the word "checklist".** In most of the code it means *the list of subject rows* (`ChecklistRows`, `checklist-table.blade.php`). The one exception is the **OAD Checklist** PDF, whose classes all start with `Oad`.
@@ -171,7 +172,8 @@ The PDF reader is the hardest file in the project (PDFs are positioned text, not
    - finds the record (`Catalog/Snapshots::find`) and locks it;
    - checks the user may do this action (`AccessScope::canSubmit`; `curricula.approve` / `curricula.return` permissions for OLOI);
    - checks the status move is allowed and that the content is complete. Chair: draft/returned → submitted. OLOI: the moves in `ApprovalService::DECISIONS` (for example `return-draft` only from submitted);
-   - writes the new status (and the return reason, if any) and adds a line to `approval_history`.
+   - writes the new status (and the return reason, if any) and adds a line to `approval_history`;
+   - adds a line to the change log (`ChangeLog\ChangeLog::add`), in the same transaction.
 4. **Only on `approve` (approved by OLOI and CHED):** it gives the record the next version number and calls `Publication/Publisher::publish`. That creates the `tbl_curriculum`, `curriculum_versions` (status 0) and `tbl_subjects` rows, plus the `curriculum_publications` row. The old proposal row is kept and points to it (`official_record_id`).
 5. Where OLOI finds submitted curricula (and, with the "Waiting for CHED" filter, those to follow up with CHED): `GET /curricula/approvals` → `Oloi/ApprovalQueueController::index` → `Approval/ApprovalListService::listing` → `curriculum/oloi/approval/index.blade.php`. Chairs track theirs at `/curricula/approval-status` (`Chair/ApprovalStatusController`).
 
@@ -221,7 +223,8 @@ app/
     Approval/                Submit/approve/return, remarks, review resets, the approval lists
     Catalog/                 Loading, filtering and comparing curricula for the main page
     Draft/                   Proposals (ProposalStore) and unfinished working drafts
-    Export/                  The two PDFs (Program of Study, OAD Checklist)
+    ChangeLog/               The change log: writing a line (ChangeLog), the edit summary, the page/PDF data
+    Export/                  The PDFs (Program of Study, OAD Checklist, change log)
     Import/                  Manual entry and PDF import
     Publication/             Writing an approved curriculum into the CAIS tables (Publisher); OAD details of an approved version
     Reference/               Programs, majors, mappings, program requests

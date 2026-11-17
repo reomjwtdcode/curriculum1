@@ -7,12 +7,17 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\Program;
+use App\Services\Curriculum\ChangeLog\ChangeLog;
 use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ReviewManagement
 {
+    public function __construct(private readonly ChangeLog $changeLog)
+    {
+    }
+
     /** A fingerprint of the record's review state, so an Admin action fails if someone changed the review meanwhile. */
     public static function token(array $record): string
     {
@@ -32,8 +37,15 @@ class ReviewManagement
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
             $publication = $publication->newQuery()->whereKey($publication->getKey())->notRemoved()->lockForUpdate()->firstOrFail();
             abort_if($publication instanceof CurriculumProposal && $publication->official_record_id !== null, 409);
+            $status = ApprovalStatus::of($publication->record());
             $publication->source_record = $this->change($publication->record(), $change);
             $publication->save();
+            $this->changeLog->add(
+                $publication,
+                $change->actorId,
+                $change->action === 'reset-status' ? ChangeLog::RESET_STATUS : ChangeLog::DELETE_REMARK,
+                $change->action === 'reset-status' ? ['from' => $status, 'to' => ApprovalStatus::DRAFT] : [],
+            );
             if ($change->action === 'reset-status' && $publication instanceof CurriculumPublication) {
                 $publication->curriculum()->update(['approved_date' => null]);
                 CurriculumVersion::where('curriculum_id', $publication->curriculum_id)->update(['status' => 0]);
