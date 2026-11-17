@@ -13,14 +13,20 @@ function confirmationMessage(form, action) {
         }[action];
         return options ? {...options, action, curriculum: form.dataset.curriculumLabel} : null;
     }
+    // OLOI's actions match ApprovalService::DECISIONS. CHED is not a user: OLOI records CHED's decision.
+    const returnMessage = 'Your remarks will be shared with the Department Chair. They must save corrections before submitting again.';
     const options = {
         submit: {title: 'Submit to OLOI?', label: 'Submit to OLOI',
             message: 'Send this curriculum for review. Editing will be locked while it is For Approval.'},
-        approve: {title: 'Approve curriculum?', label: 'Approve curriculum',
-            message: form.dataset.isProposal === 'true' ? 'Approving this proposal will create its official curriculum version.'
+        'approve-oloi': {title: 'Approve and send to CHED?', label: 'Approved by OLOI, waiting for CHED',
+            message: 'The curriculum stays locked as Waiting for CHED. Record CHED\'s decision here once it arrives.'},
+        approve: {title: 'Record approval by OLOI and CHED?', label: 'Approved by OLOI and CHED',
+            message: form.dataset.isProposal === 'true' ? 'This creates the official curriculum version.'
                 : 'This curriculum will be marked as Approved.'},
-        return: {title: 'Return for corrections?', label: 'Return for corrections',
-            message: 'Your remarks will be shared with the author. They must save corrections before submitting again.'},
+        'return-draft': {title: 'Return for draft corrections?', label: 'Return for draft corrections',
+            message: returnMessage},
+        'return-ched': {title: 'Return for corrections in accordance with CHED?', label: 'Return for CHED corrections',
+            message: returnMessage},
     }[action];
     return options ? {...options, action, curriculum: form.dataset.curriculumLabel || 'Selected curriculum'} : null;
 }
@@ -49,7 +55,8 @@ export function initializeApprovalActions() {
             ? event.submitter.value : form.querySelector('input[name="action"]')?.value;
         const remarks = form.querySelector('[name="remarks"]');
         const error = form.querySelector("[data-approval-remarks-error]");
-        if (action === "return" && !remarks.value.trim()) {
+        // "return" is a program request; "return-draft" and "return-ched" are curricula. All need remarks.
+        if (action?.startsWith("return") && !remarks.value.trim()) {
             event.preventDefault();
             error.textContent = "Enter remarks explaining the corrections needed before returning this curriculum.";
             error.hidden = false;
@@ -87,7 +94,8 @@ export function initializeApprovalActions() {
                 button.disabled = true;
             });
             if (event.submitter) {
-                event.submitter.textContent = {approve: "Approving...", return: "Returning...", submit: "Submitting..."}[action] ?? "Saving...";
+                event.submitter.textContent = action.startsWith("return") ? "Returning..."
+                    : {approve: "Approving...", 'approve-oloi': "Approving...", submit: "Submitting..."}[action] ?? "Saving...";
             }
             loading(true, "Saving curriculum decision...");
             HTMLFormElement.prototype.submit.call(form);

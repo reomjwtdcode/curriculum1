@@ -6,6 +6,7 @@
     $classes = [
         ApprovalStatus::DRAFT => 'status-badge-draft',
         ApprovalStatus::SUBMITTED => 'status-badge-submitted',
+        ApprovalStatus::AWAITING_CHED => 'status-badge-awaiting-ched',
         ApprovalStatus::APPROVED => 'status-badge-approved',
         ApprovalStatus::RETURNED => 'status-badge-returned',
     ];

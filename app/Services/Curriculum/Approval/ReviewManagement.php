@@ -71,7 +71,7 @@ class ReviewManagement
             $record['approval_status'] = ApprovalStatus::DRAFT;
             $record['approval_history'][] = ['from' => $status, 'to' => ApprovalStatus::DRAFT, 'user_id' => $change->actorId,
                 'at' => $audit['at'], 'remarks' => null, 'action' => 'admin-reset'];
-            unset($record['returned_edit_count']);
+            unset($record['returned_edit_count'], $record['return_reason']);
         }
         $record['review_management_history'][] = $audit;
 

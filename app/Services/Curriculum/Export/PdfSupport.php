@@ -26,7 +26,8 @@ class PdfSupport
      */
     public function approvedRecord(string $id): array
     {
-        $catalog = $this->catalog->load();
+        // Only this curriculum's series: a PDF never needs the rest of the catalog (cleanup Step 5e).
+        $catalog = $this->catalog->loadSeriesOf($id);
         abort_if($catalog['status'] === 'unavailable', 503, 'The curriculum catalog is unavailable. Try again later.');
         $record = collect($catalog['curricula'])->firstWhere('id', $id);
         abort_unless($record, 404);

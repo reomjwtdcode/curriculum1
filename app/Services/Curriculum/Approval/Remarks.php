@@ -23,6 +23,7 @@ class Remarks
             foreach ($history as $key => $event) {
                 if (trim($event['remarks'] ?? '') !== '') {
                     $remarks[] = ['text' => $event['remarks'], 'at' => $event['at'] ?? null,
+                        'return_reason' => $event['return_reason'] ?? null,
                         'version' => ($record['is_proposal'] ?? false) ? null : ($record['version'] ?? 1),
                         'record_id' => $id, 'remark_key' => (string) $key, 'review_token' => ReviewManagement::token($record)];
                 }

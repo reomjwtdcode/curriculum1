@@ -42,6 +42,8 @@
     --color-warning-soft: #fff6cc;
     --color-danger: #9a3412;
     --color-danger-soft: #fdf0ea;
+    --color-info: #1d4f7a;
+    --color-info-soft: #e8f1fa;
     --color-disabled-fill: #eef1ef;
     --color-disabled-text: #6b766f;
 
@@ -505,6 +507,7 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .status-badge > span[aria-hidden] { width: 0.4375rem; height: 0.4375rem; }
     .status-badge-draft { background: #eef1f5; color: #3f4b5c; }
     .status-badge-submitted { background: var(--color-warning-soft); color: #7a5500; }
+    .status-badge-awaiting-ched { background: var(--color-info-soft); color: var(--color-info); }
     .status-badge-approved { background: var(--color-success-soft); color: #17633a; }
     .status-badge-returned { background: var(--color-danger-soft); color: var(--color-danger); }
     /* Small grey chip for version numbers in the records table. */
@@ -565,6 +568,7 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     .overview-icon { display: grid; width: 2rem; height: 2rem; flex-shrink: 0; place-items: center; border-radius: 0.5rem; background: var(--color-workspace-soft); color: var(--color-cobra-green); }
     .overview-card-approved .overview-icon { background: var(--color-success-soft); color: var(--color-success); }
     .overview-card-submitted .overview-icon { background: var(--color-warning-soft); color: #8a6100; }
+    .overview-card-awaiting-ched .overview-icon { background: var(--color-info-soft); color: var(--color-info); }
     .overview-card-programs .overview-icon { background: white; color: var(--color-muted); }
     .overview-value { font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--color-ink); }
     .overview-hint { font-size: 0.8125rem; line-height: 1.4; color: var(--color-muted); }

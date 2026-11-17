@@ -673,15 +673,15 @@ class CurriculumPublicationTest extends TestCase
         $this->get('/curricula/'.$proposalId.'/edit')->assertForbidden();
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertForbidden();
         $this->actingAs($chair)->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertForbidden();
-        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Please correct it.'])->assertRedirect();
-        $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Duplicate'])->assertUnprocessable();
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Please correct it.'])->assertRedirect();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Duplicate'])->assertUnprocessable();
         $this->actingAs($editor)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
         $body = $edit();
         $body['rows'][0]['title'] = 'Final correction';
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertOk();
         $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi)->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()
-            ->assertSee('Approve curriculum')->assertSee('Please correct it.');
+            ->assertSee('Approved by OLOI and CHED')->assertSee('Please correct it.');
         // Database JSON round trips can reorder object keys without changing source values.
         $proposal->refresh();
         $snapshot = $proposal->record();
@@ -1007,6 +1007,138 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
         $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
         $this->assertSame(1, Curriculum::count());
+    }
+
+    /** A manual proposal saved through the browser flow by the default Chair and submitted to OLOI. */
+    private function submittedProposal(): string
+    {
+        $this->withCredentials();
+        $page = $this->get('/curricula/create')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $row = $this->fixture($this->record('ched-stage'))['subjects'][0];
+        $row['lecture_units'] = '3';
+        $row['laboratory_units'] = '0';
+        $id = $this->postJson('/curricula/manual', [
+            'draftToken' => $page->viewData('draftToken'), 'program' => self::PROGRAM,
+            'major' => '', 'title' => 'CHED stage', 'effectiveYear' => '2024',
+            'sourceReference' => '', 'rows' => [$row], 'reviewed' => true,
+            'programOutcomes' => $this->outcomes(),
+            'programObjectives' => $this->objectives(),
+        ])->assertSuccessful()->json('data.id');
+        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
+
+        return $id;
+    }
+
+    private function userWithRole(string $role): \App\Models\User
+    {
+        $user = \App\Models\User::factory()->create();
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function proposalRecord(string $id): array
+    {
+        return \App\Models\Cais\CurriculumProposal::where('record_id', $id)->firstOrFail()->record();
+    }
+
+    public function test_approval_by_oloi_waits_for_ched_and_only_ched_approval_creates_the_version(): void
+    {
+        $id = $this->submittedProposal();
+        $chair = auth()->user();
+        $url = '/curricula/'.$id.'/approval';
+        $this->postJson($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertForbidden();
+
+        $oloi = $this->userWithRole('OLOI');
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve-oloi', 'remarks' => 'Sent to CHED.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $record = $this->proposalRecord($id);
+        $this->assertSame(\App\Services\Curriculum\Approval\ApprovalStatus::AWAITING_CHED, $record['approval_status']);
+        $this->assertTrue($record['is_proposal']);
+        $this->assertNull($record['version']);
+        $this->assertSame('Sent to CHED.', $record['approval_remarks']);
+        $this->assertSame(0, CurriculumPublication::count());
+        $this->assertSame(0, CurriculumVersion::count());
+        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()
+            ->assertSee('Waiting for CHED')->assertSee('Approved by CHED')
+            ->assertSee('Return for corrections in accordance with CHED')
+            ->assertDontSee('Return for draft corrections')->assertDontSee('Download Program of Study');
+        $this->get('/curricula/approvals?status=awaiting_ched')->assertOk()
+            ->assertSee($id)->assertSee('Approved by OLOI, waiting for CHED approval');
+
+        // Locked while waiting: no edits, no downloads, and only the moves allowed from this stage.
+        $this->actingAs($chair)->get('/curricula/'.$id.'/edit')->assertForbidden();
+        $this->get('/curricula/'.$id.'/download')->assertForbidden();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
+        $before = $this->proposalRecord($id);
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertUnprocessable();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Not allowed here.'])->assertUnprocessable();
+        $this->assertSame($before, $this->proposalRecord($id));
+
+        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
+        $this->assertSame(\App\Services\Curriculum\Approval\ApprovalStatus::APPROVED, $official['approval_status']);
+        $this->assertSame(1, $official['version']);
+        $this->assertSame(1, CurriculumVersion::firstOrFail()->version_number);
+        $this->assertSame(['submitted', 'awaiting_ched', 'approved'], array_column($official['approval_history'], 'to'));
+        $this->actingAs($chair)->get('/curricula/'.$id.'/download')->assertOk();
+    }
+
+    public function test_oloi_can_approve_with_ched_directly_from_for_approval(): void
+    {
+        $id = $this->submittedProposal();
+        $this->actingAs($this->userWithRole('OLOI'))
+            ->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
+        $this->assertSame(['submitted', 'approved'], array_column($official['approval_history'], 'to'));
+        $this->assertSame(1, $official['version']);
+    }
+
+    public function test_returns_keep_their_reason_until_the_curriculum_moves_on(): void
+    {
+        $id = $this->submittedProposal();
+        $chair = auth()->user();
+        $oloi = $this->userWithRole('OLOI');
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'return-draft'])
+            ->assertUnprocessable()->assertJsonValidationErrors('remarks');
+        // The old single "return" is no longer a curriculum action (program requests still use it).
+        $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Old button.'])
+            ->assertUnprocessable()->assertJsonValidationErrors('action');
+
+        $this->post($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Fix the units.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $record = $this->proposalRecord($id);
+        $this->assertSame('returned', $record['approval_status']);
+        $this->assertSame('draft_corrections', $record['return_reason']);
+        $this->assertSame('draft_corrections', end($record['approval_history'])['return_reason']);
+        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee('Returned for draft corrections by OLOI.');
+        $this->get('/curricula/approvals?status=returned')->assertOk()->assertSee('Returned for draft corrections');
+
+        // The Chair saves corrections (simulated) and resubmits: the reason no longer applies.
+        $this->changeSavedRecord($id, ['edit_count' => $record['edit_count'] + 1]);
+        $this->actingAs($chair)->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertArrayNotHasKey('return_reason', $this->proposalRecord($id));
+        $this->assertArrayNotHasKey('return_reason', end($this->proposalRecord($id)['approval_history']));
+
+        // CHED asks for corrections after OLOI's approval.
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'return-ched', 'remarks' => 'CHED: add the PE units.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $record = $this->proposalRecord($id);
+        $this->assertSame('ched_corrections', $record['return_reason']);
+        $this->actingAs($chair)->get('/?curriculum='.$id.'&scope=all')->assertOk()
+            ->assertSee('Returned for corrections in accordance with CHED by OLOI.')->assertSee('CHED: add the PE units.');
+
+        // An Admin reset to draft clears the reason too.
+        $admin = $this->userWithRole('ADMIN');
+        $this->actingAs($admin)->postJson('/curricula/'.$id.'/review-management', [
+            'action' => 'reset-status', 'confirmed' => true,
+            'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record),
+        ])->assertOk();
+        $this->assertSame('draft', $this->proposalRecord($id)['approval_status']);
+        $this->assertArrayNotHasKey('return_reason', $this->proposalRecord($id));
     }
 
     public function test_withdrawn_pdf_can_be_reimported_without_overwriting_archive(): void

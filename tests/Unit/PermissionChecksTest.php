@@ -53,8 +53,9 @@ class PermissionChecksTest extends TestCase
             $names = [];
             // Route guards: can:curricula.x
             preg_match_all('/can:(curricula\.[a-z-]+)/', $code, $route);
-            // PHP and Blade checks: can('curricula.x'), canAny([...]), @can('curricula.x'), givePermissionTo(...)
-            preg_match_all('/(?:->can|->canAny|@can|givePermissionTo)\s*\(([^)]*)\)/', $code, $calls);
+            // PHP and Blade checks: can('curricula.x'), canAny([...]), @can('curricula.x'), givePermissionTo(...),
+            // and AccessScope's remembered-answer helper $can('curricula.x').
+            preg_match_all('/(?:->can|->canAny|@can|givePermissionTo|\$can)\s*\(([^)]*)\)/', $code, $calls);
             foreach ($calls[1] as $arguments) {
                 preg_match_all("/'(curricula\.[a-z-]+)'/", $arguments, $quoted);
                 $names = [...$names, ...$quoted[1]];

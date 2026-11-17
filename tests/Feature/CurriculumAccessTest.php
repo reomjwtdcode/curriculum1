@@ -211,9 +211,9 @@ class CurriculumAccessTest extends TestCase
         $this->actingAs($chair)->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/approval-status')->assertOk()->assertSee('Awaiting OLOI approval')->assertSee($id);
         $this->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertForbidden();
-        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'return'])->assertUnprocessable();
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'return-draft'])->assertUnprocessable();
         $beforeDecision = $publication->fresh()->record();
-        foreach (['approve', 'return'] as $action) {
+        foreach (['approve-oloi', 'approve', 'return-draft', 'return-ched'] as $action) {
             $this->postJson($url, ['action' => $action, 'remarks' => 'Review notes'])
                 ->assertUnprocessable()->assertJsonValidationErrors('confirmed');
             $this->postJson($url, ['action' => $action, 'remarks' => 'Review notes', 'confirmed' => false])
@@ -221,9 +221,9 @@ class CurriculumAccessTest extends TestCase
             $this->assertSame($beforeDecision, $publication->fresh()->record());
         }
         $this->get('/curricula/approvals')->assertOk()->assertSee('Review curriculum')->assertSee($id);
-        $this->post($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Check the units.'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Check the units.'])->assertRedirect();
         $this->assertSame('returned', $publication->fresh()->record()['approval_status']);
-        $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Repeated click.'])->assertUnprocessable();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Repeated click.'])->assertUnprocessable();
         $this->assertCount(2, $publication->fresh()->record()['approval_history']);
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->actingAs($chair)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable()->assertJsonValidationErrors('approval');
@@ -254,7 +254,7 @@ class CurriculumAccessTest extends TestCase
         $this->assertSame('Corrections checked. Approved.', $publication->fresh()->record()['approval_remarks']);
         $this->assertNotNull($curriculum->fresh()->approved_date);
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
-        $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Too late'])->assertUnprocessable();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'return-ched', 'remarks' => 'Too late'])->assertUnprocessable();
         $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()
             ->assertSee('Approved')->assertSee('Check the units.')->assertSee('Corrections checked. Approved.')->assertSee($id);
         $this->get('/curricula/approval-status?status=returned&sort=created_desc')->assertOk()->assertDontSee($id);

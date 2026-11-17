@@ -1,5 +1,6 @@
 @use('App\Services\Curriculum\Approval\ApprovalStatus')
 @php($approvalStatus = ApprovalStatus::of($record))
+@php($returnReason = ApprovalStatus::returnReasonText($record['return_reason'] ?? null))
 <section class="review-workspace panel mb-6 p-5 text-sm sm:p-6" aria-labelledby="review-workspace-heading">
     <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h3 id="review-workspace-heading" class="text-lg font-semibold text-cobra-green">Review and approval</h3>
@@ -17,9 +18,13 @@
     <div class="review-next-action">
     @if ($approvalStatus === ApprovalStatus::APPROVED)
         <h4 class="font-semibold text-cobra-green">Approved curriculum</h4>
-        <p class="mt-2 text-muted">This official version is preserved. Any permitted edits are saved as a separate proposal for review.</p>
+        <p class="mt-2 text-muted">Approved by OLOI and CHED. This official version is preserved. Any permitted edits are saved as a separate proposal for review.</p>
+    @elseif ($approvalStatus === ApprovalStatus::AWAITING_CHED)
+        <p class="mb-4 text-muted">Approved by OLOI, waiting for CHED approval. Editing is locked until OLOI records CHED's decision.</p>
     @elseif ($approvalStatus === ApprovalStatus::SUBMITTED)
         <p class="mb-4 text-muted">Submitted to OLOI. Editing is locked while this curriculum awaits a review decision.</p>
+    @elseif ($approvalStatus === ApprovalStatus::RETURNED)
+        <p class="mb-4 font-semibold text-brand-brown">{{ $returnReason ?? 'Returned for corrections' }} by OLOI.</p>
     @elseif ($approvalStatus === ApprovalStatus::DRAFT)
         <p class="mb-4 text-muted">Prepare and review the checklist before submitting it to OLOI.</p>
     @endif
@@ -68,7 +73,7 @@
                 <button class="button-primary" type="submit">Submit to OLOI for approval</button>
             </form>
         @endcan
-    @elseif ($approvalStatus === ApprovalStatus::SUBMITTED)
+    @elseif (in_array($approvalStatus, [ApprovalStatus::SUBMITTED, ApprovalStatus::AWAITING_CHED], true))
         @can('curricula.approve')
             <div class="panel space-y-4 p-5">
                 <form data-approval-action-form data-curriculum-label="{{ $record['label'] }}" data-is-proposal="{{ ($record['is_proposal'] ?? false) ? 'true' : 'false' }}" method="POST" action="{{ route('curricula.approval', $record['id']) }}" class="space-y-3">
@@ -84,9 +89,26 @@
                         </label>
                     </noscript>
                     <x-ui.forms.field-error field="confirmed" />
-                    <div class="flex flex-wrap gap-3">
-                        <button class="button-primary" type="submit" name="action" value="approve">Approve curriculum</button>
-                        <button class="button-secondary" type="submit" name="action" value="return">Return for corrections</button>
+                    {{-- CHED is not a user: OLOI records CHED's decision (ApprovalService::DECISIONS). --}}
+                    <div class="space-y-2">
+                        <p class="text-sm font-semibold text-ink">Approve</p>
+                        <div class="flex flex-wrap gap-3">
+                            @if ($approvalStatus === ApprovalStatus::SUBMITTED)
+                                <button class="button-primary" type="submit" name="action" value="approve-oloi">Approved by OLOI, waiting for CHED</button>
+                                <button class="button-primary" type="submit" name="action" value="approve">Approved by OLOI and CHED</button>
+                            @else
+                                <button class="button-primary" type="submit" name="action" value="approve">Approved by CHED</button>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-sm font-semibold text-ink">Return to the Department Chair</p>
+                        <div class="flex flex-wrap gap-3">
+                            @if ($approvalStatus === ApprovalStatus::SUBMITTED)
+                                <button class="button-secondary" type="submit" name="action" value="return-draft">Return for draft corrections</button>
+                            @endif
+                            <button class="button-secondary" type="submit" name="action" value="return-ched">Return for corrections in accordance with CHED</button>
+                        </div>
                     </div>
                 </form>
             </div>

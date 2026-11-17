@@ -13,6 +13,9 @@
                     <p class="mb-2 text-sm font-medium text-muted">
                         {{ $remark['version'] === null ? 'Proposal review' : 'Version '.$remark['version'] }}
                         @if ($remark['at']) &middot;{{ \Illuminate\Support\Carbon::parse($remark['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}@endif
+                        @if (\App\Services\Curriculum\Approval\ApprovalStatus::returnReasonText($remark['return_reason'] ?? null))
+                            &middot; {{ \App\Services\Curriculum\Approval\ApprovalStatus::returnReasonText($remark['return_reason']) }}
+                        @endif
                     </p>
                     <p class="text-base leading-relaxed break-words text-ink"><span class="whitespace-pre-wrap">{{ $remark['text'] }}</span></p>
                     @if ($manageCurriculum && isset($remark['record_id'], $remark['review_token']))

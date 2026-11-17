@@ -36,13 +36,17 @@ class CatalogPageFactory
         if (auth()->user()?->hasRole(\App\Services\Curriculum\Access\Roles::ADMIN)) {
             $input += ['scope' => 'all'];
         }
-        $catalog = $this->explorer->decorate($this->catalog->load());
+        // Every curriculum is prepared (the tab count, dropdowns and URL checks need them all). The URL checks read only
+        // raw subject fields, so subject lines are prepared afterwards, and only for the curricula on screen.
+        $catalog = $this->explorer->decorateCurricula($this->catalog->load());
         // Same canCompare() rule, with the assignment rows loaded once for the whole list.
-        $comparisonCurricula = array_values(array_filter($catalog['curricula'], $this->access->compareChecker(auth()->user())));
-        $query = $this->validator->validate($input, $catalog, $comparisonCurricula);
+        $canCompare = $this->access->compareChecker(auth()->user());
+        $query = $this->validator->validate($input, $catalog, array_values(array_filter($catalog['curricula'], $canCompare)));
         if ($expectsJson && $query->errors) {
             throw ValidationException::withMessages($query->errors);
         }
+        $catalog = $this->explorer->decorateSubjects($catalog, $this->curriculaOnScreen($query));
+        $comparisonCurricula = array_values(array_filter($catalog['curricula'], $canCompare));
         $values = $this->viewData($query, $catalog, $comparisonCurricula);
         $errors = request()->hasSession() ? request()->session()->get('errors', new ViewErrorBag()) : new ViewErrorBag();
         $messages = new MessageBag($errors->getBag('default')->getMessages());
@@ -71,13 +75,21 @@ class CatalogPageFactory
             'similarSpellings' => $query->similarSpellings,
         ];
         $listingData = $this->filterCatalogByStatus($data, $query->status);
-        $filteredSubjects = $this->explorer->filterSubjects($listingData['subjects'], $criteria);
-        $filteredCurricula = $this->explorer->filterCurricula($listingData, $criteria, $filteredSubjects);
-        $subjects = $this->paginateSubjects($filteredSubjects, $query);
+        $matchingSubjects = $this->explorer->matchingSubjects($listingData['subjects'], $criteria);
+        $filteredCurricula = $this->explorer->filterCurricula($listingData, $criteria, $matchingSubjects);
+        // Only the Subjects tab shows the subject lines, so only it pays for sorting them. Paging still runs on every
+        // tab (it keeps the page number in the URL state valid).
+        $listedSubjects = $query->tab === 'catalog' ? $this->explorer->sortSubjects($matchingSubjects) : $matchingSubjects;
+        $subjects = $this->paginateSubjects($listedSubjects, $query);
         $options = $this->explorer->filterOptions($data, $query->college, $query->program);
         $selectedCurriculum = collect($data['curricula'])->firstWhere('id', $query->curriculum);
-        $checklist = $this->explorer->groupChecklist($data['subjects'], $query->curriculum);
-        $historyData = $this->comparison->history($data['subjects'], $query->history);
+        // The opened curriculum's lines, picked out once. With nothing open (or no history asked for), the helpers
+        // get an empty list and return the same empty result without scanning every subject line.
+        $selectedSubjects = $selectedCurriculum
+            ? array_values(array_filter($data['subjects'], fn ($row) => $row['curriculum_id'] === $selectedCurriculum['id']))
+            : [];
+        $checklist = $this->explorer->groupChecklist($selectedSubjects, $query->curriculum);
+        $historyData = $this->comparison->history($query->history !== '' ? $data['subjects'] : [], $query->history);
         $leftCurriculum = collect($comparisonCurricula)->firstWhere('id', $query->left);
         $rightCurriculum = collect($comparisonCurricula)->firstWhere('id', $query->right);
         $comparison = null;
@@ -108,7 +120,7 @@ class CatalogPageFactory
             'programObjectives' => $this->programOutcomes->objectivesForDisplay($selectedCurriculum['program_objectives'] ?? []),
             'curriculumMap' => $this->curriculumMap->forDisplay(
                 $selectedCurriculum['curriculum_map'] ?? [],
-                array_values(array_filter($data['subjects'], fn ($row) => $row['curriculum_id'] === ($selectedCurriculum['id'] ?? null))),
+                $selectedSubjects,
                 $selectedCurriculum['program_outcomes'] ?? [],
                 $selectedCurriculum['program_objectives'] ?? [],
             ),
@@ -128,6 +140,24 @@ class CatalogPageFactory
         ];
     }
 
+    /**
+     * The curricula whose subject lines this view shows: the opened curriculum, or the two being compared.
+     * null = a list view, which needs every line (the Subjects tab, filters and history).
+     *
+     * @return list<string>|null
+     */
+    private function curriculaOnScreen(CatalogPageQuery $query): ?array
+    {
+        if ($query->tab === 'compare') {
+            return array_values(array_filter([$query->left, $query->right]));
+        }
+        if ($query->tab === 'curricula' && $query->curriculum !== '') {
+            return [$query->curriculum];
+        }
+
+        return null;
+    }
+
     /** Filter before recomputing latest versions, so drafts cannot hide approved records. */
     private function filterCatalogByStatus(array $catalog, string $status): array
     {
@@ -145,7 +175,8 @@ class CatalogPageFactory
             fn ($subject) => in_array($subject['curriculum_id'], $curriculumIds, true),
         ));
 
-        return $this->explorer->decorate($catalog);
+        // Only "latest version" depends on which curricula remain; everything else decorate() added still holds.
+        return $this->explorer->markLatest($catalog);
     }
 
     private function paginateSubjects(array $subjects, CatalogPageQuery $query): LengthAwarePaginator

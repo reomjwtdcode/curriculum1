@@ -8,12 +8,12 @@ use App\Http\Requests\Curriculum\ApprovalRequest;
 use App\Services\Curriculum\Approval\ApprovalService;
 use Illuminate\Http\RedirectResponse;
 
-/** The approval buttons: a Chair submits; OLOI approves or returns. */
+/** The approval buttons: a Chair submits; OLOI approves (alone or with CHED) or returns with a reason. */
 class ApprovalActionController extends Controller
 {
     use RespondsAfterSaving;
 
-    /** Moves a curriculum to its next approval status (submit, approve or return). */
+    /** Moves a curriculum to its next approval status (submit, or one of ApprovalService::DECISIONS). */
     public function store(ApprovalRequest $request, string $curriculum, ApprovalService $approval): RedirectResponse
     {
         $input = $request->validated();

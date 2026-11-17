@@ -99,50 +99,67 @@ class AccessScope
 
     public function canView(?User $user, CurriculumRecord|array $record): bool
     {
-        return $this->canViewUsing($user, CurriculumRecord::from($record), null);
+        return $this->canViewUsing($user, CurriculumRecord::from($record), null, $this->permissionAnswers($user));
     }
 
     /**
      * canView() for many records: returns fn (CurriculumRecord|array $record): bool using the same rule, with
-     * the user's assignment rows loaded once (one query per list instead of one per record).
+     * the user's assignment rows loaded once and each permission asked once (not once per record).
      */
     public function viewChecker(?User $user): \Closure
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
+        $can = $this->permissionAnswers($user);
 
-        return fn (CurriculumRecord|array $record): bool => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments);
+        return fn (CurriculumRecord|array $record): bool => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments, $can);
     }
 
-    /** canCompare() for many records, with the assignment rows loaded once (see viewChecker()). */
+    /** canCompare() for many records, with the assignment rows and permissions loaded once (see viewChecker()). */
     public function compareChecker(?User $user): \Closure
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
+        $can = $this->permissionAnswers($user);
+        $isChair = $user?->hasRole(Roles::CHAIR) ?? false;
 
-        return function (CurriculumRecord|array $record) use ($user, $assignments): bool {
+        return function (CurriculumRecord|array $record) use ($user, $assignments, $can, $isChair): bool {
             $record = CurriculumRecord::from($record);
 
-            return $this->canViewUsing($user, $record, $assignments)
-                && (! $user->hasRole(Roles::CHAIR) || $this->assignedUsing($user, $this->program($record), $assignments));
+            return $this->canViewUsing($user, $record, $assignments, $can)
+                && (! $isChair || $this->assignedUsing($user, $this->program($record), $assignments));
         };
     }
 
-    private function canViewUsing(?User $user, CurriculumRecord $record, ?\Illuminate\Support\Collection $assignments): bool
+    /** @param \Closure(string): bool $can answers "does the user have this permission?" (see permissionAnswers()) */
+    private function canViewUsing(?User $user, CurriculumRecord $record, ?\Illuminate\Support\Collection $assignments, \Closure $can): bool
     {
         if (! $user || $record->removedAt !== null) {
             return false;
         }
-        if ($user->can('curricula.view-all')) {
+        if ($can('curricula.view-all')) {
             return true;
         }
-        if ($this->ownsProposal($user, $record) && $user->can('curricula.revise-approved')) {
+        if ($this->ownsProposal($user, $record) && $can('curricula.revise-approved')) {
             return true;
         }
-        if ($record->status === ApprovalStatus::APPROVED && $user->can('curricula.view-approved')) {
+        if ($record->status === ApprovalStatus::APPROVED && $can('curricula.view-approved')) {
             return true;
         }
 
-        return $user->can('curricula.view-assigned')
+        return $can('curricula.view-assigned')
             && $this->assignedUsing($user, $this->program($record), $assignments);
+    }
+
+    /**
+     * fn (string $permission): bool for one user that asks each permission once and remembers the answer.
+     * A permission check costs about 0.15 ms, and list checks ask the same few for every record.
+     */
+    private function permissionAnswers(?User $user): \Closure
+    {
+        $answers = [];
+
+        return function (string $permission) use ($user, &$answers): bool {
+            return $answers[$permission] ??= ($user?->can($permission) ?? false);
+        };
     }
 
     /**

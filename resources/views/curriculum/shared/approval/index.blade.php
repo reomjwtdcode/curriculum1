@@ -77,7 +77,10 @@
                         <ol class="mt-3 space-y-3">
                             @forelse (array_reverse($record['approval_history'] ?? []) as $event)
                                 <li>
-                                    <strong>{{ ucfirst($event['to']) }}</strong>
+                                    <strong>{{ ApprovalStatus::LABELS[$event['to']] ?? ucfirst($event['to']) }}</strong>
+                                    @if (ApprovalStatus::returnReasonText($event['return_reason'] ?? null))
+                                        <span>&middot; {{ ApprovalStatus::returnReasonText($event['return_reason']) }}</span>
+                                    @endif
                                     <span>
                                         &middot; {{ \Illuminate\Support\Carbon::parse($event['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}</span
                                     >
@@ -97,6 +100,10 @@
                     />
                     @if (ApprovalStatus::of($record) === ApprovalStatus::SUBMITTED)
                         <p class="text-muted text-sm">Awaiting OLOI approval</p>
+                    @elseif (ApprovalStatus::of($record) === ApprovalStatus::AWAITING_CHED)
+                        <p class="text-muted text-sm">Approved by OLOI, waiting for CHED approval</p>
+                    @elseif (ApprovalStatus::returnReasonText($record['return_reason'] ?? null) && ApprovalStatus::of($record) === ApprovalStatus::RETURNED)
+                        <p class="text-muted text-sm">{{ ApprovalStatus::returnReasonText($record['return_reason']) }}</p>
                     @endif
                     <a
                         class="button-primary"

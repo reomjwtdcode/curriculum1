@@ -17,6 +17,21 @@ use Illuminate\Validation\ValidationException;
 
 class ApprovalService
 {
+    /**
+     * OLOI's decisions: action => [the statuses it is allowed from, the next status, the return reason].
+     * CHED is not a user; OLOI records CHED's decision. See ApprovalStatus for the whole flow.
+     */
+    public const DECISIONS = [
+        'approve-oloi' => [[ApprovalStatus::SUBMITTED], ApprovalStatus::AWAITING_CHED, null],
+        'approve' => [[ApprovalStatus::SUBMITTED, ApprovalStatus::AWAITING_CHED], ApprovalStatus::APPROVED, null],
+        'return-draft' => [[ApprovalStatus::SUBMITTED], ApprovalStatus::RETURNED, ApprovalStatus::RETURN_DRAFT_CORRECTIONS],
+        'return-ched' => [
+            [ApprovalStatus::SUBMITTED, ApprovalStatus::AWAITING_CHED],
+            ApprovalStatus::RETURNED,
+            ApprovalStatus::RETURN_CHED_CORRECTIONS,
+        ],
+    ];
+
     public function __construct(
         private readonly Snapshots $snapshots,
         private readonly AccessScope $accessScope,
@@ -27,7 +42,10 @@ class ApprovalService
     ) {
     }
 
-    /** Submits, approves or returns a curriculum; approving a proposal publishes it as the next official version. */
+    /**
+     * A Chair submits; OLOI makes one of the DECISIONS. Only the final approval of a proposal publishes it as the
+     * next official version.
+     */
     public function transition(User $actor, string $id, string $action, ?string $remarks): void
     {
         DB::connection(config('curriculum.connection'))->transaction(function () use ($actor, $id, $action, $remarks) {
@@ -64,11 +82,16 @@ class ApprovalService
                     $this->proposalStore->validateSubmission($record);
                 }
                 $next = ApprovalStatus::SUBMITTED;
-            } elseif ($action === 'approve') {
-                abort_unless($actor->can('curricula.approve'), 403);
-                $valid = $status === ApprovalStatus::SUBMITTED;
-                $next = ApprovalStatus::APPROVED;
-                if ($valid && ! $proposal) {
+                $reason = null;
+            } elseif (isset(self::DECISIONS[$action])) {
+                [$allowedFrom, $next, $reason] = self::DECISIONS[$action];
+                $returning = $next === ApprovalStatus::RETURNED;
+                abort_unless($actor->can($returning ? 'curricula.return' : 'curricula.approve'), 403);
+                $valid = in_array($status, $allowedFrom, true);
+                if ($returning && trim($remarks ?? '') === '') {
+                    throw ValidationException::withMessages(['remarks' => 'Provide remarks explaining the corrections needed.']);
+                }
+                if ($valid && ! $returning && ! $proposal) {
                     $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
                     $this->curriculumMap->validate(
                         $record['curriculum_map'] ?? [],
@@ -77,13 +100,6 @@ class ApprovalService
                         $record['program_objectives'] ?? [],
                         complete: true,
                     );
-                }
-            } elseif ($action === 'return') {
-                abort_unless($actor->can('curricula.return'), 403);
-                $valid = $status === ApprovalStatus::SUBMITTED;
-                $next = ApprovalStatus::RETURNED;
-                if (trim($remarks ?? '') === '') {
-                    throw ValidationException::withMessages(['remarks' => 'Provide remarks explaining the corrections needed.']);
                 }
             } else {
                 abort(422);
@@ -95,12 +111,16 @@ class ApprovalService
             if ($proposal && $next === ApprovalStatus::RETURNED) {
                 $record['returned_edit_count'] = $record['edit_count'];
             }
-            $record['approval_remarks'] = in_array($action, ['return', 'approve'], true) && trim($remarks ?? '') !== ''
-                ? trim($remarks)
-                : null;
+            // The reason of the latest return; it means nothing once the curriculum moves on.
+            unset($record['return_reason']);
+            if ($reason !== null) {
+                $record['return_reason'] = $reason;
+            }
+            $record['approval_remarks'] = $action !== 'submit' && trim($remarks ?? '') !== '' ? trim($remarks) : null;
             $record['approval_history'][] = [
                 'from' => $status, 'to' => $next, 'user_id' => (string) $actor->getKey(),
                 'at' => now()->toIso8601String(), 'remarks' => $record['approval_remarks'],
+                ...($reason !== null ? ['return_reason' => $reason] : []),
             ];
             if ($proposal && $next === ApprovalStatus::APPROVED) {
                 $this->proposalStore->validateSubmission($record);

@@ -8,7 +8,7 @@
     <x-ui.layout.page-header
         class="mb-7"
         title="Import a curriculum"
-        description="Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. OLOI approval creates official Version 1."
+        description="Choose a program and upload its curriculum document (Contents Noted). Review the extracted checklist and save a draft proposal. Final approval by OLOI and CHED creates official Version 1."
     >
         <a href="{{ route('curricula.create') }}" class="text-link mt-4 inline-block text-sm">Different document format? Enter the checklist manually &rarr;</a>
     </x-ui.layout.page-header>

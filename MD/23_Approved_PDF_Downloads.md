@@ -39,7 +39,7 @@ Design: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md`.
 - **Admin (OAD)** and **Department Chairs** download both PDFs. Chairs only for the programs assigned to them.
 - **OLOI views curricula in the system but cannot download either PDF.** The buttons are hidden and the routes answer 403.
   - This replaces the Nov 9, 2026 rule that every role could download.
-- Only **approved** curricula can be downloaded. Older approved versions stay downloadable, including while a new revision proposal is pending.
+- Only **approved** curricula (approved by OLOI and CHED) can be downloaded. A curriculum *Waiting for CHED* cannot (`MD/28_Approval_Stages.md`). Older approved versions stay downloadable, including while a new revision proposal is pending.
 - Approval and activation are separate; downloading does not depend on activation.
 
 ## Conditions (If / Then)

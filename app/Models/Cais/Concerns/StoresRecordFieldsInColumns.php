@@ -31,8 +31,32 @@ trait StoresRecordFieldsInColumns
         });
     }
 
-    /** The saved record, with the four column-stored fields added back. */
+    /** The values the last record() result was built from, and that result (see record()). */
+    private ?array $recordSource = null;
+
+    private array $recordResult = [];
+
+    /**
+     * The saved record, with the four column-stored fields added back.
+     * Decoding the JSON is the slow part (about 0.5 ms for a full curriculum), so the result is remembered and
+     * rebuilt only when the raw JSON or one of the column fields changes.
+     */
     public function record(): array
+    {
+        $attributes = $this->getAttributes();
+        $source = [
+            $attributes['source_record'] ?? null, $this->status, $this->version,
+            $this->program_key, $this->series_id, $this->record_id,
+        ];
+        if ($this->recordSource !== $source) {
+            $this->recordResult = $this->buildRecord();
+            $this->recordSource = $source;
+        }
+
+        return $this->recordResult;
+    }
+
+    private function buildRecord(): array
     {
         $record = $this->source_record ?? [];
         // Rows not yet cleaned by the Step 7 migration may still carry old copies; the columns win.

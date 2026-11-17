@@ -23,7 +23,7 @@
     <x-ui.layout.page-header
         class="mb-7"
         :title="isset($revision) ? 'Edit draft proposal' : 'Enter a curriculum manually'"
-        description="Save your work as a draft proposal and submit it when ready. OLOI approval creates the official curriculum version."
+        description="Save your work as a draft proposal and submit it when ready. Final approval by OLOI and CHED creates the official curriculum version."
     >
         <p class="mt-2 text-xs text-muted">Keep this page open until you save. Unsaved entries are not retained after leaving or refreshing the page.</p>
         <a href="{{ route('curricula.import') }}" class="text-link mt-4 inline-block text-sm">Use PDF extraction instead &rarr;</a>

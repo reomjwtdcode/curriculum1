@@ -278,7 +278,7 @@ catalog but not on Approval Status. The new test failed on exactly that line bef
 
 Until this is answered, department chairs cannot add curricula for programs they requested.
 
-## Step 5 — Speed up the catalog page (in progress: 5a + hotspot fixes done Nov 17; 5e and 5b–5d to be decided)
+## Step 5 — Speed up the catalog page (in progress: 5a, hotspot fixes and 5f done Nov 17; next 5e, then 5g; 5b–5d only if needed)
 Every request loads all curricula and subjects, then filters in PHP with nested loops
 (`ImportStore::appendToCatalog`, `CatalogExplorer::decorate`, `filterCurricula`).
 **Done when:** the catalog loads only the current page of results from the database.
@@ -332,6 +332,75 @@ Memory did not change (27 MB at 100, ~100 MB at 300, **260–340 MB at 1000**). 
 **What is left:** the remaining time and memory grow in a straight line with the catalog size, because every page
 still builds and decorates every subject (60,000 at 1000 curricula). That is exactly what 5e (single-record pages)
 and 5b–5d (list pages) would remove. The developer's local database has 49 curricula today.
+
+### Re-plan and 5f results (Nov 17, later)
+**Expected size (developer):** low hundreds of curricula. So the order is **5f → 5e → 5g**, and 5b–5d (a subjects
+table and SQL paging) only if the numbers still need it.
+
+**Re-measured first** (same method as 5a, after the day's changes; copies of the real BSIT curriculum, 68 lines each,
+median of 3; in-memory SQLite, so a trend, not server times). At 300 curricula: Curricula tab 2.05 s, Subjects tab
+1.73 s, open one curriculum 1.57 s, compare 1.64 s, Program of Study PDF 2.33 s, OLOI queue 0.05 s (already pages in
+SQL), 338 MB. Profiling showed the cost was PHP repeating work, not the database (reading the rows took 7 ms):
+
+| Step (300 curricula) | Before | Cause |
+|---|---|---|
+| `Snapshots::active()` | 168 ms | decoded every record's JSON |
+| `record()` for every row | 154 ms | decoded the same JSON again (≈0.5 ms per full curriculum) |
+| `viewChecker` | 120 ms | asked the same permissions for every record (≈0.15 ms each) |
+| `filterSubjects` | 541 ms | sorted all 20,000 lines, rebuilding two key arrays per comparison, even with no filter |
+
+**5f — four fixes, no behaviour change:**
+1. `record()` remembers its result, keyed on the raw JSON and the four column fields, and rebuilds when any of them
+   changes (`StoresRecordFieldsInColumns`). Test `RecordCacheTest`: every change shows up; editing the returned array
+   doesn't leak into the next call.
+2. `AccessScope::viewChecker`/`compareChecker` ask each permission once per list (`permissionAnswers()`), and
+   `compareChecker` checks the Chair role once. The existing list-vs-single comparison test (`CurriculumChairScopeTest`,
+   ~720 checks) still passes; the permission-name guard test now also reads `$can('…')`.
+3. A status filter no longer re-runs all of `decorate()`: only "latest version" depends on which curricula are left, so
+   it moved to `CatalogExplorer::markLatest()` (also called by `decorate()`). Test `MarkLatestTest`: same result as a
+   second `decorate()` for every status.
+4. Build only what the shown view needs:
+   - `filterSubjects()` = `matchingSubjects()` (filter) + `sortSubjects()` (each line's key built once; test
+     `SortSubjectsTest`: identical order to the old comparator on 400 lines with ties). The Curricula tab only needs
+     which curricula matched, so only the Subjects tab sorts. Paging still runs on every tab, so the page number in the
+     URL state is unchanged.
+   - The opened curriculum's lines are picked out once (checklist and curriculum map); with nothing open, or no
+     history asked for, the helpers get an empty list and return the same empty result without scanning every line.
+
+**After 5f (300 curricula):** Curricula tab **0.93 s** (was 2.05), Subjects tab **1.07 s** (1.73), open one curriculum
+**0.79 s** (1.57), compare **0.87 s** (1.64), Program of Study PDF **1.61 s** (2.33). Loading went 783 → 324 ms.
+At 100 curricula every catalog page is now under 0.33 s. Suite: 264 passed, 2 skipped.
+
+### 5e results (Nov 17)
+**Finding while planning:** the opened-curriculum page always shows the total curriculum count (tab bar), and compare
+lists every comparable curriculum in its dropdowns. Names, owners and "replaced draft" details live in the saved JSON,
+so even a count means reading every record. Those pages therefore still **load** every record; what they can skip is
+preparing and filtering every subject line. PDFs need only their own curriculum.
+- **5e-1, PDFs load one series:** `CatalogRepository::loadSeriesOf($id)` runs the same code as `load()` on just that
+  curriculum's series (`Snapshots::all(seriesIds: …)`, `SavedCurricula::addTo(…, $seriesIds)`). "Newer version" notes
+  and remarks only look within a series, so the result is identical. `PdfSupport::approvedRecord()` uses it.
+  - A separate method (not a `load()` parameter), because test fixtures override `load()`.
+  - The series lookup runs inside the same `try` as the rest, so a database failure still gives 503 (found while
+    testing: it first gave 500).
+  - Test `PdfLoadsOneSeriesTest`: only that series is loaded; the record and its subject lines are **identical** to
+    the whole-catalog way; 404 (unknown or not assigned), 403 (OLOI) and 503 unchanged.
+- **5e-2, opened curriculum and compare prepare only their own subject lines:** `CatalogExplorer::decorate()` split into
+  `decorateCurricula()` (every curriculum: names, counts, totals) and `decorateSubjects($data, $onlyCurriculumIds)`;
+  `decorate()` is still both, so other callers are unchanged. `CatalogPageFactory::make()` prepares all curricula,
+  checks the URL (it reads only raw subject fields, so a filter left in the URL still validates), then prepares subject
+  lines only for the curricula on screen (`curriculaOnScreen()`: the opened one, or the two compared; all for lists).
+  - **Accepted difference (developer, Nov 17):** with a curriculum open, a stale `page` in the URL state is no longer
+    clamped to the hidden Subjects tab's page count; the Subjects tab still clamps it.
+  - **Proof:** a throwaway test saved the rendered page (HTML and JSON, Chair and Admin) for 12 URLs before the change:
+    lists, Subjects tab with filters and paging, history, opened curricula with filters in the URL, and compare. After
+    the change all **48 snapshots were byte-for-byte identical** (security tokens blanked out).
+
+**After 5e (300 curricula):** open one curriculum **0.45 s** (0.79 after 5f; 1.57 before), compare **0.46 s** (0.87;
+1.64), Program of Study PDF **0.88 s** (1.61; 2.33), OAD Checklist PDF 0.52 s. The PDFs no longer grow with the
+catalog: 0.97 s at 100 and 0.88 s at 300. Lists unchanged (Curricula tab 0.85 s, Subjects tab 1.02 s).
+Suite: 268 passed, 2 skipped.
+
+**Next:** **5g**, paginate the Curricula tab (20 per page).
 
 ## Step 6 — Clean up names and repeats ✅ DONE (Nov 17)
 - Pagination template naming (Nov 17): renamed `tailwind.blade.php` to `numbered.blade.php` and

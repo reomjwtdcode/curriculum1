@@ -16,8 +16,13 @@ class CatalogExplorer
     /** Adds names, totals and "latest version" flags to the loaded catalog. */
     public function decorate(array $data): array
     {
+        return $this->decorateSubjects($this->decorateCurricula($data));
+    }
+
+    /** Adds names, subject counts and unit totals to every curriculum (subject lines are only read, not changed). */
+    public function decorateCurricula(array $data): array
+    {
         $programs = collect($data['programs'])->keyBy('id');
-        $departments = collect($data['departments'])->keyBy('id');
         $colleges = collect($data['colleges'])->keyBy('id');
         $checklist = array_filter($data['subjects'], fn ($s) => ($s['entry_type'] ?? '') !== 'Elective option');
         $subjectCounts = array_count_values(array_column($checklist, 'curriculum_id'));
@@ -28,29 +33,42 @@ class CatalogExplorer
         foreach ($checklist as $subject) {
             $unitTotals[$subject['curriculum_id']] = ($unitTotals[$subject['curriculum_id']] ?? 0) + ($subject['units'] ?? null);
         }
-        $latest = [];
-        foreach ($data['curricula'] as $curriculum) {
-            $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
-            $latest[$key] = max($latest[$key] ?? 0, $curriculum['version'] ?? 0);
-        }
         foreach ($data['curricula'] as &$curriculum) {
             $curriculum['program_departments'] = $programs->get($curriculum['program_id'])['departments'] ?? [];
             $curriculum['base_program_name'] = $programs->get($curriculum['program_id'])['base_program_name'] ?? $curriculum['base_program_name'] ?? null;
             $curriculum['program_name'] = $programs->get($curriculum['program_id'])['name'] ?? 'Unassigned program';
             $curriculum['college_name'] = $colleges->get($curriculum['college_id'])['name'] ?? 'Unassigned college';
-            $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
-            $curriculum['is_latest'] = ($curriculum['is_proposal'] ?? false) || ($curriculum['version'] !== null && $curriculum['version'] === $latest[$key]);
             $curriculum['subject_count'] = $subjectCounts[$curriculum['id']] ?? 0;
             $curriculum['total_units'] = $unitTotals[$curriculum['id']] ?? 0;
         }
         unset($curriculum);
+
+        return $data;
+    }
+
+    /**
+     * Adds names and display values to the subject lines, then the "latest version" flags (see markLatest()).
+     * With $onlyCurriculumIds, only those curricula's lines are kept and prepared: pages about one or two curricula
+     * don't pay for every line in the catalog (cleanup Step 5e).
+     *
+     * @param list<string>|null $onlyCurriculumIds
+     */
+    public function decorateSubjects(array $data, ?array $onlyCurriculumIds = null): array
+    {
+        $programs = collect($data['programs'])->keyBy('id');
+        $departments = collect($data['departments'])->keyBy('id');
+        if ($onlyCurriculumIds !== null) {
+            $data['subjects'] = array_values(array_filter(
+                $data['subjects'],
+                fn ($subject) => in_array($subject['curriculum_id'], $onlyCurriculumIds, true),
+            ));
+        }
         $curricula = collect($data['curricula'])->keyBy('id');
         foreach ($data['subjects'] as &$subject) {
             $subject['program_department_ids'] = array_column($programs->get($subject['program_id'])['departments'] ?? [], 'id');
             $subject['approval_status'] = $curricula->get($subject['curriculum_id'])['approval_status'] ?? ApprovalStatus::DRAFT;
             $subject['program_name'] = $programs->get($subject['program_id'])['name'] ?? 'Unassigned program';
             $subject['department_name'] = $departments->get($subject['department_id'])['name'] ?? 'Unassigned department';
-            $subject['is_latest'] = $curricula->get($subject['curriculum_id'])['is_latest'] ?? false;
             $subject['is_active'] = $curricula->get($subject['curriculum_id'])['is_active'] ?? false;
             foreach (CatalogComparison::FIELDS as $field => $label) {
                 $value = $subject[$field] ?? null;
@@ -63,11 +81,61 @@ class CatalogExplorer
         }
         unset($subject);
 
+        return $this->markLatest($data);
+    }
+
+    /**
+     * Marks each curriculum, and its subject lines, as the latest version of its series among the curricula given.
+     * The only part of decorate() that depends on which other curricula are present, so a status filter needs only
+     * this, not a second decorate().
+     */
+    public function markLatest(array $data): array
+    {
+        $latest = [];
+        foreach ($data['curricula'] as $curriculum) {
+            $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
+            $latest[$key] = max($latest[$key] ?? 0, $curriculum['version'] ?? 0);
+        }
+        foreach ($data['curricula'] as &$curriculum) {
+            $key = $curriculum['series_id'] ?? $curriculum['program_id'].'|'.$curriculum['effective_year'];
+            $curriculum['is_latest'] = ($curriculum['is_proposal'] ?? false)
+                || ($curriculum['version'] !== null && $curriculum['version'] === $latest[$key]);
+        }
+        unset($curriculum);
+        $isLatest = array_column($data['curricula'], 'is_latest', 'id');
+        foreach ($data['subjects'] as &$subject) {
+            $subject['is_latest'] = $isLatest[$subject['curriculum_id']] ?? false;
+        }
+        unset($subject);
+
         return $data;
     }
 
-    /** The subject lines that match the catalog filters. */
+    /** The subject lines that match the catalog filters, sorted as the Subjects tab shows them. */
     public function filterSubjects(array $subjects, array $filters): array
+    {
+        return $this->sortSubjects($this->matchingSubjects($subjects, $filters));
+    }
+
+    /**
+     * Sorts subject lines by department, code, newest effective year, newest version, then program.
+     * Each line's key is built once (not once per comparison): with thousands of lines that was most of the
+     * catalog page's time. The order is the same as comparing the keys inside usort().
+     */
+    public function sortSubjects(array $subjects): array
+    {
+        $keys = array_map(fn ($subject) => [
+            $subject['department_name'], $subject['code'], -((int) $subject['effective_year']),
+            -($subject['version'] ?? 0), $subject['program_name'],
+        ], $subjects);
+        $order = array_keys($subjects);
+        usort($order, fn ($a, $b) => $keys[$a] <=> $keys[$b]);
+
+        return array_map(fn ($index) => $subjects[$index], $order);
+    }
+
+    /** The subject lines that match the catalog filters, in their loaded order (see filterSubjects() for sorted). */
+    public function matchingSubjects(array $subjects, array $filters): array
     {
         $results = [];
         foreach ($subjects as $subject) {
@@ -116,8 +184,6 @@ class CatalogExplorer
             }
             $results[] = $subject;
         }
-        usort($results, fn ($a, $b) => [$a['department_name'], $a['code'], -((int) $a['effective_year']), -($a['version'] ?? 0), $a['program_name']]
-            <=> [$b['department_name'], $b['code'], -((int) $b['effective_year']), -($b['version'] ?? 0), $b['program_name']]);
 
         return $results;
     }
@@ -125,7 +191,8 @@ class CatalogExplorer
     /** The curricula that have matching subjects, sorted as chosen. */
     public function filterCurricula(array $data, array $filters, ?array $subjects = null): array
     {
-        $subjects ??= $this->filterSubjects($data['subjects'], $filters);
+        // Only which curricula matched matters here, so the subject lines need no sorting.
+        $subjects ??= $this->matchingSubjects($data['subjects'], $filters);
         $ids = array_unique(array_column($subjects, 'curriculum_id'));
         $curricula = array_values(array_filter($data['curricula'], fn ($c) => in_array($c['id'], $ids, true)));
         return $this->listService->sort($curricula, $filters['sort'] ?? 'name_asc');

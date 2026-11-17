@@ -18,10 +18,14 @@ class SavedCurricula
     ) {
     }
 
-    /** Adds the saved curricula this user may see (and their subject lines) to the catalog. */
-    public function addTo(array $catalog): array
+    /**
+     * Adds the saved curricula this user may see (and their subject lines) to the catalog.
+     *
+     * @param list<string>|null $seriesIds only these series (null = all)
+     */
+    public function addTo(array $catalog, ?array $seriesIds = null): array
     {
-        $publications = $this->snapshots->all();
+        $publications = $this->snapshots->all(seriesIds: $seriesIds);
         $activeRecordIds = $this->snapshots->active($publications)->keyBy('record_id')->all();
         $oadDetails = $this->oadDetails();
         $records = $publications->map(fn ($publication) => $publication->record())->all();
@@ -64,6 +68,7 @@ class SavedCurricula
                 'edit_count' => $record['edit_count'] ?? 0, 'returned_edit_count' => $record['returned_edit_count'] ?? 0,
                 'proposal_id' => $proposalBySeries[$record['series_id'] ?? $record['id']] ?? null,
                 'approval_status' => ApprovalStatus::of($record),
+                'return_reason' => ApprovalStatus::of($record) === ApprovalStatus::RETURNED ? ($record['return_reason'] ?? null) : null,
                 'created_at' => $record['created_at'] ?? null,
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
                 'approval_remarks' => $record['approval_remarks'] ?? null,
@@ -80,7 +85,7 @@ class SavedCurricula
                 'source_name' => $manual ? ($record['source']['reference'] ?: 'Manual entry') : $record['source']['filename'],
                 'source_note' => $manual ? 'Manually entered Program of Study checklist. No source PDF is attached.'
                     : 'Uploaded Program of Study, PDF pages '.implode(', ', $record['source']['pages']).'.',
-                'metadata_note' => $proposal ? 'Draft proposal. OLOI approval creates the official version; saving progress does not consume a version number.'
+                'metadata_note' => $proposal ? 'Draft proposal. Final approval (by OLOI and CHED) creates the official version; saving progress does not consume a version number.'
                     : 'Version '.$record['version'].' for this curriculum. Approval does not automatically activate a curriculum.',
                 'review_notes' => $record['review_notes'],
                 'printed_semester_totals' => $record['semester_totals'],
@@ -105,7 +110,7 @@ class SavedCurricula
 
         if ($catalog['has_imports'] ?? false) {
             $catalog['message'] = 'Draft proposals can be saved and reviewed before submission. '
-                .'Only OLOI approval creates an official version; activation is separate.';
+                .'Only final approval (by OLOI and CHED) creates an official version; activation is separate.';
         }
 
         return $catalog;

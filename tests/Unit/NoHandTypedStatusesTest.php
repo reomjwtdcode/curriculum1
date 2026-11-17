@@ -8,7 +8,7 @@ use RecursiveIteratorIterator;
 
 /**
  * Keeps the approval statuses in one place: app/ and resources/views/ must use ApprovalStatus constants
- * instead of typing 'draft', 'submitted', 'returned' or 'approved' by hand.
+ * instead of typing 'draft', 'submitted', 'returned', 'awaiting_ched' or 'approved' (or a return reason) by hand.
  */
 class NoHandTypedStatusesTest extends TestCase
 {
@@ -29,7 +29,7 @@ class NoHandTypedStatusesTest extends TestCase
                     continue;
                 }
                 foreach (file($file->getPathname()) as $number => $line) {
-                    if (preg_match('/[\'"](draft|submitted|returned|approved)[\'"]/', $line)) {
+                    if (preg_match('/[\'"](draft|submitted|returned|approved|awaiting_ched|draft_corrections|ched_corrections)[\'"]/', $line)) {
                         $found[] = $relative.':'.($number + 1).'  '.trim($line);
                     }
                 }

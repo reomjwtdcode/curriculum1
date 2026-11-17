@@ -13,13 +13,14 @@ class Snapshots
      * Visible publications plus open proposals. Optional filters run in SQL on the
      * Step 3 columns: approval status, manifest program keys, and CAIS course IDs.
      */
-    public function all(?string $status = null, ?array $programKeys = null, ?array $courseIds = null): Collection
+    public function all(?string $status = null, ?array $programKeys = null, ?array $courseIds = null, ?array $seriesIds = null): Collection
     {
-        $filter = function ($query) use ($status, $programKeys, $courseIds) {
+        $filter = function ($query) use ($status, $programKeys, $courseIds, $seriesIds) {
             return $query
                 ->when($status !== null, fn ($query) => $query->where('status', $status))
                 ->when($programKeys !== null, fn ($query) => $query->whereIn('program_key', $programKeys))
-                ->when($courseIds !== null, fn ($query) => $query->whereIn('course_id', $courseIds));
+                ->when($courseIds !== null, fn ($query) => $query->whereIn('course_id', $courseIds))
+                ->when($seriesIds !== null, fn ($query) => $query->whereIn('series_id', $seriesIds));
         };
 
         return $filter(CurriculumPublication::notRemoved())->get()->toBase()

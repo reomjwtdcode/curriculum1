@@ -8,7 +8,8 @@ function fixture(action) {
     const attributes = {};
     const error = {hidden: true};
     const remarks = {value: 'Correct the subject units.', focus() { this.focused = true; }, setAttribute(name, value) { this[name] = value; }};
-    const buttons = (action === 'submit' ? ['submit'] : ['approve', 'return'])
+    // Curricula: approve-oloi, approve, return-draft, return-ched. Program requests: approve, return.
+    const buttons = (action === 'submit' ? ['submit'] : ['approve-oloi', 'approve', 'return-draft', 'return-ched', 'return'])
         .map(value => ({name: action === 'submit' ? '' : 'action', value: action === 'submit' ? '' : value,
             disabled: false, dataset: {}, textContent: value, isConnected: true,
             focus() { this.focused = true; }}));
@@ -74,7 +75,12 @@ test('centered confirmation cancels safely and submits the selected action once 
     const originalWindow = globalThis.window;
     const originalFormElement = globalThis.HTMLFormElement;
     try {
-        for (const [action, program] of ['submit', 'approve', 'return'].flatMap(action => [[action, false], [action, true]])) {
+        const cases = [
+            ['submit', false, /submit/i], ['approve-oloi', false, /send to CHED/], ['approve', false, /OLOI and CHED/],
+            ['return-draft', false, /draft corrections/], ['return-ched', false, /accordance with CHED/],
+            ['submit', true, /submit program/i], ['approve', true, /approve program/i], ['return', true, /return program/i],
+        ];
+        for (const [action, program, title] of cases) {
             const state = fixture(action);
             if (program) state.form.dataset.programRequest = 'true';
             const before = JSON.stringify(state.form.dataset);
@@ -83,7 +89,7 @@ test('centered confirmation cancels safely and submits the selected action once 
             assert.equal(state.fields['[data-confirm-initial]'].focused, true);
             assert.equal(document.body.style.overflow, 'hidden');
             assert.match(state.fields['[data-confirm-curriculum]'].textContent, /BSFT_2024/);
-            assert.ok(state.fields['#confirmation-title'].textContent.toLowerCase().includes(action));
+            assert.match(state.fields['#confirmation-title'].textContent, title);
             if (program) assert.match(state.fields['#confirmation-title'].textContent, /program/);
             state.click('[data-confirm-cancel]');
             assert.equal(await cancelled, true);
@@ -129,19 +135,22 @@ test('centered confirmation cancels safely and submits the selected action once 
     }
 });
 
-test('return requires remarks before opening the confirmation dialog', async () => {
+test('every return requires remarks before opening the confirmation dialog', async () => {
     const originalDocument = globalThis.document;
     const originalWindow = globalThis.window;
     const originalFormElement = globalThis.HTMLFormElement;
     try {
-        const state = fixture('return');
-        state.remarks.value = '';
-        assert.equal(await state.submit(), true);
-        assert.equal(state.dialog.openCount, 0);
-        assert.equal(state.added.length, 0);
-        assert.equal(state.error.hidden, false);
-        assert.equal(state.remarks.focused, true);
-        assert.ok(state.buttons.every(button => !button.disabled));
+        for (const action of ['return-draft', 'return-ched', 'return']) {
+            const state = fixture(action);
+            if (action === 'return') state.form.dataset.programRequest = 'true';
+            state.remarks.value = '';
+            assert.equal(await state.submit(), true);
+            assert.equal(state.dialog.openCount, 0);
+            assert.equal(state.added.length, 0);
+            assert.equal(state.error.hidden, false);
+            assert.equal(state.remarks.focused, true);
+            assert.ok(state.buttons.every(button => !button.disabled));
+        }
     } finally {
         globalThis.document = originalDocument;
         globalThis.window = originalWindow;

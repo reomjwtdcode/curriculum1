@@ -19,7 +19,7 @@ CLSU departments write curricula (the list of subjects a student takes, year by 
 | Role | What they do here |
 |---|---|
 | **Department Chair** | Enters curricula (typed in, or read from a PDF) for the programs assigned to them, edits them, submits them for review, downloads both PDFs. |
-| **OLOI** | Reviews submitted curricula: approves them or returns them with remarks. Sees every curriculum. Does **not** download PDFs. |
+| **OLOI** | Reviews submitted curricula: approves them (alone, waiting for CHED, or together with CHED) or returns them with remarks and a reason. Records CHED's decision, because CHED is not a user. Sees every curriculum. Does **not** download PDFs. |
 | **Admin (= OAD, Office of Admissions)** | Manages who has access, fixes version numbers, resets reviews, enters the BOR Resolution No. and form code for the OAD Checklist, downloads both PDFs. |
 
 ## 2. The life of a curriculum
@@ -33,10 +33,18 @@ CLSU departments write curricula (the list of subjects a student takes, year by 
           └──────────┘                               │
                 │ Chair clicks Submit                │ Chair fixes it and
                 ▼                                    │ submits again
-          ┌──────────┐   OLOI clicks Return    ┌──────────┐
-          │submitted │────────(remarks)───────►│ returned │
-          └──────────┘                         └──────────┘
-                │ OLOI clicks Approve
+          ┌──────────┐   OLOI returns it       ┌──────────┐
+          │submitted │──(remarks + reason:────►│ returned │
+          └──────────┘   draft corrections or  └──────────┘
+                │        CHED corrections)           ▲
+                │ OLOI: "Approved by OLOI,           │ OLOI: "Return for corrections
+                │  waiting for CHED"                 │  in accordance with CHED"
+                ▼                                    │
+          ┌───────────────┐                          │
+          │ awaiting_ched │──────────────────────────┘
+          └───────────────┘   still a proposal, locked
+                │ OLOI records "Approved by CHED"
+                │ (OLOI can also pick "Approved by OLOI and CHED" straight from submitted)
                 ▼
           ┌──────────┐   becomes a PUBLICATION (table: curriculum_publications)
           │ approved │   gets the next VERSION number (V1, V2, …)
@@ -45,9 +53,11 @@ CLSU departments write curricula (the list of subjects a student takes, year by 
                 │
                 │ Later, the Chair edits this approved curriculum
                 ▼
-   a NEW proposal in the same SERIES ──► draft → submitted → approved = V2
+   a NEW proposal in the same SERIES ──► draft → submitted → (awaiting_ched) → approved = V2
    (V1 stays untouched as history)
 ```
+
+The approval stages and return reasons are described in [28_Approval_Stages.md](28_Approval_Stages.md).
 
 Two things that often confuse people:
 
@@ -61,12 +71,13 @@ Learn these first; most of the code is built around them.
 | Word | Meaning | Where it lives |
 |---|---|---|
 | **Curriculum record** (or just *record*) | One curriculum, as a PHP array: program, label, effective year, status, subjects, outcomes… Its ID looks like `manual-<hash>` or `import-<hash>`. | `source_record` JSON column + a few real columns; `Data/Curriculum/CurriculumRecord` is the typed version |
-| **Proposal** | A record that is not approved yet (draft, submitted or returned). | `curriculum_proposals`, model `Models/Cais/CurriculumProposal` |
+| **Proposal** | A record that is not approved yet (draft, submitted, returned or awaiting_ched). | `curriculum_proposals`, model `Models/Cais/CurriculumProposal` |
 | **Publication** | An approved, official version. | `curriculum_publications`, model `Models/Cais/CurriculumPublication` |
 | **Series** | All versions of the same curriculum (V1, V2, V3…). They share a `series_id`. | column `series_id` |
 | **Version** | The number of an approved curriculum in its series. Proposals have none; approval gives the next number. | column `version` |
 | **Official version** | A version that counts for numbering and "is this the latest?": approved, or approved and later reset to draft by Admin (it keeps its number). | `ApprovalStatus::isOfficialVersion()`, `CurriculumPublication::officialVersions()` |
-| **Status** | `draft`, `submitted`, `returned` or `approved` (curricula and program requests use the same four). In code, always write the constants `ApprovalStatus::DRAFT` etc.; a test fails if anyone types the words by hand. Display names: `ApprovalStatus::LABELS`. | `Services/Curriculum/Approval/ApprovalStatus`; column `status` (shown as `approval_status` in record arrays) |
+| **Status** | `draft`, `submitted`, `returned`, `awaiting_ched` (curricula only: approved by OLOI, waiting for CHED) or `approved`. Program requests use the other four. In code, always write the constants `ApprovalStatus::DRAFT` etc.; a test fails if anyone types the words by hand. Display names: `ApprovalStatus::LABELS`. |
+| **Return reason** | Why OLOI returned a curriculum: `draft_corrections` or `ched_corrections`. Saved as `return_reason` on the record (while returned) and on the history entry. | `ApprovalStatus::RETURN_REASONS`, `returnReasonText()` | `Services/Curriculum/Approval/ApprovalStatus`; column `status` (shown as `approval_status` in record arrays) |
 | **Active** | The version a program actually uses (`curriculum_versions.status = 1`). Not set by this module yet. | `curriculum_versions` |
 | **Removed** | Hidden from the app, but kept in the database. Ask for visible rows with `->notRemoved()`. | column `removed_at`; `Models/Cais/Concerns/CanBeRemoved` |
 | **Snapshot / `source_record`** | The full JSON copy of a record stored on its row. | JSON column |
@@ -154,15 +165,15 @@ The PDF reader is the hardest file in the project (PDFs are positioned text, not
 
 ### C. Submit, then approve (or return)
 
-1. `resources/views/curriculum/shared/approval/partials/actions.blade.php` — the Submit / Approve / Return buttons. Each is a form posting to `POST /curricula/{id}/approval`.
-2. `Http/Requests/Curriculum/ApprovalRequest` — action, confirmation, remarks.
+1. `resources/views/curriculum/shared/approval/partials/actions.blade.php` — the Submit button (Chair) and OLOI's decision buttons. Each is a form posting to `POST /curricula/{id}/approval` with an `action`: `submit`, `approve-oloi`, `approve`, `return-draft` or `return-ched`.
+2. `Http/Requests/Curriculum/ApprovalRequest` — action, confirmation, remarks (required for both returns).
 3. `Shared/ApprovalActionController::store` → `Services/Curriculum/Approval/ApprovalService::transition`. Inside one database transaction it:
    - finds the record (`Catalog/Snapshots::find`) and locks it;
    - checks the user may do this action (`AccessScope::canSubmit`; `curricula.approve` / `curricula.return` permissions for OLOI);
-   - checks the status move is allowed (draft/returned → submitted, submitted → approved or returned) and that the content is complete;
-   - writes the new status and adds a line to `approval_history`.
-4. **Only on approve:** it gives the record the next version number and calls `Publication/Publisher::publish`. That creates the `tbl_curriculum`, `curriculum_versions` (status 0) and `tbl_subjects` rows, plus the `curriculum_publications` row. The old proposal row is kept and points to it (`official_record_id`).
-5. Where OLOI finds submitted curricula: `GET /curricula/approvals` → `Oloi/ApprovalQueueController::index` → `Approval/ApprovalListService::listing` → `curriculum/oloi/approval/index.blade.php`. Chairs track theirs at `/curricula/approval-status` (`Chair/ApprovalStatusController`).
+   - checks the status move is allowed and that the content is complete. Chair: draft/returned → submitted. OLOI: the moves in `ApprovalService::DECISIONS` (for example `return-draft` only from submitted);
+   - writes the new status (and the return reason, if any) and adds a line to `approval_history`.
+4. **Only on `approve` (approved by OLOI and CHED):** it gives the record the next version number and calls `Publication/Publisher::publish`. That creates the `tbl_curriculum`, `curriculum_versions` (status 0) and `tbl_subjects` rows, plus the `curriculum_publications` row. The old proposal row is kept and points to it (`official_record_id`).
+5. Where OLOI finds submitted curricula (and, with the "Waiting for CHED" filter, those to follow up with CHED): `GET /curricula/approvals` → `Oloi/ApprovalQueueController::index` → `Approval/ApprovalListService::listing` → `curriculum/oloi/approval/index.blade.php`. Chairs track theirs at `/curricula/approval-status` (`Chair/ApprovalStatusController`).
 
 ### D. Edit an approved curriculum (makes the next version)
 
