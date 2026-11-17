@@ -334,6 +334,9 @@ still builds and decorates every subject (60,000 at 1000 curricula). That is exa
 and 5b–5d (list pages) would remove. The developer's local database has 49 curricula today.
 
 ## Step 6 — Clean up names and repeats ✅ DONE (Nov 17)
+- Pagination template naming (Nov 17): renamed `tailwind.blade.php` to `numbered.blade.php` and
+  `simple-tailwind.blade.php` to `previous-next.blade.php` under `resources/views/vendor/pagination/`.
+  `AppServiceProvider` explicitly registers both defaults, preserving existing `links()` calls and markup.
 - ✅ Split `ImportStore` (it saves, validates, and builds the catalog). Done Nov 17, code moved without changes:
   - `Validation/ChecklistRows` now holds the row checks: `validate()` (was `validateRows()`),
     `validateUnfinished()` (was `validateUnfinishedRows()`) and the `FIELDS` constant.
@@ -366,14 +369,19 @@ and 5b–5d (list pages) would remove. The developer's local database has 49 cur
   - New test `test_failed_html_removal_shows_the_error_on_the_catalog` covers the error path, which had no test before.
   - Tests: 190 passed, 2 skipped.
 
-## Step 7 — Remove the duplicate JSON fields (code done Nov 17; real-database migration pending)
+## Step 7 — Remove the duplicate JSON fields ✅ DONE (Nov 17; migration applied to the local CAIS DB)
 Since Step 3, `approval_status`, `version`, `series_id` and `program_id` exist both in `source_record` and as columns,
 kept equal by `SyncsRecordColumns`. About 146 reads in 25 files still use the JSON copies.
 Move those reads to the columns (gradually; Step 5 moves the catalog), then make the columns the source of truth:
 write them directly, stop storing the four fields in `source_record`, and remove or invert the `saving` sync.
 **Done when:** the four fields are stored only in columns and no code reads them from `source_record`.
 
-### Step 7 results (code done Nov 17; migration on the real database pending the developer's backup)
+### Step 7 results (code done Nov 17; migration applied to the developer's local CAIS database on Nov 17)
+**Applied Nov 17, 2026** at the developer's request, in the same run as
+`2026_11_17_000002_create_curriculum_oad_details` (batch 6):
+`php artisan migrate --database=cais_migrations --path=database/migrations/cais` (254 ms).
+- Afterwards, the 26 live publications read back with status, version and program from the columns.
+- Rollback, if ever needed: `down()` writes the four fields back into `source_record` from the columns.
 The approach changed from the plan above: instead of editing ~146 array reads, the change sits at the one place
 rows are read. That also removed the dependency on Step 5. The other ~135 reads work on arrays and needed no changes.
 - **Reading:** `App\Models\Cais\Concerns\StoresRecordFieldsInColumns` (replaces `SyncsRecordColumns`) gives both
@@ -544,6 +552,92 @@ Do each item separately, with the full test suite before and after.
    - Do it one folder at a time (controllers, then each `Services/Curriculum/{Domain}`, then models and `Data`).
      Combine it with Step 8 item 5 (Pint/line length) where they touch the same files, so the diffs stay small.
    - Comments only; no behaviour changes.
+
+## Step 10 — Make the codebase easier to understand (from the Nov 17, 2026 review)
+The Nov 17 review found the code safe but inconsistent, and the developer guide out of date. Items, in the agreed
+order; each is explained to the developer and approved before it starts:
+1. ✅ **Rewrite the developer guide** (`MD/Codebase_Explained.md`). Done Nov 17.
+2. ✅ **Renames so names tell the truth:** `ChecklistPdf` → Program of Study names; the two `ApprovalController`
+   classes (`Oloi\` queue vs `Shared\` action); move `OadDetailsService` out of `Export/`. Done Nov 17.
+3. ✅ **One status list and one shared lookup:** a status list instead of ~100 hand-typed
+   `'approved'`/`'draft'`/`'submitted'`/`'returned'` strings; a model query for "this record, not removed"
+   (repeated in 8 services); one rule for "official versions of a series" (3c). Done Nov 17.
+4. **One reply helper and one permission rule:** the copy-pasted "JSON or redirect" block in 4 controllers
+   (and mixed 302/303 redirects); `hasPermissionTo` (throws when a permission is not seeded) vs `checkPermissionTo`.
+5. Then the remaining Step 8 and Step 9 items.
+
+### Item 1 results (Nov 17)
+- `MD/Codebase_Explained.md` went from ~1,100 lines to ~400, in two parts:
+  - **Part 1, start here:** who uses the module, a picture of a curriculum's life (draft → submitted →
+    returned/approved → next version), a glossary of the module's own words (proposal, publication, series,
+    version, active, removed, working draft, OAD details…), how one click travels, and five walkthroughs with the
+    exact files in order (open the catalog, save a curriculum, submit/approve, edit → next version, PDFs).
+  - **Part 2, reference:** folder map, access rules, where to change things, when something breaks, settings,
+    commands, tests, CAIS integration, general Laravel/PHP terms.
+- **Removed:** dated change notes (Oct 22, Nov 2, Nov 9, Oct 24) and stale descriptions:
+  - JSON file storage (removed Nov 16);
+  - the class `CatalogPage` (now `CatalogPageQuery`);
+  - view and JS files that no longer exist (`curriculum/explorer.blade.php`, `explorer.js`, `entry.js`);
+  - "publish when database catalog mode is enabled" (saves now create proposals; publication happens on approval).
+  The previous text is in git history (`git show 7d45fd5:MD/Codebase_Explained.md`).
+- Kept and re-checked against the code: the integration table, where-to-change and troubleshooting tables, the
+  access rules, the pagination and OAD notes.
+- `AGENTS.md` now points to section 5 (walkthrough B) instead of the old sections 9 and 10.
+- Documentation only; no code changed.
+
+### Item 2 results (Nov 17) — names only, no behaviour change
+Done as three separate steps, each followed by the full suite and a `route:list` comparison.
+- **2a, Program of Study names:**
+  - `Export/ChecklistPdf` → `Export/ProgramOfStudyPdf`; `Export/PdfPageFrame` → `Export/ProgramOfStudyPageFrame`.
+  - Views: `catalog/pdf` → `catalog/program-of-study-pdf`, `catalog/pdf-table` → `catalog/program-of-study-table`,
+    `catalog/oad-pdf` → `catalog/oad-checklist-pdf`.
+  - `CatalogController::download()` → `downloadProgramOfStudy()`.
+  - Route names `curricula.download` → `curricula.download.program-of-study` and `curricula.download.oad` →
+    `curricula.download.oad-checklist`. **URLs unchanged** (`/curricula/{id}/download`, `…/download/oad-checklist`).
+  - `MD/23_Approved_Checklist_Downloads.md` → `MD/23_Approved_PDF_Downloads.md`; links updated in MD/24–26, the guide,
+    `docs/curriculum-module.md` and `docs/design-reference.md`.
+  - Also fixed a stale sentence in `docs/curriculum-module.md` ("All existing roles can download"; OLOI cannot since Nov 17).
+- **2b, approval controllers:** `Oloi\ApprovalController` → `Oloi\ApprovalQueueController` (OLOI's queue) and
+  `Shared\ApprovalController` → `Shared\ApprovalActionController` (submit/approve/return). The `as OloiApprovalController`
+  alias in `routes/web.php` is gone. Route URLs, names and guards unchanged.
+- **2c:** `Export/OadDetailsService` → `Publication/OadDetailsService` (OAD details belong to an approved version;
+  `Export/` now only builds PDFs).
+- **Checks:** 242 passed, 2 skipped after each step (same as before). `route:list` differed only in the two download
+  route names (2a) and the two controller class names (2b). No old name is left in `app/`, `routes/`, `resources/`,
+  `tests/` or `config/`. The regenerated BSIT OAD Checklist has exactly the same text as before the renames.
+- Older history entries above still use the old names on purpose.
+- Not changed: `ImportStore::preview()`'s check for old backup JSON files is deliberate (it keeps old IDs reserved).
+
+### Item 3 results (Nov 17)
+Developer's choices: **constants, not an enum** (statuses travel as plain strings in columns, arrays, JSON and Blade;
+matches `Roles`), and do 3c after 3a and 3b.
+- **3a, one status list:** new `Services/Curriculum/Approval/ApprovalStatus` with `DRAFT`, `SUBMITTED`, `RETURNED`,
+  `APPROVED`, `LABELS` (moved from `Catalog/ListService::STATUSES`, same order and wording) and `of($record)`
+  (a missing status means draft).
+  - About 110 hand-typed statuses in 26 PHP/Blade files now use the constants; the 15 `?? 'draft'` fallbacks use `of()`.
+    Program requests use the same constants (same four statuses, same meaning).
+  - Blade views import the class with `@use(...)` on their first line.
+  - The fallbacks `?? ''` and `?? 'draft'` were both turned into `of()`; for comparisons with approved/returned they
+    give the same answer.
+  - **Visible changes (approved):** the catalog summary card says "For Approval" (was "For approval"), and the status
+    badge shows an unexpected status as-is instead of "Draft". The badge writes its CSS class names in full so
+    Tailwind keeps them.
+  - **Guard test** `tests/Unit/NoHandTypedStatusesTest.php` fails if anyone types a status by hand in `app/` or
+    `resources/views/` outside `ApprovalStatus`.
+- **3b, "not removed":** `Models/Cais/Concerns/CanBeRemoved` adds `->notRemoved()` to `CurriculumPublication` and
+  `CurriculumProposal`. All 16 `whereNull('removed_at')` in services use it, and so does `CurriculumProposal::open()`.
+- **3c, one "official version" rule:** "approved, or approved then reset to draft (`approval_reset_at`)" was written
+  4 times (`ApprovalService` numbering, `Publisher::checkRevision`, `RevisionService::save`, and negated in
+  `Snapshots::supersededDrafts`).
+  - Now `ApprovalStatus::isOfficialVersion($record)` (works on proposals and publications) and
+    `CurriculumPublication::officialVersions($courseId, $seriesId)` (not removed, this series, official).
+  - Two copies used to find the series in PHP (`$record['series_id'] ?? $record['id']`) and one in SQL
+    (`series_id` column). Same answer: the column is always filled, with the row's own ID for a series' first version.
+  - New test: editing an older version is refused while a newer approved **or reset** version exists, and allowed once
+    that version is removed. This path had no test before.
+- **Tests:** 254 passed, 2 skipped (242 before; +12 new: `ApprovalStatusTest`, `NoHandTypedStatusesTest`,
+  `CurriculumStatusBadgeTest`, `NotRemovedScopeTest`, `OfficialVersionsTest`). Existing approval, numbering and
+  revision tests pass unchanged.
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)

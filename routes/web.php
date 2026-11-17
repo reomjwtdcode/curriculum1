@@ -3,8 +3,8 @@
 use App\Http\Controllers\Curriculum\Admin\AccessController;
 use App\Http\Controllers\Curriculum\Chair\ApprovalStatusController;
 use App\Http\Controllers\Curriculum\Chair\EntryController;
-use App\Http\Controllers\Curriculum\Oloi\ApprovalController as OloiApprovalController;
-use App\Http\Controllers\Curriculum\Shared\ApprovalController;
+use App\Http\Controllers\Curriculum\Oloi\ApprovalQueueController;
+use App\Http\Controllers\Curriculum\Shared\ApprovalActionController;
 use App\Http\Controllers\Curriculum\Shared\CatalogController;
 use App\Http\Controllers\Curriculum\Shared\DraftController;
 use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
@@ -40,16 +40,20 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
             ->middleware(['can:curricula.manage-review', 'throttle:curriculum-save'])->name('curricula.review.manage');
         Route::put('/curricula/{curriculum}/version', [\App\Http\Controllers\Curriculum\Admin\VersionController::class, 'update'])
             ->middleware(['can:curricula.manage-version', 'throttle:curriculum-save'])->name('curricula.version.update');
+        Route::put('/curricula/{curriculum}/oad-details', [\App\Http\Controllers\Curriculum\Admin\OadDetailsController::class, 'update'])
+            ->middleware(['can:curricula.manage-oad-details', 'throttle:curriculum-save'])->name('curricula.oad-details.update');
         Route::delete('/curricula/{curriculum}', [RemovalController::class, 'destroy'])
             ->middleware(['can:curricula.remove', 'throttle:curriculum-save'])->name('curricula.destroy');
-        Route::get('/curricula/{curriculum}/download', [CatalogController::class, 'download'])
-            ->middleware('throttle:20,1')->name('curricula.download');
+        Route::get('/curricula/{curriculum}/download', [CatalogController::class, 'downloadProgramOfStudy'])
+            ->middleware('throttle:20,1')->name('curricula.download.program-of-study');
+        Route::get('/curricula/{curriculum}/download/oad-checklist', [CatalogController::class, 'downloadOadChecklist'])
+            ->middleware('throttle:20,1')->name('curricula.download.oad-checklist');
         Route::get('/curricula/programs', [ProgramController::class, 'index'])->name('curricula.programs');
         Route::get('/curricula/programs/{program}', [ProgramController::class, 'show'])->whereUuid('program')->name('curricula.programs.show');
         Route::post('/curricula/programs/{program}/review', [ProgramController::class, 'transition'])->whereUuid('program')->middleware('throttle:curriculum-save')->name('curricula.programs.review');
-        Route::get('/curricula/approvals', [OloiApprovalController::class, 'index'])->middleware('can:curricula.approve')->name('curricula.approvals');
+        Route::get('/curricula/approvals', [ApprovalQueueController::class, 'index'])->middleware('can:curricula.approve')->name('curricula.approvals');
         Route::get('/curricula/approval-status', [ApprovalStatusController::class, 'index'])->middleware('can:curricula.view-assigned')->name('curricula.approval-status');
-        Route::post('/curricula/{curriculum}/approval', [ApprovalController::class, 'store'])
+        Route::post('/curricula/{curriculum}/approval', [ApprovalActionController::class, 'store'])
             ->middleware('throttle:curriculum-save')->name('curricula.approval');
             
         Route::prefix('curricula')->middleware('can:import-curricula')->group(function () {

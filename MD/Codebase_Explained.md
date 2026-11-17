@@ -1,1090 +1,366 @@
-# Understanding the Curriculum Management Codebase
+# How the Curriculum Module Works
 
-This is the one developer guide for the module (it absorbed the former `MD/22_Developer_Start_Here.md` on Nov 17, 2026). For a quick start, read section 1, then **Where to make common changes** in section 22 and the integration table in section 23. Feature rules live in `MD/19`, `MD/23`–`MD/26`; cleanup history in `MD/27_Cleanup_Plan.md`.
+This is the one developer guide for the module.
 
-## November 9 readability update
+- **Part 1 (sections 1–5) is the "start here" part.** Read it first: what the app does, the words it uses, and five walkthroughs that follow one click through the exact files.
+- **Part 2 (sections 6–12) is reference.** Look things up there when you need them.
+- Feature rules live in `MD/19`, `MD/23`–`MD/26`. The database tables are drawn in `docs/curriculum-erd.md`. What changed and when is recorded in `MD/27_Cleanup_Plan.md`, not here.
 
-Page factories now show draft loading and revision preparation with explicit variables and dependencies. Catalog status filtering, pagination and comparison have named methods, with explicit Blade output keys. Approval listing dependencies are constructor arguments and its row construction uses a direct loop. Entry saving separates source persistence from optional proposal staging. The editor uses one unfinished-save request handler, removes an unreachable rendering branch, and names selection messages and rendering functions by purpose. Catalog request variables distinguish cancellation, request ordering and search timing. The root Blade view selects its browser module with readable conditions. Routes, permissions, schemas, source data and response contracts are unchanged.
+You do not need to memorize this codebase. Follow one action from start to end; the other actions reuse the same parts.
 
-This explains the application, with the controller and catalog architecture updated on October 22, 2026 after studying the supplied CLSU-CAIS-main reference archive. Later updates in this document supersede historical workflow examples. It covers our application and how its pieces work together, rather than every line inside third-party packages.
+---
 
-**You do not need to memorize this codebase to understand it.** Start by following one action from beginning to end. Once that makes sense, the other actions reuse many of the same parts.
+# Part 1 — Start here
 
-This is one explanation document, created at your request. Future work should not automatically add explanation or guideline Markdown files.
+## 1. What the module does
 
-## 1. Start with this mental model
+CLSU departments write curricula (the list of subjects a student takes, year by year). This module lets them enter a curriculum, send it for review, get it approved, and download the official forms.
 
-The application has two sides:
+| Role | What they do here |
+|---|---|
+| **Department Chair** | Enters curricula (typed in, or read from a PDF) for the programs assigned to them, edits them, submits them for review, downloads both PDFs. |
+| **OLOI** | Reviews submitted curricula: approves them or returns them with remarks. Sees every curriculum. Does **not** download PDFs. |
+| **Admin (= OAD, Office of Admissions)** | Manages who has access, fixes version numbers, resets reviews, enters the BOR Resolution No. and form code for the OAD Checklist, downloads both PDFs. |
 
-- **Browser:** shows the page and reacts when someone clicks or types. Blade generates the initial HTML; CSS styles it; JavaScript handles interactions.
-- **Server:** runs Laravel and PHP. It checks permission, validates input, reads PDFs, and saves or retrieves data.
-
-The browser cannot directly call a PHP class. It sends an HTTP request to a URL. Laravel connects that URL to PHP code through a route.
-
-Here is the usual journey:
+## 2. The life of a curriculum
 
 ```text
-User clicks something
-    |
-Browser sends a request
-    |
-Route identifies the controller method
-    |
-Middleware checks the request
-    |
-Request validation checks the input
-    |
-Controller asks a factory or service to do the work
-    |
-Service reads files or uses models to access the database
-    |
-Controller returns HTML or JSON
-    |
-Browser displays the result
+ Chair types it in, or uploads a PDF
+                │
+                ▼
+          ┌──────────┐   saved as a PROPOSAL (table: curriculum_proposals)
+          │  draft   │◄──────────────────────────────┐
+          └──────────┘                               │
+                │ Chair clicks Submit                │ Chair fixes it and
+                ▼                                    │ submits again
+          ┌──────────┐   OLOI clicks Return    ┌──────────┐
+          │submitted │────────(remarks)───────►│ returned │
+          └──────────┘                         └──────────┘
+                │ OLOI clicks Approve
+                ▼
+          ┌──────────┐   becomes a PUBLICATION (table: curriculum_publications)
+          │ approved │   gets the next VERSION number (V1, V2, …)
+          └──────────┘   and is copied into the CAIS tables
+                │        (tbl_curriculum, tbl_subjects, curriculum_versions)
+                │
+                │ Later, the Chair edits this approved curriculum
+                ▼
+   a NEW proposal in the same SERIES ──► draft → submitted → approved = V2
+   (V1 stays untouched as history)
 ```
 
-Some requests only open a page. Others extract a PDF or save a curriculum. They do not all need every step above.
+Two things that often confuse people:
 
-### What each layer means
+- **Approved is not the same as active.** Approval publishes a version with `curriculum_versions.status = 0`. Choosing which version a program actually *uses* (status `1`) is a separate decision this module does not make yet.
+- **Removing does not delete.** "Remove" sets `removed_at` and hides the curriculum. The rows stay in the database.
 
-| Name | Plain explanation | Example here |
+## 3. The words this app uses
+
+Learn these first; most of the code is built around them.
+
+| Word | Meaning | Where it lives |
 |---|---|---|
-| Route | Connects a URL and HTTP method to an action | `/curricula/import` opens the import page |
-| Middleware | Checks a request before it reaches the action | Permission and CSRF checks |
-| Controller | Receives the request and delegates the work | `CatalogController` |
-| Form Request | Defines acceptable incoming input | `EntryRequest` |
-| Factory | Prepares the information needed to build a page | `PageFactory` |
-| DTO | Carries a defined set of values between classes | `ChecklistSubmission` |
-| Service | Performs a specific application task | `Publisher` |
-| Model | Represents and queries database records | `Subject` |
-| Repository | Provides a place to obtain catalog data | `CatalogRepository` |
-| View | Describes the HTML shown to the user | `import.blade.php` |
-| Resource | Gives JSON responses a consistent shape | `ModuleResponse` |
+| **Curriculum record** (or just *record*) | One curriculum, as a PHP array: program, label, effective year, status, subjects, outcomes… Its ID looks like `manual-<hash>` or `import-<hash>`. | `source_record` JSON column + a few real columns; `Data/Curriculum/CurriculumRecord` is the typed version |
+| **Proposal** | A record that is not approved yet (draft, submitted or returned). | `curriculum_proposals`, model `Models/Cais/CurriculumProposal` |
+| **Publication** | An approved, official version. | `curriculum_publications`, model `Models/Cais/CurriculumPublication` |
+| **Series** | All versions of the same curriculum (V1, V2, V3…). They share a `series_id`. | column `series_id` |
+| **Version** | The number of an approved curriculum in its series. Proposals have none; approval gives the next number. | column `version` |
+| **Official version** | A version that counts for numbering and "is this the latest?": approved, or approved and later reset to draft by Admin (it keeps its number). | `ApprovalStatus::isOfficialVersion()`, `CurriculumPublication::officialVersions()` |
+| **Status** | `draft`, `submitted`, `returned` or `approved` (curricula and program requests use the same four). In code, always write the constants `ApprovalStatus::DRAFT` etc.; a test fails if anyone types the words by hand. Display names: `ApprovalStatus::LABELS`. | `Services/Curriculum/Approval/ApprovalStatus`; column `status` (shown as `approval_status` in record arrays) |
+| **Active** | The version a program actually uses (`curriculum_versions.status = 1`). Not set by this module yet. | `curriculum_versions` |
+| **Removed** | Hidden from the app, but kept in the database. Ask for visible rows with `->notRemoved()`. | column `removed_at`; `Models/Cais/Concerns/CanBeRemoved` |
+| **Snapshot / `source_record`** | The full JSON copy of a record stored on its row. | JSON column |
+| **Catalog** | The list the main page shows, built fresh on every request from the saved records the user may see. Not a table. | `Services/Curriculum/Catalog/` |
+| **Subject row** | One line of the curriculum. Its `entry_type` is **Checklist course** (a normal subject), **Elective slot** (a placeholder like `ITELEC 4___`) or **Elective option** (one of the choices for a slot; does not count toward totals). | inside the record's `subjects` |
+| **Working draft** | An *unfinished* entry form saved so the Chair can continue later. Not a proposal yet. | `curriculum_working_drafts`, model `Models/Curriculum/WorkingDraft` |
+| **Program request** | A Chair's request to add a new program that is not in the list yet; OLOI reviews it. | `curriculum_program_requests`, model `Models/Curriculum/RequestedProgram` |
+| **Manifest** | The supplied list of colleges, departments, programs and majors. | `database/imports/clsu-programs.json`, read by `Reference/ProgramManifest` |
+| **Mapping** | Which real CAIS `course_id` / `major_id` a manifest program belongs to. | `config/curriculum_publication.php`, `Reference/ProgramMappings` |
+| **CAIS host tables** | The university system's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`). We write to them only when a curriculum is approved. | `Models/Cais/` |
+| **Program of Study** | The first PDF: outcomes, curriculum map and the subject tables (OVPAA/CHED format). | `Export/ProgramOfStudyPdf` |
+| **OAD Checklist** | The second PDF: the Office of Admissions grade checklist. | `Export/OadChecklistPdf` |
+| **OAD details** | The BOR Resolution No. and form code that Admin enters for the OAD Checklist. | `curriculum_oad_details`, model `Models/Cais/OadDetail` |
+| **AccessScope** | The one class that answers "may this user see/edit/download *this* curriculum?" | `Services/Curriculum/Access/AccessScope` |
 
-You can remember the main distinction as: **controller coordinates, service works, model accesses records, view displays.**
+> **Careful with the word "checklist".** In most of the code it means *the list of subject rows* (`ChecklistRows`, `checklist-table.blade.php`). The one exception is the **OAD Checklist** PDF, whose classes all start with `Oad`.
 
-## 2. The folders
+## 4. How one click travels
 
-### Role-based HTTP and view folders (November 2, 2026)
+Every action goes through the same layers. Not every action uses every layer.
 
-Controllers under `Http/Controllers/Curriculum/` now use `Admin/`, `Chair/`, `Oloi/` and `Shared/`. Admin contains access management; Chair contains entry/import and approval-status pages; Oloi contains the approval queue. Shared contains the catalog, drafts, revisions, removal, program requests, approval transitions and local role preview. Approval transitions remain shared because submission and review are actions by different roles. Route Gates and service authorization remain the access boundaries; directory placement grants no permissions.
+```text
+Browser (Blade HTML + JavaScript in public/js/)
+   │  sends a request to a URL
+   ▼
+routes/web.php ............ which controller method handles this URL, and a coarse role check ("can:…")
+   ▼
+Form Request .............. is the input valid? (app/Http/Requests/Curriculum/)
+   ▼
+Controller ................ hands the work to a factory or service, then replies (app/Http/Controllers/Curriculum/{Admin,Chair,Oloi,Shared}/)
+   ▼
+Page factory or Service ... prepares a page (app/Factories/) or does the work (app/Services/Curriculum/)
+   │                        Record-level permission checks happen here, through AccessScope.
+   ▼
+Model ..................... reads and writes database rows (app/Models/)
+   ▼
+Reply ..................... a page, a redirect, or JSON (`ModuleResponse`)
+```
 
-Views under `resources/views/curriculum/` use matching lowercase `admin/`, `chair/`, `oloi/` and `shared/` folders. The approval queue and status pages include one shared listing. Manual entry and its editor partials stay shared because Admin revision editing reuses them; PDF import belongs to Chair. Catalog, program requests, drafts, review actions and the local role preview are shared. Services, models, requests and factories retain their responsibility-based organization. URLs, route names, payloads and browser module names are unchanged.
+**Every page uses the same outer file.** Controllers return `view('index', …)`. [index.blade.php](../resources/views/index.blade.php) is the page shell (layout, CSRF token, messages). It includes the actual screen named in `$screen`, e.g. `curriculum.shared.entry.manual` → `resources/views/curriculum/shared/entry/manual.blade.php`. It also writes `data-curriculum-page` on `<body>`, and [public/js/app.js](../public/js/app.js) uses that to load the right JavaScript:
 
-### Naming update (November 2, 2026)
+| `data-curriculum-page` | JavaScript loaded |
+|---|---|
+| `explorer` | `catalog/catalog-page.js` |
+| `entry` | `entry/entry-page.js` |
+| `approval` | `approval/approval-page.js` |
+| `programs` | `programs/program-page.js` |
+| `access` | `access/access-page.js` |
 
-Keep `Curriculum` as the module folder within Laravel's controller, request, service, factory, DTO and resource layers. Inside that namespace, name classes by their responsibility: `AccessRequest`, `ApprovalController`, `EntryService`, `PageFactory` and `PageData`. The catalog entry controller is `CatalogController`; permission scoping is `AccessScope`; the shared JSON envelope is `ModuleResponse`. This removes the repeated `Curriculum` prefix from 35 filenames and their class references.
+All `fetch()` calls go through `public/js/shared/http.js`.
 
-The four module access/workflow models now live in `Models/Curriculum/`: `ProgramAssignment`, `RequestedProgram` (a chair's request for a new program; renamed from `ProgramRequest` on Nov 17, 2026 so it no longer shares a name with the `ProgramRequest` form request), `ProgramMajor` and `WorkingDraft`. Each explicitly maps to its existing `curriculum_*` table. Their relationships, user references, connection selection, keys and stored values are preserved. `Models/Cais/` continues to hold the integration models; shared authentication models remain in `Models/`. Middleware, commands, Blade components and test classes retain their domain-specific names. Database tables, stored records, route names, URLs and permissions retain their existing identifiers. The tables and examples below use the new PHP class names. The reference archive recorded for the earlier architectural review is `CLSU-CAIS-main`; these naming changes preserve the existing Laravel layers and CAIS technical standard.
+## 5. Five walkthroughs
 
-Paths below are relative to the project root.
+Open the files in this order and read **only the method named**. For each step, ask: *what comes in, and what goes out?* Paths are relative to `app/` unless they start with `routes/`, `resources/` or `public/`.
+
+### A. Open the catalog (the main page)
+
+1. `routes/web.php` — `GET /` → `CatalogController::index`.
+2. `Http/Controllers/Curriculum/Shared/CatalogController::index` — asks the page factory; replies with a page, or with JSON when the page's JavaScript is refreshing itself.
+3. `Factories/Curriculum/PageFactory::catalog` → `CatalogPageFactory::make` — reads the filters from the URL (`CatalogQueryValidator`, `Data/Curriculum/CatalogPageQuery`).
+4. `Services/Curriculum/Catalog/CatalogRepository::load` — loads the manifest and calls `SavedCurricula::addTo`.
+5. `Catalog/SavedCurricula::addTo` — reads all proposals and publications (`Snapshots::all`), keeps only the ones this user may see (`AccessScope::viewChecker`), and turns them into catalog lines.
+6. `Catalog/CatalogExplorer` — adds totals, filters, groups the subjects by year and semester.
+7. `resources/views/curriculum/shared/catalog/index.blade.php` → `curricula.blade.php` (one curriculum, or the list), `subjects.blade.php`, `comparison.blade.php`, `history.blade.php`.
+8. `public/js/catalog/catalog-page.js` — filters and tabs; asks the server for new HTML without reloading the page.
+
+### B. Save a new curriculum (manual entry, or PDF import)
+
+**Manual entry**
+
+1. `GET /curricula/create` → `Chair/EntryController::create` → `PageFactory::manual` → screen `curriculum/shared/entry/manual.blade.php`.
+2. `public/js/entry/entry-page.js` — the editor: rows, totals (`checklist.js`), prerequisites (`prerequisites.js`), outcomes (`program-outcomes.js`), curriculum map (`curriculum-map.js`). Submitting posts to `POST /curricula/manual`.
+3. `Http/Requests/Curriculum/EntryRequest` — checks the input; `submission()` packs it into `Data/Curriculum/ChecklistSubmission`.
+4. `Chair/EntryController::storeManual` → `Services/Curriculum/Import/EntryService::saveManual`.
+5. `Import/ImportStore::saveManual` — checks the rows (`Validation/ChecklistRows`) and builds the record. `ManualDraftIdentity` makes sure a retried form does not create a second copy.
+6. `Draft/ProposalStore::stage` — checks the Chair may create for this program (`AccessScope::canCreate`), then saves the record as a **draft proposal** in `curriculum_proposals`. Nothing is written to the CAIS tables yet.
+7. The browser is sent to `/?curriculum=<id>`.
+
+**PDF import** is the same from step 3 on, with two steps before it:
+
+1. `GET /curricula/import` → `EntryController::import` → screen `curriculum/chair/entry/import.blade.php`.
+2. Uploading posts to `POST /curricula/extract` → `EntryController::extract` → `EntryService::extract` → `ImportStore::preview`. That checks the filename (`Validation/Filename`), rejects duplicate PDFs, reads the PDF (`Import/ProgramOfStudyExtractor`) and keeps the PDF privately. The Chair corrects the rows, then saves with `POST /curricula/imports` → `EntryController::storeImport` → `EntryService::saveImport` → `ImportStore::save` → `ProposalStore::stage`.
+
+The PDF reader is the hardest file in the project (PDFs are positioned text, not tables). Leave it for last.
+
+### C. Submit, then approve (or return)
+
+1. `resources/views/curriculum/shared/approval/partials/actions.blade.php` — the Submit / Approve / Return buttons. Each is a form posting to `POST /curricula/{id}/approval`.
+2. `Http/Requests/Curriculum/ApprovalRequest` — action, confirmation, remarks.
+3. `Shared/ApprovalActionController::store` → `Services/Curriculum/Approval/ApprovalService::transition`. Inside one database transaction it:
+   - finds the record (`Catalog/Snapshots::find`) and locks it;
+   - checks the user may do this action (`AccessScope::canSubmit`; `curricula.approve` / `curricula.return` permissions for OLOI);
+   - checks the status move is allowed (draft/returned → submitted, submitted → approved or returned) and that the content is complete;
+   - writes the new status and adds a line to `approval_history`.
+4. **Only on approve:** it gives the record the next version number and calls `Publication/Publisher::publish`. That creates the `tbl_curriculum`, `curriculum_versions` (status 0) and `tbl_subjects` rows, plus the `curriculum_publications` row. The old proposal row is kept and points to it (`official_record_id`).
+5. Where OLOI finds submitted curricula: `GET /curricula/approvals` → `Oloi/ApprovalQueueController::index` → `Approval/ApprovalListService::listing` → `curriculum/oloi/approval/index.blade.php`. Chairs track theirs at `/curricula/approval-status` (`Chair/ApprovalStatusController`).
+
+### D. Edit an approved curriculum (makes the next version)
+
+1. `GET /curricula/{id}/edit` → `Shared/RevisionController::edit` → `Revision/RevisionService::editingRecord`. If the series already has an open proposal, you are sent to that proposal instead (one open proposal per series).
+2. The same editor screen as manual entry opens (`PageFactory::revision`), but the form posts to `POST /curricula/{id}/revisions`.
+3. `Http/Requests/Curriculum/RevisionRequest` → `RevisionController::revise` → `RevisionService::save`. It locks the row, checks `AccessScope::canEdit`, refuses if someone else saved in the meantime (`expectedRevision`), and stores a **new proposal in the same series**.
+4. From here it is walkthrough C again. Approval gives it the next version (V2, V3…). The earlier version is never overwritten.
+
+### E. Download the PDFs (and enter OAD details)
+
+1. The buttons are in `resources/views/curriculum/shared/catalog/curricula.blade.php`. They only show when `@can('download-curriculum', …)` allows it (approved, not a proposal, user is Admin or the program's Chair).
+2. **Program of Study:** `GET /curricula/{id}/download` → `Shared/CatalogController::downloadProgramOfStudy` → `Services/Curriculum/Export/ProgramOfStudyPdf::make` → view `catalog/program-of-study-pdf.blade.php`; letterhead and footer drawn by `Export/ProgramOfStudyPageFrame`.
+3. **OAD Checklist:** `GET /curricula/{id}/download/oad-checklist` → `CatalogController::downloadOadChecklist` → `Export/OadChecklistPdf::make`:
+   - `Export/OadChecklistRows::build` turns the subjects into year/semester tables and totals (NSTP prints as `[3]` and is left out of the totals);
+   - view `catalog/oad-checklist-pdf.blade.php`;
+   - `Export/OadPageFrame` draws the footer on every page and the Name / Prepared by block at the bottom of page 1.
+4. Both PDFs share `Export/PdfSupport` (find the record, check access, set up Dompdf, build the filename).
+5. **OAD details (Admin):** the form `catalog/partials/oad-details.blade.php` → `PUT /curricula/{id}/oad-details` → `Admin/OadDetailsController::update` → `Publication/OadDetailsService::save` → `curriculum_oad_details`.
+
+Full rules: `MD/23_Approved_PDF_Downloads.md`.
+
+---
+
+# Part 2 — Reference
+
+## 6. Folder map
 
 ```text
 app/
-  Console/Commands/             Terminal commands
-  Data/Curriculum/              DTOs
-  Exceptions/                  Error handling
-  Factories/Curriculum/         Page preparation
+  Console/Commands/          PlanProgramImport, PruneCurriculumImportDrafts
+  Data/Curriculum/           DTOs: small typed containers (CurriculumRecord, ChecklistSubmission, PageData, …)
+  Factories/Curriculum/      Page factories: prepare everything a screen needs
   Http/
-    Controllers/Curriculum/    HTTP actions
-    Middleware/                Request checks
-    Requests/Curriculum/       Input validation
-    Resources/Curriculum/      JSON response format
-  Models/Cais/                 CAIS Eloquent models
-  Models/Curriculum/           Program assignments, requests, majors and working drafts
-  Providers/                  Application setup
+    Controllers/Curriculum/  Admin/, Chair/, Oloi/ = screens for one role; Shared/ = used by several roles
+    Middleware/              Request checks (CurriculumAuthenticated, ConvertEmptyStringsToNull, …)
+    Requests/Curriculum/     Form Requests: input validation only
+    Resources/Curriculum/    ModuleResponse: the JSON reply shape
+  Models/
+    Cais/                    Tables on the CAIS connection (tbl_* host tables, proposals, publications, OAD details)
+    Curriculum/              Module tables (assignments, program requests, majors, working drafts)
+  Policies/                  CurriculumPolicy: forwards to AccessScope
+  Providers/                 Gates, rate limits, pagination defaults (AppServiceProvider); Policy registration (AuthServiceProvider)
   Services/Curriculum/
-    Access/                   Roles, program scope and assignments
-    Approval/                 Review decisions and remarks
-    Catalog/                  Browsing and comparing curricula
-    Draft/                    Unfinished entries and revision proposals
-    Import/                   PDF and manual entry
-    Publication/              Writing curricula to CAIS tables
-    Reference/                Program and major information
-    Revision/                 Editing and removing versions
-    Validation/               Shared curriculum rules
-  View/Components/            Reusable Blade component classes
-
-config/                       Application settings
+    Access/                  Roles, AccessScope (all record-level permission rules), AccessManager
+    Approval/                Submit/approve/return, remarks, review resets, the approval lists
+    Catalog/                 Loading, filtering and comparing curricula for the main page
+    Draft/                   Proposals (ProposalStore) and unfinished working drafts
+    Export/                  The two PDFs (Program of Study, OAD Checklist)
+    Import/                  Manual entry and PDF import
+    Publication/             Writing an approved curriculum into the CAIS tables (Publisher); OAD details of an approved version
+    Reference/               Programs, majors, mappings, program requests
+    Revision/                Editing approved curricula, version numbers, removal
+    Validation/              Shared content rules (rows, units, prerequisites, outcomes, curriculum map, IDs)
+  View/Components/           Classes behind some Blade components (e.g. CurriculumScripts)
+config/curriculum*.php       Module settings (see section 10)
 database/
-  imports/                    Supplied reference data and test datasets
-  migrations/                 Database structure changes
-  seeders/                    Explicit reference-data population
-public/js/                    Browser JavaScript
-resources/
-  css/                        Styling source
-  views/                      Blade templates
-routes/                       URL definitions
-storage/                      Private files, logs, caches
-tests/                        Automated checks
+  imports/                   The program manifest and BSIT reference data used by tests
+  migrations/                Module tables (users, permissions, assignments, drafts, program requests)
+  migrations/cais/           Tables on the CAIS connection (versions, publications, proposals, OAD details)
+  seeders/                   CurriculumRoleSeeder (roles and permissions), local reference data
+public/js/                   Browser code, by screen: catalog/, entry/, approval/, programs/, access/, shared/
+public/fonts/, public/images/  PDF fonts (Arimo) and the CLSU letterhead and seal
+resources/views/
+  index.blade.php            The page shell every screen uses
+  curriculum/{admin,chair,oloi,shared}/   Screens, grouped like the controllers
+  components/                Shared Blade components (<x-curriculum-status>, <x-field-error>, …)
+  vendor/pagination/         This app's pagination templates (numbered, previous-next)
+routes/web.php               Every URL of the module
+tests/                       Feature/ (whole requests), Unit/ (single classes), js/ (browser helpers), Fixtures/ (shared test data)
 ```
 
-Other important root items:
+## 7. Who may do what
 
-| Item | Purpose |
-|---|---|
-| `artisan` | Laravel's terminal entry point |
-| `composer.json` | PHP package requirements and project setup |
-| `composer.lock` | Exact resolved PHP package versions |
-| `package.json` | JavaScript/build tooling and npm commands |
-| `package-lock.json` | Exact resolved npm package versions |
-| `vite.config.js` | Frontend build configuration |
-| `.env` | Local environment settings, including credentials |
-| `.env.example` | Example settings for another installation |
-| `.gitignore` | Files Git should ignore when they are not already tracked |
-| `vendor/` | Installed PHP dependencies; normally do not edit these |
-| `node_modules/` | Installed frontend/build dependencies; normally do not edit these |
-| `bootstrap/` | Laravel startup and generated framework caches |
+There are two layers, and each check happens **once**:
 
-The source code and installed libraries are different things. Most daily work happens in `app/`, `resources/`, `public/js/`, and `routes/`.
+1. **Route guard (coarse):** `routes/web.php` checks the role or permission, e.g. `can:curricula.manage-access`.
+2. **Record check (fine):** "may this user act on *this* curriculum or program?" lives only in `Services/Curriculum/Access/AccessScope.php` and runs inside the service. Do not copy these checks into controllers or form requests.
 
-## 3. Reading PHP without getting lost
+Ways to reach the record rules:
+- `App\Policies\CurriculumPolicy` (`view`, `edit`, `submit`, `download`, `manageOadDetails`) only forwards to `AccessScope`. It is registered for `CurriculumProposal` and `CurriculumPublication` in `AuthServiceProvider`. With a model: `$user->can('edit', $publication)`.
+- In Blade, records are arrays, so the named Gates `edit-curriculum`, `submit-curriculum`, `download-curriculum` and `manage-oad-details` (in `AppServiceProvider`) call the same Policy methods: `@can('edit-curriculum', [$record])`.
 
-Consider this real controller method:
+Permissions per role are listed in `Services/Curriculum/Access/Roles.php`. After changing them, run `php artisan db:seed --class=CurriculumRoleSeeder`. Until then, a check with `hasPermissionTo()` on a missing permission **throws an error**; `checkPermissionTo()` just answers no.
 
-```php
-public function import(PageFactory $pages): View
-{
-    return view('index', $pages->pdf()->viewData());
-}
-```
+Which programs a Chair may touch: `AccessScope::assigned()`. A department chair gets every program of their department (read live from the manifest); other chairs get their explicit list in `curriculum_program_assignments`. Details: `MD/19_Department_Program_Relationships.md`.
 
-Read it in this order:
-
-1. `public function import` means this class has an accessible method named `import`.
-2. `PageFactory $pages` means it needs a page factory. Laravel supplies that object.
-3. `: View` means the method returns a Laravel view.
-4. `$pages->pdf()` prepares the PDF import page information.
-5. `->viewData()` turns that information into the array passed to Blade.
-6. `view('index', ...)` renders `resources/views/index.blade.php`.
-
-The controller does not manually create the factory with `new` because Laravel's **service container** can construct dependencies. That is called dependency injection.
-
-Useful symbols:
-
-| Syntax | Meaning |
-|---|---|
-| `$name` | A PHP variable |
-| `$object->method()` | Call a method on an object |
-| `ClassName::method()` | Call a class-level method; Eloquent also uses this query style |
-| `namespace ...;` | Identifies where a class belongs |
-| `use ...;` | Lets this file refer to a class by its short name |
-| `?string` | A string or `null` |
-| `readonly` | A property cannot be reassigned after initialization |
-| `...$values` inside an array | Includes the values from another array |
-| `throw` | Stops normal execution with an exception |
-| `try` / `catch` | Attempts work and handles an error |
-
-Do not try to understand an entire large class in one pass. Find the public method called by the controller, then follow only the methods it uses.
-
-## 4. Routes: where each button eventually goes
-
-Open [routes/web.php](../routes/web.php).
-
-| HTTP method | URL | Controller method | Job |
-|---|---|---|---|
-| GET | `/` | `index` | Show the explorer or return updated explorer HTML |
-| GET | `/curricula/create` | `create` | Open manual entry |
-| GET | `/curricula/import` | `import` | Open PDF import |
-| GET | `/curricula/majors` | `majors` | Return choices for the selected program |
-| POST | `/curricula/extract` | `extract` | Validate the upload and extract a preview |
-| POST | `/curricula/manual` | `storeManual` | Save manual V1 |
-| POST | `/curricula/imports` | `storeImport` | Save the reviewed PDF preview |
-| GET | `/curricula/{curriculum}/edit` | `edit` | Open an existing version for editing |
-| POST | `/curricula/{curriculum}/revisions` | `revise` | Save changes as another version |
-| DELETE | `/curricula/{curriculum}` | `destroy` | Remove selected versions or the whole series from the catalog |
-
-`{curriculum}` is a placeholder filled with a record identifier. These routes restrict its format to the module's `manual-...` or `import-...` identifiers.
-
-`GET` retrieves information. `POST` submits work. `DELETE` requests removal.
-
-A route name such as `curricula.import` is a convenient internal label. Blade can use `route('curricula.import')` to generate the URL.
-
-### Where `import-curricula` is connected
-
-The route group uses:
-
-```php
-middleware('can:import-curricula')
-```
-
-Laravel's `can` middleware asks the Gate named `import-curricula` whether the request is allowed.
-
-That Gate is defined in [AppServiceProvider.php](../app/Providers/AppServiceProvider.php). It checks module permissions through `AccessScope`. Local role preview is a separate development-only entry point.
-
-**Two layers, each check once (cleanup Step 8, Nov 17, 2026):**
-- **Routes** keep one coarse role/permission guard per route or group (for example `can:import-curricula`).
-- **Record checks** ("may this user act on *this* program or curriculum?") run once, in the service, through
-  `AccessScope`, and answer 403. Do not repeat them in controllers or form requests. For example:
-  - `canCreate` runs in `ImportStore::preview()` (PDF preview), `ProposalStore::stage()` (every manual and
-    PDF save) and `WorkingDraftStore` (unfinished drafts).
-  - `canEdit` for a revision runs in `RevisionService::save()` on the locked row.
-- **`App\Policies\CurriculumPolicy`** (`view`, `edit`, `submit`, `download`) is the Laravel entry point to
-  those rules. It is registered for `CurriculumProposal` and `CurriculumPublication` in `AuthServiceProvider`.
-  - With a model: `Gate::authorize('edit', $proposal)` or `$user->can('edit', $publication)`.
-  - With a catalog array (Blade): the named Gates `edit-curriculum`, `submit-curriculum` and
-    `download-curriculum` call the same Policy methods, so `@can('edit-curriculum', [$record])` still works.
-  - The Policy only forwards to `AccessScope`; change a rule there, not in the Policy.
-- **Form requests only validate input.** `ProgramManifest::selectionRules()` checks that the program exists in
-  the inventory, not that the user is assigned to it. The entry dropdowns still list only the chair's programs
-  (`entryOptions()`).
-
-The actual CAIS permissions and role/session identifiers still need to be connected.
-
-## 5. The controller and why pages return `index`
-
-The catalog controller is [CatalogController.php](../app/Http/Controllers/Curriculum/Shared/CatalogController.php). Entry/import actions are in `EntryController`, revision actions in `RevisionController`, and removal in `RemovalController`. Drafts, access management, program requests, and approval retain their dedicated controllers.
-
-It has three broad responsibilities:
-
-1. Ask the page factory for a page.
-2. Pass validated input to the appropriate service.
-3. Return a view, redirect, or JSON response.
-
-It should not contain the entire PDF parser or database publication process. Keeping those tasks in services makes them easier to follow and test separately.
-
-### `index.blade.php` is the shared page shell
-
-[index.blade.php](../resources/views/index.blade.php) provides:
-
-- The HTML document structure.
-- The CSRF token used by requests.
-- The JavaScript asset base URL.
-- The CSS entry point.
-- The script component.
-- A shared message area.
-- A place to insert the selected screen.
-
-This line inserts the actual screen:
-
-```blade
-@include ($screen)
-```
-
-`$screen` is a variable supplied by the page factory. For example:
-
-```text
-curriculum.import
-    means
-resources/views/curriculum/chair/entry/import.blade.php
-```
-
-Returning `index` does **not** mean every route displays the same page. It means the routes reuse the same outer document.
-
-### Page factory and page DTO
-
-[PageFactory.php](../app/Factories/Curriculum/PageFactory.php) prepares:
-
-- `catalog()`: delegates explorer data and filter state to `CatalogPageFactory`.
-- `manual()`: program/college choices and a manual draft token.
-- `pdf()`: import-page choices.
-- `revision()`: an existing curriculum snapshot inside the entry screen.
-
-[PageData.php](../app/Data/Curriculum/PageData.php) carries the screen name, values, and optional state.
-
-This DTO is a container for page information. It is not a database table.
-
-## 6. Blade views: which file controls what you see
-
-All these files are inside `resources/views/`.
-
-| View | Responsibility |
-|---|---|
-| `index.blade.php` | Shared HTML shell |
-| `curriculum/explorer.blade.php` | Explorer screen and surrounding layout |
-| `curriculum/filters.blade.php` | Catalog filtering controls |
-| `curriculum/curricula.blade.php` | Curriculum listing |
-| `curriculum/catalog.blade.php` | Selected curriculum content |
-| `curriculum/checklist-table.blade.php` | Subject checklist display |
-| `curriculum/comparison.blade.php` | Curriculum comparison |
-| `curriculum/history.blade.php` | Subject history display |
-| `curriculum/import.blade.php` | PDF upload and review screen |
-| `curriculum/manual-entry.blade.php` | Manual entry and revision screen |
-| `curriculum/partials/program-major-fields.blade.php` | Shared program/major controls |
-| `curriculum/partials/row-template.blade.php` | Editable subject-row template |
-| `curriculum/partials/prerequisite-fields.blade.php` | Prerequisite controls |
-| `curriculum/partials/remove-button.blade.php` | Removal controls and confirmation forms |
-| `components/searchable-select.blade.php` | Reusable searchable dropdown |
-| `components/field-error.blade.php` | Field validation message |
-| `components/curriculum-scripts.blade.php` | Module script/import-map output |
-
-Blade runs on the server. The browser receives the generated HTML, not executable Blade directives.
-
-`{{ $value }}` outputs an escaped value. `@if` conditionally includes content. `@foreach` repeats content. A partial is simply a smaller view included by another view.
-
-## 7. JavaScript: what happens after the page appears
-
-All browser JavaScript lives in [public/js](../public/js).
-
-| Module | Responsibility |
-|---|---|
-| `app.js` | Reads the page marker and lazy loads the appropriate page module |
-| `explorer.js` | Explorer interactions, fetching updates, and refreshing displayed results |
-| `catalog-state.js` | Filter/query state helpers |
-| `entry.js` | Program selection, upload preview, editable rows, review, and submission |
-| `checklist.js` | Row and unit calculation helpers |
-| `prerequisites.js` | Earlier-subject choices, stable row identities, and prerequisite handling |
-| `http.js` | Shared `fetch()` requests, response handling, and feedback |
-| `searchable-select.js` | Search and selection behavior for dropdowns |
-| `sidebar.js` | Mobile sidebar behavior |
-| `removal.js` | Compatibility stub for older cached imports; current removal uses Blade forms |
-
-### Why `app.js` does not load everything immediately
-
-`index.blade.php` gives the body a `data-curriculum-page` value.
-
-- `explorer` loads `explorer.js`.
-- `entry` loads `entry.js`.
-
-This is lazy loading: a page loads the code it needs.
-
-`CurriculumScripts`, in `app/View/Components/`, adds content hashes to module URLs through an import map. When a file changes, its URL changes so the browser can obtain the updated code.
-
-Vite builds the CSS. These public JavaScript modules are served directly and use explicit `.js` imports.
-
-### What `async`, `await`, and AJAX mean here
-
-```javascript
-const response = await fetch(url, options);
-```
-
-Conceptually: “Send this request and continue this function when its response arrives.”
-
-The browser remains able to work while the network request is pending. `async` marks a function that works with promises; `await` waits for a promise's result inside that function.
-
-AJAX means updating a page through requests without navigating away for every action. This project uses native `fetch()`, not jQuery.
-
-### Rows in the editor
-
-The editor keeps subject information in JavaScript data and renders controls for it. Changes update that data.
-
-Grouping by year/semester and filtering rows make the editor easier to browse. A hidden row is not automatically removed from the submitted curriculum.
-
-Unit totals are calculated from lecture and laboratory units. Prerequisite choices come from earlier semesters, while a separate text field handles requirements such as standing or instructor consent.
-
-The server validates these rules again. A correct-looking browser form alone is not sufficient.
-
-## 8. Validation, DTOs, and responses
-
-### Form Requests
-
-Located in `app/Http/Requests/Curriculum/`:
-
-| Class | Checks |
-|---|---|
-| `EntryRequest` | Manual entry or extraction input and selected program/major (input only; program access is checked in the service) |
-| `ImportRequest` | Reviewed PDF submission |
-| `MajorsRequest` | Program used to obtain major choices |
-| `RevisionRequest` | Changes submitted for another version |
-
-When a controller method asks for one of these classes, Laravel validates it before running the method.
-
-Validation also exists deeper in the services for rules tied to stored drafts, relationships, and publication. This matters because a service may also be called outside an HTTP controller.
-
-### DTOs
-
-Located in `app/Data/Curriculum/`:
-
-| Class | Carries |
-|---|---|
-| `PdfExtraction` | Uploaded PDF, metadata, and draft owner |
-| `ChecklistSubmission` | Draft token, owner, rows, and metadata |
-| `PageData` | Screen name and page data |
-| `PublicationPlan` | Prepared information for database publication |
-| `CurriculumRecord` | A saved curriculum: typed `id`, `programId`, `status`, `version`, `seriesId`, `isProposal`, `proposalOwnerId`, `removedAt`; other fields in `data` |
-
-DTO means **Data Transfer Object**. Its purpose is to make the expected information explicit.
-
-`CurriculumRecord` is being introduced gradually (cleanup Step 8 item 3):
-- **Building one:** `CurriculumRecord::fromModel($row)` from a saved row, `fromArray($record)` from a record or
-  catalog array, or `CurriculumRecord::from($either)` when you may have either. `toArray()` turns it back.
-- **Defaults:** they match how the arrays were always read. A missing status is `draft`, a missing series is the
-  record's own ID, and an empty `removed_at` means not removed.
-- **Where it's used so far:** `AccessScope` and `CurriculumPolicy`. `AccessScope`'s record methods accept a DTO
-  or an array, so other services can switch one at a time.
-
-### JSON response
-
-`ModuleResponse` produces this common shape:
-
-```json
-{
-  "success": true,
-  "message": "Curriculum saved as version 1.",
-  "data": {
-    "id": "the-module-record-id",
-    "redirect": "the-destination-url"
-  },
-  "errors": null
-}
-```
-
-`http.js` can handle responses consistently because their outer structure is predictable.
-
-`CurriculumOperationFailed` and `Exceptions/Handler.php` help turn unexpected failures into useful responses while reporting technical details for diagnosis.
-
-## 9. Complete journey: importing a PDF
-
-Follow this sequence when studying the import:
-
-1. **Open the page.** `GET /curricula/import` calls `import()`.
-2. **Prepare the screen.** The factory supplies college/program choices and PDF mode.
-3. **Choose metadata.** `entry.js` updates program and major controls.
-4. **Choose a PDF and extract.** JavaScript submits the upload to `/curricula/extract`.
-5. **Check permission and input.** The route Gate, request rules, and domain validation run.
-6. **Check the filename.** `Filename` checks the selected program and, when applicable, major.
-7. **Check duplicates and limits.** The store checks the file and existing import information.
-8. **Read the PDF.** `ProgramOfStudyExtractor` uses Smalot and the application's parsing rules.
-9. **Create a temporary preview.** The PDF/draft is retained privately and tied to the session owner.
-10. **Return rows.** The browser shows editable extracted subjects.
-11. **Review and correct.** The user checks units, prerequisites, semesters, and elective entries.
-12. **Confirm the save.** The browser posts the reviewed rows and draft token to `/curricula/imports`.
-13. **Validate again.** The server verifies the draft and submitted rows.
-14. **Save the source record.** `ImportStore` writes the private curriculum record.
-15. **Publish when database catalog mode is enabled.** `EntryService` calls `Publisher`.
-16. **Return the destination.** The browser opens the saved curriculum.
-
-### Important import files
-
-| File | Purpose |
-|---|---|
-| `Import/EntryService.php` | Coordinates extraction/save and handles failures |
-| `Import/ImportStore.php` | PDF preview drafts, duplicate checks, and saving new curricula as proposals |
-| `Import/ProgramOfStudyExtractor.php` | PDF text/table interpretation |
-| `Validation/ChecklistRows.php` | Subject row checks (finished and unfinished) and the list of row fields; used by imports, manual entry, revisions, and publication |
-| `Validation/Filename.php` | Program/major filename matching |
-| `Validation/ChecklistPrerequisites.php` | Structured prerequisite validation |
-
-These paths are under `app/Services/Curriculum/`.
-
-### What the filename rule can and cannot do
-
-The rule normalizes capitalization and separators such as spaces, underscores, and hyphens. It checks for the appropriate program and major wording.
-
-It can catch someone selecting Biology while uploading an Information Technology-named file.
-
-It cannot prove that a correctly named PDF contains the correct curriculum. That is why content review is still necessary.
-
-### Why PDF extraction sometimes needs correction
-
-A PDF often contains positioned text rather than a clean spreadsheet table. Columns, wrapped titles, repeated headings, and elective sections can vary.
-
-The extractor must reconstruct the intended rows. Current rules handle supported layouts, but a new format may require another parsing rule.
-
-- No laboratory column means the printed units belong to lecture units, with laboratory units set to zero.
-- Blank and dash values in layouts that actually have those cells retain their source meaning.
-- Summary totals should not become subjects.
-- Semester code `3` is displayed as Mid Year/Summer.
-- Elective choices are kept separately from checklist totals.
-- Scanned image-only PDFs need a text layer; Smalot is not an OCR engine.
-
-## 10. Complete journey: manual entry
-
-Manual entry shares much of the PDF save process:
-
-```text
-Open /curricula/create
-  -> Factory creates choices and a draft identity
-  -> User enters metadata and subjects
-  -> JavaScript submits reviewed rows
-  -> Request and service validate them
-  -> Store saves the manual source record
-  -> Publisher writes database records when enabled
-  -> Browser opens the curriculum
-```
-
-`ManualDraftIdentity` creates and validates a session-bound draft identity. It helps distinguish a new form from a retry of a form already saved.
-
-**Idempotent** means repeating the same completed request should not create another copy. For example, retrying after a network problem should not accidentally create two V1 curricula.
-
-Manual records identify their source as manual. They do not pretend to have a PDF checksum, extracted text, or PDF page numbers.
-
-## 11. Models and the database
-
-Eloquent is Laravel's model-based database interface.
-
-For example, this style starts a query using the publication model:
-
-```php
-CurriculumPublication::query()->where('record_id', $id)->first();
-```
-
-It asks for the first publication whose `record_id` matches `$id`.
-
-### The models
-
-Located in `app/Models/Cais/`:
-
-| Model | Table | Meaning |
-|---|---|---|
-| `CaisModel` | No separate table of its own | Shared configured connection behavior |
-| `Program` | `tbl_course` | Academic program |
-| `Major` | `tbl_major` | Major associated with a program |
-| `Curriculum` | `tbl_curriculum` | Curriculum database record |
-| `CurriculumVersion` | `curriculum_versions` | Program/version/year/status mapping |
-| `Subject` | `tbl_subjects` | Published subjects linked to a curriculum |
-| `CurriculumPublication` | `curriculum_publications` | Module publication identity, source snapshot, and created subject IDs |
-
-`app/Models/User.php` is the Laravel user model. Its existence does not mean the host CAIS login/role integration is complete.
-
-### How to read a model
-
-Common model properties:
-
-- `$table`: which database table to use.
-- `$primaryKey`: which column uniquely identifies a row.
-- `$timestamps`: whether Eloquent manages `created_at` and `updated_at`.
-- `$fillable`: attributes allowed through mass-assignment operations.
-- `$casts`: how stored values should be represented in PHP, such as JSON becoming an array.
-
-Relationships such as `belongsTo()` and `hasMany()` describe how records connect. Defining an Eloquent relationship does not itself create a database foreign-key constraint; migrations handle database structure.
-
-### Why there is a publication table
-
-The module needs to remember which source record produced which database curriculum and subjects.
-
-`curriculum_publications` stores that link, including:
-
-- `record_id`: the module's identifier.
-- `record_hash`: a fingerprint used to detect conflicting repeat publication.
-- `curriculum_id`: the resulting curriculum database ID.
-- `course_id` and `major_id`: mapped CAIS reference IDs.
-- `source_record`: the detailed reviewed curriculum snapshot.
-- `subject_ids`: the IDs of subjects created during publication.
-- `removed_at`: whether the publication has been withdrawn from the visible catalog.
-- `status`, `version`, `series_id`, `program_key`: the record's `approval_status`, `version`, `series_id`
-  (or the row's own `record_id`) and `program_id`. The database filters on them (for example the approval list's
-  `WHERE status = ?`). `curriculum_proposals` has the same four columns. Since Nov 17, 2026 (cleanup Step 7)
-  they are the **only** copy: these fields are no longer stored inside `source_record`.
-
-**Read a row with `record()`, not `->source_record`.** `App\Models\Cais\Concerns\StoresRecordFieldsInColumns`
-gives both models `record()`, which returns `source_record` with the four fields added back from the columns, so the
-array looks the same as before. To change a record, put the fields in the array, assign it to `source_record` and
-call `save()`: the four fields move into their columns and out of the JSON. A field that is missing from the array
-leaves its column unchanged, and a null `status` throws instead of saving. Raw query-builder updates skip model
-events, so do not use them for these tables.
-
-`subject_ids` is a stored list of IDs. It is not itself a separate foreign key for each array item. The normalized subject-to-curriculum link is stored on the subject records.
-
-### Module IDs and database IDs are different
-
-An identifier such as `import-...` identifies a module source record.
-
-An integer such as `tbl_curriculum.id = 42` identifies a database row.
-
-A manifest program key identifies a supplied inventory entry.
-
-These identifiers serve different purposes. Mapping explicitly connects them; their text or numbers are not assumed to match.
-
-## 12. What publication actually does
-
-Read [Publisher.php](../app/Services/Curriculum/Publication/Publisher.php).
-
-Its main public operations are:
-
-- `plan()`: validates and prepares the information required for publication.
-- `publish()`: writes the records inside a database transaction.
-- `checkRevision()`: checks a revision's relationship to its existing version history.
-
-Publication checks reference mappings and source data before creating records.
-
-For a new saved version, it creates:
-
-1. A `tbl_curriculum` row.
-2. A `curriculum_versions` row.
-3. Its `tbl_subjects` rows.
-4. A `curriculum_publications` row connecting them to the reviewed source record.
-
-A **transaction** means the database work is committed together or rolled back if it fails. Database locks help prevent competing saves from creating conflicting results.
-
-The database transaction does not make filesystem writes transactional. A private record can exist after a failed database publication, so the code must distinguish saved files from successfully published catalog entries.
-
-### Saved is different from active
-
-New versions are published with `status = 0`.
-
-The intended effective-curriculum rule is the highest curriculum ID for a program **among mappings with `status = 1`**. Selecting the highest ID without filtering status would be incorrect.
-
-Saving or editing does not automatically approve or activate a curriculum.
-
-### Why old subject IDs stay
-
-An existing subject may already be referenced by another system. Replacing its meaning during revision could change the interpretation of historical schedules.
-
-The revision process creates new rows and preserves old IDs. The host scheduling query still needs compatibility verification; the module does not rewrite scheduling records.
-
-## 13. Why JSON files still exist
-
-There are several different uses of JSON:
-
-| Location | Purpose |
-|---|---|
-| `database/imports/clsu-programs.json` | Supplied program/college inventory |
-| Other BSIT JSON files in `database/imports/` | Explicit regression/reference datasets |
-| `storage/app/curriculum-imports/records/` | Old saved snapshots (backup only; since Nov 16, 2026 new saves go to `curriculum_proposals`) |
-| `source_record` in `curriculum_publications` | Database-stored reviewed snapshot |
-| Local reference mapping file under private storage | Explicit local manifest-to-database mapping |
-
-JSON is a data format. A JSON field stored in MySQL is still database data.
-
-The source snapshot preserves details that do not map neatly to existing subject columns, including provenance and curriculum editing information.
-
-The catalog always uses the database (`curriculum_proposals` and `curriculum_publications`); there is no file-storage mode. There are configuration switches:
-
-- `CURRICULUM_PUBLICATION_ENABLED`: permit publication writes.
-- `CURRICULUM_LOCAL_MAPPINGS`: permit the configured local reference mapping path.
-
-These settings must be consistent with the intended environment. This explanation does not assert your current `.env` values.
-
-The catalog never reads `curriculum-imports/records/*.json`; a leftover backup JSON file alone is not proof that a curriculum is currently visible or published.
-
-## 14. Browsing, comparing, and history
-
-The catalog classes live in `app/Services/Curriculum/Catalog/`.
-
-| Class | Job |
-|---|---|
-| `CatalogRepository` | Loads reference data and saved curricula |
-| `SavedCurricula` | Turns the saved records the user may see into catalog curricula and subject lines |
-| `CatalogExplorer` | Helps organize, filter, and present catalog information |
-| `CatalogPage` | Interprets query/filter state and prepares catalog view data |
-| `CatalogComparison` | Compares subject identities and recorded fields |
-| `CaisCatalogReader` | Prepared reader for the mapped CAIS schema |
-
-The live repository obtains saved catalog data through `SavedCurricula`. It does not automatically substitute demonstration curricula when the database fails.
-
-`CaisCatalogReader` is integration code, not a separate “CAIS mode” button. Do not assume that every visible screen directly queries `tbl_subjects` through this class.
-
-For explorer updates:
-
-```text
-Filter changes
-  -> explorer.js requests updated state
-  -> index() asks the page factory for catalog data
-  -> Blade renders explorer HTML
-  -> JSON carries that HTML and state back
-  -> JavaScript updates the displayed screen
-```
-
-The initial full-page response and later AJAX responses can reuse the same Blade views.
-
-Comparison needs rules for matching subjects. A title difference, unit difference, or prerequisite difference only makes sense after identifying which rows should be compared. Ambiguous matches should not be treated as certain.
-
-## 15. Editing creates another version
-
-Read [RevisionService.php](../app/Services/Curriculum/Revision/RevisionService.php).
-
-The edit route retrieves the saved source snapshot. The factory opens the entry screen with those rows already filled in.
-
-On save, the service:
-
-1. Finds the existing publication.
-2. Validates the submitted changes.
-3. Keeps the curriculum's program/major identity.
-4. Preserves its series relationship.
-5. Assigns the next version number.
-6. Rejects an unchanged submission.
-7. Publishes the new version with new database rows.
-
-The snapshot uses relationships such as `series_id` and `revision_of` to connect versions.
-
-Example:
-
-```text
-Original upload: V1
-    |
-Edit and save: V2
-    |
-Edit and save again: V3
-```
-
-V1 remains available as historical data. Editing V1 is not simply an SQL update that overwrites all its subjects.
-
-Concurrency and retry checks matter here: two requests should not independently create conflicting versions from the same history.
-
-## 16. What “remove” currently means
-
-Read [RemovalService.php](../app/Services/Curriculum/Revision/RemovalService.php).
-
-The current database behavior is withdrawal:
-
-- Mark the selected publication records with `removed_at`.
-- Set their version mappings to inactive.
-- Exclude them from the visible catalog.
-- Preserve historical curriculum rows, subjects, and source files.
-
-The UI supports selected versions or all versions in the same curriculum series.
-
-This explains why a curriculum can disappear from the application while its rows remain in the database. The current operation is not a physical purge of all related data.
-
-Old IDs do not need renumbering. References depend on stable IDs, not consecutive numbering.
-
-Duplicate checks must distinguish a current publication from a withdrawn one. Otherwise, a user could be blocked from reimporting a file whose visible curriculum was removed.
-
-The current removal workflow is also not a complete archive-management interface with browsing and restoration.
-
-## 17. Programs, majors, colleges, and mappings
-
-`Reference/ProgramManifest.php` reads the supplied inventory and exposes choices suitable for the UI.
-
-The base program and major are separate selectors. A selected combination resolves to an explicit inventory entry.
-
-Example:
-
-```text
-Program: Bachelor of Science in Biology
-Major: Biotechnology
-    |
-Resolved manifest entry
-    |
-Explicit CAIS course_id and major_id mapping
-```
-
-The college selector narrows program choices. The browser filtering is convenient, while the server still verifies valid program/major membership.
-
-`Reference/LocalReferenceSeeder.php` and `database/seeders/LocalCaisReferenceSeeder.php` support explicit local reference population.
-
-Temporary local values for `course_type` and `course_status` are configured in `config/curriculum_reference.php`. They are not confirmed production CAIS meanings. In particular, the temporary program `course_status` value should not be confused with the confirmed curriculum-version `status` rule.
-
-Do not guess a real CAIS ID from a similar program name.
-
-## 18. Middleware, providers, and framework files
-
-### Middleware
-
-Located in `app/Http/Middleware/`, registered through Laravel's HTTP kernel:
-
-| Middleware | General purpose |
-|---|---|
-| `VerifyCsrfToken` | Protects state-changing web requests against forged cross-site submissions |
-| `EncryptCookies` | Encrypts protected application cookies |
-| `Authenticate` | Handles requests requiring authentication |
-| `RedirectIfAuthenticated` | Handles guest-only routes for an authenticated user |
-| `TrimStrings` | Removes surrounding whitespace from applicable input |
-| `ConvertEmptyStringsToNull` | Converts applicable empty inputs to `null` |
-| `PreventRequestsDuringMaintenance` | Handles maintenance mode |
-| `ValidateSignature` | Checks signed URLs when used |
-| `TrustProxies` | Controls interpretation of trusted proxy headers |
-| `TrustHosts` | Provides host validation when configured |
-
-Having a middleware file does not mean every route uses it. Check `app/Http/Kernel.php` and the route middleware.
-
-### Providers
-
-Providers set up framework behavior:
-
-- `AppServiceProvider`: currently defines the curriculum Gate and rate limits.
-- `RouteServiceProvider`: loads routes and route-related configuration.
-- `AuthServiceProvider`: authentication/authorization setup; registers `CurriculumPolicy` for both curriculum models.
-- `EventServiceProvider`: event/listener setup.
-- `BroadcastServiceProvider`: broadcasting setup when used.
-
-The extraction limiter is five requests per minute per IP; the save limiter is thirty. These are request-rate controls, not a replacement for authorization.
-
-## 19. Configuration and storage
-
-| Configuration | Responsibility |
-|---|---|
-| `config/curriculum.php` | Curriculum connection/table and module settings |
-| `config/curriculum_imports.php` | PDF limits: 150 pages and 2,048 KB |
-| `config/curriculum_publication.php` | Database catalog/publication switches and mappings |
-| `config/curriculum_reference.php` | Local reference population policy |
-| `config/database.php` | Database connection definitions |
-| `config/filesystems.php` | Storage disks |
-| `config/cache.php` | Cache and lock backend |
-| `config/session.php` | Session storage and cookie settings |
-| `config/logging.php` | Log destinations |
-| `config/auth.php` | Authentication configuration |
-| `config/view.php` | View paths and compiled Blade storage |
-
-The other Laravel configuration files cover features such as mail, queues, hashing, broadcasting, CORS, and Sanctum. Their presence does not imply the curriculum workflow uses every feature.
-
-`.env` supplies environment-specific values to configuration. Never publish passwords in explanation files or commit them to Git.
-
-After an environment change, cached Laravel configuration can still contain old values. A database connection problem can therefore be a settings/cache problem rather than lost curricula.
-
-Private uploads belong under application storage, not the public JavaScript directory. Logs under `storage/logs/` help diagnose failures. Compiled views and cache files are generated artifacts.
-
-## 20. Migrations and commands
-
-### Migrations
-
-A migration describes a database structure change. A model describes how PHP works with records. They are related but not interchangeable.
-
-The CAIS migrations under `database/migrations/cais/` introduce or adjust:
-
-1. Curriculum/version mapping and subject linkage.
-2. Version status in place of the separate effective-curriculum table.
-3. Publication tracking.
-4. Withdrawal support and nullable effective-year handling.
-
-The older default Laravel migrations create framework tables such as users, password resets, failed jobs, and personal access tokens.
-
-Do not use a destructive database reset as a routine way to understand these files.
-
-### Application commands
-
-Located in `app/Console/Commands/`:
-
-| Class | Purpose |
-|---|---|
-| `PlanProgramImport` | Inspect proposed program mapping/import work |
-| `PruneCurriculumImportDrafts` | Clean expired temporary import drafts |
-
-`app/Console/Kernel.php` controls scheduled console work. Removing expired drafts is different from deleting saved curriculum versions.
-
-`routes/console.php`, `routes/api.php`, and `routes/channels.php` are Laravel route-registration locations for other kinds of entry points. The curriculum browser workflow described here is registered in `routes/web.php`.
-
-## 21. Tests: how we check behavior
-
-Tests are under `tests/`.
-
-| Area | Examples of what it checks |
-|---|---|
-| Import tests | Extraction, duplicate handling, review/save validation |
-| Filename tests | Program and major filename matching |
-| Manual-entry tests | Entered rows, draft identity, retries |
-| Publication tests | Mapping and database writes |
-| Removal tests | Selected/all-version withdrawal behavior |
-| Catalog tests | Loading, filtering, and saved records |
-| Major-selection tests | Valid program/major combinations |
-| Script tests | JavaScript asset loading |
-| Unit tests | Smaller comparison and parser rules |
-| JavaScript tests | Checklist, prerequisites, and sidebar helpers |
-
-`tests/Fixtures/` provides controlled test data. The fictional BSIT revision in `database/imports/` is a regression fixture, not an automatically loaded live curriculum.
-
-Typical development commands:
-
-```powershell
-php artisan route:list --path=curricula
-php artisan test
-npm test
-npm run build
-```
-
-Use the PHP executable compatible with the installed dependencies. If the terminal PHP differs from Herd's PHP, a command can fail before the application itself runs.
-
-`npm run build` builds frontend assets; it does not save curricula. Tests are useful evidence for covered behavior, but do not prove that every external CAIS query is compatible.
-
-## 22. Where to look when something breaks
-
-| Problem | Start here | Then inspect |
-|---|---|---|
-| Page URL does not work | `routes/web.php` | Controller method and middleware |
-| Page has the wrong content | Page factory | `$screen` and the corresponding Blade view |
-| Button does nothing | Browser console and Network tab | `app.js`, then the page module |
-| “Page scripts could not be loaded” | Failed module request in Network tab | Asset base URL, imports, script component |
-| Wrong program/major choices | `ProgramManifest` | Inventory and `entry.js` |
-| Filename rejected | `Filename` | Selected program and major |
-| PDF rows incorrect | `ProgramOfStudyExtractor` | Extracted text and the PDF's actual layout |
-| Units or prerequisites rejected | Form Request and shared validation | Row data sent by `entry.js` |
-| Save fails | Response errors and Laravel log | Entry service, store, publisher |
-| Curriculum missing after a database transfer | Connection configuration | Publication/catalog settings and database contents |
-| Removed curriculum still exists in MySQL | Removal service | `removed_at` and version `status` |
-| Wrong comparison result | `CatalogComparison` | Subject matching and source values |
-
-A useful debugging habit:
-
-1. Identify the exact user action.
-2. Find the request URL in the browser's Network tab.
-3. Find that route.
-4. Follow its controller method to the service.
-5. Read the error or returned data.
-
-This is much easier than opening unrelated files until something looks suspicious.
-
-### Where to make common changes
+## 8. Where to change common things
 
 | Task | Start here |
 |---|---|
-| Checklist columns or text layout | `resources/views/curriculum/shared/catalog/checklist-table.blade.php` |
-| PEOs, outcome statements or their relationship tables | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
+| Subject table on the catalog page | `resources/views/curriculum/shared/catalog/checklist-table.blade.php` |
+| Catalog filters | `Data/Curriculum/CatalogPageQuery`, `Validation/CatalogQueryValidator`, `Catalog/CatalogExplorer`, `public/js/catalog/catalog-state.js` |
+| Editor behaviour | `public/js/entry/entry-page.js` (and the helpers next to it) |
+| Course code, units, row rules | `Validation/ChecklistRows`, `ChecklistUnits`, `CourseIdentity`, plus the matching `public/js/entry/` helper (`course-code.js`, `checklist.js`) |
+| PEOs and outcomes | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
 | Curriculum map | `Validation/CurriculumMap`, `public/js/entry/curriculum-map.js`, `MD/25_Curriculum_Map.md` |
-| Shared layout and navigation | `resources/views/components/curriculum-workspace.blade.php` |
-| Colors or shared styles | `resources/css/app.css` (tokens; see `docs/design-reference.md`) |
-| Catalog filters | `CatalogPageQuery`, `CatalogQueryValidator`, `CatalogExplorer`, `public/js/catalog/catalog-state.js` |
-| Approval/status listing | `ApprovalListService`, `resources/views/curriculum/shared/approval/index.blade.php` |
-| Approval rules | `app/Services/Curriculum/Approval/` and the relevant Form Request |
-| Entry interactions | `public/js/entry/entry-page.js` |
-| Course/unit/row validation | `app/Services/Curriculum/Validation/` (`ChecklistRows`, `ChecklistUnits`, `CourseIdentity`) and the matching `public/js/entry/` helper |
-| Who may see or change a curriculum | `AccessScope` (rules), `CurriculumPolicy`, `Roles`, `AppServiceProvider` |
-| PDF extraction | `ProgramOfStudyExtractor`, then `ImportStore::preview()` |
-| Approved PDF download layout | `Export/ChecklistPdf`, `Export/PdfPageFrame`, `catalog/pdf.blade.php`, `MD/23_Approved_Checklist_Downloads.md` |
+| Approval rules | `Approval/ApprovalService`, `Http/Requests/Curriculum/ApprovalRequest` |
+| Approval and status lists | `Approval/ApprovalListService`, `resources/views/curriculum/shared/approval/index.blade.php` |
+| Who may see or change a curriculum | `Access/AccessScope` (rules), `Access/Roles` (permissions) |
+| PDF reading | `Import/ProgramOfStudyExtractor`, then `ImportStore::preview` |
+| Program of Study PDF | `Export/ProgramOfStudyPdf`, `Export/ProgramOfStudyPageFrame`, `catalog/program-of-study-pdf.blade.php`, `catalog/program-of-study-table.blade.php` |
+| OAD Checklist PDF | `Export/OadChecklistPdf`, `Export/OadChecklistRows`, `Export/OadPageFrame`, `catalog/oad-checklist-pdf.blade.php` |
+| Admin tools on a curriculum | `catalog/partials/version-controls.blade.php`, `oad-details.blade.php`, `remove-button.blade.php` |
+| Layout and navigation | `resources/views/components/curriculum-workspace.blade.php` |
+| Colors and shared styles | `resources/css/app.css` (tokens; see `docs/design-reference.md`) |
 
-`resources/views/index.blade.php` chooses the browser module with `$browserModule`, and `public/js/app.js` loads it. Browser files stay ES modules with explicit `.js` imports; do not move them into Vite's JavaScript pipeline.
+## 9. When something breaks
 
-## 23. What is still unfinished
-
-### CAIS integration: files to review with the host developer
-
-| Integration decision | Files | Needs confirmation |
+| Problem | Start here | Then look at |
 |---|---|---|
-| Signed-in user/session | `CurriculumAuthenticated`, `Models/User`, `config/auth.php` | How the host supplies its authenticated user |
-| Permissions and assignments | `AppServiceProvider`, `AccessScope`, `CurriculumPolicy`, `Roles`, `config/curriculum_access.php` | Actual host role/permission identifiers; local labels are not proof of host mappings |
-| Database connections | `config/database.php`, `config/curriculum.php` | Target connections and a compatible schema |
-| College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | Authoritative IDs, including major ownership |
-| Source storage | `ImportStore`, `config/filesystems.php` | Private storage location and retention of PDFs/raw extraction |
-| Publication and host consumers | `Publisher`, `Models/Cais/`, `database/migrations/cais/` | Host checklist/scheduling joins; historical subject IDs must be preserved |
-| Host layout and asset URL | `resources/views/index.blade.php`, the workspace component, `CurriculumScripts` | Mount path and shared host layout; keep the Laravel asset base / import map handling |
+| A URL gives 404 or 403 | `routes/web.php` | The route's `can:` guard, then `AccessScope` |
+| The page shows the wrong content | The page factory method | `$screen` and that Blade view |
+| A button does nothing | Browser console and Network tab | `public/js/app.js`, then the page's JS module |
+| "The page scripts could not be loaded" | The failed request in the Network tab | `index.blade.php` (`curriculum-js-base`), `CurriculumScripts` |
+| "The request could not be completed" | `storage/logs/laravel.log` (newest entry) | The service named in the stack trace |
+| Wrong program or major choices | `Reference/ProgramManifest` (`entryOptions`) | `database/imports/clsu-programs.json`; the editor loads majors from `GET /curricula/majors` in `public/js/entry/entry-page.js` |
+| PDF filename rejected | `Validation/Filename` | The selected program and major |
+| PDF rows wrong | `Import/ProgramOfStudyExtractor` | The PDF's real layout |
+| Save fails | The error in the reply, then the log | `EntryService` → `ImportStore` → `ProposalStore` |
+| Approval fails | The validation message | `ApprovalService::transition`, then `Publisher` |
+| A removed curriculum is still in MySQL | That is expected | `removed_at` and `curriculum_versions.status` (see section 2) |
 
-`curriculum_publication.enabled` gates publication; `local_mappings` is a local reference facility, not permission to invent production identifiers. Enabling one does not complete integration. Never point tests or unreviewed migrations at production. Keep transaction locks, duplicate checks, stale-edit checks and record-level authorization during integration.
+A habit that always works: find the exact request in the browser's Network tab → find its URL in `routes/web.php` → follow the controller method into the service → read the error.
 
-The current code has working application workflows, but these integration details remain important:
+## 10. Settings, storage, commands, tests
 
-- Replace local/testing-only authorization with confirmed CAIS permissions.
-- Confirm real program type/status values and authoritative reference mappings.
-- Verify the host scheduling/checklist queries against the published schema.
-- Implement and verify the intended approval/activation workflow.
-- Confirm major-aware effective-curriculum selection with the host system.
-- Continue testing different PDF layouts against their source documents.
-- Decide whether a separate archive/restore interface is required.
-- Complete any role-specific UI styling once actual CAIS roles are known.
+**Settings** (`config/`):
 
-The technical standard mentions Bootstrap for particular roles and Tailwind for others. The current interface uses Tailwind; the role-specific integration is not established merely because that requirement exists.
+| File | What it controls |
+|---|---|
+| `curriculum.php` | The CAIS database connection used by the module, and `temporary_removal_enabled` (the Remove button) |
+| `curriculum_access.php` | The database connection for users, roles and assignments, and the local role preview switch (`/local/roles`, local only) |
+| `curriculum_imports.php` | PDF limits (150 pages, 2,048 KB) |
+| `curriculum_publication.php` | `enabled` (may approval write to the CAIS tables?) and the program → `course_id`/`major_id` mappings |
+| `curriculum_reference.php` | Local reference data rules (temporary `course_type`/`course_status` values, not confirmed CAIS meanings) |
 
-Some classes, especially the import store and entry JavaScript, still handle many responsibilities. Folder organization makes navigation clearer, but it does not mean every future refactor has already been completed.
+`.env` fills these in. After changing `.env`, a cached config can still hold old values. **Never run `php artisan cache:clear`** without asking: the cache holds PDF import previews.
 
-## 24. A practical reading order
+**Storage:** uploaded PDFs are kept privately under `storage/app/curriculum-imports/sources/`. They are needed later, so don't delete them. Logs are in `storage/logs/`. `storage/fonts/` is Dompdf's working copy of the PDF fonts.
 
-### First pass: understand one page
+**Rate limits:** PDF extraction 5 per minute and saves 30 per minute (both defined in `AppServiceProvider`, per IP); PDF downloads 20 per minute (`throttle:20,1` on the routes).
 
-Read these in order:
+**Migrations:** `database/migrations/` holds the module's own tables. `database/migrations/cais/` holds the tables on the CAIS connection, run with `php artisan migrate --database=cais_migrations --path=database/migrations/cais`. **Ask before running any migration on the real database.**
 
-1. [routes/web.php](../routes/web.php)
-2. [EntryController.php](../app/Http/Controllers/Curriculum/Chair/EntryController.php), only `import()`
-3. [PageFactory.php](../app/Factories/Curriculum/PageFactory.php), only `pdf()`
-4. [index.blade.php](../resources/views/index.blade.php)
-5. [import.blade.php](../resources/views/curriculum/chair/entry/import.blade.php)
-6. [app.js](../public/js/app.js)
+**Commands:** `PlanProgramImport` (preview program mapping work), `PruneCurriculumImportDrafts` (delete expired PDF previews; never touches saved curricula).
 
-At this point, try explaining aloud: “This URL prepares this screen, puts it inside the shell, and loads this JavaScript.”
+**Tests:**
 
-### Second pass: follow one save
+```powershell
+& "C:\Users\NitroV\.config\herd\bin\php84\php.exe" artisan test --compact
+npm test
+```
 
-Read:
+Tests never touch a real database. `tests/TestCase.php` builds an in-memory copy of the tables for every test and signs in as an assigned Chair. `tests/Fixtures/PublishesApprovedCurricula.php` makes an approved curriculum for tests that need one.
 
-1. The submission handling in `public/js/entry/entry-page.js`.
-2. `EntryController::storeManual()`.
-3. `EntryRequest`.
-4. `ChecklistSubmission`.
-5. `EntryService::saveManual()`.
-6. `ImportStore::saveManual()` validates the rows and builds the record. It writes no file.
-7. `ProposalStore::stage()` receives that record and saves it as an unapproved proposal row. `Publisher::publish()` runs later through approval, not on an ordinary draft save.
+## 11. Not finished yet (CAIS integration)
 
-Ask one question per step: **What information comes in, and what comes out?**
+| Decision | Files | Still needs confirmation |
+|---|---|---|
+| Signed-in user | `CurriculumAuthenticated`, `Models/User`, `config/auth.php` | How CAIS supplies the logged-in user |
+| Roles and permissions | `AppServiceProvider`, `AccessScope`, `CurriculumPolicy`, `Roles`, `config/curriculum_access.php` | The real CAIS role/permission names |
+| Database connections | `config/database.php`, `config/curriculum.php` | The target connections and schema |
+| College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | The official IDs, including majors |
+| Stored PDFs | `ImportStore`, `config/filesystems.php` | Where PDFs live and how long they are kept |
+| What CAIS reads after approval | `Publisher`, `Models/Cais/`, `database/migrations/cais/` | The host's scheduling/checklist queries; old subject IDs must never be reused |
+| Host layout | `index.blade.php`, the workspace component, `CurriculumScripts` | The mount path and shared layout |
 
-### Third pass: understand versions
+Also open: choosing the **active** curriculum per program, a restore screen for removed curricula, and whether some roles need the Bootstrap design (the CAIS standard mentions it; this module uses Tailwind).
 
-Read the `Curriculum`, `CurriculumVersion`, `Subject`, and `CurriculumPublication` models, then the revision and removal services.
-
-Do not start by memorizing the PDF parser. It is one of the more complicated parts because PDF layouts are inconsistent.
-
-## 25. Short glossary
+## 12. General terms (Laravel and PHP)
 
 | Term | Meaning |
 |---|---|
-| Backend | Server-side PHP/Laravel code |
-| Frontend | Browser-facing HTML, CSS, and JavaScript |
-| Endpoint | URL plus HTTP method that performs an action |
-| Payload | Data sent in a request |
-| Metadata | Information about the curriculum, such as its name and program |
-| Provenance | Where the information came from |
-| Manifest | Supplied inventory used as reference data |
-| Primary key | A row's unique identifier |
-| Foreign key | A database relationship referring to another table's key |
-| Mapping | Explicit connection between identifiers from different sources |
-| Snapshot | Saved representation of data at a point in time |
-| Transaction | Database changes committed or rolled back together |
-| Idempotency | Retrying an operation does not create another unintended result |
-| Checksum/hash | Fingerprint used to compare content or identify data |
-| Session | Server-associated state for a browser's interaction |
-| CSRF token | Token used to validate state-changing web requests |
-| Migration | Versioned database structure change |
-| Seeder | Code that deliberately populates reference or initial data |
-| Eloquent | Laravel's model-based database interface |
-| Dependency injection | Supplying an object's required collaborators |
+| Route | Connects a URL + HTTP method (`GET` reads, `POST`/`PUT` saves, `DELETE` removes) to a controller method |
+| Middleware | A check that runs before the controller (login, CSRF, `can:` permissions) |
+| Form Request | A class that only validates input |
+| Controller | Receives the request and hands the work to others |
+| Service | A class that does one job (save, approve, publish…) |
+| Page factory | Prepares the data a screen needs |
+| DTO | A small typed container that carries values between classes |
+| Model (Eloquent) | A PHP class for one database table |
+| Migration | A versioned database structure change |
+| Seeder | Code that fills in starting data (e.g. roles) |
+| Gate / Policy | Laravel's permission checks; here they all forward to `AccessScope` |
+| Dependency injection | Laravel creates the objects a method or class asks for (`PageFactory $pages` in a method's parameters) |
+| Transaction | Several database changes saved together, or not at all |
+| Idempotent | Repeating the same request does not create a second copy |
+| CSRF token | A hidden value that proves a form came from this site |
 
-You are making progress when you can trace a feature and explain why its parts exist. You do not have to remember every method name. Developers repeatedly look up their own code; understanding the path through it is the skill to build.
-# Current folder map
+Reading PHP:
 
-Views in `resources/views/curriculum/` are grouped by screen responsibility:
-
-- `catalog/`: curriculum browsing, subjects, comparison, history, and filters. `index.blade.php` is the explorer page.
-- `entry/`: manual entry and PDF import, with their shared form partials.
-- `drafts/`: unfinished saved work.
-- `approval/`: OLOI review, Chair status tracking, and approval actions.
-- `access/`: role assignment and local role preview.
-
-Browser modules stay in `public/js/`: `catalog/` handles browsing, `entry/` handles form editing, `access/` handles assignments, and `shared/` contains HTTP and reusable controls. `app.js` remains the lazy-loading entry point. `CurriculumScripts` versions modules recursively so nested imports receive updated assets.
-
-Backend layers retain Laravel's structure: controllers receive requests, factories prepare screens, DTOs carry data, services implement operations, and models access storage. Approval logic is in `Services/Curriculum/Approval/ApprovalService.php`; unfinished draft storage is in `Services/Curriculum/Draft/`. `Data/Curriculum/CatalogPageQuery.php` represents catalog query parameters and replaces the former `CatalogPage` name.
-
-
-## 26. Following the reference project's Laravel conventions
-
-The October 22 refactor keeps each responsibility in a predictable folder:
-
-| What you need to change | Where to start |
+| Syntax | Meaning |
 |---|---|
-| Which URL handles an action | `routes/web.php` |
-| Open the curriculum catalog | `Http/Controllers/Curriculum/Shared/CatalogController.php` |
-| Create manually or import a PDF | `Http/Controllers/Curriculum/Chair/EntryController.php` |
-| Edit an approved curriculum or existing proposal | `Http/Controllers/Curriculum/Shared/RevisionController.php` |
-| Remove saved records | `Http/Controllers/Curriculum/Shared/RemovalController.php` |
-| Allowed access-management fields | `Http/Requests/Curriculum/AccessRequest.php` |
-| Required confirmation and review remarks | `Http/Requests/Curriculum/ApprovalRequest.php` |
-| Program review fields and mapping inputs | `Http/Requests/Curriculum/ProgramTransitionRequest.php` |
-| Catalog URL validation | `Services/Curriculum/Validation/CatalogQueryValidator.php` |
-| Catalog filter values | `Data/Curriculum/CatalogPageQuery.php` |
-| Catalog page contents | `Factories/Curriculum/CatalogPageFactory.php` |
-
-Paths in this table, except routes, are relative to `app/`.
-
-### Follow a catalog request
-
-```text
-routes/web.php
-  -> CatalogController::index
-  -> PageFactory::catalog
-  -> CatalogPageFactory::make
-       -> CatalogRepository loads authorized records
-       -> CatalogQueryValidator checks filter input
-       -> CatalogPageQuery carries typed values and validation errors
-       -> CatalogExplorer filters/groups and CatalogComparison compares
-  -> PageData carries the prepared screen and values
-  -> Blade HTML or ModuleResponse JSON
-```
-
-The important correction is that the DTO no longer performs all these tasks itself. You can read `CatalogPageQuery` to see the available filters without needing to understand database loading or HTML preparation. Its `values()` and `state()` methods only expose those values for the view and URL.
-
-### Follow a review action
-
-```text
-routes/web.php and permission middleware
-  -> ApprovalRequest validates action, confirmation, remarks
-  -> ApprovalController::store
-  -> ApprovalService::transition
-       -> checks actor, record, current state, and saved corrections
-       -> updates the record and audit history within a transaction
-       -> publishes an official version only on approval
-  -> redirect to curriculum details with feedback
-```
-
-Moving rules to a Form Request does not grant permission. The route Gates and service record checks still apply. Removal's Form Request also checks its feature flag and permission before validating input.
-
-### What the archive teaches, and what remains module-specific
-
-The supplied archive demonstrates Laravel controller/request/resource/model folders, feature-based views, and reusable Blade components. Its actual code also includes Livewire/Alpine and prototype behavior. The written CAIS standard still supplies our service, DTO, page-factory, PSR-12, and native-JavaScript requirements. We follow those requirements instead of copying every implementation detail from the archive.
-
-The archive's `Subject` maps to scheduling data, so it must not replace our `Models/Cais/Subject` or its `tbl_subjects` mapping. Actual CAIS roles, authentication, and integration joins still need authoritative confirmation.
-
-No database data or migration was changed by this refactor. Existing routes and browser response contracts remain compatible. Large domain operations such as PDF extraction and publication retain their existing behavior; this work does not claim that every future readability improvement is complete.
-
-### Elective entry and review checks (October 24)
-
-`public/js/entry/course-code.js` and `Services/Curriculum/Validation/CourseIdentity.php` apply the matching browser/server identity rules. An elective slot can use a printed placeholder such as `ITELEC 4____`; regular subjects and elective options still need valid numeric catalog numbers. Every occurrence keeps its own identity even when two slots have the same printed code.
-
-`public/js/entry/entry-page.js` handles the Add elective option buttons and retains original extracted values while a PDF preview is open. `editor-sections.js` groups options by specialization and elective group. `checklist.js` calculates totals from courses and slots, excluding options.
-
-`public/js/entry/review.js` computes live editor observations and sends Locate course through the existing validation navigation. For saved records, `CatalogPageFactory` calls `CatalogExplorer::groupChecklist`, which asks `Services/Curriculum/Validation/ChecklistReview.php` for current observations. Blade renders links to the affected checklist occurrences. These checks report possible problems without changing course data, inventing prerequisite mappings or modifying approval status.
+| `$object->method()` | Call a method on an object |
+| `ClassName::method()` | Call a class-level method (Eloquent queries start this way) |
+| `use App\…\X;` | Lets this file write `X` instead of the full name |
+| `?string` | A string or `null` |
+| `$a ?? $b` | `$a` if it is set and not null, otherwise `$b` |
+| `...$array` | Spreads another array's values into this one |
+| `readonly` | Can't be changed after it is set |
+| `abort_unless($ok, 403)` | Stop with HTTP 403 unless `$ok` is true |

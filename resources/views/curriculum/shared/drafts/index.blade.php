@@ -1,3 +1,4 @@
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
 <main>
     @php($revises = auth()->user()->can('curricula.revise-approved'))
     <x-ui.layout.page-header
@@ -51,7 +52,7 @@
                 </span>
                 <h2 id="revision-empty-title" class="mt-5 text-xl font-semibold text-ink">No revision drafts yet</h2>
                 <p class="mt-3 max-w-xl text-sm leading-relaxed text-muted">Open an approved curriculum to begin a revision. Your saved proposal will appear here so you can continue editing or review it before submission.</p>
-                <a href="{{ route('curricula.index', ['status' => 'approved']) }}" class="button-primary mt-5">Browse approved curricula</a>
+                <a href="{{ route('curricula.index', ['status' => ApprovalStatus::APPROVED]) }}" class="button-primary mt-5">Browse approved curricula</a>
             </div>
             <div class="revision-empty-note">
                 <h3 class="font-semibold text-cobra-green">Approved versions stay available</h3>

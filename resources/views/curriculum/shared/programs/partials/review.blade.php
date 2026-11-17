@@ -1,4 +1,5 @@
-@if ($canEditProgram && ($programRequest->status === 'draft' || $programRequest->edit_count > $programRequest->returned_edit_count))
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
+@if ($canEditProgram && ($programRequest->status === ApprovalStatus::DRAFT || $programRequest->edit_count > $programRequest->returned_edit_count))
     <form data-approval-action-form data-program-request="true" data-curriculum-label="{{ $programRequest->name }}" method="POST" action="{{ route('curricula.programs.review', $programRequest->id) }}" class="panel space-y-4 p-6">
         @csrf
         <input type="hidden" name="action" value="submit">
@@ -8,9 +9,9 @@
         <noscript><label><input type="checkbox" name="confirmed" value="1" required> I confirm submitting this program to OLOI.</label></noscript>
         <button type="submit" class="button-primary">Submit program to OLOI</button>
     </form>
-@elseif ($canEditProgram && $programRequest->status === 'returned')
+@elseif ($canEditProgram && $programRequest->status === ApprovalStatus::RETURNED)
     <p class="rounded-xl border border-clsu-gold/40 bg-clsu-yellow/10 p-5 text-sm text-brand-brown">Read OLOI's remarks, save your corrections, then submit this program again.</p>
-@elseif ($programRequest->status === 'submitted' && auth()->user()->can('curricula.approve'))
+@elseif ($programRequest->status === ApprovalStatus::SUBMITTED && auth()->user()->can('curricula.approve'))
     <form data-approval-action-form data-program-request="true" data-curriculum-label="{{ $programRequest->name }}" method="POST" action="{{ route('curricula.programs.review', $programRequest->id) }}" class="panel space-y-5 p-6 sm:p-8">
         @csrf
         <input type="hidden" name="revision" value="{{ $programRequest->edit_count }}">

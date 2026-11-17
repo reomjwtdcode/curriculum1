@@ -5,6 +5,7 @@ namespace App\Factories\Curriculum;
 use App\Data\Curriculum\CatalogPageQuery;
 use App\Data\Curriculum\PageData;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
 use App\Services\Curriculum\Catalog\CatalogRepository;
@@ -133,7 +134,7 @@ class CatalogPageFactory
 
         $catalog['curricula'] = array_values(array_filter(
             $catalog['curricula'],
-            fn ($record) => ($record['approval_status'] ?? 'draft') === $status,
+            fn ($record) => ApprovalStatus::of($record) === $status,
         ));
         $curriculumIds = array_column($catalog['curricula'], 'id');
         $catalog['subjects'] = array_values(array_filter(

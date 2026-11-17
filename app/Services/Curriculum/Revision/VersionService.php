@@ -17,9 +17,9 @@ class VersionService
     {
         abort_unless(preg_match(CurriculumId::REGEX, $id), 404);
         DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $change) {
-            $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->firstOrFail();
+            $publication = CurriculumPublication::where('record_id', $id)->notRemoved()->firstOrFail();
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
-            $publication = CurriculumPublication::whereKey($publication->getKey())->whereNull('removed_at')->lockForUpdate()->firstOrFail();
+            $publication = CurriculumPublication::whereKey($publication->getKey())->notRemoved()->lockForUpdate()->firstOrFail();
             $record = $publication->record();
             $updated = $this->change($record, $change);
             if ($updated === $record) {
@@ -29,7 +29,7 @@ class VersionService
             if (CurriculumProposal::open()->where('open_series_id', $series)->exists()) {
                 throw ValidationException::withMessages(['version' => 'This curriculum has an open proposal. Complete its review or delete the proposal before changing version numbers.']);
             }
-            $duplicate = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')->where('record_id', '!=', $id)
+            $duplicate = CurriculumPublication::where('course_id', $publication->course_id)->notRemoved()->where('record_id', '!=', $id)
                 ->where('series_id', $series)->where('version', $change->version)->exists();
             if ($duplicate) {
                 throw ValidationException::withMessages(['version' => 'That version number belongs to another visible version of this curriculum. Choose another number.']);

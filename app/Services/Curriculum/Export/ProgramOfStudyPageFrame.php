@@ -4,7 +4,8 @@ namespace App\Services\Curriculum\Export;
 
 use Dompdf\Dompdf;
 
-class PdfPageFrame
+/** Program of Study page frame: the CLSU letterhead at the top and the program/major/year footer on every page. */
+class ProgramOfStudyPageFrame
 {
     public function footerLines(Dompdf $pdf, array $record): array
     {

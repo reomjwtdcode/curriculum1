@@ -1,3 +1,4 @@
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
 <main class="max-w-4xl space-y-6">
     <x-ui.layout.page-header
         :title="$programRequest?->name ?? 'Propose a new program'"
@@ -137,9 +138,9 @@
                     @endforelse
                 </ul>
             </div>
-            @if ($programRequest->status === 'submitted')
+            @if ($programRequest->status === ApprovalStatus::SUBMITTED)
                 <p class="text-brand-brown text-sm">For Approval: editing is locked while OLOI reviews this request.</p>
-            @elseif ($programRequest->status === 'approved')
+            @elseif ($programRequest->status === ApprovalStatus::APPROVED)
                 <p class="text-cobra-green text-sm">Approved. This program is now available in curriculum entry for Chairs assigned to this college.</p>
                 @can ('curricula.create')
                     <a

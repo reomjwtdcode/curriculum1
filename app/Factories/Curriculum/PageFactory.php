@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Approval\ApprovalListService;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Revision\RevisionService;
@@ -42,7 +43,7 @@ class PageFactory
         return new PageData('curriculum.oloi.approval.index', [
             'programs' => collect($this->manifest->reference()['programs'])->keyBy('id'),
             'colleges' => collect($this->manifest->reference()['colleges'])->keyBy('id'),
-            ...$this->approvalLists->listing($user, $query, 'submitted'),
+            ...$this->approvalLists->listing($user, $query, ApprovalStatus::SUBMITTED),
         ]);
     }
 

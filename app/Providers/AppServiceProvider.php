@@ -7,6 +7,7 @@ use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::defaultView('pagination::numbered');
+        Paginator::defaultSimpleView('pagination::previous-next');
+
         // Coarse, user-level Gates (no record): used by route middleware and menus.
         Gate::define('access-curricula', fn ($user) => app(AccessScope::class)->canEnter($user));
         Gate::define('import-curricula', fn ($user) => $user->hasAnyPermission(['curricula.create', 'curricula.edit-draft', 'curricula.revise-approved']));
@@ -35,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('edit-curriculum', [CurriculumPolicy::class, 'edit']);
         Gate::define('submit-curriculum', [CurriculumPolicy::class, 'submit']);
         Gate::define('download-curriculum', [CurriculumPolicy::class, 'download']);
+        Gate::define('manage-oad-details', [CurriculumPolicy::class, 'manageOadDetails']);
         RateLimiter::for('curriculum-extract', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('curriculum-save', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
     }

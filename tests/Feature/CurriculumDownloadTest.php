@@ -94,14 +94,27 @@ class CurriculumDownloadTest extends TestCase
         $this->changeSavedRecord($this->id, $changes);
     }
 
-    public function test_all_roles_download_approved_curricula_and_see_the_action(): void
+    public function test_oloi_views_but_cannot_download(): void
     {
-        foreach ([Roles::CHAIR, Roles::ADMIN, Roles::OLOI] as $role) {
+        auth()->user()->syncRoles([Roles::OLOI]);
+        $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('Computing &amp; Society', false)
+            ->assertDontSee('Download Program of Study (PDF)');
+        $this->get('/curricula/'.$this->id.'/download')->assertForbidden();
+    }
+
+    public function test_admin_and_chairs_download_the_program_of_study_and_see_the_action(): void
+    {
+        $this->record(['version' => 1]);
+        foreach ([Roles::CHAIR, Roles::ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
-            $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('download>Download checklist (PDF)', false);
+            $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('download>Download Program of Study (PDF)', false);
             $response = $this->get('/curricula/'.$this->id.'/download')->assertOk()
                 ->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringContainsString('attachment;', $response->headers->get('Content-Disposition'));
+            $this->assertStringContainsString(
+                'bachelor-of-science-in-information-technology-v1-program-of-study.pdf',
+                $response->headers->get('Content-Disposition'),
+            );
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
             $this->assertStringStartsWith('%PDF-', $response->getContent());
             $text = (new Parser())->parseContent($response->getContent())->getText();
@@ -126,7 +139,7 @@ class CurriculumDownloadTest extends TestCase
                 $this->record(['approval_status' => $status]);
                 $response = $this->get('/curricula/'.$this->id.'/download');
                 $this->assertContains($response->status(), [403, 404]);
-                $this->get('/?curriculum='.$this->id)->assertDontSee('Download checklist (PDF)');
+                $this->get('/?curriculum='.$this->id)->assertDontSee('Download Program of Study (PDF)');
             }
         }
         $this->record(['approval_status' => 'approved', 'is_proposal' => true]);
@@ -165,7 +178,7 @@ class CurriculumDownloadTest extends TestCase
         }
         $this->assertStringContainsString('Course 69 <b>literal text</b>', $pdf->getText());
         $this->assertStringContainsString('210', $pdf->getText());
-        $html = view('curriculum.shared.catalog.pdf-table', ['items' => collect($rows), 'total' => null])->render();
+        $html = view('curriculum.shared.catalog.program-of-study-table', ['items' => collect($rows), 'total' => null])->render();
         $this->assertStringContainsString('&lt;b&gt;literal text&lt;/b&gt;', $html);
         $this->assertStringContainsString('<td class="units"></td>', $html);
         $this->assertStringContainsString('<td class="units">-</td>', $html);

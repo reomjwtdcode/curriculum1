@@ -85,7 +85,7 @@ class ApprovalListService
             'sort' => $input['sort'] ?? 'edited_desc',
             'page' => $input['page'] ?? 1,
         ], [
-            'status' => ['nullable', 'string', Rule::in(array_keys(ListService::STATUSES))],
+            'status' => ['nullable', 'string', Rule::in(array_keys(ApprovalStatus::LABELS))],
             'sort' => ['required', 'string', Rule::in(array_keys(ListService::SORTS))],
             'page' => ['integer', 'between:1,1000000'],
         ])->validate();

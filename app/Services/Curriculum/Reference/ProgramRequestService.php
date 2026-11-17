@@ -9,6 +9,7 @@ use App\Models\Curriculum\ProgramMajor;
 use App\Models\Curriculum\RequestedProgram;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,7 +32,7 @@ class ProgramRequestService
     public function canView(User $actor, RequestedProgram $program): bool
     {
         return $actor->hasPermissionTo('curricula.view-all')
-            || ($program->status === 'approved' && $actor->hasPermissionTo('curricula.view-approved'))
+            || ($program->status === ApprovalStatus::APPROVED && $actor->hasPermissionTo('curricula.view-approved'))
             || ($actor->hasPermissionTo('curricula.view-assigned')
                 && in_array($program->college_key, $this->colleges($actor), true));
     }
@@ -41,7 +42,7 @@ class ProgramRequestService
         return $actor->hasPermissionTo('curricula.create')
             && (string) $program->user_id === (string) $actor->getKey()
             && in_array($program->college_key, $this->colleges($actor), true)
-            && in_array($program->status, ['draft', 'returned'], true);
+            && in_array($program->status, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true);
     }
 
     public function save(User $actor, ProgramSubmission $input, ?string $id = null): RequestedProgram
@@ -60,7 +61,7 @@ class ProgramRequestService
             return $actor->getConnection()->transaction(function () use ($actor, $input, $id, $normalize) {
                 $program = $id ? RequestedProgram::whereKey($id)->lockForUpdate()->firstOrFail()
                     : new RequestedProgram(['id' => (string) Str::uuid(), 'user_id' => $actor->getKey(),
-                        'status' => 'draft', 'edit_count' => 1, 'history' => []]);
+                        'status' => ApprovalStatus::DRAFT, 'edit_count' => 1, 'history' => []]);
                 if ($id) {
                     abort_unless($this->canEdit($actor, $program), 403);
                     $this->checkRevision($program, $input->revision);
@@ -105,18 +106,18 @@ class ProgramRequestService
             $previous = $program->status;
             if ($action === 'submit') {
                 abort_unless($this->canEdit($actor, $program), 403);
-                if ($previous === 'returned' && $program->edit_count <= $program->returned_edit_count) {
+                if ($previous === ApprovalStatus::RETURNED && $program->edit_count <= $program->returned_edit_count) {
                     throw ValidationException::withMessages(['program' => 'Save corrections before submitting this program again.']);
                 }
-                $program->status = 'submitted';
+                $program->status = ApprovalStatus::SUBMITTED;
             } else {
                 abort_unless($actor->hasPermissionTo($action === 'approve' ? 'curricula.approve' : 'curricula.return'), 403);
-                if ($previous !== 'submitted') {
+                if ($previous !== ApprovalStatus::SUBMITTED) {
                     throw ValidationException::withMessages(['program' => 'Only a program For Approval can receive a decision.']);
                 }
                 if ($action === 'approve') {
                     $this->validateMapping($program, $courseId, $majorMappings);
-                    $program->fill(['status' => 'approved', 'course_id' => $courseId,
+                    $program->fill(['status' => ApprovalStatus::APPROVED, 'course_id' => $courseId,
                         'mapping_database' => DB::connection(config('curriculum.connection'))->getDatabaseName()]);
                     foreach ($program->majors as $major) {
                         $major->update(['major_id' => $majorMappings[$major->id]]);
@@ -125,7 +126,7 @@ class ProgramRequestService
                     if (trim($remarks ?? '') === '') {
                         throw ValidationException::withMessages(['remarks' => 'Enter the corrections required.']);
                     }
-                    $program->status = 'returned';
+                    $program->status = ApprovalStatus::RETURNED;
                     $program->returned_edit_count = $program->edit_count;
                 } else {
                     abort(422);

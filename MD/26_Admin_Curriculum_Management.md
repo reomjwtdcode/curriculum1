@@ -22,7 +22,7 @@ What the Admin role can do with curricula: see everything, set or reset version 
 ## Key Concepts
 
 - **Direction (Nov 16, 2026):** Admin sees all curricula and statuses, sets/resets version numbers, deletes curricula, manages remarks/status, and keeps access management. Admin **does not** edit curriculum content, create revisions, or use the draft workspace. Department Chair and OLOI permissions are unchanged; no CAIS role mapping is inferred.
-- **Permissions:** Admin has `curricula.view-all`, `curricula.manage-version`, `curricula.remove`, `curricula.manage-review` and `curricula.manage-access`. After changing roles, run `php artisan db:seed --class=CurriculumRoleSeeder` to update existing roles and clear cached permissions (applied locally on Nov 16, 2026).
+- **Permissions:** Admin has `curricula.view-all`, `curricula.manage-version`, `curricula.remove`, `curricula.manage-review`, `curricula.manage-access` and `curricula.manage-oad-details` (added Nov 17, 2026, for the OAD Checklist; see `MD/23_Approved_PDF_Downloads.md`). Until the seeder runs, pages still open but Admin does not see the OAD details form. After changing roles, run `php artisan db:seed --class=CurriculumRoleSeeder` to update existing roles and clear cached permissions (applied locally on Nov 16, 2026).
 - All three actions use a coarse route guard plus the service's own checks, CSRF-protected forms (with native method spoofing), the shared JSON response for `fetch()` callers, and the program lock for database changes.
 
 ## Conditions (If / Then)

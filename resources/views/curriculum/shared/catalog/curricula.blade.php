@@ -1,3 +1,4 @@
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
 @if ($selectedCurriculum)
     <button
         type="button"
@@ -27,7 +28,7 @@
                     @endif
                     <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
                         <x-curriculum-status
-                            :status="$selectedCurriculum['approval_status'] ?? 'draft'"
+                            :status="ApprovalStatus::of($selectedCurriculum)"
                         />
                         <span
                             class="bg-cobra-green/10 text-cobra-green rounded-full px-3 py-1.5 font-semibold"
@@ -45,7 +46,11 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     @can('download-curriculum', [$selectedCurriculum])
-                        <a class="button-secondary" href="{{ route('curricula.download', $selectedCurriculum['id']) }}" download>Download checklist (PDF)</a>
+                        <a class="button-secondary" href="{{ route('curricula.download.program-of-study', $selectedCurriculum['id']) }}" download>Download Program of Study (PDF)</a>
+                        <a class="button-secondary" href="{{ route('curricula.download.oad-checklist', $selectedCurriculum['id']) }}" download>Download OAD Checklist (PDF)</a>
+                        <div class="basis-full">
+                            @include ('curriculum.shared.catalog.partials.oad-status', ['record' => $selectedCurriculum])
+                        </div>
                     @endcan
                     @if ($selectedCurriculum['imported'] ?? false)
                         @can ('edit-curriculum', [$selectedCurriculum])
@@ -81,6 +86,9 @@
             @if (($selectedCurriculum['imported'] ?? false) && ! ($selectedCurriculum['is_proposal'] ?? false) && $selectedCurriculum['version'] !== null)
                 @include ('curriculum.shared.catalog.partials.version-controls', ['record' => $selectedCurriculum])
             @endif
+        @endcan
+        @can ('manage-oad-details', [$selectedCurriculum])
+            @include ('curriculum.shared.catalog.partials.oad-details', ['record' => $selectedCurriculum])
         @endcan
     </section>
     <section class="panel mb-6 p-5" aria-label="Curriculum overview">
@@ -233,12 +241,21 @@
     @endif
 @else
     @php($recordCount = count($filteredCurricula))
-    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="available-curricula-heading" class="text-lg font-semibold text-ink">
-            Available curricula
-            <span class="ml-2 text-sm font-normal text-muted">{{ $recordCount }} {{ $recordCount === 1 ? 'record' : 'records' }}</span>
-        </h2>
-        <p class="text-sm text-muted">{{ $scope === 'active' ? 'Explicitly selected active curriculum per program' : ($scope === 'latest' ? 'Latest version within each effective year' : 'Showing current and earlier versions') }}</p>
+    {{-- Results header: heading and count on the left, Sort on the right (Sort is a filter like the others). --}}
+    <div class="catalog-results-header">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 id="available-curricula-heading" class="text-base font-semibold text-ink">Available curricula</h2>
+            <span class="text-sm text-muted">{{ $recordCount }} {{ $recordCount === 1 ? 'record' : 'records' }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <label for="curriculum-sort" class="text-sm text-muted">Sort</label>
+            <select id="curriculum-sort" name="sort" data-filter class="control catalog-sort">
+                @foreach (\App\Services\Curriculum\Catalog\ListService::SORTS as $value => $label)
+                    <option value="{{ $value }}" @selected ($sort === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <x-field-error field="sort" />
+        </div>
     </div>
     @if ($recordCount > 0)
         {{-- A table on wide screens; each row becomes a compact card below 64rem (see .records-table). --}}
@@ -271,7 +288,7 @@
                             </th>
                             <td data-label="Status">
                                 <span class="records-status">
-                                    <x-curriculum-status :status="$item['approval_status'] ?? 'draft'" />
+                                    <x-curriculum-status :status="ApprovalStatus::of($item)" />
                                     @if ($item['is_active'] ?? false)
                                         <span class="badge bg-clsu-yellow/40 text-cobra-green">Active</span>
                                     @endif
@@ -287,7 +304,7 @@
                                 </span>
                             </td>
                             <td data-label="Effective year">{{ $item['effective_year'] ?? 'Not mapped' }}</td>
-                            <td data-label="Version">{{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}</td>
+                            <td data-label="Version"><span class="records-chip">{{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}</span></td>
                             <td data-label="Subjects" class="records-number">{{ $item['subject_count'] }}</td>
                             <td data-label="Last edited">
                                 @if (! empty($item['edited_at']))
@@ -301,7 +318,7 @@
                                     type="button"
                                     data-action="openCurriculum"
                                     data-value="{{ $item['id'] }}"
-                                    class="button-primary"
+                                    class="button-text"
                                 >
                                     View<span class="sr-only"> {{ $programName }}{{ ($item['major_name'] ?? null) ? ', '.$item['major_name'] : '' }}</span>
                                 </button>
@@ -309,7 +326,7 @@
                                     type="button"
                                     data-action="compareCurriculum"
                                     data-value="{{ $item['id'] }}"
-                                    class="button-secondary"
+                                    class="button-text"
                                 >
                                     Compare<span class="sr-only"> {{ $programName }}</span>
                                 </button>
@@ -319,9 +336,12 @@
                 </tbody>
             </table>
         </div>
+        <p class="catalog-card-footer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
+            {{ $scope === 'active' ? 'Explicitly selected active curriculum per program.' : ($scope === 'latest' ? 'Latest version within each effective year.' : 'Showing current and earlier versions.') }}
+        </p>
     @else
-        <div class="curriculum-records">
-            <div class="panel col-span-full px-6 py-14 text-center">
+        <div class="catalog-empty">
                 @if ($data['status'] === 'unavailable')
                     <h3 class="text-cobra-green text-lg font-semibold">
                         Catalog temporarily unavailable
@@ -340,7 +360,6 @@
                         Clear filters
                     </button>
                 @endif
-            </div>
         </div>
     @endif
 @endif

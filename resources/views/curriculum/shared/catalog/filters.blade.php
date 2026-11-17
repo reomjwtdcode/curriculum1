@@ -1,9 +1,11 @@
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
 @php
     $activeFilterCount = collect(['college', 'department', 'program', 'status', 'effectiveYear', 'prefix', 'code', 'keyword'])
         ->filter(fn ($key) => filled($state[$key] ?? null))
         ->count();
 @endphp
-<section class="panel catalog-filters mb-7" aria-labelledby="filter-title">
+{{-- $embedded: inside the curricula card (no panel chrome); otherwise a standalone panel. --}}
+<section class="{{ ($embedded ?? false) ? 'catalog-filters catalog-card-filters' : 'panel catalog-filters mb-7' }}" aria-labelledby="filter-title">
     <div class="catalog-filters-header">
         <h2 id="filter-title" class="font-semibold text-ink">
             {{ $tab === 'catalog' ? 'Find subjects' : 'Find a curriculum' }}
@@ -66,7 +68,7 @@
             placeholder="All programs"
         />
     </div>
-    <div class="grid items-end gap-4 border-t border-stone-100 p-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid items-end gap-4 border-t border-stone-100 p-5 sm:grid-cols-2 xl:grid-cols-3">
         <div>
             <label class="field-label" for="curriculum-status">Status</label>
             <select
@@ -76,8 +78,8 @@
                 class="control"
             >
                 <option value="">All permitted statuses</option>
-                @foreach (\App\Services\Curriculum\Catalog\ListService::STATUSES as $value => $label)
-                    @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === 'approved')
+                @foreach (ApprovalStatus::LABELS as $value => $label)
+                    @if (auth()->user()?->hasAnyPermission(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']) || $value === ApprovalStatus::APPROVED)
                         <option
                             value="{{ $value }}"
                             @selected ($status === $value)
@@ -130,29 +132,6 @@
             </select>
             <x-field-error field="scope" />
         </div>
-        @if ($tab === 'curricula')
-            <div>
-                <label class="field-label" for="curriculum-sort"
-                    >Sort curricula</label
-                >
-                <select
-                    id="curriculum-sort"
-                    name="sort"
-                    data-filter
-                    class="control"
-                >
-                    @foreach (\App\Services\Curriculum\Catalog\ListService::SORTS as $value => $label)
-                        <option
-                            value="{{ $value }}"
-                            @selected ($sort === $value)
-                        >
-                            {{ $label }}
-                        </option>
-                    @endforeach
-                </select>
-                <x-field-error field="sort" />
-            </div>
-        @endif
     </div>
     @if ($tab === 'catalog')
         <form data-search-form class="border-t border-stone-100 p-5">

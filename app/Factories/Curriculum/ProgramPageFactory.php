@@ -6,6 +6,7 @@ use App\Data\Curriculum\PageData;
 use App\Models\Cais\Program;
 use App\Models\Curriculum\RequestedProgram;
 use App\Models\User;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Reference\ProgramMappings;
 use App\Services\Curriculum\Reference\ProgramRequestService;
@@ -44,7 +45,7 @@ class ProgramPageFactory
         $colleges = collect($this->manifest->reference()['colleges']);
         $choices = $colleges->whereIn('id', $this->programs->colleges($actor))->values()->all();
         $courses = collect();
-        if ($program?->status === 'submitted' && $actor->hasPermissionTo('curricula.approve')) {
+        if ($program?->status === ApprovalStatus::SUBMITTED && $actor->hasPermissionTo('curricula.approve')) {
             $collegeId = app(ProgramMappings::class)->college($program->college_key);
             if ($collegeId) {
                 $courses = Program::with('majors')->where('college_id', $collegeId)

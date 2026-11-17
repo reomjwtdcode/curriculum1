@@ -7,6 +7,7 @@ use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Publication\Publisher;
 use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
@@ -45,7 +46,7 @@ class ProposalStore
             $record['version'] = null;
             $record['is_proposal'] = true;
             $record['proposal_owner_id'] = (string) $actor->getKey();
-            $record['approval_status'] = 'draft';
+            $record['approval_status'] = ApprovalStatus::DRAFT;
             $record['edit_count'] = 1;
             $record['reviewed'] = ! $unfinished;
             CurriculumProposal::create([
@@ -64,7 +65,7 @@ class ProposalStore
         if (empty($record['reviewed'])) {
             throw ValidationException::withMessages(['approval' => 'Finish and review the saved draft before submitting it.']);
         }
-        if (($record['approval_status'] ?? '') === 'returned'
+        if (ApprovalStatus::of($record) === ApprovalStatus::RETURNED
             && ($record['edit_count'] ?? 0) <= ($record['returned_edit_count'] ?? 0)) {
             throw ValidationException::withMessages(['approval' => 'Save your corrections before submitting to OLOI again.']);
         }

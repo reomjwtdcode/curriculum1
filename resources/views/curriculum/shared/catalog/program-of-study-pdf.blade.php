@@ -144,12 +144,12 @@
             $yearLabel = $year <= 6 && $year >= 1 ? $yearLabel.' Year' : $yearLabel;
             $semesterLabel = [1 => 'First Semester', 2 => 'Second Semester', 3 => 'Mid Year/Summer'][$semester] ?? 'Semester '.$semester;
         @endphp
-        @include('curriculum.shared.catalog.pdf-table', ['total' => $semesterSummaries[$placement], 'yearLabel' => $yearLabel, 'semesterLabel' => $semesterLabel, 'groupLabel' => null])
+        @include('curriculum.shared.catalog.program-of-study-table', ['total' => $semesterSummaries[$placement], 'yearLabel' => $yearLabel, 'semesterLabel' => $semesterLabel, 'groupLabel' => null])
     @endforeach
     @if ($electiveOptionCount)
         <h2 class="electives-title">List of Electives / Specialization Choices</h2>
         @foreach ($electiveOptions as $group => $items)
-            @include('curriculum.shared.catalog.pdf-table', ['total' => null, 'yearLabel' => null, 'groupLabel' => $group])
+            @include('curriculum.shared.catalog.program-of-study-table', ['total' => null, 'yearLabel' => null, 'groupLabel' => $group])
         @endforeach
     @endif
     </section>

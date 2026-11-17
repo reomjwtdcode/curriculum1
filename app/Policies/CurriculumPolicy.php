@@ -43,6 +43,11 @@ class CurriculumPolicy
         return $this->access->canDownload($user, $this->record($curriculum));
     }
 
+    public function manageOadDetails(User $user, CurriculumProposal|CurriculumPublication|array $curriculum): bool
+    {
+        return $this->access->canManageOadDetails($user, $this->record($curriculum));
+    }
+
     private function record(CurriculumProposal|CurriculumPublication|array $curriculum): CurriculumRecord
     {
         return is_array($curriculum) ? CurriculumRecord::fromArray($curriculum) : CurriculumRecord::fromModel($curriculum);

@@ -1,3 +1,4 @@
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
 @php
     $tracking = $tracking ?? false;
 @endphp
@@ -6,7 +7,7 @@
         :title="$tracking ? 'Approval status' : 'Curriculum approvals'"
         :description="$tracking ? 'Track drafts, approval requests, decisions, and remarks within your assigned college.' : 'Find curricula by status. Review submissions, then approve or request revisions with remarks.'"
         :count="$publications->total()"
-        :count-label="$status === 'submitted' ? 'awaiting review' : ($publications->total() === 1 ? 'record' : 'records')"
+        :count-label="$status === ApprovalStatus::SUBMITTED ? 'awaiting review' : ($publications->total() === 1 ? 'record' : 'records')"
     />
     <form
         data-approval-filters
@@ -24,7 +25,7 @@
                 class="control branded-select"
             >
                 <option value="">All permitted statuses</option>
-                @foreach (\App\Services\Curriculum\Catalog\ListService::STATUSES as $value => $label)
+                @foreach (ApprovalStatus::LABELS as $value => $label)
                     <option value="{{ $value }}" @selected ($status === $value)>
                         {{ $label }}
                     </option>
@@ -92,9 +93,9 @@
                 </div>
                 <div class="request-record-action">
                     <x-curriculum-status
-                        :status="$record['approval_status'] ?? 'draft'"
+                        :status="ApprovalStatus::of($record)"
                     />
-                    @if (($record['approval_status'] ?? '') === 'submitted')
+                    @if (ApprovalStatus::of($record) === ApprovalStatus::SUBMITTED)
                         <p class="text-muted text-sm">Awaiting OLOI approval</p>
                     @endif
                     <a
@@ -107,7 +108,7 @@
         @empty
             <div class="panel p-10 text-center">
                 <h2 class="text-cobra-green font-semibold">
-                    {{ $status === 'submitted' ? 'No curricula awaiting approval' : 'No curricula match these filters' }}
+                    {{ $status === ApprovalStatus::SUBMITTED ? 'No curricula awaiting approval' : 'No curricula match these filters' }}
                 </h2>
                 <p class="text-muted mt-3 text-sm">Try another status or reset the filters. Only curricula you have permission to view appear here.</p>
             </div>

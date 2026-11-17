@@ -2,6 +2,7 @@
 
 namespace App\Services\Curriculum\Catalog;
 
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Validation\ChecklistReview;
 
 class CatalogExplorer
@@ -39,7 +40,7 @@ class CatalogExplorer
         $curricula = collect($data['curricula'])->keyBy('id');
         foreach ($data['subjects'] as &$subject) {
             $subject['program_department_ids'] = array_column($programs->get($subject['program_id'])['departments'] ?? [], 'id');
-            $subject['approval_status'] = $curricula->get($subject['curriculum_id'])['approval_status'] ?? 'draft';
+            $subject['approval_status'] = $curricula->get($subject['curriculum_id'])['approval_status'] ?? ApprovalStatus::DRAFT;
             $subject['program_name'] = $programs->get($subject['program_id'])['name'] ?? 'Unassigned program';
             $subject['department_name'] = $departments->get($subject['department_id'])['name'] ?? 'Unassigned department';
             $subject['is_latest'] = $curricula->get($subject['curriculum_id'])['is_latest'] ?? false;
@@ -62,7 +63,7 @@ class CatalogExplorer
     {
         $results = [];
         foreach ($subjects as $subject) {
-            if (($filters['status'] ?? '') !== '' && ($subject['approval_status'] ?? 'draft') !== $filters['status']) {
+            if (($filters['status'] ?? '') !== '' && ApprovalStatus::of($subject) !== $filters['status']) {
                 continue;
             }
             foreach (['college' => 'college_id', 'department' => 'department_id', 'program' => 'program_id', 'effectiveYear' => 'effective_year'] as $filter => $field) {

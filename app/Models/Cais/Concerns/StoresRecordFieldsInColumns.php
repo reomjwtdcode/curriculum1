@@ -2,6 +2,8 @@
 
 namespace App\Models\Cais\Concerns;
 
+use App\Services\Curriculum\Approval\ApprovalStatus;
+
 /**
  * Four record fields are stored only in real columns, never in the source_record JSON
  * (cleanup Step 7, MD/27_Cleanup_Plan.md):
@@ -72,7 +74,7 @@ trait StoresRecordFieldsInColumns
         if (! $this->exists) {
             // New rows: the same defaults the Step 3 columns always used.
             if (! array_key_exists('status', $this->getAttributes())) {
-                $this->status = 'draft';
+                $this->status = ApprovalStatus::DRAFT;
             }
             $this->series_id ??= (string) $this->record_id;
         }

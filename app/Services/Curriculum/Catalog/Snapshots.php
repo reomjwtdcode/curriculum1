@@ -4,6 +4,7 @@ namespace App\Services\Curriculum\Catalog;
 
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use Illuminate\Support\Collection;
 
 class Snapshots
@@ -21,7 +22,7 @@ class Snapshots
                 ->when($courseIds !== null, fn ($query) => $query->whereIn('course_id', $courseIds));
         };
 
-        return $filter(CurriculumPublication::whereNull('removed_at'))->get()->toBase()
+        return $filter(CurriculumPublication::notRemoved())->get()->toBase()
             ->concat($filter(CurriculumProposal::open())->get());
     }
 
@@ -35,10 +36,10 @@ class Snapshots
 
     public function find(string $id): CurriculumPublication|CurriculumProposal
     {
-        $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->first();
+        $publication = CurriculumPublication::where('record_id', $id)->notRemoved()->first();
         if ($publication) {
-            if ($publication->status !== 'approved') {
-                $related = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')->get();
+            if ($publication->status !== ApprovalStatus::APPROVED) {
+                $related = CurriculumPublication::where('course_id', $publication->course_id)->notRemoved()->get();
                 abort_if(isset($this->supersededDrafts($related)[$id]), 404);
             }
 
@@ -55,7 +56,7 @@ class Snapshots
         $superseded = [];
         foreach ($publications as $publication) {
             $record = $publication->record();
-            if (($record['approval_status'] ?? 'draft') !== 'approved') {
+            if (ApprovalStatus::of($record) !== ApprovalStatus::APPROVED) {
                 continue;
             }
             $series = $record['series_id'] ?? null;
@@ -69,7 +70,7 @@ class Snapshots
                     || ($series !== null && ($source['series_id'] ?? $parent->record_id) !== $series)) {
                     break;
                 }
-                if (($source['approval_status'] ?? 'draft') !== 'approved' && empty($source['approval_reset_at'])) {
+                if (! ApprovalStatus::isOfficialVersion($source)) {
                     $superseded[$parentId] = true;
                 }
                 $parentId = $source['revision_of'] ?? null;

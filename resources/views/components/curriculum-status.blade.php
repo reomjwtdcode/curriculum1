@@ -1,19 +1,17 @@
-@props(['status' => 'draft'])
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
+@props(['status' => ApprovalStatus::DRAFT])
 @php
-    $label = match ($status) {
-        'submitted' => 'For Approval',
-        'approved' => 'Approved',
-        'returned' => 'For Revision',
-        default => 'Draft',
-    };
+    // Labels come from ApprovalStatus::LABELS. An unexpected value is shown as-is instead of pretending to be Draft.
+    // Class names are written out in full so Tailwind keeps them in the built CSS.
+    $classes = [
+        ApprovalStatus::DRAFT => 'status-badge-draft',
+        ApprovalStatus::SUBMITTED => 'status-badge-submitted',
+        ApprovalStatus::APPROVED => 'status-badge-approved',
+        ApprovalStatus::RETURNED => 'status-badge-returned',
+    ];
+    $label = ApprovalStatus::LABELS[$status] ?? (string) $status;
 @endphp
-<span @class([
-    'status-badge',
-    'status-badge-draft' => ! in_array($status, ['submitted', 'approved', 'returned'], true),
-    'status-badge-submitted' => $status === 'submitted',
-    'status-badge-approved' => $status === 'approved',
-    'status-badge-returned' => $status === 'returned',
-])>
+<span class="status-badge {{ $classes[$status] ?? 'status-badge-draft' }}">
     <span class="h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
     {{ $label }}
 </span>

@@ -2,7 +2,9 @@
 
 namespace App\Services\Curriculum\Catalog;
 
+use App\Models\Cais\OadDetail;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Approval\Remarks;
 use App\Services\Curriculum\Approval\ReviewManagement;
 
@@ -20,6 +22,7 @@ class SavedCurricula
     {
         $publications = $this->snapshots->all();
         $activeRecordIds = $this->snapshots->active($publications)->keyBy('record_id')->all();
+        $oadDetails = $this->oadDetails();
         $records = $publications->map(fn ($publication) => $publication->record())->all();
         // Same canView() rule, with the user's assignment rows loaded once for the whole list.
         $canView = request()->route() ? $this->access->viewChecker(auth()->user()) : null;
@@ -59,14 +62,14 @@ class SavedCurricula
                 'reviewed' => $record['reviewed'] ?? true,
                 'edit_count' => $record['edit_count'] ?? 0, 'returned_edit_count' => $record['returned_edit_count'] ?? 0,
                 'proposal_id' => $proposalBySeries[$record['series_id'] ?? $record['id']] ?? null,
-                'approval_status' => $record['approval_status'] ?? 'draft',
+                'approval_status' => ApprovalStatus::of($record),
                 'created_at' => $record['created_at'] ?? null,
                 'edited_at' => $record['edited_at'] ?? $record['created_at'] ?? null,
                 'approval_remarks' => $record['approval_remarks'] ?? null,
                 'approval_feedback' => $this->remarks->collect($record, $permittedRecords),
                 'newer_version_id' => (int) ($latest['version'] ?? 1) > (int) ($record['version'] ?? 1) ? $latest['id'] : null,
                 'newer_version_number' => $latest['version'] ?? 1,
-                'newer_version_status' => $latest['approval_status'] ?? 'draft',
+                'newer_version_status' => ApprovalStatus::of($latest),
                 'base_program_id' => $record['base_program_id'] ?? $program['base_program_id'] ?? $record['program_id'],
                 'base_program_name' => $baseProgramName, 'major_name' => $majorName,
                 'effective_year' => $record['effective_year'], 'version' => $record['version'],
@@ -83,6 +86,7 @@ class SavedCurricula
                 'program_outcomes' => $record['program_outcomes'] ?? [],
                 'program_objectives' => $record['program_objectives'] ?? [],
                 'curriculum_map' => $record['curriculum_map'] ?? [],
+                'oad_details' => OadDetail::forDisplay($oadDetails->get($record['id'])),
             ];
             foreach ($record['subjects'] as $index => $row) {
                 $catalog['subjects'][] = [
@@ -103,5 +107,22 @@ class SavedCurricula
         }
 
         return $catalog;
+    }
+
+    /**
+     * OAD details keyed by record ID. Empty when the table has not been migrated yet, so the catalog
+     * keeps working (every approved record then shows "OAD details pending").
+     */
+    private function oadDetails(): \Illuminate\Support\Collection
+    {
+        try {
+            return OadDetail::query()->get()->keyBy('record_id');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            \Illuminate\Support\Facades\Log::warning('OAD details are unavailable; run the curriculum_oad_details migration.', [
+                'operation' => 'load_oad_details', 'exception' => get_class($exception),
+            ]);
+
+            return collect();
+        }
     }
 }

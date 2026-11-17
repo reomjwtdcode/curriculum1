@@ -16,7 +16,7 @@ class ReviewManagement
     public static function token(array $record): string
     {
         return hash('sha256', json_encode([
-            $record['approval_status'] ?? 'draft', $record['approval_remarks'] ?? null,
+            ApprovalStatus::of($record), $record['approval_remarks'] ?? null,
             $record['approval_history'] ?? [], $record['review_management_history'] ?? [],
         ], JSON_THROW_ON_ERROR));
     }
@@ -25,10 +25,10 @@ class ReviewManagement
     {
         abort_unless(preg_match(CurriculumId::REGEX, $id), 404);
         DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $change) {
-            $publication = CurriculumPublication::where('record_id', $id)->whereNull('removed_at')->first()
+            $publication = CurriculumPublication::where('record_id', $id)->notRemoved()->first()
                 ?? CurriculumProposal::open()->where('record_id', $id)->firstOrFail();
             Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
-            $publication = $publication->newQuery()->whereKey($publication->getKey())->whereNull('removed_at')->lockForUpdate()->firstOrFail();
+            $publication = $publication->newQuery()->whereKey($publication->getKey())->notRemoved()->lockForUpdate()->firstOrFail();
             abort_if($publication instanceof CurriculumProposal && $publication->official_record_id !== null, 409);
             $publication->source_record = $this->change($publication->record(), $change);
             $publication->save();
@@ -59,15 +59,15 @@ class ReviewManagement
             }
             $audit['remark_key'] = $key;
         } else {
-            $status = $record['approval_status'] ?? 'draft';
-            if ($status === 'draft') {
+            $status = ApprovalStatus::of($record);
+            if ($status === ApprovalStatus::DRAFT) {
                 throw ValidationException::withMessages(['review_management' => 'This curriculum is already Draft.']);
             }
-            if ($status === 'approved' && ! ($record['is_proposal'] ?? false)) {
+            if ($status === ApprovalStatus::APPROVED && ! ($record['is_proposal'] ?? false)) {
                 $record['approval_reset_at'] = $audit['at'];
             }
-            $record['approval_status'] = 'draft';
-            $record['approval_history'][] = ['from' => $status, 'to' => 'draft', 'user_id' => $change->actorId,
+            $record['approval_status'] = ApprovalStatus::DRAFT;
+            $record['approval_history'][] = ['from' => $status, 'to' => ApprovalStatus::DRAFT, 'user_id' => $change->actorId,
                 'at' => $audit['at'], 'remarks' => null, 'action' => 'admin-reset'];
             unset($record['returned_edit_count']);
         }

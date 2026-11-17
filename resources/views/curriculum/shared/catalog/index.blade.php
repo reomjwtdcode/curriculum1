@@ -1,16 +1,9 @@
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
 <div data-explorer data-state="{{ json_encode($state) }}">
     <x-curriculum-workspace active="catalog" title="Curriculum explorer">
         <x-slot:collegeFilters>
-            <details
-                data-college-disclosure
-                class="mt-9 rounded-xl border border-stone-200 bg-white"
-            >
-                <summary
-                    class="disclosure-summary text-cobra-green text-sm font-semibold"
-                >
-                    Browse by college
-                </summary>
-                <nav aria-label="College filters" class="space-y-1 px-2 pb-2">
+            <p class="college-caption" id="college-caption">Browse by college</p>
+                <nav aria-labelledby="college-caption" class="space-y-0.5 px-1">
                     <button
                         type="button"
                         data-action="selectCollege"
@@ -19,10 +12,7 @@
                         aria-pressed="{{ $college === '' ? 'true' : 'false' }}"
                     >
                         All colleges
-                        <span
-                            class="text-xs opacity-70"
-                            >{{ count($data['colleges']) }}</span
-                        >
+                        <span class="text-xs">{{ count($data['colleges']) }}</span>
                     </button>
                     @foreach ($data['colleges'] as $collegeItem)
                         <button
@@ -36,7 +26,6 @@
                         </button>
                     @endforeach
                 </nav>
-            </details>
         </x-slot:collegeFilters>
         <main class="workspace-page">
             @if (session('curriculum-error'))
@@ -66,26 +55,26 @@
                 {{-- Status cards act as quick filters; the counts cover the whole authorized catalog. --}}
                 <ul class="workspace-overview" aria-label="Catalog summary and quick status filters">
                     @foreach ([
-                        ['', 'Curriculum records', count($data['curricula']), 'Show all statuses'],
-                        ['approved', 'Approved', $statusCounts['approved'] ?? 0, 'Official curriculum versions'],
-                        ['submitted', 'For approval', $statusCounts['submitted'] ?? 0, 'Submitted for OLOI review'],
-                    ] as [$value, $label, $count, $hint])
+                        ['', 'Curriculum records', count($data['curricula']), 'Show all statuses', 'all', 'M4 6h16M4 12h16M4 18h10'],
+                        [ApprovalStatus::APPROVED, ApprovalStatus::LABELS[ApprovalStatus::APPROVED], $statusCounts[ApprovalStatus::APPROVED] ?? 0, 'Official curriculum versions', ApprovalStatus::APPROVED, 'm9 12 2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+                        [ApprovalStatus::SUBMITTED, ApprovalStatus::LABELS[ApprovalStatus::SUBMITTED], $statusCounts[ApprovalStatus::SUBMITTED] ?? 0, 'Submitted for OLOI review', ApprovalStatus::SUBMITTED, 'M12 8v5l3 2m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
+                    ] as [$value, $label, $count, $hint, $tone, $icon])
                         <li>
                             <button
                                 type="button"
                                 data-action="filterStatus"
                                 data-value="{{ $value }}"
-                                @class (['overview-card', 'is-selected' => $status === $value])
+                                @class (['overview-card', 'overview-card-' . $tone, 'is-selected' => $status === $value])
                                 aria-pressed="{{ $status === $value ? 'true' : 'false' }}"
                             >
-                                <span class="overview-label">{{ $label }}</span>
+                                <span class="overview-label">{{ $label }}<span class="overview-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $icon }}" /></svg></span></span>
                                 <span class="overview-value">{{ $count }}</span>
                                 <span class="overview-hint">{{ $hint }}</span>
                             </button>
                         </li>
                     @endforeach
-                    <li class="overview-card overview-static">
-                        <span class="overview-label">Program entries</span>
+                    <li class="overview-card overview-card-programs overview-static">
+                        <span class="overview-label">Program entries<span class="overview-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h7l2 2h9v13H3V5Z" /></svg></span></span>
                         <span class="overview-value">{{ count($data['programs']) }}</span>
                         <span class="overview-hint">Within your viewing scope</span>
                     </li>
@@ -143,17 +132,23 @@
                         aria-current="{{ $tab === $value ? 'page' : 'false' }}"
                     >
                         {{ $label }}
+                        @if ($value === 'curricula')
+                            <span class="tab-count">{{ count($data['curricula']) }}<span class="sr-only"> records</span></span>
+                        @endif
                     </button>
                 @endforeach
             </nav>
 
-            @if ($tab !== 'compare' && ! $selectedCurriculum)
-                @include ('curriculum.shared.catalog.filters')
-            @endif
-
-            @if ($tab === 'curricula')
+            {{-- Curricula list: filters, results header, table and footer share one card. --}}
+            @if ($tab === 'curricula' && ! $selectedCurriculum)
+                <div class="catalog-card">
+                    @include ('curriculum.shared.catalog.filters', ['embedded' => true])
+                    @include ('curriculum.shared.catalog.curricula')
+                </div>
+            @elseif ($tab === 'curricula')
                 @include ('curriculum.shared.catalog.curricula')
             @elseif ($tab === 'catalog')
+                @include ('curriculum.shared.catalog.filters', ['embedded' => false])
                 @include ('curriculum.shared.catalog.history')
                 @include ('curriculum.shared.catalog.subjects')
             @else

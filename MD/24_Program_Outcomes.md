@@ -17,8 +17,8 @@ Program Educational Objectives (PEOs), outcome statements, and their relationshi
   - `resources/views/curriculum/shared/entry/partials/program-outcomes.blade.php`, the manual/PDF entry views
   - `public/js/entry/program-outcomes.js`, `public/js/entry/entry-page.js`, `public/js/shared/uuid.js`
 - Display and export
-  - `resources/views/curriculum/shared/catalog/partials/program-outcomes.blade.php`, `catalog/curricula.blade.php`, `catalog/pdf.blade.php`
-  - `app/Services/Curriculum/Export/ChecklistPdf.php` (print rules: `MD/23_Approved_Checklist_Downloads.md`)
+  - `resources/views/curriculum/shared/catalog/partials/program-outcomes.blade.php`, `catalog/curricula.blade.php`, `catalog/program-of-study-pdf.blade.php`
+  - `app/Services/Curriculum/Export/ProgramOfStudyPdf.php` (print rules: `MD/23_Approved_PDF_Downloads.md`)
 - Tests
   - `tests/Feature/ProgramOutcomesTest.php`, `CurriculumPublicationTest.php`, `CurriculumImportTest.php`, `CurriculumDownloadTest.php`, `CurriculumAccessTest.php`, `tests/js/program-outcomes.test.js`
 

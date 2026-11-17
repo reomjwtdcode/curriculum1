@@ -1,4 +1,5 @@
-@php($approvalStatus = $record['approval_status'] ?? 'draft')
+@use('App\Services\Curriculum\Approval\ApprovalStatus')
+@php($approvalStatus = ApprovalStatus::of($record))
 <section class="review-workspace panel mb-6 p-5 text-sm sm:p-6" aria-labelledby="review-workspace-heading">
     <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h3 id="review-workspace-heading" class="text-lg font-semibold text-cobra-green">Review and approval</h3>
@@ -14,12 +15,12 @@
         <x-field-error field="confirmed" />
     </div>
     <div class="review-next-action">
-    @if ($approvalStatus === 'approved')
+    @if ($approvalStatus === ApprovalStatus::APPROVED)
         <h4 class="font-semibold text-cobra-green">Approved curriculum</h4>
         <p class="mt-2 text-muted">This official version is preserved. Any permitted edits are saved as a separate proposal for review.</p>
-    @elseif ($approvalStatus === 'submitted')
+    @elseif ($approvalStatus === ApprovalStatus::SUBMITTED)
         <p class="mb-4 text-muted">Submitted to OLOI. Editing is locked while this curriculum awaits a review decision.</p>
-    @elseif ($approvalStatus === 'draft')
+    @elseif ($approvalStatus === ApprovalStatus::DRAFT)
         <p class="mb-4 text-muted">Prepare and review the checklist before submitting it to OLOI.</p>
     @endif
     @if (!empty($record['proposal_id']) && !($record['is_proposal'] ?? false))
@@ -32,16 +33,16 @@
     @if ($record['newer_version_id'] ?? null)
         <div class="panel mb-4 space-y-3 border border-clsu-green/30 p-5 text-base">
             <h3 class="text-lg font-semibold text-cobra-green">Viewing an earlier version</h3>
-            <p class="leading-relaxed text-muted">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ \App\Services\Curriculum\Catalog\ListService::STATUSES[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
-            @if ($record['newer_version_status'] === 'submitted')
+            <p class="leading-relaxed text-muted">You are viewing Version {{ $record['version'] }}. Version {{ $record['newer_version_number'] }} is <strong>{{ ApprovalStatus::LABELS[$record['newer_version_status']] ?? 'Draft' }}</strong>.</p>
+            @if ($record['newer_version_status'] === ApprovalStatus::SUBMITTED)
                 <p class="leading-relaxed text-muted">Corrections have been saved and submitted to OLOI. Approval and return actions are available to OLOI on Version {{ $record['newer_version_number'] }}.</p>
-            @elseif ($record['newer_version_status'] === 'draft')
+            @elseif ($record['newer_version_status'] === ApprovalStatus::DRAFT)
                 <p class="leading-relaxed text-muted">A newer draft has been saved. Open it to continue editing or submit it for approval.</p>
             @endif
-            <a class="button-primary" href="{{ route('curricula.index', ['curriculum' => $record['newer_version_id'], 'scope' => 'all']) }}">{{ $record['newer_version_status'] === 'draft' ? 'Open saved corrections' : (auth()->user()?->can('curricula.approve') && $record['newer_version_status'] === 'submitted' ? 'Review Version '.$record['newer_version_number'] : 'Open Version '.$record['newer_version_number']) }}</a>
+            <a class="button-primary" href="{{ route('curricula.index', ['curriculum' => $record['newer_version_id'], 'scope' => 'all']) }}">{{ $record['newer_version_status'] === ApprovalStatus::DRAFT ? 'Open saved corrections' : (auth()->user()?->can('curricula.approve') && $record['newer_version_status'] === ApprovalStatus::SUBMITTED ? 'Review Version '.$record['newer_version_number'] : 'Open Version '.$record['newer_version_number']) }}</a>
         </div>
     @endif
-    @if ($approvalStatus === 'returned' && empty($record['newer_version_id']))
+    @if ($approvalStatus === ApprovalStatus::RETURNED && empty($record['newer_version_id']))
         <div class="panel mb-4 space-y-3 p-5 text-base">
             <h3 class="font-semibold text-brand-brown">Corrections must be saved before resubmission</h3>
             <p class="leading-relaxed text-muted">Review OLOI's remarks, edit the checklist, and save your corrections in the proposal before submitting it again.</p>
@@ -52,7 +53,7 @@
     @endif
     @if (($record['is_proposal'] ?? false) && empty($record['reviewed']))
         <p class="panel mb-4 p-5 text-base text-brand-brown">This proposal has unfinished changes. Open the editor, finish the checklist, and save a reviewed proposal before submitting.</p>
-    @elseif ($approvalStatus === 'draft' || ($approvalStatus === 'returned' && ($record['is_proposal'] ?? false) && ($record['edit_count'] ?? 0) > ($record['returned_edit_count'] ?? 0)))
+    @elseif ($approvalStatus === ApprovalStatus::DRAFT || ($approvalStatus === ApprovalStatus::RETURNED && ($record['is_proposal'] ?? false) && ($record['edit_count'] ?? 0) > ($record['returned_edit_count'] ?? 0)))
         @can('submit-curriculum', [$record])
             <form data-approval-action-form data-curriculum-label="{{ $record['label'] }}" data-is-proposal="{{ ($record['is_proposal'] ?? false) ? 'true' : 'false' }}" method="POST" action="{{ route('curricula.approval', $record['id']) }}">
                 @csrf
@@ -67,7 +68,7 @@
                 <button class="button-primary" type="submit">Submit to OLOI for approval</button>
             </form>
         @endcan
-    @elseif ($approvalStatus === 'submitted')
+    @elseif ($approvalStatus === ApprovalStatus::SUBMITTED)
         @can('curricula.approve')
             <div class="panel space-y-4 p-5">
                 <form data-approval-action-form data-curriculum-label="{{ $record['label'] }}" data-is-proposal="{{ ($record['is_proposal'] ?? false) ? 'true' : 'false' }}" method="POST" action="{{ route('curricula.approval', $record['id']) }}" class="space-y-3">
@@ -94,7 +95,7 @@
     </div>
     </div>
     @can('curricula.manage-review')
-        @if ($approvalStatus !== 'draft' && isset($record['review_token']))
+        @if ($approvalStatus !== ApprovalStatus::DRAFT && isset($record['review_token']))
             <details class="mt-5 border-t border-stone-200 pt-4">
                 <summary class="cursor-pointer font-semibold text-brand-brown">Remove approval/status</summary>
                 <form method="POST" action="{{ route('curricula.review.manage', $record['id']) }}" class="mt-4 space-y-3">

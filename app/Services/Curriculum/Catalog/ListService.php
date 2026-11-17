@@ -4,11 +4,7 @@ namespace App\Services\Curriculum\Catalog;
 
 class ListService
 {
-    public const STATUSES = [
-        'approved' => 'Approved', 'submitted' => 'For Approval',
-        'draft' => 'Draft', 'returned' => 'For Revision',
-    ];
-
+    // Status names and labels live in App\Services\Curriculum\Approval\ApprovalStatus::LABELS.
     public const SORTS = [
         'name_asc' => 'Alphabetical: A to Z', 'name_desc' => 'Alphabetical: Z to A',
         'created_desc' => 'Created date: newest first', 'created_asc' => 'Created date: oldest first',

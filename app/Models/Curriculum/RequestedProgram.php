@@ -3,6 +3,7 @@
 namespace App\Models\Curriculum;
 
 use App\Models\User;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,7 +37,7 @@ class RequestedProgram extends Model
 
     public function scopeApproved(Builder $query): Builder
     {
-        return $query->where('status', 'approved');
+        return $query->where('status', ApprovalStatus::APPROVED);
     }
 
     public function programKey(): string

@@ -11,11 +11,16 @@ colors:
   ink: "#26352d"
   muted: "#59645d"
   control-border: "#87958b"
-  workspace-ground: "#f6f8f7"
+  workspace-ground: "#f4f6f2"
   workspace-rail: "#ffffff"
-  workspace-line: "#d2e0d8"
-  workspace-soft: "#eaf4ee"
+  workspace-line: "#e1e5dd"
+  workspace-soft: "#eef4ef"
   action-deep: "#144b2c"
+  rail: "#123b26"
+  rail-deep: "#0d2d1c"
+  rail-text: "#cfe0d4"
+  rail-muted: "#a9c2b1"
+  table-head: "#f8faf6"
   surface: "#ffffff"
   success: "#1e6031"
   success-soft: "#e7f3eb"
@@ -56,6 +61,7 @@ rounded:
   control: "10px"
   badge: "6px"
   panel: "12px"
+  card: "14px"
   dialog: "16px"
   pill: "9999px"
 spacing:
@@ -68,6 +74,10 @@ components:
     textColor: "{colors.surface}"
     rounded: "{rounded.control}"
     padding: "10px 20px"
+  button-text:
+    textColor: "{colors.cobra-green}"
+    rounded: "8px"
+    padding: "6px 10px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -82,10 +92,10 @@ components:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.panel}"
   navigation-current:
-    backgroundColor: "color-mix(in srgb, var(--color-clsu-yellow) 16%, white)"
-    textColor: "{colors.cobra-green}"
+    backgroundColor: "rgb(255 255 255 / 10%)"
+    textColor: "#ffffff"
     rounded: "{rounded.control}"
-    padding: "0.7rem 0.8rem"
+    padding: "0 0.75rem"
 ---
 
 # Design System: CAIS Curriculum Management
@@ -126,6 +136,66 @@ Supersedes the explorer record-list and More-filters notes in **Layout** below.
 - **Catalog note:** routine catalog messages are one muted line with an info icon (`.catalog-note`); unavailable or testing-only states keep a yellow attention box (`.catalog-note-attention`).
 - **Filters:** desktop keeps both rows visible (the November 16 decision). Below 48rem the panel collapses behind a **Filters** button with an active-filter count; the open state survives catalog re-renders (`catalog-page.js`). Without JavaScript the panel stays open.
 - **Tabs:** three equal columns that wrap text on phones; natural width from 40rem.
+
+## November 17 pagination and Tailwind sources
+
+- **Cause of the dark pagination:** Tailwind v4 scanned every non-gitignored file, including `.claude/skills` docs, so their example `dark:` classes were generated. Laravel's vendor pagination view uses those classes (and the OS was in dark mode) but its `sm:flex` desktop layout was never generated, so only a dark Previous/Next pair appeared.
+- **Fix:** `@import "tailwindcss" source(none);` — only the explicit `@source` paths (`resources/**/*.blade.php`, `resources/**/*.js`, `public/js/**/*.js`) are scanned. Classes must appear in those files to exist. The CSS dropped from 94 KB to 67 KB.
+- **Pagination views:** `resources/views/vendor/pagination/numbered.blade.php` and `previous-next.blade.php` are registered as Laravel's default full and simple pagination views in `AppServiceProvider`. Desktop: "Showing a–b of n", numbered 44px links (current page solid Cobra with `aria-current`), "…" gaps, Previous/Next (dashed grey when unavailable). Phones: Previous / Next with "Page x of y". Links remain plain `?page=` URLs.
+
+## November 17 mockup redesign
+
+Supersedes the three "depth and accents" rounds below (hero band, dot grid, glows, tone strips, gradient lines and the sage rail are all removed). The user supplied a Design mockup of the explorer ("CAIS Curriculum Explorer") and chose the deep green rail from it; the spec is `docs/superpowers/specs/2026-11-17-explorer-mockup-design.md`. Flat surfaces, one card for filters and results, no decoration.
+
+- **Rail:** deep green (`rail` → `rail-deep` gradient), pale green links (`rail-text`), white on hover; the current page is a translucent white row with a 3px gold inset bar; nav icons are plain 18px strokes. The seal keeps its white disc with a gold ring; "CAIS" is white. "Browse by college" is an uppercase caption (`.college-caption`) over plain links (the `<details>` disclosure is gone). Focus outlines inside the rail are gold. Rail column 15.5rem at 64rem+.
+- **Top bar:** white with a 1px Workspace Line bottom border, breadcrumb, solid Cobra avatar with white initials. No gradient line, no gradient ring.
+- **Page header:** plain Cobra title (1.625–1.875rem) and description, actions on the right. No band, no underline. Applies to every page using `<x-ui.layout.page-header>`.
+- **Summary cards:** flat white, 14px radius, label row with a tinted icon tile on the right, 32px Ink number, muted hint. Hover: darker border and `--shadow-panel-hover`. Selected: Cobra border plus a 3px 12% Cobra ring. Program entries: dashed border on `table-head`.
+- **Tabs:** underline tabs on one rule (`.catalog-tabs`, `.view-tab`), a 2px Cobra bar on the current tab; Curricula carries a `.tab-count` badge with the catalog total. They wrap on phones.
+- **Curricula card:** `.catalog-card` holds the filter block (`.catalog-card-filters`, bottom-bordered), the results header (`.catalog-results-header`: heading, count, Sort), the table and a pale footer with the scope note (`.catalog-card-footer`). Sort moved out of the filter row into the results header; the filter row is now three columns. The Subject catalog tab keeps the standalone `panel catalog-filters` panel. Empty state: `.catalog-empty` inside the card. Pinned by `tests/Feature/CatalogExplorerViewTest.php`.
+- **Table:** Program name 600 with college, major and record code beneath in muted 13px; Status is a pill (`.status-badge`, 9999px, no border, dot plus label); Version is a grey chip (`.records-chip`); View and Compare are `.button-text` (Cobra text, pale hover; outlined 44px buttons on phones). Table head on `table-head`, row hover `#fafbf8`, no green hover bar.
+- **Buttons:** flat Cobra primary with Action Deep hover, white secondary with Control Border, both 10px radius; no gradients or glows. Removed tokens: `--gradient-accent`, `--gradient-soft`, `--gradient-table-head`, `--shadow-action`, `--workspace-summary-fill`, `--workspace-highlight-fill`, `--workspace-highlight-line`.
+- **Canvas:** flat `workspace-ground` `#f4f6f2`; Workspace Line `#e1e5dd`; Workspace Soft `#eef4ef`; body glows removed. `--shadow-panel` is a faint contact shadow.
+- **Font:** Public Sans stays (the mockup's Inter was not adopted; no external font).
+
+Verification: production build, 59 JS tests and 207 PHP tests (2 skipped) passed. Headless-Chrome screenshots of the explorer at 1440px and 390px, the Subject catalog tab and Program requests (signed in through the local role preview) confirmed the layout, no horizontal overflow on phones, and the collapsed phone filters.
+
+## November 17 depth and accents
+
+The user asked for more depth, more green/yellow highlights and minimalist gradients. This supersedes "no panel shadows" (Elevation & Depth below) and narrows "yellow only for markers": yellow may now appear as soft tints and gradient ends, still never as text on white or a large solid fill. CSS-only (`resources/css/app.css`); markup and behaviour are unchanged.
+
+- **Tokens:** `--shadow-panel` (two-layer, green-tinted), `--shadow-panel-hover`, `--shadow-action`, `--gradient-accent` (Cobra → CLSU Green → Gold → Yellow; thin lines only), `--gradient-soft` (9% CLSU Green → white; highlighted surfaces), `--gradient-table-head` (Workspace Soft fading down).
+- **Canvas:** two faint fixed radial glows on the body: green top-right, yellow top-left.
+- **Top bar:** the grey border is replaced by a 2px Cobra → Green → Gold line fading out to the right.
+- **Page header:** the title underline is 4rem of `--gradient-accent`.
+- **Panels:** `.panel`, the records table and summary cards use `--shadow-panel`. Clickable summary cards lift 1px with `--shadow-panel-hover` (no lift under reduced motion). The selected card uses `--gradient-soft` and keeps its yellow bottom edge. Program entries (static) is a translucent white card with no shadow.
+- **Buttons:** primary is a vertical gradient from 85% Cobra/15% CLSU Green to Cobra (white text ≈ 6.8:1), with an inset top highlight and a small green shadow; hover runs Cobra → Action Deep. Secondary has a 1px contact shadow. Disabled buttons have no shadow.
+- **Navigation:** the current sidebar link fades from a 20% to a 4% yellow tint (yellow edge marker kept); the brand block uses `--gradient-soft`. The selected catalog tab is a raised white segment with `--shadow-panel`.
+- **Table heads:** records, catalog and checklist headers use `--gradient-table-head`.
+
+Verification: production build and 204 PHP tests (2 skipped) passed. No rendered screenshots were taken for this change.
+
+## November 17 depth and accents (round 2)
+
+The user found round 1 "still too simple" and chose a **deep green sidebar**, superseding the white host-portal sidebar (phase 1 and November 9 notes).
+
+- **Sidebar:** Cobra → Action Deep gradient with a faint yellow glow at the top; white text (84% for links, 72–78% for captions, all ≥ 4.5:1). The brand has a yellow top border, yellow "CAIS", and the green seal on a white disc with a yellow ring. Nav icons sit in 2rem translucent tiles; the current page's tile is solid yellow with a Cobra icon, plus a yellow-tint row and the yellow edge marker. Focus outlines in the sidebar are yellow. The college filter is a translucent panel (its `bg-white`/`border-stone-200` utilities were removed from `catalog/index.blade.php`); sidebar disclosure overrides are unlayered so they beat the unlayered `.disclosure-summary` rules.
+- **Page header:** a hero band: rounded (16px) panel, green-to-white wash, yellow glow top-right, green glow bottom-left, a dot grid fading in from the right, `--shadow-panel`.
+- **Summary cards:** each has a tone (`--tone`): records Cobra, approved CLSU Green, for approval Gold, program entries Olive. The tone drives a 3px top strip, a faint corner glow and a tinted icon tile (inline SVG added in `catalog/index.blade.php`, `aria-hidden`).
+- **Avatar:** a 2px `--gradient-accent` ring.
+- **Records table:** on desktop hover, a 3px CLSU Green bar on the row's first cell and the program name turns Cobra.
+- **Primary button:** a soft green glow on hover.
+
+Verification: production build and 204 PHP tests (2 skipped) passed. No rendered screenshots were taken.
+
+### Round 3: light sage sidebar
+
+The user found the deep green rail too dark against the white surfaces. It is replaced (the sidebar notes above are superseded) by three even tonal steps: **rail (light sage) < canvas (pale sage) < panels (white)**.
+
+- **Sidebar:** `#e6f1ea` → `#d6e8dd` gradient with a faint yellow glow at the top and a 1px green-grey edge. Ink links, Muted captions, Cobra "CAIS"; yellow brand top border and the seal on a white disc with a yellow ring are kept. Icons sit in translucent white tiles with Cobra icons; the current page's tile is solid yellow, its row a yellow-to-white tint, plus the yellow edge marker. The college filter is a translucent white panel. Focus outlines are the default Cobra.
+- **Canvas:** `workspace-ground` is now `#eef4f0` (was `#f6f8f7`), so white panels read as the top layer.
+
+Verification: production build and 204 PHP tests (2 skipped) passed. No rendered screenshots were taken.
 
 ## November 9 host portal reference
 
@@ -204,7 +274,7 @@ Manual entry and extracted-PDF review have five section shortcuts: curriculum de
 
 ## Elevation & Depth
 
-White panels use subtle borders against pale tonal framing, without panel shadows. Primary actions retain a very small green tonal shift; the first catalog summary uses a pale green tint. Yellow/gold accents identify selected locations and checklist section markers. Keep elevation for existing dialogs, loading feedback and sticky editor tools; do not spread their shadows to ordinary cards.
+(Superseded in part by **November 17 depth and accents**: panels now carry `--shadow-panel`.) White panels use subtle borders against pale tonal framing. Primary actions retain a very small green tonal shift; the first catalog summary uses a pale green tint. Yellow/gold accents identify selected locations and checklist section markers. Keep elevation for existing dialogs, loading feedback and sticky editor tools; do not spread their shadows to ordinary cards.
 
 The sticky subject toolbar uses `0 4px 12px rgb(0 0 0 / 6%)`; dialog shadows are stronger and belong to transient overlays. Existing dialogs retain older stone/slate details and differing radii; those exceptions are not new general-purpose tokens.
 

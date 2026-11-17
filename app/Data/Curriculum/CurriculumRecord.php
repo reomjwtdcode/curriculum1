@@ -4,13 +4,14 @@ namespace App\Data\Curriculum;
 
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 
 /**
  * A saved curriculum record with typed fields for the values services decide on (cleanup Step 8 item 3).
  * Everything else (subjects, outcomes, map, history, ...) stays untyped in $data for now.
  *
  * Built from a record array or catalog array (fromArray), or from a saved row (fromModel, through record()).
- * Defaults match how the code has always read the arrays: a missing status means 'draft', a missing series
+ * Defaults match how the code has always read the arrays: a missing status means draft (ApprovalStatus::of), a missing series
  * means the record's own ID, and a missing or empty removed_at means "not removed".
  */
 final class CurriculumRecord
@@ -40,7 +41,7 @@ final class CurriculumRecord
         return new self(
             id: $id,
             programId: isset($record['program_id']) ? (string) $record['program_id'] : null,
-            status: (string) ($record['approval_status'] ?? 'draft'),
+            status: (string) ApprovalStatus::of($record),
             version: isset($record['version']) ? (int) $record['version'] : null,
             seriesId: (string) ($record['series_id'] ?? $id),
             isProposal: (bool) ($record['is_proposal'] ?? false),

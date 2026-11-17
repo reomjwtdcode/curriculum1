@@ -30,15 +30,15 @@ class ApprovalService
             $proposal = $publication instanceof CurriculumProposal;
             $access = app(AccessScope::class);
             abort_unless($access->canView($actor, $record), 403);
-            $status = $record['approval_status'] ?? 'draft';
+            $status = ApprovalStatus::of($record);
             if ($action === 'submit') {
                 abort_unless($access->canSubmit($actor, $record), 403);
-                if ($status === 'returned' && ! $proposal) {
+                if ($status === ApprovalStatus::RETURNED && ! $proposal) {
                     throw ValidationException::withMessages([
                         'approval' => 'Save your corrections as a new curriculum version before submitting to OLOI again.',
                     ]);
                 }
-                $valid = $status === 'draft' || ($proposal && $status === 'returned');
+                $valid = $status === ApprovalStatus::DRAFT || ($proposal && $status === ApprovalStatus::RETURNED);
                 if ($valid && ! $proposal) {
                     app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
                     app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'] ?? [], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
@@ -46,19 +46,19 @@ class ApprovalService
                 if ($proposal && $valid) {
                     app(ProposalStore::class)->validateSubmission($record);
                 }
-                $next = 'submitted';
+                $next = ApprovalStatus::SUBMITTED;
             } elseif ($action === 'approve') {
                 abort_unless($actor->hasPermissionTo('curricula.approve'), 403);
-                $valid = $status === 'submitted';
-                $next = 'approved';
+                $valid = $status === ApprovalStatus::SUBMITTED;
+                $next = ApprovalStatus::APPROVED;
                 if ($valid && ! $proposal) {
                     app(ProgramOutcomes::class)->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
                     app(CurriculumMap::class)->validate($record['curriculum_map'] ?? [], $record['subjects'] ?? [], $record['program_outcomes'] ?? [], $record['program_objectives'] ?? [], complete: true);
                 }
             } elseif ($action === 'return') {
                 abort_unless($actor->hasPermissionTo('curricula.return'), 403);
-                $valid = $status === 'submitted';
-                $next = 'returned';
+                $valid = $status === ApprovalStatus::SUBMITTED;
+                $next = ApprovalStatus::RETURNED;
                 if (trim($remarks ?? '') === '') {
                     throw ValidationException::withMessages(['remarks' => 'Provide remarks explaining the corrections needed.']);
                 }
@@ -69,7 +69,7 @@ class ApprovalService
                 throw ValidationException::withMessages(['approval' => 'The curriculum status changed. Refresh before trying again.']);
             }
             $record['approval_status'] = $next;
-            if ($proposal && $next === 'returned') {
+            if ($proposal && $next === ApprovalStatus::RETURNED) {
                 $record['returned_edit_count'] = $record['edit_count'];
             }
             $record['approval_remarks'] = in_array($action, ['return', 'approve'], true) && trim($remarks ?? '') !== ''
@@ -79,13 +79,10 @@ class ApprovalService
                 'from' => $status, 'to' => $next, 'user_id' => (string) $actor->getKey(),
                 'at' => now()->toIso8601String(), 'remarks' => $record['approval_remarks'],
             ];
-            if ($proposal && $next === 'approved') {
+            if ($proposal && $next === ApprovalStatus::APPROVED) {
                 app(ProposalStore::class)->validateSubmission($record);
                 $series = $record['series_id'] ?? $id;
-                // approval_reset_at is only in the JSON, so that part of the check stays in PHP.
-                $version = CurriculumPublication::where('course_id', $publication->course_id)->whereNull('removed_at')
-                    ->where('series_id', $series)->get()
-                    ->filter(fn ($item) => $item->status === 'approved' || ! empty($item->record()['approval_reset_at']))
+                $version = CurriculumPublication::officialVersions((int) $publication->course_id, $series)
                     ->max(fn ($item) => (int) $item->version) ?? 0;
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;
@@ -93,7 +90,7 @@ class ApprovalService
                 app(Publisher::class)->publish($record);
                 $publication->official_record_id = $id;
                 $publication->open_series_id = null;
-            } elseif ($next === 'approved') {
+            } elseif ($next === ApprovalStatus::APPROVED) {
                 $publication->curriculum()->update(['approved_date' => now()->toDateString()]);
             }
             $publication->source_record = $record;

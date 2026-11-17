@@ -5,6 +5,7 @@ namespace App\Services\Curriculum\Validation;
 use App\Data\Curriculum\CatalogPageQuery;
 use App\Services\Curriculum\Catalog\CatalogComparison;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Catalog\ListService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -75,7 +76,7 @@ class CatalogQueryValidator
         return [
             'tab' => ['required', 'string', Rule::in(['curricula', 'catalog', 'compare'])],
             'scope' => ['required', 'string', Rule::in(['latest', 'all', 'active'])],
-            'status' => ['string', Rule::in(['', ...array_keys(ListService::STATUSES)])],
+            'status' => ['string', Rule::in(['', ...array_keys(ApprovalStatus::LABELS)])],
             'sort' => ['required', 'string', Rule::in(array_keys(ListService::SORTS))],
             'college' => ['string', Rule::in(['', ...array_column($catalog['colleges'], 'id')])],
             'program' => ['string', Rule::in(['', ...array_column($options['programOptions'], 'id')])],

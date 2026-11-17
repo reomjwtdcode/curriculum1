@@ -2,6 +2,30 @@
 
 Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
 
+## November 17, 2026 OAD details (applied to the local CAIS database on November 17)
+
+`database/migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php` adds `curriculum_oad_details`: the
+BOR Resolution No. and form code that OAD (Admin) enters for the OAD Checklist PDF. One row per approved
+curriculum version; a version without a row is "OAD details pending". Kept out of the hashed `source_record`.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | bigint, PK | |
+| `record_id` | varchar(80), unique | FK → `curriculum_publications.record_id`, cascade on delete |
+| `bor_resolution` | varchar(100), nullable | printed in the checklist header |
+| `form_code` | varchar(191), nullable | printed in the checklist footer |
+| `updated_by` | varchar(64), nullable | user ID of the last editor |
+| `created_at`, `updated_at` | timestamps | |
+
+```mermaid
+erDiagram
+    curriculum_publications ||--o| curriculum_oad_details : "record_id FK, unique"
+```
+
+Applied Nov 17, 2026 (batch 6, together with Step 7's `2026_11_17_000001`). On a copy where it has not run yet,
+the catalog treats every record as pending (the missing-table error is logged as a warning). The diagrams below
+have not been regenerated for this change.
+
 ## November 16, 2026 filter columns (applied to the local CAIS database on November 16)
 
 `database/migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php` adds the same four columns
@@ -16,7 +40,7 @@ to **both** `curriculum_publications` and `curriculum_proposals`, and fills them
 
 Rolling back drops only these columns. The diagrams below have not been regenerated for this change.
 
-**Nov 17, 2026 (cleanup Step 7):** these four columns are now the **only** copy. Migration
+**Nov 17, 2026 (cleanup Step 7, migration applied to the local CAIS database on Nov 17):** these four columns are now the **only** copy. Migration
 `2026_11_17_000001_remove_column_fields_from_source_record` removes `approval_status`, `version`, `series_id` and
 `program_id` from `source_record`. It first checks that every row's JSON equals its columns and stops without
 changing anything if one does not; `down()` writes the fields back. The model trait `StoresRecordFieldsInColumns`

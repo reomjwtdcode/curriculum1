@@ -5,6 +5,7 @@ namespace App\Services\Curriculum\Access;
 use App\Data\Curriculum\CurriculumRecord;
 use App\Models\Curriculum\ProgramAssignment;
 use App\Models\User;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Reference\ProgramRequestService;
 
@@ -129,7 +130,7 @@ class AccessScope
         if ($this->ownsProposal($user, $record) && $user->hasPermissionTo('curricula.revise-approved')) {
             return true;
         }
-        if ($record->status === 'approved' && $user->hasPermissionTo('curricula.view-approved')) {
+        if ($record->status === ApprovalStatus::APPROVED && $user->hasPermissionTo('curricula.view-approved')) {
             return true;
         }
 
@@ -137,13 +138,29 @@ class AccessScope
             && $this->assignedUsing($user, $this->program($record), $assignments);
     }
 
+    /**
+     * Program of Study and OAD Checklist PDFs: approved, non-proposal records the user can view,
+     * for Admin (OAD) and Department Chairs only. OLOI views records but does not download them.
+     */
     public function canDownload(?User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);
 
-        return $record->status === 'approved'
+        return $record->status === ApprovalStatus::APPROVED
             && ! $record->isProposal
-            && $this->canView($user, $record);
+            && $this->canView($user, $record)
+            && $user->hasAnyRole([Roles::ADMIN, Roles::CHAIR]);
+    }
+
+    /**
+     * OAD (Admin) enters the BOR Resolution No. and form code on records it can download.
+     * checkPermissionTo() answers false (instead of throwing) while the permission is not yet seeded.
+     */
+    public function canManageOadDetails(?User $user, CurriculumRecord|array $record): bool
+    {
+        return $user !== null
+            && $user->checkPermissionTo('curricula.manage-oad-details')
+            && $this->canDownload($user, $record);
     }
 
     public function canEdit(?User $user, CurriculumRecord|array $record): bool
@@ -152,10 +169,10 @@ class AccessScope
         if (! $this->canView($user, $record) || $user->hasRole(Roles::ADMIN)) {
             return false;
         }
-        if ($record->status === 'approved') {
+        if ($record->status === ApprovalStatus::APPROVED) {
             return $user->hasPermissionTo('curricula.revise-approved');
         }
-        $editable = in_array($record->status, ['draft', 'returned'], true);
+        $editable = in_array($record->status, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true);
         if ($editable && $this->ownsProposal($user, $record) && $user->hasPermissionTo('curricula.revise-approved')) {
             return true;
         }

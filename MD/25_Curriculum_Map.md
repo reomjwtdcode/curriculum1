@@ -13,8 +13,8 @@ A user-defined course-to-outcome map, saved, reviewed and approved with the curr
   - `public/js/entry/curriculum-map.js`, `entry-page.js`, `program-outcomes.js`
   - `resources/views/curriculum/shared/entry/partials/curriculum-map.blade.php`
 - Display and export
-  - `app/Factories/Curriculum/CatalogPageFactory.php`, `app/Services/Curriculum/Export/ChecklistPdf.php`
-  - `resources/views/curriculum/shared/catalog/partials/curriculum-map-table.blade.php`, `catalog/curricula.blade.php`, `catalog/pdf.blade.php`
+  - `app/Factories/Curriculum/CatalogPageFactory.php`, `app/Services/Curriculum/Export/ProgramOfStudyPdf.php`
+  - `resources/views/curriculum/shared/catalog/partials/curriculum-map-table.blade.php`, `catalog/curricula.blade.php`, `catalog/program-of-study-pdf.blade.php`
 - Styling and tests
   - `resources/css/app.css`, `tests/Feature/CurriculumMapTest.php`, `CurriculumPublicationTest.php`, `tests/js/curriculum-map.test.js`
 
@@ -66,5 +66,5 @@ A user-defined course-to-outcome map, saved, reviewed and approved with the curr
 - Each step shows a next-step status message. Paired fields (number/title, symbol/meaning, label/title) share grid rows so wrapped labels and errors don't misalign; narrow screens stack them.
 - Adding subjects announces the title or count and destination, clears the filter and selection, returns focus to the filter, and keeps the destination. Add buttons explain why they are disabled. Saving the draft is a separate action.
 - The editable grid pages 20 subjects at a time, with sticky outcome headers and subject titles. The saved view shows the full map.
-- Table header: *Subjects* plus the grouped outcome-section titles. Outcome codes repeat on each main heading row; subheading rows show only their label. The same layout is used in the editor, saved view and PDF (with repeated headers on continued pages; see `MD/23_Approved_Checklist_Downloads.md`).
+- Table header: *Subjects* plus the grouped outcome-section titles. Outcome codes repeat on each main heading row; subheading rows show only their label. The same layout is used in the editor, saved view and PDF (with repeated headers on continued pages; see `MD/23_Approved_PDF_Downloads.md`).
 - Maps are never extracted automatically, and instructional levels are never guessed from course names.

@@ -8,6 +8,7 @@ use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Validation\ChecklistRows;
@@ -72,12 +73,8 @@ class RevisionService
                     abort_unless(app(AccessScope::class)->canEdit(auth()->user(), $open->record()), 403);
                     throw ValidationException::withMessages(['rows' => 'A proposal already exists. Open the saved proposal to continue editing.']);
                 }
-                $newer = CurriculumPublication::where('course_id', $source->course_id)->whereNull('removed_at')->get()->contains(function ($publication) use ($original, $series) {
-                    $record = $publication->record();
-                    return ($record['series_id'] ?? $record['id']) === $series
-                        && (($record['approval_status'] ?? '') === 'approved' || ! empty($record['approval_reset_at']))
-                        && (int) $record['version'] > (int) ($original['version'] ?? 0);
-                });
+                $newer = CurriculumPublication::officialVersions((int) $source->course_id, $series)
+                    ->contains(fn ($publication) => (int) $publication->version > (int) ($original['version'] ?? 0));
                 if ($newer) {
                     throw ValidationException::withMessages(['rows' => 'A newer approved version exists. Open it before proposing changes.']);
                 }
@@ -118,7 +115,7 @@ class RevisionService
             $record['label'] = $submission->metadata['title'] ?? '';
             $record['effective_year'] = ($submission->metadata['effectiveYear'] ?? '') ?: null;
             $changed = $this->content($record) != $this->content($original);
-            if (! $changed && (! $source instanceof CurriculumProposal || (($original['approval_status'] ?? '') === 'returned'
+            if (! $changed && (! $source instanceof CurriculumProposal || (ApprovalStatus::of($original) === ApprovalStatus::RETURNED
                 && ($original['edit_count'] ?? 0) <= ($original['returned_edit_count'] ?? 0)))) {
                 throw ValidationException::withMessages(['rows' => 'No changes to save. Edit the curriculum before saving corrections.']);
             }
@@ -136,7 +133,7 @@ class RevisionService
                 $record['base_version'] = $original['version'];
                 $record['proposal_owner_id'] = (string) auth()->id();
                 $record['created_at'] = now()->toIso8601String();
-                $record['approval_status'] = 'draft';
+                $record['approval_status'] = ApprovalStatus::DRAFT;
                 $record['edit_count'] = 0;
                 unset($record['approval_history'], $record['approval_remarks']);
             }

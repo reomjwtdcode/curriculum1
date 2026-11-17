@@ -4,47 +4,26 @@ namespace App\Services\Curriculum\Export;
 
 use App\Data\Curriculum\PdfDocument;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
-use App\Services\Curriculum\Catalog\CatalogRepository;
 use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
-use Dompdf\Dompdf;
-use Dompdf\Options;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 
-class ChecklistPdf
+/** The Program of Study PDF (OVPAA / CHED notation). */
+class ProgramOfStudyPdf
 {
     public function __construct(
-        private readonly CatalogRepository $catalog,
+        private readonly PdfSupport $support,
         private readonly CatalogExplorer $explorer,
     ) {
     }
 
     public function make(string $id): PdfDocument
     {
-        $catalog = $this->catalog->load();
-        abort_if($catalog['status'] === 'unavailable', 503, 'The curriculum catalog is unavailable. Try again later.');
-        $record = collect($catalog['curricula'])->firstWhere('id', $id);
-        abort_unless($record, 404);
-        Gate::authorize('download-curriculum', [$record]);
-
-        $catalog = $this->explorer->decorate($catalog);
-        $record = collect($catalog['curricula'])->firstWhere('id', $id);
+        ['catalog' => $catalog, 'record' => $record] = $this->support->approvedRecord($id);
         $values = $this->explorer->groupChecklist($catalog['subjects'], $id);
-        $options = new Options([
-            'isRemoteEnabled' => false,
-            'isPhpEnabled' => false,
-            'isJavascriptEnabled' => false,
-            'chroot' => public_path('images'),
-            'defaultFont' => 'DejaVu Sans',
-            'fontCache' => storage_path('framework/cache'),
-            'tempDir' => storage_path('framework/cache'),
-        ]);
-        $pdf = new Dompdf($options);
-        $pdf->setPaper('A4');
-        $frame = app(PdfPageFrame::class);
+        $pdf = $this->support->dompdf();
+        $frame = app(ProgramOfStudyPageFrame::class);
         $footerLines = $frame->footerLines($pdf, $record);
-        $pdf->loadHtml(view('curriculum.shared.catalog.pdf', [
+        $pdf->loadHtml(view('curriculum.shared.catalog.program-of-study-pdf', [
             'footerMargin' => max(78, 52 + count($footerLines) * 11),
             ...$values, 'record' => $record,
             'curriculumMap' => app(CurriculumMap::class)->forDisplay(
@@ -63,8 +42,6 @@ class ChecklistPdf
         $pdf->render();
         $frame->draw($pdf, $footerLines);
 
-        $name = Str::slug($record['base_program_name'] ?? $record['program_name']);
-
-        return new PdfDocument($pdf->output(), substr($name, 0, 100).'-v'.$record['version'].'-checklist.pdf');
+        return new PdfDocument($pdf->output(), $this->support->filename($record, 'program-of-study'));
     }
 }
