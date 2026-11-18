@@ -2,6 +2,7 @@
     <h2 id="outcomes-heading" class="text-cobra-green text-lg font-semibold">2. Program components</h2>
     <p class="mt-3 max-w-3xl text-sm text-muted">Define the objectives and outcome statements first, then complete their relationship tables. These are saved and approved with the checklist.</p>
     <p data-selection-lock role="status" class="mt-3 text-sm text-brand-brown">Select a college and program before entering program components.</p>
+    <div class="entry-preview-layout">
     <fieldset data-entry-controls disabled class="min-w-0">
         <section class="mt-6" aria-labelledby="peo-heading">
             <h3 id="peo-heading" class="text-lg font-semibold text-ink">Program Educational Objectives</h3>
@@ -51,6 +52,8 @@
             <div data-outcome-matrices></div>
         </section>
     </fieldset>
+    @include ('curriculum.shared.entry.partials.live-preview', ['part' => 'components', 'url' => route('curricula.preview.components')])
+    </div>
     <template data-outcome-section-template>
         <section data-outcome-group class="border-t border-workspace-line pt-5">
             <h4 data-section-heading class="break-words font-semibold text-ink"></h4>

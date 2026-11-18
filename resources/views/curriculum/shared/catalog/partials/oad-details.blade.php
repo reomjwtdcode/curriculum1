@@ -7,7 +7,7 @@
         @method('PUT')
         <div>
             <label for="oad-bor-resolution" class="field-label">BOR Resolution No.</label>
-            <input id="oad-bor-resolution" type="text" name="bor_resolution" maxlength="100" class="control" aria-describedby="oad-details-help" placeholder="e.g. 43-2024" value="{{ old('bor_resolution', $oad['bor_resolution']) }}" />
+            <input id="oad-bor-resolution" type="text" name="bor_resolution" maxlength="100" pattern="\d+(-\d{4})?" title="Use numbers only, like 43 or 43-2024." class="control" aria-describedby="oad-details-help" placeholder="e.g. 43-2024" value="{{ old('bor_resolution', $oad['bor_resolution']) }}" />
         </div>
         <div class="min-w-0 flex-1 basis-72">
             <label for="oad-form-code" class="field-label">Form code</label>

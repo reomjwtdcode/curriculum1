@@ -107,7 +107,9 @@ Design: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md`.
 ### OAD details (Admin = OAD)
 
 - On an approved curriculum's page, Admin sees **OAD details for the OAD Checklist** with two fields:
-  - **BOR Resolution No.**: printed in the header.
+  - **BOR Resolution No.**: printed in the header. Numbers only, optionally followed by a dash and a 4-digit
+    year: `43` or `43-2024`. Anything else (`abc`, `43-24`, `43/2024`) is rejected with
+    "Use numbers only, like 43 or 43-2024."
   - **Form code**: printed in the footer, e.g. `ACA.OAD.YYY.F.183 (Revision No. 0; August 12, 2024)`.
 - Details belong to one curriculum version (keyed by record ID). A new approved version starts with none.
 - Both fields are optional and can be changed any time.

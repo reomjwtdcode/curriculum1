@@ -1,4 +1,5 @@
-@props (['active' => 'catalog', 'title' => 'Curriculum'])
+@props (['active' => 'catalog', 'title' => 'Curriculum', 'focus' => false])
+{{-- $focus (editor pages): no fixed sidebar on wide screens; the Menu button opens it as a drawer (shared/sidebar.js). --}}
 @php
     $user = auth()->user();
     $navigation = [
@@ -10,7 +11,7 @@
         ['key' => 'access', 'label' => 'Manage access', 'url' => route('curricula.access'), 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-13a4 4 0 0 1 0 8m4 5v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', 'visible' => $user?->can('curricula.manage-access')],
     ];
 @endphp
-<div class="workspace" data-workspace>
+<div class="workspace" {{ $focus ? 'data-workspace-focus ' : '' }}data-workspace>
     <a class="skip-link" href="#workspace-main">Skip to content</a>
     <button
         type="button"
@@ -29,7 +30,7 @@
             <button
                 type="button"
                 data-sidebar-close
-                class="button-secondary workspace-close lg:hidden"
+                @class (['button-secondary workspace-close', 'lg:hidden' => ! $focus])
             >
                 Close menu &times;
             </button>
@@ -99,7 +100,7 @@
                     data-sidebar-toggle
                     aria-controls="college-sidebar"
                     aria-expanded="false"
-                    class="button-secondary lg:hidden"
+                    @class (['button-secondary', 'lg:hidden' => ! $focus])
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
                     <span class="workspace-menu-label">Menu</span>

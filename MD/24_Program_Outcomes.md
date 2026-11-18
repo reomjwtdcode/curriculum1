@@ -16,6 +16,10 @@ Program Educational Objectives (PEOs), outcome statements, and their relationshi
 - Entry
   - `resources/views/curriculum/shared/entry/partials/program-outcomes.blade.php`, the manual/PDF entry views
   - `public/js/entry/program-outcomes.js`, `public/js/entry/entry-page.js`, `public/js/shared/uuid.js`
+- Live preview (see "Live preview" below)
+  - `app/Services/Curriculum/Import/EntryPreview.php`, `app/Http/Controllers/Curriculum/Shared/EntryPreviewController.php`, `app/Http/Requests/Curriculum/EntryPreviewRequest.php`
+  - `resources/views/curriculum/shared/entry/preview/`, `entry/partials/live-preview.blade.php`, `public/js/entry/live-preview.js`
+  - `tests/Feature/EntryPreviewTest.php`, `tests/js/live-preview.test.js`
 - Display and export
   - `resources/views/curriculum/shared/catalog/partials/program-outcomes.blade.php`, `catalog/curricula.blade.php`, `catalog/program-of-study-pdf.blade.php`
   - `app/Services/Curriculum/Export/ProgramOfStudyPdf.php` (print rules: `MD/23_Approved_PDF_Downloads.md`)
@@ -32,6 +36,16 @@ Program Educational Objectives (PEOs), outcome statements, and their relationshi
 - **Each outcome:** a `code`, one `statement`, the checked `peo_ids`, and an optional local UUID used by the curriculum map. The relationship table shows the statement read-only; the user only checks PEOs there.
 - **Storage:** drafts keep `programObjectives` / `programOutcomes` in their JSON payload; saved records keep `program_objectives` / `program_outcomes` in the snapshot. PEO labels come from list order; checks use the PEO's UUID, so removing or moving items never shifts checks. These IDs are local, not CAIS IDs. No tables, routes or migrations were added.
 - **Older records:** the earlier fixed groups (`all_programs`, `ite_disciplines`, `program_specific`) stay readable and become editable sections when a draft/revision opens. An old `description` is used for table wording only when a row has no `statement`, and never overrides an explicitly blank statement. Approved snapshots are never rewritten.
+
+## Live preview (Nov 18, 2026)
+
+- Beside the Program components editor, a pane titled **Preview · how it will look** shows the section exactly as the curriculum page will: PEOs, outcome sections and statements, and the relationship tables. It redraws about 0.3 s after typing stops. The same pane exists for the curriculum map (`MD/25_Curriculum_Map.md`).
+- **Layout:** from 1024 px wide, form on the left (3/5) and the pane on the right (2/5), pinned below the top bar while the form scrolls; narrower screens put the pane under the form. The editor pages hide the sidebar behind the **Menu** button to make room (`MD/Codebase_Explained.md`, "Sidebar").
+- **How:** `POST /curricula/preview/components` (`curricula.preview.components`, guard `can:import-curricula`, limiter `curriculum-preview`: 120 per minute per user) runs the posted, unsaved state through `ProgramOutcomes::validateObjectives()` / `validate()` with draft rules and the catalog partial `program-outcomes.blade.php` with `preview => true`. It reads and writes nothing.
+- **Preview mode of the partial:** no outer panel, element IDs prefixed `preview-`, and grey hints instead of "not recorded" texts (*Your PEOs appear here as you type them.*, *Type this PEO's description in the form.*, *Your outcome sections appear here.*, *Outcomes you add to this section appear here.*, *Type this outcome's statement in the form.*, *Relationship tables appear once you add outcome sections.*). Without the flag the curriculum page and PDF are unchanged.
+- **Requests:** a pane sends nothing when what it shows has not changed since its last drawing (for example while the checklist is edited). Subject titles up to 1,000 characters are accepted, as in the checklist.
+- **Status line:** *Updating…* while waiting (shown, not announced to screen readers); *Preview paused: {first server message}* when the input cannot be drawn yet (the last preview stays); *Preview unavailable right now. Your work is not affected.* on network, session (419), rate-limit (429) or server errors. Until a program is selected the pane says *The preview appears once a program is selected.*
+- Only the newest request can update the pane: older ones are aborted and late answers are ignored.
 
 ## Conditions (If / Then)
 

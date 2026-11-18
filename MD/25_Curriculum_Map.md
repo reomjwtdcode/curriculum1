@@ -12,6 +12,7 @@ A user-defined course-to-outcome map, saved, reviewed and approved with the curr
 - Entry
   - `public/js/entry/curriculum-map.js`, `entry-page.js`, `program-outcomes.js`
   - `resources/views/curriculum/shared/entry/partials/curriculum-map.blade.php`
+  - Live preview: `Import/EntryPreview.php`, `Shared/EntryPreviewController.php`, `entry/preview/map.blade.php`, `public/js/entry/live-preview.js` (see `MD/24_Program_Outcomes.md`, "Live preview")
 - Display and export
   - `app/Factories/Curriculum/CatalogPageFactory.php`, `app/Services/Curriculum/Export/ProgramOfStudyPdf.php`
   - `resources/views/curriculum/shared/catalog/partials/curriculum-map-table.blade.php`, `catalog/curricula.blade.php`, `catalog/program-of-study-pdf.blade.php`
@@ -68,3 +69,4 @@ A user-defined course-to-outcome map, saved, reviewed and approved with the curr
 - The editable grid pages 20 subjects at a time, with sticky outcome headers and subject titles. The saved view shows the full map.
 - Table header: *Subjects* plus the grouped outcome-section titles. Outcome codes repeat on each main heading row; subheading rows show only their label. The same layout is used in the editor, saved view and PDF (with repeated headers on continued pages; see `MD/23_Approved_PDF_Downloads.md`).
 - Maps are never extracted automatically, and instructional levels are never guessed from course names.
+- **Live preview (Nov 18, 2026):** beside the editor, a pinned pane shows the map as the curriculum page will (heading, table, legend), redrawn about 0.3 s after each change. It is hidden while *Include a curriculum map* is off. `POST /curricula/preview/map` (`curricula.preview.map`) runs the unsaved state through `CurriculumMap::validate()` (draft rules) and `forDisplay()`, then `curriculum-map-table.blade.php` with `preview => true`, and saves nothing. Preview mode draws the headings even before outcome columns exist and shows hints: *Legend symbols you define in step 1 appear here.*, *Headings you create in step 2 appear here.*, *Subjects you add in step 3 appear under this heading.* (not under a main heading that has subheadings), *Outcome columns come from Program components above.* A map row whose subject was just removed from the checklist pauses the preview with the server's message until the editor prunes it. Status texts and layout: `MD/24_Program_Outcomes.md`, "Live preview".

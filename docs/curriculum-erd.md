@@ -52,7 +52,7 @@ curriculum version; a version without a row is "OAD details pending". Kept out o
 |---|---|---|
 | `id` | bigint, PK | |
 | `record_id` | varchar(80), unique | FK → `curriculum_publications.record_id`, cascade on delete |
-| `bor_resolution` | varchar(100), nullable | printed in the checklist header |
+| `bor_resolution` | varchar(100), nullable | printed in the checklist header; validated as `43` or `43-2024` |
 | `form_code` | varchar(191), nullable | printed in the checklist footer |
 | `updated_by` | varchar(64), nullable | user ID of the last editor |
 | `created_at`, `updated_at` | timestamps | |

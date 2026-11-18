@@ -22,7 +22,9 @@ export function initializeSidebar(getRoot) {
     function setOpen(value) {
         const root = getRoot();
         const sidebar = root.querySelector('[data-sidebar]');
-        open = value && !desktop.matches;
+        // Editor pages (data-workspace-focus) hide the sidebar on wide screens too, so it opens as a drawer there.
+        const focus = root.dataset?.workspaceFocus !== undefined;
+        open = value && (!desktop.matches || focus);
         sidebar.dataset.open = String(open);
         root.querySelector('[data-sidebar-toggle]').setAttribute('aria-expanded', String(open));
         root.querySelector('[data-sidebar-backdrop]').hidden = !open;

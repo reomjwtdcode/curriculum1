@@ -131,6 +131,8 @@ Reply ..................... a page, a redirect, or JSON (`ModuleResponse`)
 
 All `fetch()` calls go through `public/js/shared/http.js`.
 
+**Sidebar.** Most pages show the sidebar (`components/curriculum/workspace.blade.php`) as a fixed column from 1024 px wide, and as a slide-in drawer behind the **Menu** button on narrower screens (`public/js/shared/sidebar.js`). The editor pages (screens `curriculum.shared.entry.manual` and `curriculum.chair.entry.import`: new curriculum, PDF import, unfinished drafts, revisions) use **focus mode** (Nov 18, 2026): `index.blade.php` passes `focus` to the component, which writes `data-workspace-focus`. The sidebar is then a drawer at every width, so the form and its live preview get the full width.
+
 ## 5. Five walkthroughs
 
 Open the files in this order and read **only the method named**. For each step, ask: *what comes in, and what goes out?* Paths are relative to `app/` unless they start with `routes/`, `resources/` or `public/`.
@@ -151,7 +153,8 @@ Open the files in this order and read **only the method named**. For each step, 
 **Manual entry**
 
 1. `GET /curricula/create` → `Chair/EntryController::create` → `PageFactory::manual` → screen `curriculum/shared/entry/manual.blade.php`.
-2. `public/js/entry/entry-page.js` — the editor: rows, totals (`checklist.js`), prerequisites (`prerequisites.js`), outcomes (`program-outcomes.js`), curriculum map (`curriculum-map.js`). Submitting posts to `POST /curricula/manual`.
+2. `public/js/entry/entry-page.js` — the editor: rows, totals (`checklist.js`), prerequisites (`prerequisites.js`), outcomes (`program-outcomes.js`), curriculum map (`curriculum-map.js`), and the live preview panes beside those two (`live-preview.js` → `POST /curricula/preview/components` and `/preview/map`, `Shared/EntryPreviewController` → `Import/EntryPreview`; nothing is saved). Submitting posts to `POST /curricula/manual`.
+   - **Unsaved changes** (`entry/unsaved-changes.js`, Nov 18, 2026): any typed or changed field (not search/filter boxes) and any add/remove/move marks the form as changed. Then a link inside the app asks *Leave without saving? Your changes to this curriculum will be lost.* (**Leave page** / **Cancel**, the shared confirmation dialog), and closing the tab, reloading or Back shows the browser's own "Leave site?" dialog. A successful **Save unfinished draft** or submit clears the flag.
 3. `Http/Requests/Curriculum/EntryRequest` — checks the input; `submission()` packs it into `Data/Curriculum/ChecklistSubmission`.
 4. `Chair/EntryController::storeManual` → `Services/Curriculum/Import/EntryService::saveManual`.
 5. `Import/ImportStore::saveManual` — checks the rows (`Validation/ChecklistRows`) and builds the record. `ManualDraftIdentity` makes sure a retried form does not create a second copy.
@@ -277,6 +280,7 @@ Which programs a Chair may touch: `AccessScope::assigned()`. A department chair 
 | Editor behaviour | `public/js/entry/entry-page.js` (and the helpers next to it) |
 | Course code, units, row rules | `Validation/ChecklistRows`, `ChecklistUnits`, `CourseIdentity`, plus the matching `public/js/entry/` helper (`course-code.js`, `checklist.js`) |
 | PEOs and outcomes | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
+| Live preview beside the editors | `Import/EntryPreview`, `Shared/EntryPreviewController`, `public/js/entry/live-preview.js`, `MD/24_Program_Outcomes.md` ("Live preview") |
 | Curriculum map | `Validation/CurriculumMap`, `public/js/entry/curriculum-map.js`, `MD/25_Curriculum_Map.md` |
 | Approval rules | `Approval/ApprovalService`, `Http/Requests/Curriculum/ApprovalRequest` |
 | Approval and status lists | `Approval/ApprovalListService`, `resources/views/curriculum/shared/approval/index.blade.php` |

@@ -8,6 +8,8 @@ import { EditorSections, subjectComplete, nextYear } from "./editor-sections.js"
 import { revealDisclosure } from "../shared/disclosures.js";
 import { initializeProgramOutcomes } from "./program-outcomes.js";
 import { initializeCurriculumMap } from "./curriculum-map.js";
+import { mountLivePreview } from "./live-preview.js";
+import { createUnsavedChanges, guardUnsavedChanges } from "./unsaved-changes.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -49,17 +51,33 @@ export function initializeEntry() {
     const major = root.querySelector('[name="major"]');
     const reviewed = root.querySelector('[name="reviewed"]');
     const savedDraft = JSON.parse(root.dataset.workingDraft || 'null');
+    // Warns before leaving with unsaved changes; started once the page has finished setting itself up.
+    const changes = createUnsavedChanges();
+    guardUnsavedChanges(root, changes);
     let mapEditor;
+    let componentsPreview;
+    let mapPreview;
+    const programName = root.dataset.programName || collegePrograms.find(choice => choice.id === savedDraft?.program)?.name || 'the selected program';
     const outcomes = initializeProgramOutcomes(root,
         savedDraft?.programOutcomes ?? JSON.parse(root.dataset.initialOutcomes || '{}'),
-        savedDraft?.programObjectives ?? JSON.parse(root.dataset.initialObjectives || '{}'), resetReview,
-        root.dataset.programName || collegePrograms.find(choice => choice.id === savedDraft?.program)?.name || 'the selected program');
+        savedDraft?.programObjectives ?? JSON.parse(root.dataset.initialObjectives || '{}'), resetReview, programName);
     const majorHelp = root.querySelector("[data-major-help]");
     const pdf = root.querySelector('input[name="pdf"]');
     let rows = (revision ? JSON.parse(root.dataset.initialRows) : savedDraft?.rows ?? []).map(preparePrerequisites);
     mapEditor = initializeCurriculumMap(root,
         savedDraft?.curriculumMap ?? JSON.parse(root.dataset.initialMap || '[]'),
-        () => rows, () => outcomes.read(), () => { reviewed.checked = false; });
+        () => rows, () => outcomes.read(), () => { reviewed.checked = false; changes.markDirty(); mapPreview?.refresh(); });
+    // Live previews beside the two editors (MD/24, MD/25): the server draws them; nothing is saved.
+    componentsPreview = mountLivePreview(root.querySelector('[data-live-preview="components"]'), {
+        collect: () => ({ ...outcomes.read(), programName }),
+    });
+    mapPreview = mountLivePreview(root.querySelector('[data-live-preview="map"]'), {
+        collect: () => ({ ...outcomes.read(), programName, curriculumMap: mapEditor.read(),
+            subjects: rows.map(row => ({ row_key: row.row_key, title: row.title })) }),
+        active: () => !Array.isArray(mapEditor.read()),
+    });
+    componentsPreview.refresh();
+    mapPreview.refresh();
     const unassignedIdentities = JSON.parse(root.dataset.unassignedIdentities ?? "[]");
     const lockedCodes = new Map(revision ? rows.filter((row) => !unassignedIdentities.includes(row.row_key)).map((row) => [row.row_key, row.code]) : []);
     const sections = new EditorSections(rowList, () => rows,
@@ -112,6 +130,7 @@ export function initializeEntry() {
         try {
             Object.assign(body, outcomes.read(), {curriculumMap: mapEditor.read()});
             const result = await request(url, { method: "POST", body });
+            changes.markSaved();
             if (isNewManualDraft) {
                 workingDraftId = result.id;
                 setBusy(false);
@@ -253,7 +272,10 @@ export function initializeEntry() {
 
     function resetReview() {
         reviewed.checked = false;
+        changes.markDirty();
         mapEditor?.refresh();
+        componentsPreview?.refresh();
+        mapPreview?.refresh();
     }
 
     function validateCourseCode(node, row) {
@@ -343,6 +365,9 @@ export function initializeEntry() {
             note.textContent = message;
             note.hidden = !message;
         });
+        // The selection message, not fieldset.disabled: the fieldsets are also disabled while saving.
+        componentsPreview?.setLocked(Boolean(message));
+        mapPreview?.setLocked(Boolean(message));
         root.querySelectorAll('button[type="submit"], [data-save-working-draft]').forEach(button => {
             button.disabled = busy || Boolean(message);
         });
@@ -916,6 +941,7 @@ export function initializeEntry() {
                 method: "POST",
                 body,
             });
+            changes.markSaved();
             window.location.assign(data.redirect);
         } catch (error) {
             setBusy(false);
@@ -945,4 +971,5 @@ export function initializeEntry() {
             renderRows();
         });
     }
+    changes.start();
 }

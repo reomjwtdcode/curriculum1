@@ -147,6 +147,18 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
 }
 
 .curriculum-map-scroll { max-height: 36rem; overflow: auto; }
+/* Live preview beside the Program components and Curriculum map editors (public/js/entry/live-preview.js). */
+.entry-preview-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.entry-preview { min-width: 0; margin-top: 1.5rem; padding: 1rem; border: 1px dashed var(--color-cobra-green); border-radius: .75rem; background: var(--color-workspace-soft); }
+.entry-preview-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .75rem; }
+.entry-preview .curriculum-map-scroll { max-height: none; }
+@media (min-width: 64rem) {
+    .entry-preview-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    /* Below the sticky workspace bar (like .subject-toolbar), so the pane's title and status stay visible. */
+    .entry-preview { position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5.5rem); overflow: auto; }
+    /* Map switched off: its pane is hidden, so the form takes the full width. */
+    .entry-preview-layout:has(> .entry-preview[hidden]) { grid-template-columns: minmax(0, 1fr); }
+}
 .map-field-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem 1rem; align-items: start; }
 .map-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; }
 .map-field > .field-label, .map-field > [data-error] { margin: 0; }
@@ -312,6 +324,11 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
         z-index: auto;
     }
     .sidebar-backdrop { display: none; }
+    /* Editor pages (focus mode): the sidebar stays hidden and opens as the same drawer as on phones. */
+    [data-workspace-focus] .curriculum-sidebar { display: none; }
+    [data-workspace-focus] .curriculum-sidebar[data-open="true"] { display: block; position: fixed; inset: 0 auto 0 0; width: min(20rem, 85vw); z-index: 70; }
+    [data-workspace-focus] .sidebar-backdrop { display: block; }
+    [data-workspace-focus] .sidebar-backdrop[hidden] { display: none; }
 }
 
 .pdf-file-control[data-file-selected="true"]::file-selector-button {
@@ -672,6 +689,7 @@ details[open] > .disclosure-summary::before { transform: rotate(45deg); }
     }
     @media (min-width: 64rem) {
         .workspace { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); align-items: start; }
+        .workspace[data-workspace-focus] { grid-template-columns: minmax(0, 1fr); }
         .workspace-sidebar { top: 0; border-radius: 0; }
         .workspace-sidebar-inner { height: 100dvh; }
     }

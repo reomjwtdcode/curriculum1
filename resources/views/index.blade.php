@@ -70,7 +70,8 @@
     ></div>
     <div id="page-content">
         @if ($useWorkspace)
-            <x-curriculum.workspace :active="$workspacePage[0]" :title="$workspacePage[1]">
+            {{-- Editor pages collapse the sidebar on wide screens too, to give the form and live preview the width. --}}
+            <x-curriculum.workspace :active="$workspacePage[0]" :title="$workspacePage[1]" :focus="in_array($screen, ['curriculum.shared.entry.manual', 'curriculum.chair.entry.import'], true)">
                 @include ($screen)
             </x-curriculum.workspace>
         @else

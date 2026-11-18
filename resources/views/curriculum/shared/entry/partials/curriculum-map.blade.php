@@ -2,6 +2,7 @@
     <h2 id="curriculum-map-heading" class="text-lg font-semibold text-cobra-green">3. Curriculum map</h2>
     <p class="mt-3 max-w-3xl text-sm text-muted">Define your legend and headings, add subjects, then fill the map. Outcome columns come from Program components; subject titles come from the checklist.</p>
     <p data-selection-lock role="status" class="mt-3 text-sm text-brand-brown">Select a college and program before preparing the map.</p>
+    <div class="entry-preview-layout">
     <fieldset data-entry-controls disabled class="min-w-0">
         <label class="mt-4 flex min-h-11 items-center gap-3 text-sm font-semibold">
             <input type="checkbox" data-map-enabled class="h-4 w-4 accent-cobra-green" aria-controls="curriculum-map-contents" />
@@ -70,4 +71,6 @@
             </section>
         </div>
     </fieldset>
+    @include ('curriculum.shared.entry.partials.live-preview', ['part' => 'map', 'url' => route('curricula.preview.map')])
+    </div>
 </section>

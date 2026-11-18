@@ -14,8 +14,16 @@ class OadDetailsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'bor_resolution' => ['nullable', 'string', 'max:100'],
+            // A resolution number, optionally followed by its year: 43 or 43-2024.
+            'bor_resolution' => ['nullable', 'string', 'max:100', 'regex:/^\d+(-\d{4})?$/'],
             'form_code' => ['nullable', 'string', 'max:191'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'bor_resolution.regex' => 'Use numbers only, like 43 or 43-2024.',
         ];
     }
 

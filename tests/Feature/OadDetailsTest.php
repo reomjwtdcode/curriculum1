@@ -74,10 +74,24 @@ class OadDetailsTest extends TestCase
         $this->assertSame(0, OadDetail::count());
     }
 
+    public function test_bor_resolution_accepts_only_a_number_with_an_optional_year(): void
+    {
+        auth()->user()->syncRoles([Roles::ADMIN]);
+        foreach (['abc', '43a', '43-24', '43/2024', '43 - 2024', '-2024'] as $bad) {
+            $this->save(['bor_resolution' => $bad])->assertSessionHasErrors('bor_resolution');
+        }
+        $this->assertSame(0, OadDetail::count());
+
+        foreach (['43', '43-2024'] as $good) {
+            $this->save(['bor_resolution' => $good])->assertSessionHasNoErrors();
+            $this->assertSame($good, OadDetail::where('record_id', $this->id)->value('bor_resolution'));
+        }
+    }
+
     public function test_markup_in_details_is_escaped_on_the_page(): void
     {
         auth()->user()->syncRoles([Roles::ADMIN]);
-        $this->save(['bor_resolution' => '<b>43</b>', 'form_code' => self::FORM_CODE])->assertRedirect();
+        $this->save(['bor_resolution' => '43', 'form_code' => '<b>43</b>'])->assertRedirect();
         $this->get('/?curriculum='.$this->id)->assertSee('&lt;b&gt;43&lt;/b&gt;', false)
             ->assertDontSee('<b>43</b>', false);
     }

@@ -11,6 +11,7 @@ use App\Http\Controllers\Curriculum\Shared\ApprovalActionController;
 use App\Http\Controllers\Curriculum\Shared\CatalogController;
 use App\Http\Controllers\Curriculum\Shared\ChangeLogController;
 use App\Http\Controllers\Curriculum\Shared\DraftController;
+use App\Http\Controllers\Curriculum\Shared\EntryPreviewController;
 use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
 use App\Http\Controllers\Curriculum\Shared\ProgramController;
 use App\Http\Controllers\Curriculum\Shared\RemovalController;
@@ -92,6 +93,12 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
                     ->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('drafts.store');
                 Route::get('/drafts/{draft}/edit', [DraftController::class, 'edit'])
                     ->whereUuid('draft')->middleware('can:curricula.create')->name('drafts.edit');
+
+                // Live preview beside the editors: renders unsaved editor state, saves nothing.
+                Route::post('/preview/components', [EntryPreviewController::class, 'components'])
+                    ->middleware('throttle:curriculum-preview')->name('preview.components');
+                Route::post('/preview/map', [EntryPreviewController::class, 'map'])
+                    ->middleware('throttle:curriculum-preview')->name('preview.map');
 
                 // Editing an existing curriculum (makes a proposal / the next version).
                 Route::get('/{curriculum}/edit', [RevisionController::class, 'edit'])->name('edit');
