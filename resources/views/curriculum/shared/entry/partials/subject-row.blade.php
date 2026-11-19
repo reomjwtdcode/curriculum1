@@ -1,10 +1,11 @@
 <template data-row-template>
-    <details data-row class="rounded-lg border border-stone-200 p-4">
+    {{-- @container: the fields follow this card's width (semesters sit two to a row on wide screens), not the screen's. --}}
+    <details data-row class="@container rounded-lg border border-stone-200 p-4">
         <summary
             data-row-summary
             class="text-cobra-green cursor-pointer text-sm font-semibold"
         ></summary>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-4 grid gap-4 @md:grid-cols-2 @3xl:grid-cols-3">
             @foreach (['code' => 'Catalog code (required)', 'title' => 'Descriptive title (required)', 'lecture_units' => 'Lecture units', 'laboratory_units' => 'Laboratory units', 'units' => 'Total units (required)', 'prerequisites' => 'Prerequisites', 'year_level' => 'Year level', 'semester' => 'Semester', 'elective_group' => 'Elective choices for', 'specialization' => 'Major / Specialization (choice only)', 'source_page' => 'PDF page'] as $field => $label)
                 @continue ($mode === 'manual' && $field === 'source_page')
                 <div>

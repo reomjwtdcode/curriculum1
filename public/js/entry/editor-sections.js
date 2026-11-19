@@ -150,7 +150,8 @@ export class EditorSections {
                 const count = yearGroups.reduce((total, item) => total + item.entries.length, 0);
                 year.append(summary(group.yearKey === 'options' ? 'Elective options' : `Year ${group.year || '?'}`, `${count} subjects`).heading);
                 const body = document.createElement('div');
-                body.className = this.revision ? 'grid items-start gap-4 p-4 lg:grid-cols-2' : 'space-y-4 p-4';
+                // Semesters two to a row on wide screens (every mode); subject fields adapt to the card (@container).
+                body.className = 'grid items-start gap-4 p-4 lg:grid-cols-2';
                 if (group.yearKey !== 'options' && Number(group.year) >= 1 && Number(group.year) <= 6) {
                     body.append(this.semesterPicker(Number(group.year)));
                 }
