@@ -105,8 +105,12 @@ export function mountStepper(root, {isUnlocked, onChange = () => {}, lockReason 
         apply();
         writeStep(key, current);
         if (focus) {
-            nav.scrollIntoView({block: 'start'});
-            const heading = sections.find(section => !section.hidden)?.querySelector('h2');
+            const section = sections.find(item => !item.hidden);
+            // The step bar is pinned, so scroll to the new step's top (its scroll-margin clears the pinned bars),
+            // but only when that top is out of view: at the top of the page nothing moves.
+            const margin = section ? parseFloat(getComputedStyle(section).scrollMarginTop) || 0 : 0;
+            if (section && section.getBoundingClientRect().top < margin) section.scrollIntoView({block: 'start'});
+            const heading = section?.querySelector('h2');
             if (heading) {
                 heading.tabIndex = -1;
                 heading.focus({preventScroll: true});

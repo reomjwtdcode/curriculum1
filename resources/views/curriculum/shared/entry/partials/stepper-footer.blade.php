@@ -1,7 +1,7 @@
 {{-- Shown under every entry step: save the work so far, or move between steps (public/js/entry/stepper.js). --}}
 <div data-step-footer class="entry-step-footer">
     <button type="button" data-save-working-draft class="button-secondary">
-        Save unfinished draft
+        <span class="sm:hidden">Save draft</span><span class="hidden sm:inline">Save unfinished draft</span>
     </button>
     <div class="entry-step-moves">
         <button type="button" data-step-back class="button-secondary">
