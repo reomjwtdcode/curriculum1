@@ -29,13 +29,7 @@
         <a href="{{ route('curricula.import') }}" class="text-link mt-4 inline-block text-sm">Use PDF extraction instead &rarr;</a>
     </x-ui.layout.page-header>
 
-    <nav class="entry-steps" aria-label="Curriculum entry sections">
-        <a href="#manual-program-heading"><span>1</span> Curriculum details</a>
-        <a href="#outcomes-heading"><span>2</span> Program components</a>
-        <a href="#curriculum-map-heading"><span>3</span> Curriculum map</a>
-        <a href="#manual-rows-heading"><span>4</span> Subjects and electives</a>
-        <a href="#manual-save-heading"><span>5</span> Review and save</a>
-    </nav>
+    @include ('curriculum.shared.entry.partials.stepper-nav', ['labels' => ['Curriculum details', 'Program components', 'Subjects', 'Curriculum map', 'Review and submit']])
 
     <form
         data-save-form
@@ -48,6 +42,7 @@
             <section
                 class="panel p-5 sm:p-7"
                 aria-labelledby="manual-program-heading"
+                data-step="1"
             >
                 <h2
                     id="manual-program-heading"
@@ -137,17 +132,17 @@
             </section>
 
             @include ('curriculum.shared.entry.partials.program-outcomes')
-            @include ('curriculum.shared.entry.partials.curriculum-map')
 
             <section
                 class="panel mt-5 p-5 sm:p-7"
                 aria-labelledby="manual-rows-heading"
+                data-step="3"
             >
                 <h2
                     id="manual-rows-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    4. Subjects by year and semester
+                    3. Subjects by year and semester
                 </h2>
                 <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">Select a college and program in Curriculum details before building the checklist.</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
@@ -196,15 +191,18 @@
                 </fieldset>
             </section>
 
+            @include ('curriculum.shared.entry.partials.curriculum-map')
+
             <section
                 class="panel mt-5 p-5 sm:p-7"
                 aria-labelledby="manual-save-heading"
+                data-step="5"
             >
                 <h2
                     id="manual-save-heading"
                     class="text-cobra-green text-lg font-semibold"
                 >
-                    5. Review and save draft proposal
+                    5. Review and submit
                 </h2>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 <p data-totals class="text-cobra-green mt-3 font-semibold" role="status"></p>
@@ -230,13 +228,6 @@
                 </label>
                 <x-ui.forms.field-error field="reviewed" />
                 <div class="mt-5 flex flex-wrap items-center gap-4">
-                    <button
-                        type="button"
-                        data-save-working-draft
-                        class="button-secondary"
-                    >
-                        Save unfinished draft
-                    </button>
                     <button type="submit" class="button-primary">
                         Save reviewed proposal
                     </button>
@@ -248,5 +239,6 @@
             </section>
         </fieldset>
     </form>
+    @include ('curriculum.shared.entry.partials.stepper-footer')
     @include ('curriculum.shared.entry.partials.subject-row')
 </main>

@@ -1,6 +1,6 @@
-<section class="panel mt-5 p-5 sm:p-7" aria-labelledby="curriculum-map-heading" data-curriculum-map-editor>
-    <h2 id="curriculum-map-heading" class="text-lg font-semibold text-cobra-green">3. Curriculum map</h2>
-    <p class="mt-3 max-w-3xl text-sm text-muted">Define your legend and headings, add subjects, then fill the map. Outcome columns come from Program components; subject titles come from the checklist.</p>
+<section class="panel mt-5 p-5 sm:p-7" aria-labelledby="curriculum-map-heading" data-curriculum-map-editor data-step="4">
+    <h2 id="curriculum-map-heading" class="text-lg font-semibold text-cobra-green">4. Curriculum map</h2>
+    <p class="mt-3 max-w-3xl text-sm text-muted">Define your legend and headings, add subjects from step 3, then fill the map. Outcome columns come from Program components; subject titles come from the checklist.</p>
     <p data-selection-lock role="status" class="mt-3 text-sm text-brand-brown">Select a college and program before preparing the map.</p>
     <div class="entry-preview-layout">
     <fieldset data-entry-controls disabled class="min-w-0">

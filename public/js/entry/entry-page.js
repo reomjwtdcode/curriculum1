@@ -10,6 +10,9 @@ import { initializeProgramOutcomes } from "./program-outcomes.js";
 import { initializeCurriculumMap } from "./curriculum-map.js";
 import { mountLivePreview } from "./live-preview.js";
 import { createUnsavedChanges, guardUnsavedChanges } from "./unsaved-changes.js";
+import { mountStepper, stepForErrors, importLockReason } from "./stepper.js";
+import { sourceControls, CHANGE_SOURCE_CONFIRMATION } from "./import-source.js";
+import { confirmAction } from "../shared/confirmation-dialog.js";
 import {
     preparePrerequisites,
     renderPrerequisites,
@@ -28,6 +31,7 @@ export function initializeEntry() {
         else sections.reveal(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         if (!node) return;
+        stepper?.showFor(node);
         node.hidden = false;
         node.open = true;
         let input = [...node.querySelectorAll('[name]')].find(input => input.name === field);
@@ -57,6 +61,7 @@ export function initializeEntry() {
     let mapEditor;
     let componentsPreview;
     let mapPreview;
+    let stepper = null;
     const programName = root.dataset.programName || collegePrograms.find(choice => choice.id === savedDraft?.program)?.name || 'the selected program';
     const outcomes = initializeProgramOutcomes(root,
         savedDraft?.programOutcomes ?? JSON.parse(root.dataset.initialOutcomes || '{}'),
@@ -136,12 +141,20 @@ export function initializeEntry() {
                 setBusy(false);
                 feedback("Unfinished draft saved. You can resume it from Drafts.");
             } else {
+                stepper?.rememberFor(result.redirect);
                 window.location.assign(result.redirect);
             }
         } catch (error) {
             setBusy(false);
+            showStepWithErrors(error);
             showErrors(root, error);
         }
+    }
+
+    // A rejected save opens the earliest step with an error before the errors are shown and focused.
+    function showStepWithErrors(error) {
+        const step = stepForErrors(Object.keys(error.errors ?? {}));
+        if (step) stepper?.show(step);
     }
 
     function readFormValues(fields) {
@@ -248,6 +261,7 @@ export function initializeEntry() {
         if (revision && !subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         if (node) {
+            stepper?.showFor(node);
             node.hidden = false;
             node.open = true;
             revealDisclosure(node);
@@ -311,6 +325,7 @@ export function initializeEntry() {
         sections.reveal(index);
         if (revision && !subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
+        stepper?.showFor(node);
         node.hidden = false;
         node.open = true;
         revealDisclosure(node);
@@ -350,6 +365,11 @@ export function initializeEntry() {
         sections.searchState = null;
         root.querySelector("[data-review-panel]").hidden = true;
         rowList.replaceChildren();
+        stepper?.refresh();
+    }
+    // Import only: the PDF has been read and its review panel is showing (the page token exists from the start).
+    function extracted() {
+        return !root.querySelector("[data-review-panel]")?.hidden;
     }
     function selectionLockMessage() {
         return selectionMessage({revision, college: college?.value, program: program.value,
@@ -371,10 +391,25 @@ export function initializeEntry() {
         root.querySelectorAll('button[type="submit"], [data-save-working-draft]').forEach(button => {
             button.disabled = busy || Boolean(message);
         });
+        // Import: nothing to save as a draft until the PDF has been read.
+        const saveDraft = root.querySelector('[data-save-working-draft]');
+        if (saveDraft && !manual && !extracted()) saveDraft.disabled = true;
+        // Import: once the PDF has been read, step 1 is fixed until "Change program or document".
+        // (setBusy re-enables every fieldset, so this runs after it, here.)
+        if (extractForm) {
+            const controls = sourceControls({ extracted: extracted(), busy });
+            extractForm.querySelector("[data-source-fields]").disabled = controls.fieldsDisabled;
+            extractForm.querySelector('button[type="submit"]').hidden = controls.extractHidden;
+            const change = extractForm.querySelector("[data-change-source]");
+            change.hidden = controls.changeHidden;
+            change.disabled = busy;
+            extractForm.querySelector("[data-source-locked-note]").hidden = controls.changeHidden;
+        }
         if (!revision && college) {
             program.disabled = !college.value;
             refreshSelect(program.closest('[data-searchable-select]'));
         }
+        stepper?.refresh();
     }
     function setBusy(value, message = "") {
         busy = value;
@@ -872,6 +907,18 @@ export function initializeEntry() {
             renderRows();
         }
     });
+    // Import: unlock step 1 again only after confirming that the extracted subjects will be cleared.
+    extractForm?.querySelector("[data-change-source]").addEventListener("click", async () => {
+        if (busy) return;
+        const selection = [program.selectedOptions[0]?.textContent, major.value ? major.selectedOptions[0]?.textContent : null]
+            .filter(Boolean).join(" — ");
+        if (!await confirmAction({ ...CHANGE_SOURCE_CONFIRMATION, curriculum: selection })) return;
+        resetReview();
+        invalidatePreview();
+        clearErrors(root);
+        syncSelection();
+        extractForm.querySelector("[data-source-fields] [data-select-trigger], [data-source-fields] input")?.focus();
+    });
     extractForm?.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (busy || selectionLockMessage()) return;
@@ -911,10 +958,8 @@ export function initializeEntry() {
                 notes.append(item);
             }
             renderRows();
-            root.querySelector("[data-review-panel]").scrollIntoView({
-                behavior: "smooth",
-            });
             setBusy(false);
+            stepper?.show(2);
         } catch (error) {
             setBusy(false);
             const search = root.querySelector("[data-editor-search]");
@@ -924,6 +969,8 @@ export function initializeEntry() {
     });
     saveForm.addEventListener("submit", async (event) => {
         event.preventDefault();
+        // Enter in a field on an earlier step would "click" the hidden submit button on step 5: ignore it.
+        if (event.submitter?.closest("[data-step]")?.hidden) return;
         if (busy || selectionLockMessage()) return;
         if (!validateAllUnitFields()) return;
         if (!validateAllCourseCodes()) return;
@@ -942,13 +989,27 @@ export function initializeEntry() {
                 body,
             });
             changes.markSaved();
+            stepper?.forget();
             window.location.assign(data.redirect);
         } catch (error) {
             setBusy(false);
             const search = root.querySelector("[data-editor-search]");
             if (search) { search.value = ""; filterEditor(); }
+            showStepWithErrors(error);
             showErrors(root, error);
         }
+    });
+    // One step at a time (docs/superpowers/specs/2026-11-19-entry-stepper-design.md). Mounted after the
+    // invalid-field listener above, so that listener handles subject fields first.
+    stepper = mountStepper(root, {
+        isUnlocked: step => step === 1 || (manual ? !selectionLockMessage() : extracted()),
+        lockReason: () => manual ? selectionLockMessage() : importLockReason(selectionLockMessage(), extracted()),
+        // Only a resumed draft waits for its program to load before reopening the remembered step.
+        restoreLater: Boolean(root.dataset.workingDraft),
+        onChange: step => {
+            if (step === 2) componentsPreview?.refresh();
+            if (step === 4) { mapEditor?.refresh(); mapPreview?.refresh(); }
+        },
     });
     initializeSelects(root);
     updateFileSelection();

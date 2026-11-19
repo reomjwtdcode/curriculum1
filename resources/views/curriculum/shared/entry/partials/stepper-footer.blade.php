@@ -1,0 +1,15 @@
+{{-- Shown under every entry step: save the work so far, or move between steps (public/js/entry/stepper.js). --}}
+<div data-step-footer class="entry-step-footer">
+    <button type="button" data-save-working-draft class="button-secondary">
+        Save unfinished draft
+    </button>
+    <div class="entry-step-moves">
+        <button type="button" data-step-back class="button-secondary">
+            &larr; Back
+        </button>
+        <button type="button" data-step-next class="button-primary">
+            Next &rarr;
+        </button>
+    </div>
+    <p data-step-lock-reason role="status" class="w-full text-right text-sm text-brand-brown" hidden></p>
+</div>

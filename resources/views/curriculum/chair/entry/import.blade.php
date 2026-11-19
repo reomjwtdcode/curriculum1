@@ -13,8 +13,11 @@
         <a href="{{ route('curricula.create') }}" class="text-link mt-4 inline-block text-sm">Different document format? Enter the checklist manually &rarr;</a>
     </x-ui.layout.page-header>
 
+    @include ('curriculum.shared.entry.partials.stepper-nav', ['labels' => ['Program and document', 'Program components', 'Review subjects', 'Curriculum map', 'Review and submit']])
+
     <form
         data-extract-form
+        data-step="1"
         action="{{ route('curricula.extract') }}"
         method="post"
         enctype="multipart/form-data"
@@ -25,7 +28,7 @@
             1. Choose the program and document
         </h2>
         <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">Select a college and program before extracting the checklist.</p>
-        <fieldset class="mt-5 grid gap-5 sm:grid-cols-2">
+        <fieldset data-source-fields class="mt-5 grid gap-5 sm:grid-cols-2">
             <div class="sm:col-span-2">
                 <x-ui.forms.searchable-select
                     id="import-college"
@@ -138,6 +141,11 @@
             <button type="submit" class="button-primary">
                 Extract Program of Study
             </button>
+            {{-- After extraction (public/js/entry/import-source.js): the fields above are locked; this asks before clearing. --}}
+            <button type="button" data-change-source class="button-secondary" hidden>
+                Change program or document
+            </button>
+            <p data-source-locked-note class="text-sm text-muted" hidden>The checklist was read from this document. Changing the program or document clears the extracted subjects.</p>
             <span hidden class="text-sm text-muted" role="status"
                 >Reading the checklist. This may take up to a
                 minute&hellip;</span
@@ -154,25 +162,18 @@
             class="mt-7"
         >
             @csrf
-            <nav class="entry-steps" aria-label="Curriculum import sections">
-                <a href="#import-program-heading"><span>1</span> Program and document</a>
-                <a href="#outcomes-heading"><span>2</span> Program components</a>
-                <a href="#curriculum-map-heading"><span>3</span> Curriculum map</a>
-                <a href="#review-heading"><span>4</span> Review subjects</a>
-                <a href="#save-heading"><span>5</span> Review and save</a>
-            </nav>
             <fieldset class="min-w-0">
                 @include ('curriculum.shared.entry.partials.program-outcomes')
-                @include ('curriculum.shared.entry.partials.curriculum-map')
                 <section
-                    class="panel p-5 sm:p-7"
+                    class="panel mt-5 p-5 sm:p-7"
                     aria-labelledby="review-heading"
+                    data-step="3"
                 >
                     <h2
                         id="review-heading"
                         class="text-cobra-green text-lg font-semibold"
                     >
-                        4. Review the extracted checklist
+                        3. Review the extracted checklist
                     </h2>
                     <p data-preview-pages class="mt-3 text-sm text-muted"></p>
                     <p data-totals class="text-cobra-green mt-2 font-semibold" role="status"></p>
@@ -222,15 +223,17 @@
                     <x-ui.forms.field-error field="rows" />
                     <div data-rows class="mt-5 space-y-3"></div>
                 </section>
+                @include ('curriculum.shared.entry.partials.curriculum-map')
                 <section
                     class="panel mt-5 p-5 sm:p-7"
                     aria-labelledby="save-heading"
+                    data-step="5"
                 >
                     <h2
                         id="save-heading"
                         class="text-cobra-green text-lg font-semibold"
                     >
-                        5. Save draft proposal
+                        5. Review and submit
                     </h2>
                     <p class="mt-2 text-sm text-muted">This creates a new curriculum for the selected program. It does not replace, approve, or activate an existing curriculum.</p>
                     <label
@@ -250,13 +253,6 @@
                     </label>
                     <x-ui.forms.field-error field="reviewed" />
                     <div class="mt-5 flex items-center gap-4">
-                        <button
-                            type="button"
-                            data-save-working-draft
-                            class="button-secondary"
-                        >
-                            Save unfinished draft
-                        </button>
                         <button type="submit" class="button-primary">
                             Save draft proposal
                         </button>
@@ -271,5 +267,6 @@
             </fieldset>
         </form>
     </div>
+    @include ('curriculum.shared.entry.partials.stepper-footer')
     @include ('curriculum.shared.entry.partials.subject-row')
 </main>

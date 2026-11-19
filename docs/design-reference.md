@@ -1,5 +1,15 @@
 # CLSU design reference
 
+## November 19 entry stepper
+
+The entry pages show one step at a time, so there is less on screen. The existing `.entry-steps` strip is now the step bar: five equal buttons, with numbers only on phones and numbers plus names from 48rem. The current step has the soft green background and a CLSU-yellow number. Locked steps are faded and can't be clicked. Each step ends with **Save unfinished draft** on the left and **Back / Next** on the right (`.entry-step-footer`). Step 5 keeps the review checkbox and the submit button. Every step sits the same distance under the step bar. A locked Next has a short brown note under it saying what is missing.
+
+The live preview beside Program components and the Curriculum map now takes half the row instead of 40%. Editor pages (no fixed sidebar) can grow to 120rem instead of 90rem. The preview pane scrolls only vertically, so wide tables have one sideways scrollbar, inside the table.
+
+## November 19 menu and close buttons
+
+The white bordered buttons looked out of place, so the top-bar **Menu** button (`.workspace-menu-toggle`) no longer has a border. It uses ink text with a soft green tint on hover and while the drawer is open. The drawer's close button (`.workspace-close`) is now a 44px ✕ icon at the right of the logo row (`.workspace-sidebar-head`). It uses the pale rail text colour, the same white hover tint as the menu links and a gold focus ring. Screen readers still announce it as "Close menu". The drawer's open and close behaviour is unchanged.
+
 ## November 18 opened-curriculum hierarchy
 
 From the meeting item "Fix the UI/UX hierarchy (double-check)". The opened curriculum now reads, top to bottom:

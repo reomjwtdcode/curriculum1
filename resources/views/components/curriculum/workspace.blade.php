@@ -27,25 +27,28 @@
         aria-label="Curriculum navigation"
     >
         <div class="workspace-sidebar-inner">
-            <button
-                type="button"
-                data-sidebar-close
-                @class (['button-secondary workspace-close', 'lg:hidden' => ! $focus])
-            >
-                Close menu &times;
-            </button>
-            <a href="{{ route('curricula.index') }}" class="workspace-brand">
-                <img
-                    src="{{ asset('images/clsu-logo-green.png') }}"
-                    alt="Central Luzon State University"
-                    width="48"
-                    height="48"
-                />
-                <span
-                    ><strong>CAIS</strong
-                    ><span>Curriculum Management</span></span
+            <div class="workspace-sidebar-head">
+                <a href="{{ route('curricula.index') }}" class="workspace-brand">
+                    <img
+                        src="{{ asset('images/clsu-logo-green.png') }}"
+                        alt="Central Luzon State University"
+                        width="48"
+                        height="48"
+                    />
+                    <span
+                        ><strong>CAIS</strong
+                        ><span>Curriculum Management</span></span
+                    >
+                </a>
+                <button
+                    type="button"
+                    data-sidebar-close
+                    aria-label="Close menu"
+                    @class (['workspace-close', 'lg:hidden' => ! $focus])
                 >
-            </a>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+            </div>
             <nav class="workspace-nav" aria-label="Module pages">
                 @foreach ($navigation as $item)
                     @if ($item['visible'])
@@ -100,7 +103,7 @@
                     data-sidebar-toggle
                     aria-controls="college-sidebar"
                     aria-expanded="false"
-                    @class (['button-secondary', 'lg:hidden' => ! $focus])
+                    @class (['workspace-menu-toggle', 'lg:hidden' => ! $focus])
                 >
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
                     <span class="workspace-menu-label">Menu</span>
