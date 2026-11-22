@@ -2,6 +2,7 @@
 
 namespace App\Services\Curriculum\Publication;
 
+use App\Data\Curriculum\CurriculumRecord;
 use App\Data\Curriculum\PublicationPlan;
 use App\Models\Cais\Curriculum;
 use App\Models\Cais\CurriculumPublication;
@@ -146,48 +147,57 @@ class Publisher
         }, 3);
     }
 
-    /** For an approved proposal: checks it gets the next version number and keeps its parent's program and source. */
-    public function checkRevision(array $record, int $courseId): void
+    /**
+     * Checks the version number before an approved record is written: an approved proposal takes the next official
+     * version and keeps its parent's program and source; a new curriculum (V1) claims no other series; a revision
+     * follows its parent's series, program, source and version. Rules tested in PublisherRevisionRulesTest.
+     */
+    public function checkRevision(CurriculumRecord|array $record, int $courseId): void
     {
-        if ($record['approved_proposal'] ?? false) {
-            $series = $record['series_id'] ?? $record['id'];
-            $latest = CurriculumPublication::officialVersions($courseId, $series)
+        $record = CurriculumRecord::from($record);
+        $revisionOf = $record->data['revision_of'] ?? null;
+        $sameSource = fn (array $source) => $this->canonicalSource($record->data['source'])
+            === $this->canonicalSource($source['source']);
+        if ($record->data['approved_proposal'] ?? false) {
+            $latest = CurriculumPublication::officialVersions($courseId, $record->seriesId)
                 ->sortByDesc(fn ($publication) => (int) $publication->record()['version'])
                 ->first();
-            if ((int) $record['version'] !== (int) ($latest?->record()['version'] ?? 0) + 1) {
+            if ($record->version !== (int) ($latest?->record()['version'] ?? 0) + 1) {
                 $this->reject('The official version changed. Refresh the proposal before approving it.');
             }
-            if (isset($record['revision_of'])) {
-                $parent = CurriculumPublication::where('record_id', $record['revision_of'])->where('course_id', $courseId)->notRemoved()->firstOrFail();
+            if ($revisionOf !== null) {
+                $parent = CurriculumPublication::where('record_id', $revisionOf)->where('course_id', $courseId)
+                    ->notRemoved()->firstOrFail();
                 $source = $parent->record();
-                if ($record['program_id'] !== $source['program_id'] || $this->canonicalSource($record['source']) !== $this->canonicalSource($source['source'])
-                    || $series !== ($source['series_id'] ?? $source['id'])
-                    || ($latest && (int) ($record['base_version'] ?? 0) < (int) $latest->record()['version'])) {
+                if ($record->programId !== $source['program_id'] || ! $sameSource($source)
+                    || $record->seriesId !== ($source['series_id'] ?? $source['id'])
+                    || ($latest && (int) ($record->data['base_version'] ?? 0) < (int) $latest->record()['version'])) {
                     $this->reject('The proposal must be based on the latest approved curriculum and retain its source and program.');
                 }
             }
             return;
         }
-        if ((int) $record['version'] === 1) {
-            if (isset($record['revision_of']) || isset($record['series_id'])) {
+        if ($record->version === 1) {
+            // A series equal to the record's own ID claims nothing (option A, Nov 22): record() reads it the same way.
+            if ($revisionOf !== null || $record->seriesId !== $record->id) {
                 $this->reject('A new curriculum cannot claim an existing version series.');
             }
 
             return;
         }
-        $parent = CurriculumPublication::query()->where('record_id', $record['revision_of'] ?? '')
+        $parent = CurriculumPublication::query()->where('record_id', $revisionOf ?? '')
             ->where('course_id', $courseId)->notRemoved()->lockForUpdate()->first();
         $source = $parent?->record();
-        if (! $source || ($record['series_id'] ?? null) !== ($source['series_id'] ?? $source['id'])
-            || $record['program_id'] !== $source['program_id']
-            || (int) $record['version'] !== (int) $source['version'] + 1
-            || $this->canonicalSource($record['source']) !== $this->canonicalSource($source['source'])) {
+        if (! $source || $record->seriesId !== ($source['series_id'] ?? $source['id'])
+            || $record->programId !== $source['program_id']
+            || $record->version !== (int) $source['version'] + 1
+            || ! $sameSource($source)) {
             $this->reject('The revision must retain its program, source and parent version.');
         }
         foreach (CurriculumPublication::query()->where('course_id', $courseId)->notRemoved()->get() as $publication) {
             $other = $publication->record();
-            if (($other['series_id'] ?? $other['id']) === $record['series_id']
-                && (int) $other['version'] >= (int) $record['version']) {
+            if (($other['series_id'] ?? $other['id']) === $record->seriesId
+                && (int) $other['version'] >= $record->version) {
                 $this->reject('A newer version already exists. Open it and apply your changes there.');
             }
         }

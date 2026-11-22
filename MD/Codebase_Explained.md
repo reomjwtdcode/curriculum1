@@ -70,7 +70,7 @@ Learn these first; most of the code is built around them.
 
 | Word | Meaning | Where it lives |
 |---|---|---|
-| **Curriculum record** (or just *record*) | One curriculum, as a PHP array: program, label, effective year, status, subjects, outcomes… Its ID looks like `manual-<hash>` or `import-<hash>`. | `source_record` JSON column + a few real columns; `Data/Curriculum/CurriculumRecord` is the typed version |
+| **Curriculum record** (or just *record*) | One curriculum, as a PHP array: program, label, effective year, status, subjects, outcomes… Its ID looks like `manual-<hash>` or `import-<hash>`. | `source_record` JSON column + a few real columns; `Data/Curriculum/CurriculumRecord` is the typed version (used by `AccessScope` and `Publisher::checkRevision`; move other services to it only when changing them) |
 | **Proposal** | A record that is not approved yet (draft, submitted, returned or awaiting_ched). | `curriculum_proposals`, model `Models/Cais/CurriculumProposal` |
 | **Publication** | An approved, official version. | `curriculum_publications`, model `Models/Cais/CurriculumPublication` |
 | **Series** | All versions of the same curriculum (V1, V2, V3…). They share a `series_id`. | column `series_id` |

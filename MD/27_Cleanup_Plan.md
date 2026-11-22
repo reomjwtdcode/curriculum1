@@ -484,7 +484,8 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 - **Reading:** `App\Models\Cais\Concerns\StoresRecordFieldsInColumns` (replaces `SyncsRecordColumns`) gives both
   models `record()`. It returns `source_record` plus `approval_status`, `version` and `program_id` from the
   columns. `series_id` is added only when it differs from the row's own `record_id`, so a curriculum that starts its
-  own series keeps the old shape (`Publisher` rejects a V1 record that claims a `series_id`). All ~33 `->source_record` reads in
+  own series keeps the old shape (`Publisher` rejected a V1 record with any `series_id`; since Nov 22 only one that
+  names another curriculum's series, see Step 8 item 3). All ~33 `->source_record` reads in
   app code and 2 views now use `record()`; only writes still use `source_record`.
 - **Writing:** unchanged for callers. On save, any of the four fields present in the array moves into its column
   and is removed from the JSON. A missing field leaves its column unchanged, so a save that does not mention the
@@ -510,7 +511,7 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 
 ---
 
-## Step 8 — Close the gaps with the CAIS Technical Standard (items 1, 2, 4, 5, 6 done; item 3 first slice done)
+## Step 8 — Close the gaps with the CAIS Technical Standard ✅ DONE (item 3 continues only when a service is changed anyway)
 Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
 `ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
 safe file uploads, `$fillable` on models. Gaps, in order:
@@ -606,6 +607,36 @@ safe file uploads, `$fillable` on models. Gaps, in order:
      - Full suite: 204 passed, 2 skipped.
    - **Next slices** (each separately): `Remarks::collect`, `ProposalStore::validateSubmission`,
      `Publisher::plan`/`checkRevision`. Blade views and catalog arrays come after Step 5's remaining work.
+
+   ✅ **Item 3, second slice done Nov 22, and the item closed** (developer's choice):
+   - **Why only `checkRevision`:**
+     - `Remarks::collect` and `ProposalStore::validateSubmission` mostly read fields the DTO does not type: approval
+       history, remarks, subjects, outcomes and the map. Converting them would only turn `$record['x']` into
+       `$record->data['x']`.
+     - `Remarks::collect` also builds the Admin review token, which must stay byte-for-byte identical.
+     - `Publisher::plan` stays on arrays: its validator must see a missing field as missing, and the DTO fills in
+       defaults.
+     - **Rule from now on:** move a service to `CurriculumRecord` only when it is being changed anyway (like the long
+       lines in item 5).
+   - **`Publisher::checkRevision`** now takes `CurriculumRecord|array`. It reads `version`, `seriesId`, `programId`
+     and `id` as typed fields; `revision_of`, `approved_proposal`, `base_version` and `source` come from `data`. Its
+     only caller, `publish()`, still passes the array. Two long lines were wrapped.
+   - **One behaviour change (option A, developer, Nov 22):** a new curriculum (V1) whose `series_id` is its **own**
+     ID is now accepted. Before, any `series_id` key was refused. The DTO cannot tell "no `series_id`" apart from
+     "`series_id` = own ID"; both mean "starts its own series", which is also how `record()` reads saved rows. A V1
+     that names **another** curriculum's series, or has `revision_of`, is still refused.
+   - **Tests:** new `tests/Feature/PublisherRevisionRulesTest.php`. None of `checkRevision`'s five refusal messages
+     had a test before.
+     - Each rule is checked next to the closest accepted record:
+       - a V1 claiming another series, or naming a parent;
+       - a revision with an unknown parent, no series, another series, another program, a skipped version or a
+         changed source;
+       - a version that already exists in the series;
+       - an approved proposal with the wrong next version;
+       - an approved proposal with another program, a changed source, an older base version or another series.
+     - The 5 rule tests passed against the old code as well (same rules). The option-A test failed before the
+       change and passes after it.
+     - Full suite: 323 passed, 2 skipped (317 before, plus the 6 new tests).
 4. ✅ **SOLID / dependency injection** (done Nov 17, Step 10 item 5c). Replace `app(SomeService::class)` calls (about 111) with constructor injection,
    one class at a time. This makes classes testable and shows their dependencies at the top.
 5. ✅ **PSR-12 line length** (done Nov 17, Step 10 item 5e). About 48 lines exceed 160 characters (PSR-12 soft limit is 120). Run `vendor/bin/pint`,
