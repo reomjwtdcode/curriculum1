@@ -292,7 +292,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($filteredCurricula as $item)
+                    @foreach ($curriculaPage as $item)
                         @php($programName = $item['base_program_name'] ?? $item['program_name'])
                         <tr>
                             <th scope="row" class="records-program">
@@ -355,6 +355,10 @@
                 </tbody>
             </table>
         </div>
+        {{-- 20 per page; plain ?page= links, which the catalog script turns into in-page updates. --}}
+        @if ($curriculaPage->hasPages())
+            <div class="catalog-card-pagination">{{ $curriculaPage->links() }}</div>
+        @endif
         <p class="catalog-card-footer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
             {{ $scope === 'active' ? 'Explicitly selected active curriculum per program.' : ($scope === 'latest' ? 'Latest version within each effective year.' : 'Showing current and earlier versions.') }}

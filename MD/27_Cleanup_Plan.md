@@ -278,7 +278,7 @@ catalog but not on Approval Status. The new test failed on exactly that line bef
 
 Until this is answered, department chairs cannot add curricula for programs they requested.
 
-## Step 5 — Speed up the catalog page (in progress: 5a, hotspot fixes and 5f done Nov 17; next 5e, then 5g; 5b–5d only if needed)
+## Step 5 — Speed up the catalog page (5a, hotspot fixes, 5f, 5e done Nov 17; 5g done Nov 22; 5b–5d only if needed)
 Every request loads all curricula and subjects, then filters in PHP with nested loops
 (`ImportStore::appendToCatalog`, `CatalogExplorer::decorate`, `filterCurricula`).
 **Done when:** the catalog loads only the current page of results from the database.
@@ -400,7 +400,35 @@ preparing and filtering every subject line. PDFs need only their own curriculum.
 catalog: 0.97 s at 100 and 0.88 s at 300. Lists unchanged (Curricula tab 0.85 s, Subjects tab 1.02 s).
 Suite: 268 passed, 2 skipped.
 
-**Next:** **5g**, paginate the Curricula tab (20 per page).
+### 5g results (Nov 22): the Curricula tab shows 20 per page
+- **What changed:** `CatalogPageFactory` cuts the filtered, sorted curricula into pages of 20 (`curriculaPage`, a
+  `LengthAwarePaginator`). `curricula.blade.php` draws only that page and shows the numbered pagination bar inside the
+  catalog card (new `.catalog-card-pagination` strip). `filteredCurricula` stays the full list, so the "N records"
+  heading still counts every match.
+- **No JavaScript change:** the catalog script already turns any `?page=` link into an in-page update. It already
+  resets to page 1 on a filter, sort or tab change, and keeps the page when a curriculum is opened and closed. Both tabs
+  share the URL's `page` number.
+- **Page number check fixed:** the Curricula tab used to check `page` against the *Subjects* tab's page count
+  (12 lines per page). Now `keepPageInRange()` checks it against the list on screen: curricula on the Curricula tab,
+  subject lines elsewhere (unchanged for Subjects and compare). `page=99` shows the last real page.
+- **With a curriculum open, the page number is kept as it is.** Only that curriculum's lines are prepared then
+  (Step 5e), so checking the page against the list would have reset it to 1, and going back would land on page 1.
+  Before this step it was checked against the opened curriculum's subject lines, which had the same effect.
+- **What it does not do:** every curriculum is still loaded and prepared (the tab count, dropdowns and URL checks need
+  them). This makes the page shorter and lighter to render, not the loading faster. SQL paging is 5b–5d, only if needed.
+- **Tests:** new `tests/Feature/CurriculaTabPaginationTest.php`, written first (45 fictional curricula):
+  - page 1 shows 20 rows, "Showing 1–20 of 45" and "45 records";
+  - page 2 continues in the chosen order (21–40), and only those rows are drawn in the table;
+  - "Z to A" starts page 1 at the end of the list;
+  - `page=99` shows page 3 (41–45);
+  - a filter matching 3 shows them with no pagination bar;
+  - opening a curriculum at `page=3` keeps page 3.
+  - The rendered-rows check was proven to fail when the view drew every row.
+  - Full suite: 317 passed, 2 skipped (312 before, plus the 5 new tests). CSS rebuilt (`npm run build`).
+- Docs: `MD/Codebase_Explained.md` (walkthrough A), `docs/curriculum-module.md` (Available views),
+  `docs/design-reference.md` (November 22). Not checked in a browser.
+
+**Next:** Step 5 is done unless the numbers need 5b–5d (decide together if the catalog grows well past the low hundreds).
 
 ## Step 6 — Clean up names and repeats ✅ DONE (Nov 17)
 - Pagination template naming (Nov 17): renamed `tailwind.blade.php` to `numbered.blade.php` and
@@ -482,7 +510,7 @@ rows are read. That also removed the dependency on Step 5. The other ~135 reads 
 
 ---
 
-## Step 8 — Close the gaps with the CAIS Technical Standard (items 1, 2, 4, 5 done; item 3 first slice done; item 6 open)
+## Step 8 — Close the gaps with the CAIS Technical Standard (items 1, 2, 4, 5, 6 done; item 3 first slice done)
 Checked against `MD/guidelines/CAIS_Technical_Standard.md` on Nov 16. Already met: Laravel 10/MySQL, page factories,
 `ModuleResponse` API Resource, public ES-module JS, promise-based `fetch`, no Livewire, tests, query binding,
 safe file uploads, `$fillable` on models. Gaps, in order:
@@ -584,6 +612,23 @@ safe file uploads, `$fillable` on models. Gaps, in order:
    then wrap remaining long lines by hand. Do this last so it doesn't create noisy diffs during other steps.
 6. **Rate limiting by user, not only IP.** `curriculum-extract` and `curriculum-save` limit by `$request->ip()`.
    On a campus network many users share one IP. Limit by user ID when signed in, IP as fallback.
+
+   ✅ **Item 6 done Nov 22.**
+   - **What was wrong:** two Chairs on the same campus IP shared one limit. If one Chair extracted 5 PDFs in a
+     minute, the other Chair's first extraction got "Too many requests".
+   - **What changed:** `curriculum-extract` (5 per minute) and `curriculum-save` (30 per minute) in
+     `AppServiceProvider` now count by `$request->user()?->getKey() ?? $request->ip()`, the same rule as
+     `curriculum-preview`. The limits, routes and error message are unchanged.
+   - Every route using these limiters is behind sign-in, so the IP fallback only matters if that ever changes.
+   - The `throttle:20,1` download limits needed no change: when a limit is given as numbers, Laravel already
+     counts per signed-in user.
+   - **Tests:** new `tests/Feature/CurriculumRateLimitTest.php`.
+     - Written first. For both PDF extract and save, one Chair uses up the limit and gets 429, and a second Chair
+       on the same IP still gets through. Before the fix, the second Chair got 429.
+     - A request with no signed-in user is counted by its IP. This already passed before the fix and guards the
+       fallback.
+     - Full suite: 312 passed, 2 skipped (309 before, plus the 3 new tests).
+   - Docs: `MD/Codebase_Explained.md` (rate limits line).
 
 ### Questions for the project lead (from the standard)
 - The standard says **Bootstrap for RIC/RA** and **Tailwind for Students/Faculty**. This module's users are

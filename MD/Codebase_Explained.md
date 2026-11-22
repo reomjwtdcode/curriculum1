@@ -145,7 +145,7 @@ Open the files in this order and read **only the method named**. For each step, 
 4. `Services/Curriculum/Catalog/CatalogRepository::load` — loads the manifest and calls `SavedCurricula::addTo`.
 5. `Catalog/SavedCurricula::addTo` — reads all proposals and publications (`Snapshots::all`), keeps only the ones this user may see (`AccessScope::viewChecker`), and turns them into catalog lines.
 6. `Catalog/CatalogExplorer` — adds totals, filters, groups the subjects by year and semester.
-7. `resources/views/curriculum/shared/catalog/index.blade.php` → `curricula.blade.php` (one curriculum, or the list), `subjects.blade.php`, `comparison.blade.php`, `history.blade.php`.
+7. `resources/views/curriculum/shared/catalog/index.blade.php` → `curricula.blade.php` (one curriculum, or the list: 20 per page, `curriculaPage`), `subjects.blade.php` (12 subject lines per page), `comparison.blade.php`, `history.blade.php`. Both tabs share the URL's `page` number; `CatalogPageFactory::keepPageInRange` keeps it on a real page of the list on screen.
 8. `public/js/catalog/catalog-page.js` — filters and tabs; asks the server for new HTML without reloading the page.
 
 ### B. Save a new curriculum (manual entry, or PDF import)
@@ -326,7 +326,7 @@ A habit that always works: find the exact request in the browser's Network tab �
 
 **Storage:** uploaded PDFs are kept privately under `storage/app/curriculum-imports/sources/`. They are needed later, so don't delete them. Logs are in `storage/logs/`. `storage/fonts/` is Dompdf's working copy of the PDF fonts.
 
-**Rate limits:** PDF extraction 5 per minute and saves 30 per minute (both defined in `AppServiceProvider`, per IP); PDF downloads 20 per minute (`throttle:20,1` on the routes).
+**Rate limits:** PDF extraction 5 per minute, saves 30 per minute and the entry live preview 120 per minute (all defined in `AppServiceProvider`, counted per signed-in user, with the IP only as a fallback, because many Chairs share one campus IP); PDF downloads 20 per minute (`throttle:20,1` on the routes, which Laravel also counts per signed-in user).
 
 **Migrations:** `database/migrations/` holds the module's own tables. `database/migrations/cais/` holds the tables on the CAIS connection, run with `php artisan migrate --database=cais_migrations --path=database/migrations/cais`. **Ask before running any migration on the real database.**
 

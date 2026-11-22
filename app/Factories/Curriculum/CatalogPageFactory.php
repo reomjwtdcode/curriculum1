@@ -20,6 +20,12 @@ use Illuminate\Validation\ValidationException;
 
 class CatalogPageFactory
 {
+    /** Subject lines per page on the Subjects tab. */
+    private const SUBJECTS_PER_PAGE = 12;
+
+    /** Curricula per page on the Curricula tab (same as Approval Status). */
+    private const CURRICULA_PER_PAGE = 20;
+
     public function __construct(
         private readonly CatalogRepository $catalog,
         private readonly CatalogExplorer $explorer,
@@ -79,10 +85,11 @@ class CatalogPageFactory
         $listingData = $this->filterCatalogByStatus($data, $query->status);
         $matchingSubjects = $this->explorer->matchingSubjects($listingData['subjects'], $criteria);
         $filteredCurricula = $this->explorer->filterCurricula($listingData, $criteria, $matchingSubjects);
-        // Only the Subjects tab shows the subject lines, so only it pays for sorting them. Paging still runs on every
-        // tab (it keeps the page number in the URL state valid).
+        // Only the Subjects tab shows the subject lines, so only it pays for sorting them.
         $listedSubjects = $query->tab === 'catalog' ? $this->explorer->sortSubjects($matchingSubjects) : $matchingSubjects;
-        $subjects = $this->paginateSubjects($listedSubjects, $query);
+        $this->keepPageInRange($query, $listedSubjects, $filteredCurricula);
+        $subjects = $this->paginate($listedSubjects, self::SUBJECTS_PER_PAGE, $query);
+        $curriculaPage = $this->paginate($filteredCurricula, self::CURRICULA_PER_PAGE, $query);
         $options = $this->explorer->filterOptions($data, $query->college, $query->program);
         $selectedCurriculum = collect($data['curricula'])->firstWhere('id', $query->curriculum);
         // The opened curriculum's lines, picked out once. With nothing open (or no history asked for), the helpers
@@ -116,7 +123,9 @@ class CatalogPageFactory
             ...$checklist,
             'data' => $data,
             'subjects' => $subjects,
+            // Every matching curriculum (the heading counts them all); curriculaPage holds the ones on this page.
             'filteredCurricula' => $filteredCurricula,
+            'curriculaPage' => $curriculaPage,
             'supportsActiveScope' => $supportsActiveScope,
             'selectedCurriculum' => $selectedCurriculum,
             'programObjectives' => $this->programOutcomes->objectivesForDisplay($selectedCurriculum['program_objectives'] ?? []),
@@ -185,17 +194,30 @@ class CatalogPageFactory
         return $this->explorer->markLatest($catalog);
     }
 
-    private function paginateSubjects(array $subjects, CatalogPageQuery $query): LengthAwarePaginator
+    /**
+     * Keeps the page number on a real page of the list on screen, so the returned browser state and the pagination
+     * agree: the Curricula tab counts curricula, the other tabs count subject lines. With a curriculum open, the list
+     * is hidden and only that curriculum's lines were prepared, so the number is kept as it is: going back to the list
+     * returns to the same page.
+     */
+    private function keepPageInRange(CatalogPageQuery $query, array $subjects, array $curricula): void
     {
-        $perPage = 12;
-        $total = count($subjects);
-        $lastPage = max(1, (int) ceil($total / $perPage));
-        // Keep returned browser state and pagination on the same valid page.
-        $query->page = min($lastPage, max(1, $query->page));
+        $query->page = max(1, $query->page);
+        if ($query->tab === 'curricula' && $query->curriculum !== '') {
+            return;
+        }
+        [$count, $perPage] = $query->tab === 'curricula'
+            ? [count($curricula), self::CURRICULA_PER_PAGE]
+            : [count($subjects), self::SUBJECTS_PER_PAGE];
+        $query->page = min(max(1, (int) ceil($count / $perPage)), $query->page);
+    }
 
+    /** One page of a list, with links that keep the current filters (call keepPageInRange() first). */
+    private function paginate(array $items, int $perPage, CatalogPageQuery $query): LengthAwarePaginator
+    {
         return new LengthAwarePaginator(
-            array_slice($subjects, ($query->page - 1) * $perPage, $perPage),
-            $total,
+            array_slice($items, ($query->page - 1) * $perPage, $perPage),
+            count($items),
             $perPage,
             $query->page,
             ['path' => url('/'), 'query' => $query->state()],

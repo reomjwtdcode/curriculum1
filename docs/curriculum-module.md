@@ -336,7 +336,7 @@ The user's complete reference inventory is in `database/imports/clsu-programs.js
 
 ## Available views
 
-- **Curricula:** college, program, subject department, effective year, latest/all-version filtering, and subjects grouped by year level and semester.
+- **Curricula:** college, program, subject department, effective year, latest/all-version filtering, and subjects grouped by year level and semester. The list shows 20 curricula per page; its heading counts every match.
 - **Subject catalog:** combined prefix/code/title filters, exact whole-word/phrase matching, optional close-spelling suggestions, department grouping, and pagination. Each row is one occurrence in a curriculum, not a deduplicated subject definition.
 - **Subject history:** all occurrences of the selected subject across the entire chosen source, regardless of the current browsing filters. Fields with different raw values are highlighted.
 - **Comparison:** two curricula with added, removed, changed, matching, and ambiguous subject groups. Comparisons preserve case, punctuation, and whitespace, including spelling mistakes. Whitespace is displayed using `white-space: pre-wrap`.

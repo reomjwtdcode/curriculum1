@@ -42,8 +42,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-oad-details', [CurriculumPolicy::class, 'manageOadDetails']);
         Gate::define('view-change-log', [CurriculumPolicy::class, 'viewChangeLog']);
         Gate::define('comment-on-semesters', [CurriculumPolicy::class, 'commentOnSemesters']);
-        RateLimiter::for('curriculum-extract', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
-        RateLimiter::for('curriculum-save', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+        // Limits count per signed-in user (many Chairs share one campus IP); the IP is only a fallback.
+        RateLimiter::for('curriculum-extract', fn (Request $request) => Limit::perMinute(5)
+            ->by($request->user()?->getKey() ?? $request->ip()));
+        RateLimiter::for('curriculum-save', fn (Request $request) => Limit::perMinute(30)
+            ->by($request->user()?->getKey() ?? $request->ip()));
         // Live preview on the entry page: one request per pause in typing (MD/24, MD/25).
         RateLimiter::for('curriculum-preview', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->getKey() ?? $request->ip()));

@@ -1,5 +1,9 @@
 # CLSU design reference
 
+## November 22 curricula list pages
+
+The Curricula tab's records table shows 20 curricula per page. The numbered pagination bar (the same one used by Subjects and Approval Status) sits inside the catalog card, between the table and the version-scope footer note, in its own strip (`.catalog-card-pagination`: the card's padding and a thin top border). It appears only when there is more than one page. The "N records" count next to the heading still counts every match. Not checked in a browser.
+
 ## November 19 entry stepper
 
 The entry pages show one step at a time, so there is less on screen. The existing `.entry-steps` strip is now the step bar: five equal buttons, with numbers only on phones and numbers plus names from 48rem. The current step has the soft green background and a CLSU-yellow number. Locked steps are faded and can't be clicked. Each step ends with **Save unfinished draft** on the left and **Back / Next** on the right (`.entry-step-footer`). Step 5 keeps the review checkbox and the submit button. Every step sits the same distance under the step bar. A locked Next has a short brown note under it saying what is missing. The Save / Back / Next bar is pinned to the bottom of the screen on every screen size, with the page background, a thin top border and an upward shadow. On phones its button reads "Save draft", so the bar stays one row. From 40rem up, the step bar is also pinned, under the workspace bar. The subject toolbar, the live preview and jump targets move down to sit below it. Back / Next scroll to the top of the new step only when that top is out of view.
