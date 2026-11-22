@@ -373,8 +373,11 @@ html:has([data-stepper-ready]) { scroll-padding-bottom: 6rem; }
         .entry-step-label { display: inline; }
     }
     /* Under every step: save the work so far on the left, Back / Next on the right. Pinned to the bottom of the
-       screen while the step is longer than the screen. */
+       screen while the step is longer than the screen; on a short step it sits right under the content. The top
+       line and shadow show only while it floats over the content (stepper.js sets data-floating; without the
+       script they always show). */
     .entry-step-footer { position: sticky; bottom: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.25rem; padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-workspace-line); background: var(--color-workspace-ground); box-shadow: 0 -8px 16px -14px rgb(0 0 0 / 30%); }
+    .entry-step-footer[data-floating="false"] { border-top-color: transparent; box-shadow: none; }
     .entry-step-moves { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-left: auto; }
     @media (max-width: 39.999rem) {
         /* One row on phones: shorter label (Blade) and slimmer buttons. */

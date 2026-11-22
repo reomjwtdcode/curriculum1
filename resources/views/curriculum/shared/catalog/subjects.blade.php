@@ -60,7 +60,7 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap">
-                                <p class="font-medium">{{ $subject['effective_year'] ?? 'Not mapped' }}</p>
+                                <p class="font-medium">{{ ($subject['effective_year'] ?? null) ?: 'Not set' }}</p>
                                 <p class="mt-1 text-xs text-muted">
                                     {{ $subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version'] }}
                                     @if ($subject['is_latest'])

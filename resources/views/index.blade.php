@@ -46,7 +46,7 @@
             class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-muted"
         >
             <span
-                >Local role preview: {{ auth()->user()?->name ?? 'Not signed in' }}</span
+                >Local role preview: {{ auth()->user()?->getRoleNames()->first() ?? auth()->user()?->name ?? 'Not signed in' }}</span
             >
             @can ('curricula.manage-access')
                 <a

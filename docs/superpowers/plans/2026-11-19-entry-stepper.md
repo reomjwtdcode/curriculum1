@@ -148,6 +148,14 @@ public function test_import_renders_the_same_five_steps_with_the_upload_as_step_
 - [ ] **Step 3: Style** in `resources/css/app.css`: `.entry-steps` keeps its grid but becomes a five-column row from `sm` up (`sm:grid-cols-5`); buttons replace links (same look; `[aria-current="step"]` gets the yellow number + `var(--color-workspace-soft)` background; `:disabled` uses `opacity-50 cursor-not-allowed`). Below `sm`, hide the label text and show numbers only, keeping each button ≥ 44px. Add `.entry-step-footer { display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem; margin-top:1.25rem; }` with Back/Next pushed right (`margin-left:auto` on a wrapper).
 - [ ] **Step 4: Run** `npm run build`, `npm test`, and the PHP suite — expect all pass.
 - [ ] **Step 5: Check in the browser** at `/curricula/create` and `/curricula/import` (desktop and ~375px wide): steps 2–5 locked until program chosen; Next/Back/step-bar work; Save unfinished draft works on step 2; submit with an empty title from step 5 jumps to step 1 and focuses Curriculum name; changing the program after reaching step 3 returns to step 1 only if the selection becomes incomplete; reload on Edit draft returns to the remembered step. Run every Review Focus item.
+  - **Partly done Nov 22** (headless Chrome, Chair, 1440px and 375px, nothing saved):
+    - Checked: steps 2–5 locked until a college and program are chosen, and the locked Next explains why. Next
+      walks steps 1 → 5. Phones show numbers only and "Save draft" on one row. Import step 1 is locked the same way.
+      No console errors.
+    - Fixed: on short steps the bar showed its top line mid-page; the line and shadow now show only while it
+      floats (`barFloats`, `data-floating`).
+    - Not checked: Back and step-bar clicks, Save unfinished draft, submitting with an empty title, changing the
+      program after step 3, and reloading Edit draft.
 
 ---
 

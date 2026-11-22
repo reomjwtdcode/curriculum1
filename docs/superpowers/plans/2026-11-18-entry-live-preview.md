@@ -237,6 +237,10 @@ Expected: FAIL.
 Run: the filter above, then the full PHP suite and `npm test`. Expected: all PASS.
 
 - [ ] **Step 5: Check in the browser** (developer or the `run` skill): open `/curricula/create`, choose a college and program, type a PEO and a map heading. Expected: pane updates ~0.3 s after typing stops; on a ≥1024 px window it stays pinned while scrolling; on a narrow window it sits under the form; turning the map checkbox off hides the map pane.
+  - **Partly done Nov 22** (headless Chrome, Chair, 1440px and 375px, nothing saved):
+    - Checked: text typed into Program components (PEO introduction) appeared in the preview pane within about
+      2 seconds, on desktop beside the form and on a phone. No failed preview requests and no console errors.
+    - Not checked: the pane staying pinned while scrolling, and the curriculum map preview (the map was left off).
 
 ---
 

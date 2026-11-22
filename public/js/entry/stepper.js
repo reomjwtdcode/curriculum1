@@ -38,6 +38,14 @@ export function refreshStep({current, pending, isUnlocked}) {
     return {step: isUnlocked(current) ? current : 1, pending};
 }
 
+/**
+ * Whether the bottom bar (Save / Back / Next) is floating over the step: its own place, marked by the element right
+ * after it, is below the screen. On a short step the bar sits in its own place and needs no top line or shadow.
+ */
+export function barFloats(endTop, screenHeight) {
+    return endTop > screenHeight + 1;
+}
+
 /** Why Import's Next is locked: the program choice first, then the PDF extraction. */
 export function importLockReason(selectionMessage, extracted) {
     return selectionMessage || (extracted ? '' : 'Extract the Program of Study to continue.');
@@ -153,6 +161,16 @@ export function mountStepper(root, {isUnlocked, onChange = () => {}, lockReason 
         showFor(event.target);
         setTimeout(() => event.target.reportValidity());
     }, true);
+
+    // The bar's top line and shadow show only while it floats (CSS: [data-floating]). The observer also fires when a
+    // step change, typing or a resize moves the bar's own place across the bottom of the screen.
+    const footer = root.querySelector('[data-step-footer]');
+    const footerEnd = root.querySelector('[data-step-footer-end]');
+    if (footer && footerEnd && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+            footer.dataset.floating = String(barFloats(entry.boundingClientRect.top, entry.rootBounds?.height ?? window.innerHeight));
+        }).observe(footerEnd);
+    }
 
     root.dataset.stepperReady = '';
     const start = startStep(readStep(key), isUnlocked, restoreLater);

@@ -1,12 +1,20 @@
 # CLSU design reference
 
+## November 22 browser check and fixes
+
+Checked in headless Chrome at 1440px and 375px (Admin and Chair, local role preview): the Curricula pagination, the opened curriculum, the entry stepper and the live preview. No console errors, failed requests or sideways page scroll. Three fixes followed:
+
+- **Entry bottom bar on short steps:** the bar stays right under a short step's content (buttons next to the form, not at the bottom of an empty window). Its thin top line and upward shadow now show only while it floats over a long step's content; on a short step, or at the end of a long one, it is a plain row of buttons. `stepper.js` sets `data-floating` on `.entry-step-footer` by watching a marker right after the bar (`[data-step-footer-end]`); without the script the line and shadow always show.
+- **"Not set" for a missing effective year:** the Curricula list and the Subjects tab said "Not mapped" while the opened curriculum said "Effective year not set". Both now say "Not set" (also for a blank year).
+- **Local role preview banner:** names the role ("Local role preview: Department Chair") instead of the sample user's name, which already began with "Local preview:".
+
 ## November 22 curricula list pages
 
-The Curricula tab's records table shows 20 curricula per page. The numbered pagination bar (the same one used by Subjects and Approval Status) sits inside the catalog card, between the table and the version-scope footer note, in its own strip (`.catalog-card-pagination`: the card's padding and a thin top border). It appears only when there is more than one page. The "N records" count next to the heading still counts every match. Not checked in a browser.
+The Curricula tab's records table shows 20 curricula per page. The numbered pagination bar (the same one used by Subjects and Approval Status) sits inside the catalog card, between the table and the version-scope footer note, in its own strip (`.catalog-card-pagination`: the card's padding and a thin top border). It appears only when there is more than one page. The "N records" count next to the heading still counts every match. Checked in a browser on Nov 22 (desktop and phone): page 2 loads in place, and opening a curriculum then "All curricula" returns to the same page.
 
 ## November 19 entry stepper
 
-The entry pages show one step at a time, so there is less on screen. The existing `.entry-steps` strip is now the step bar: five equal buttons, with numbers only on phones and numbers plus names from 48rem. The current step has the soft green background and a CLSU-yellow number. Locked steps are faded and can't be clicked. Each step ends with **Save unfinished draft** on the left and **Back / Next** on the right (`.entry-step-footer`). Step 5 keeps the review checkbox and the submit button. Every step sits the same distance under the step bar. A locked Next has a short brown note under it saying what is missing. The Save / Back / Next bar is pinned to the bottom of the screen on every screen size, with the page background, a thin top border and an upward shadow. On phones its button reads "Save draft", so the bar stays one row. From 40rem up, the step bar is also pinned, under the workspace bar. The subject toolbar, the live preview and jump targets move down to sit below it. Back / Next scroll to the top of the new step only when that top is out of view.
+The entry pages show one step at a time, so there is less on screen. The existing `.entry-steps` strip is now the step bar: five equal buttons, with numbers only on phones and numbers plus names from 48rem. The current step has the soft green background and a CLSU-yellow number. Locked steps are faded and can't be clicked. Each step ends with **Save unfinished draft** on the left and **Back / Next** on the right (`.entry-step-footer`). Step 5 keeps the review checkbox and the submit button. Every step sits the same distance under the step bar. A locked Next has a short brown note under it saying what is missing. The Save / Back / Next bar is pinned to the bottom of the screen on every screen size while the step is longer than the screen, with the page background, a thin top border and an upward shadow; on a short step it sits right under the content, and since November 22 the line and shadow show only while it floats. On phones its button reads "Save draft", so the bar stays one row. From 40rem up, the step bar is also pinned, under the workspace bar. The subject toolbar, the live preview and jump targets move down to sit below it. Back / Next scroll to the top of the new step only when that top is out of view.
 
 In the Subjects step, a year's semesters sit two to a row from 1024px wide on Manual entry and Import, matching Edit draft. Mid Year/Summer goes on the next row, and **+ Add semester** spans the full width below. The inline subject editor lays out its fields by its own card's width, using Tailwind container queries (`@container`): one per row in a narrow card, two from 28rem, three from 48rem.
 
@@ -34,7 +42,8 @@ source notes and review checks → program components → curriculum map → sem
   heading, separated by a rule.
 - **Separators:** "12 subjects · Some units missing" and "Major / Specialization: … · …" use a middle dot. The question
   mark there was a typo from Oct 21, 2026 (it also showed in the Program of Study PDF's elective headings).
-- Test: `tests/Feature/CurriculumPageLayoutTest.php`. Not checked in a browser.
+- Test: `tests/Feature/CurriculumPageLayoutTest.php`. Checked in a browser on Nov 22 (Admin and Chair, desktop and
+  phone): the panels appear in this order with these heading levels, and nothing scrolls sideways.
 
 ## November 17 redesign foundation
 

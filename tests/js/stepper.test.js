@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {STEP_COUNT, stepForErrors, resolveStep, startStep, refreshStep, importLockReason} from '../../public/js/entry/stepper.js';
+import {STEP_COUNT, stepForErrors, resolveStep, startStep, refreshStep, importLockReason, barFloats} from '../../public/js/entry/stepper.js';
 
 test('the entry pages have five steps', () => {
     assert.equal(STEP_COUNT, 5);
@@ -46,6 +46,15 @@ test('refreshing opens a waiting step once unlocked, otherwise keeps or locks ba
     assert.deepEqual(refreshStep({current: 1, pending: 3, isUnlocked: first}), {step: 1, pending: 3});
     assert.deepEqual(refreshStep({current: 4, pending: null, isUnlocked: first}), {step: 1, pending: null});
     assert.deepEqual(refreshStep({current: 4, pending: null, isUnlocked: all}), {step: 4, pending: null});
+});
+
+test('the bottom bar floats only while its own place is below the screen', () => {
+    // barFloats(top of the marker right after the bar, screen height)
+    assert.equal(barFloats(1400, 900), true, 'long step: the bar floats over the content');
+    assert.equal(barFloats(652, 900), false, 'short step: the bar sits under the content');
+    assert.equal(barFloats(900, 900), false, 'exactly at the bottom edge: in its own place');
+    assert.equal(barFloats(900.5, 900), false, 'sub-pixel rounding is not floating');
+    assert.equal(barFloats(-40, 900), false, 'scrolled past the bar');
 });
 
 test('import says why the next step is locked', () => {

@@ -13,3 +13,5 @@
     </div>
     <p data-step-lock-reason role="status" class="w-full text-right text-sm text-brand-brown" hidden></p>
 </div>
+{{-- Marks where the bar would sit if it were not pinned; stepper.js watches it to tell when the bar floats. --}}
+<div data-step-footer-end aria-hidden="true"></div>

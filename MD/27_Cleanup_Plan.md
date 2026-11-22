@@ -426,7 +426,10 @@ Suite: 268 passed, 2 skipped.
   - The rendered-rows check was proven to fail when the view drew every row.
   - Full suite: 317 passed, 2 skipped (312 before, plus the 5 new tests). CSS rebuilt (`npm run build`).
 - Docs: `MD/Codebase_Explained.md` (walkthrough A), `docs/curriculum-module.md` (Available views),
-  `docs/design-reference.md` (November 22). Not checked in a browser.
+  `docs/design-reference.md` (November 22).
+- **Checked in a browser (Nov 22, Chrome, Admin, 1440px and 375px):** 20 rows and "Showing 1–20 of 25"; Next loads
+  page 2 in place (`page=2` in the URL); opening a curriculum from page 2 and clicking "All curricula" returns to
+  page 2; on a phone the bar shows Previous / Next and "Page 1 of 2". No console errors.
 
 **Next:** Step 5 is done unless the numbers need 5b–5d (decide together if the catalog grows well past the low hundreds).
 

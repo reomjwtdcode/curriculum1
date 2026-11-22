@@ -322,7 +322,7 @@
                                     </span>
                                 </span>
                             </td>
-                            <td data-label="Effective year">{{ $item['effective_year'] ?? 'Not mapped' }}</td>
+                            <td data-label="Effective year">{{ ($item['effective_year'] ?? null) ?: 'Not set' }}</td>
                             <td data-label="Version"><span class="records-chip">{{ ($item['is_proposal'] ?? false) ? 'On approval' : ($item['version'] ?? 'Not mapped') }}</span></td>
                             <td data-label="Subjects" class="records-number">{{ $item['subject_count'] }}</td>
                             <td data-label="Last edited">
