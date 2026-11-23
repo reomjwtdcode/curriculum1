@@ -120,7 +120,7 @@ Most of the code is named after these words. Learn the first table; look up the 
 | **Removed** | Hidden, but kept. To ask only for visible rows, add `->notRemoved()` to a query. | column `removed_at`; `Models/Cais/Concerns/CanBeRemoved` |
 | **Subject row types** | Each row's `entry_type` is **Checklist course** (a normal subject), **Elective slot** (a placeholder like `ITELEC 4___`) or **Elective option** (one of the choices for a slot; does not count toward unit totals). | inside `subjects` |
 | **Working draft** | A half-finished entry form saved with **Save unfinished draft**, so the Chair can continue later. Not a proposal yet. | table `curriculum_working_drafts`, class `Models/Curriculum/WorkingDraft` |
-| **Program request** | A Chair asking for a new program that is not in the manifest yet; OLOI reviews it. | table `curriculum_program_requests`, class `Models/Curriculum/RequestedProgram` |
+| **Program request** | A Chair asking for a new program that is not in the manifest yet; OLOI reviews it. Once approved, it belongs to its **owning department** (the requesting chair's, changeable by Admin). | table `curriculum_program_requests`, class `Models/Curriculum/RequestedProgram` |
 | **Mapping** | Which real CAIS program number (`course_id`) and major number (`major_id`) a manifest program belongs to. | `config/curriculum_publication.php`, `Reference/ProgramMappings` |
 | **CAIS host tables** | The university system's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`). This app writes to them **only** when a curriculum is approved. | `Models/Cais/` |
 | **Program of Study** | The first PDF: outcomes, curriculum map and the subject tables (OVPAA/CHED format). | `Export/ProgramOfStudyPdf` |
@@ -604,7 +604,9 @@ public function canEdit(?User $user, CurriculumRecord|array $record): bool
 ```
 
 **Which programs belong to a Chair?** `AccessScope::assigned()`. A department chair gets every program of their
-department (read live from the manifest). Other chairs get the list an Admin gave them (`curriculum_program_assignments`).
+department (read live from the manifest), plus approved requested programs their department owns
+(`curriculum_program_requests.department_key`). Other chairs get the list an Admin gave them
+(`curriculum_program_assignments`), plus approved requested programs in those colleges.
 Details: `MD/19_Department_Program_Relationships.md`.
 
 **Policy and Gates** are Laravel's standard ways to ask "is this allowed?". Here they all just forward to

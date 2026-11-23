@@ -32,30 +32,43 @@ class AccessScope
      */
     public function programKeys(User $user): array
     {
-        // Load the assignment rows once for the whole list instead of once per program.
+        // Load the assignment rows (and requested programs) once for the whole list instead of once per program.
         $assignments = ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key');
+        $requested = $this->requestedEntriesFor($user);
 
         return collect(app(ProgramManifest::class)->reference()['programs'])->pluck('id')
-            ->filter(fn ($program) => $this->assignedUsing($user, $program, $assignments))->values()->all();
+            ->filter(fn ($program) => $this->assignedUsing($user, $program, $assignments, $requested))->values()->all();
     }
 
     /**
      * The one rule for "is this program assigned to this chair?".
      * - Department chairs (users.curriculum_department_key set): the program's departments in the
-     *   inventory, read live. Their ProgramAssignment rows are only a display snapshot.
-     * - Chairs assigned an explicit program list (no department key): their ProgramAssignment rows.
+     *   inventory, or an approved requested program's owning department, read live. Their
+     *   ProgramAssignment rows are only a display snapshot.
+     * - Chairs assigned an explicit program list (no department key): their ProgramAssignment rows
+     *   (requested programs: every approved one in their colleges).
      */
     public function assigned(User $user, string $program): bool
     {
         return $this->assignedUsing($user, $program, null);
     }
 
-    /** @param \Illuminate\Support\Collection|null $assignments Preloaded rows, or null to read them now. */
-    private function assignedUsing(User $user, string $program, ?\Illuminate\Support\Collection $assignments): bool
-    {
+    /**
+     * @param \Illuminate\Support\Collection|null $assignments Preloaded rows, or null to read them now.
+     * @param \Illuminate\Support\Collection|null $requested Preloaded requestedEntries(), or null to read them when needed.
+     */
+    private function assignedUsing(
+        User $user,
+        string $program,
+        ?\Illuminate\Support\Collection $assignments,
+        ?\Illuminate\Support\Collection $requested = null,
+    ): bool {
         if ($user->curriculum_department_key !== null) {
             $inventory = collect(app(ProgramManifest::class)->inventoryPrograms());
             $entry = $inventory->firstWhere('id', $program) ?? $inventory->firstWhere('base_program_id', $program);
+            if (! $entry && str_starts_with($program, 'program-')) {
+                $entry = ($requested ?? $this->requestedEntries())->get($program);
+            }
 
             return in_array($user->curriculum_department_key, array_column($entry['departments'] ?? [], 'id'), true);
         }
@@ -86,6 +99,18 @@ class AccessScope
         return false;
     }
 
+    /** Approved requested programs' list entries (with their owning department), keyed by entry ID. */
+    private function requestedEntries(): \Illuminate\Support\Collection
+    {
+        return collect(app(ProgramManifest::class)->requestedProgramEntries())->keyBy('id');
+    }
+
+    /** requestedEntries() preloaded for list checks: only department chairs use them. */
+    private function requestedEntriesFor(?User $user): ?\Illuminate\Support\Collection
+    {
+        return $user?->curriculum_department_key !== null ? $this->requestedEntries() : null;
+    }
+
     /** Whether the user may create a curriculum for this program (a Chair assigned to it). */
     public function canCreate(?User $user, string $program): bool
     {
@@ -109,29 +134,37 @@ class AccessScope
     public function viewChecker(?User $user): \Closure
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
+        $requested = $this->requestedEntriesFor($user);
         $can = $this->permissionAnswers($user);
 
-        return fn (CurriculumRecord|array $record): bool => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments, $can);
+        return fn (CurriculumRecord|array $record): bool
+            => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments, $can, $requested);
     }
 
     /** canCompare() for many records, with the assignment rows and permissions loaded once (see viewChecker()). */
     public function compareChecker(?User $user): \Closure
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
+        $requested = $this->requestedEntriesFor($user);
         $can = $this->permissionAnswers($user);
         $isChair = $user?->hasRole(Roles::CHAIR) ?? false;
 
-        return function (CurriculumRecord|array $record) use ($user, $assignments, $can, $isChair): bool {
+        return function (CurriculumRecord|array $record) use ($user, $assignments, $requested, $can, $isChair): bool {
             $record = CurriculumRecord::from($record);
 
-            return $this->canViewUsing($user, $record, $assignments, $can)
-                && (! $isChair || $this->assignedUsing($user, $this->program($record), $assignments));
+            return $this->canViewUsing($user, $record, $assignments, $can, $requested)
+                && (! $isChair || $this->assignedUsing($user, $this->program($record), $assignments, $requested));
         };
     }
 
     /** @param \Closure(string): bool $can answers "does the user have this permission?" (see permissionAnswers()) */
-    private function canViewUsing(?User $user, CurriculumRecord $record, ?\Illuminate\Support\Collection $assignments, \Closure $can): bool
-    {
+    private function canViewUsing(
+        ?User $user,
+        CurriculumRecord $record,
+        ?\Illuminate\Support\Collection $assignments,
+        \Closure $can,
+        ?\Illuminate\Support\Collection $requested = null,
+    ): bool {
         if (! $user || $record->removedAt !== null) {
             return false;
         }
@@ -146,7 +179,7 @@ class AccessScope
         }
 
         return $can('curricula.view-assigned')
-            && $this->assignedUsing($user, $this->program($record), $assignments);
+            && $this->assignedUsing($user, $this->program($record), $assignments, $requested);
     }
 
     /**

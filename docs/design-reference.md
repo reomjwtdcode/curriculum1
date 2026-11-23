@@ -1,5 +1,13 @@
 # CLSU design reference
 
+## November 23 owning department panel
+
+A program request page has an **Owning department** panel (a `panel`, between the program details and the review
+actions). Admin sees a select of the request's college's departments ("Choose a department") and **Save department**.
+Everyone else sees the department's name, or "No department yet". A muted help line explains that the department's
+chairs can create curricula once the program is approved. On an approved request, the status line names that
+department in green; with no department it says, in brown, that Admin must set one.
+
 ## November 22 browser check and fixes
 
 Checked in headless Chrome at 1440px and 375px (Admin and Chair, local role preview): the Curricula pagination, the opened curriculum, the entry stepper and the live preview. No console errors, failed requests or sideways page scroll. Three fixes followed:

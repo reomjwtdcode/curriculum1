@@ -83,6 +83,14 @@ class ProgramRequestService
                     // Reserve the base name across pending and approved requests, including retries.
                     'identity_hash' => hash('sha256', $normalize($input->name)),
                 ]);
+                // The program belongs to the requesting chair's department; a department in another college cannot own it.
+                if (! $id) {
+                    $department = $actor->curriculum_department_key;
+                    $program->department_key = $department !== null && str_starts_with($department, $input->college.':')
+                        ? $department : null;
+                } elseif ($program->isDirty('college_key')) {
+                    $program->department_key = null;
+                }
                 $detailsChanged = $program->isDirty(['college_key', 'name', 'checklist_structure']);
                 $program->save();
                 $majorsChanged = $this->saveMajors($program, $input->majors);
@@ -99,6 +107,29 @@ class ProgramRequestService
             }
             throw $exception;
         }
+    }
+
+    /** Admin sets the department that owns a program request; it must belong to the request's college. */
+    public function setDepartment(User $actor, string $id, string $department): RequestedProgram
+    {
+        abort_unless($actor->can('curricula.manage-access'), 403);
+        $program = RequestedProgram::findOrFail($id);
+        if (! in_array($department, array_column($this->departments($program->college_key), 'id'), true)) {
+            throw ValidationException::withMessages(['department' => "Choose a department in this program's college."]);
+        }
+        $program->department_key = $department;
+        $program->save();
+
+        return $program;
+    }
+
+    /** The departments of one college (id and name), as the manifest lists them. */
+    public function departments(string $college): array
+    {
+        return array_values(array_filter(
+            $this->programManifest->reference()['departments'],
+            fn (array $department) => $department['college_id'] === $college,
+        ));
     }
 
     /** Submits, approves (with its CAIS mapping) or returns a program request. */

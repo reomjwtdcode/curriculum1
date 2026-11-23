@@ -6,6 +6,7 @@ use App\Data\Curriculum\ProgramSubmission;
 use App\Factories\Curriculum\ProgramPageFactory;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Curriculum\RespondsAfterSaving;
+use App\Http\Requests\Curriculum\ProgramDepartmentRequest;
 use App\Http\Requests\Curriculum\ProgramRequest;
 use App\Http\Requests\Curriculum\ProgramTransitionRequest;
 use App\Services\Curriculum\Reference\ProgramRequestService;
@@ -52,5 +53,13 @@ class ProgramController extends Controller
         );
 
         return $this->savedRedirect(route('curricula.programs.show', $program), 'Program status updated.');
+    }
+
+    /** Admin sets the department that owns a program request. */
+    public function department(ProgramDepartmentRequest $request, string $program, ProgramRequestService $programs): RedirectResponse
+    {
+        $programs->setDepartment($request->user(), $program, $request->validated('department'));
+
+        return $this->savedRedirect(route('curricula.programs.show', $program), 'Owning department saved.');
     }
 }

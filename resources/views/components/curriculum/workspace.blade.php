@@ -7,7 +7,7 @@
         ['key' => 'drafts', 'label' => $user?->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts', 'url' => route('curricula.drafts'), 'icon' => 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 14h8M8 17h5', 'visible' => $user?->can('manage-curriculum-drafts')],
         ['key' => 'approvals', 'label' => 'Curriculum approvals', 'url' => route('curricula.approvals'), 'icon' => 'M9 4H5v17h14V4h-4M9 3h6v4H9zM8 14l3 3 5-6', 'visible' => $user?->can('curricula.approve')],
         ['key' => 'tracking', 'label' => 'Approval status', 'url' => route('curricula.approval-status'), 'icon' => 'M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 'visible' => $user?->can('curricula.view-assigned')],
-        ['key' => 'programs', 'label' => 'Program requests', 'url' => route('curricula.programs'), 'icon' => 'M3 5h7l2 2h9v13H3V5Zm4 7h10M7 16h6', 'visible' => $user?->canAny(['curricula.create', 'curricula.approve'])],
+        ['key' => 'programs', 'label' => 'Program requests', 'url' => route('curricula.programs'), 'icon' => 'M3 5h7l2 2h9v13H3V5Zm4 7h10M7 16h6', 'visible' => $user?->canAny(['curricula.create', 'curricula.approve', 'curricula.manage-access'])],
         ['key' => 'access', 'label' => 'Manage access', 'url' => route('curricula.access'), 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-13a4 4 0 0 1 0 8m4 5v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', 'visible' => $user?->can('curricula.manage-access')],
     ];
 @endphp

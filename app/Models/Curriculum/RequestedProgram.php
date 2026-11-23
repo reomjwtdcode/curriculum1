@@ -61,8 +61,11 @@ class RequestedProgram extends Model
         return $this->majors->map(fn ($major) => ['id' => $major->id, 'name' => $major->name])->all();
     }
 
-    /** Its program-list entries in the manifest's shape: the base program, plus one per major unless majors share one checklist. */
-    public function referenceEntries(): array
+    /**
+     * Its program-list entries in the manifest's shape: the base program, plus one per major unless majors share one
+     * checklist. Every entry carries $departments (its owning department, in the manifest's department shape, or none).
+     */
+    public function referenceEntries(array $departments = []): array
     {
         $base = [
             'id' => $this->programKey(), 'college_id' => $this->college_key, 'name' => $this->name,
@@ -70,6 +73,7 @@ class RequestedProgram extends Model
             'major_name' => null, 'program_request_id' => $this->id,
             'checklist_structure' => $this->checklist_structure ?? 'separate',
             'specialization_names' => $this->checklist_structure === 'shared' ? $this->majors->pluck('name')->all() : [],
+            'departments' => $departments,
         ];
 
         if ($this->checklist_structure === 'shared') {

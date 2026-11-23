@@ -265,18 +265,24 @@ catalog but not on Approval Status. The new test failed on exactly that line bef
 **Checked: can a department chair still see a program request they created?**
 - **The request itself: yes.** They can open their request page (tested with an approved request). Their college comes from their department
   (`colleges()` = their department's college), the same as before.
-- **Curricula for the approved program: no.** A requested program belongs to a college, not to a department. The rule
-  for department chairs only looks at departments, so after approval the chair cannot see or create curricula for the
-  program they requested. This was already true before Step 4; both pages now agree on it. The test records this
-  current behavior so it is noticed when it changes.
+- **Curricula for the approved program: no (until Nov 23).** A requested program belonged to a college, not to a
+  department. The rule for department chairs only looked at departments, so after approval the chair could not see or
+  create curricula for the program they requested. This was already true before Step 4; both pages agreed on it.
+  Since Nov 23 the program belongs to the requesting chair's department (answer below), and the test expects access.
 
-**Open question for the project lead** (do not guess the answer in code; see `AGENTS.md`):
+**Question for the project lead** (asked Nov 16):
 > "When a department chair requests a new program and OLOI approves it, which department should own that program?
 > Should it automatically belong to the department of the chair who requested it, should the chair (or OLOI) pick
 > the department when making the request, or should it stay with the whole college so every chair in that college
 > can work on it?"
 
-Until this is answered, department chairs cannot add curricula for programs they requested.
+✅ **Answered Nov 23, 2026, and built:** the program belongs to the **requesting chair's department**, so the next
+chair of that department inherits it, and Admin can change the department on the program request page. Migration
+`2026_11_23_000001_add_department_to_program_requests.php` adds and fills `department_key`. Rules and files:
+`MD/19_Department_Program_Relationships.md` ("Requested programs"); tests: `RequestedProgramOwnershipTest`, and the
+`CurriculumChairScopeTest` check above now expects access. Design and plan:
+`docs/superpowers/specs/2026-11-23-requested-program-ownership-design.md`,
+`docs/superpowers/plans/2026-11-23-requested-program-ownership.md`.
 
 ## Step 5 — Speed up the catalog page (5a, hotspot fixes, 5f, 5e done Nov 17; 5g done Nov 22; 5b–5d only if needed)
 Every request loads all curricula and subjects, then filters in PHP with nested loops
@@ -668,6 +674,7 @@ safe file uploads, `$fillable` on models. Gaps, in order:
 - The standard says **Bootstrap for RIC/RA** and **Tailwind for Students/Faculty**. This module's users are
   Department Chairs, OLOI, and Admin. Which design applies to them? (The module currently uses Tailwind only.)
   (Developer's understanding, Nov 17: no RIC users are expected, so this mainly concerns RA, if any.)
+  ✅ **Answered Nov 23, 2026:** Tailwind for Chairs, OLOI and Admin. Nothing changes; the module already uses Tailwind only.
 - The standard's **Migrations** section is empty. Are there CAIS rules for migration naming, connections,
   or rollbacks? (This module has two migration folders: `database/migrations` and `database/migrations/cais`.)
 

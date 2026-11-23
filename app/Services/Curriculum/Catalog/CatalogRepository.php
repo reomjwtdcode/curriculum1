@@ -51,8 +51,12 @@ class CatalogRepository
             $user = auth()->user();
             if ($user && $user->can('curricula.view-assigned')
                 && ! $user->canAny(['curricula.view-approved', 'curricula.view-all'])) {
-                $access = $this->accessScope;
-                $reference['programs'] = array_values(array_filter($reference['programs'], fn ($program) => $access->assigned($user, $program['id'])));
+                // One assignment rule for the whole list (AccessScope loads what it needs once, not per program).
+                $assigned = $this->accessScope->programKeys($user);
+                $reference['programs'] = array_values(array_filter(
+                    $reference['programs'],
+                    fn ($program) => in_array($program['id'], $assigned, true),
+                ));
                 $colleges = array_column($reference['programs'], 'college_id');
                 $reference['colleges'] = array_values(array_filter($reference['colleges'], fn ($college) => in_array($college['id'], $colleges, true)));
                 $reference['departments'] = array_values(array_filter(

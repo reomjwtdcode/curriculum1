@@ -7,16 +7,23 @@ Which departments own or support each program, how that shows in the catalog, an
 - Inventory
   - `database/imports/clsu-programs.json` (colleges, departments, programs, majors, `program_departments` links)
 - Services
-  - `app/Services/Curriculum/Reference/ProgramManifest.php` (reads and validates the inventory; exposes departments per program)
+  - `app/Services/Curriculum/Reference/ProgramManifest.php` (reads and validates the inventory; exposes departments per program;
+    `requestedProgramEntries()` gives approved requested programs their owning department)
   - `app/Services/Curriculum/Access/AccessScope.php` (`assigned()`, `programKeys()`: the one access rule)
   - `app/Services/Curriculum/Access/AccessManager.php` (admin assigns a role + college + department)
-- Admin screen
+  - `app/Services/Curriculum/Reference/ProgramRequestService.php` (`save()` records the requesting chair's department;
+    `setDepartment()` lets Admin change it)
+- Admin screens
   - `app/Http/Controllers/Curriculum/Admin/AccessController.php`, `app/Http/Requests/Curriculum/AccessRequest.php`
   - `resources/views/curriculum/admin/access/index.blade.php`
-- Migration
+  - Program request page: `ProgramController::department()`, `app/Http/Requests/Curriculum/ProgramDepartmentRequest.php`,
+    `resources/views/curriculum/shared/programs/partials/department.blade.php` (route `curricula.programs.department`)
+- Migrations
   - `database/migrations/2026_10_28_000001_add_curriculum_department_to_users.php` (`users.curriculum_department_key`)
+  - `database/migrations/2026_11_23_000001_add_department_to_program_requests.php` (`curriculum_program_requests.department_key`)
 - Tests
-  - `ProgramDepartmentTest`, `CurriculumExplorerTest`, `LocalReferenceSeederTest`, `CurriculumAccessTest`, `CurriculumChairScopeTest`
+  - `ProgramDepartmentTest`, `CurriculumExplorerTest`, `LocalReferenceSeederTest`, `CurriculumAccessTest`, `CurriculumChairScopeTest`,
+    `RequestedProgramOwnershipTest`
 
 ## Key Concepts
 
@@ -58,8 +65,25 @@ Which departments own or support each program, how that shows in the catalog, an
   - Then it can be selected but grants no programs.
 - If an existing account had program access before departments existed:
   - Then it keeps that access until an admin selects a department and saves. No department is guessed.
-- If a program came from an approved program request:
-  - Then it belongs to a college, not a department, so department chairs do not get it yet. **Open question for the project lead** (`MD/27_Cleanup_Plan.md`, Step 4).
+### Requested programs (decided by the project lead, Nov 23, 2026)
+
+- If a department chair requests a new program:
+  - Then the request records the chair's department (`curriculum_program_requests.department_key`) as the **owning department**.
+  - Then, once OLOI approves it, every chair of that department gets the program and its majors (role `primary`), including
+    chairs assigned to the department later. Chairs of other departments do not.
+  - Then the catalog shows that department in the curriculum overview and the department filter.
+- If a chair without a department (an explicit program list) requests a program:
+  - Then no department owns it until Admin sets one.
+- If the author changes the request's college while editing:
+  - Then the owning department is cleared (a department in another college cannot own it).
+- If Admin opens **Program requests** (sidebar link, shown to Admin since Nov 23, 2026) and then a request:
+  - Then an **Owning department** form lists only that college's departments. Admin can change it at any status; chairs and
+    OLOI see the name, or "No department yet". Changes are not written to the request's review history.
+  - Then a department from another college, or an empty choice, is refused (422); a non-Admin is refused (403).
+- If the owning department is empty or no longer in the inventory:
+  - Then no department chair gets the program, and the approved page says Admin must set the owning department.
+- If a chair has an explicit program list (no department):
+  - Then they keep the earlier rule: every approved requested program in their colleges.
 
 ## Sequences (Typical Flow)
 
@@ -69,4 +93,6 @@ Which departments own or support each program, how that shows in the catalog, an
 
 ## Deployment note
 
-On another installation, run the users migration against its curriculum authentication connection before deploying this code. No CAIS academic tables are changed.
+On another installation, run the users migration and `2026_11_23_000001_add_department_to_program_requests.php` against its
+curriculum authentication connection before deploying this code (the second one also fills existing requests from their
+author's department). No CAIS academic tables are changed.

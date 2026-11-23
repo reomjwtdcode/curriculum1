@@ -141,7 +141,11 @@
             @if ($programRequest->status === ApprovalStatus::SUBMITTED)
                 <p class="text-brand-brown text-sm">For Approval: editing is locked while OLOI reviews this request.</p>
             @elseif ($programRequest->status === ApprovalStatus::APPROVED)
-                <p class="text-cobra-green text-sm">Approved. This program is now available in curriculum entry for Chairs assigned to this college.</p>
+                @if ($owningDepartment)
+                    <p class="text-cobra-green text-sm">Approved. Chairs of {{ $owningDepartment['name'] }} can now create curricula for this program.</p>
+                @else
+                    <p class="text-brand-brown text-sm">Approved. Admin must set the owning department before Department Chairs can create curricula for it.</p>
+                @endif
                 @can ('curricula.create')
                     <a
                         href="{{ route('curricula.create') }}"
@@ -153,6 +157,7 @@
         </section>
     @endif
     @if ($programRequest)
+        @include ('curriculum.shared.programs.partials.department')
         @include ('curriculum.shared.programs.partials.review')
         <section
             class="panel space-y-4 p-6"

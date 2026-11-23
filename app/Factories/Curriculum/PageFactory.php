@@ -68,9 +68,8 @@ class PageFactory
     public function workingDrafts(User $user): PageData
     {
         $programs = collect($this->manifest->reference()['programs']);
-        $assignedProgramIds = $programs
-            ->filter(fn ($program) => $this->accessRules->assigned($user, $program['id']))
-            ->pluck('id');
+        // Same rule as assigned(), answered once for the whole list.
+        $assignedProgramIds = $this->accessRules->programKeys($user);
         $drafts = WorkingDraft::ownedBy($user)
             ->whereIn('program_key', $assignedProgramIds)
             ->latest('updated_at')

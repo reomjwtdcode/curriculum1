@@ -73,6 +73,10 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
             Route::get('/programs/{program}', [ProgramController::class, 'show'])->whereUuid('program')->name('programs.show');
             Route::post('/programs/{program}/review', [ProgramController::class, 'transition'])
                 ->whereUuid('program')->middleware('throttle:curriculum-save')->name('programs.review');
+            // Admin sets which department owns a requested program (its chairs get the program).
+            Route::put('/programs/{program}/department', [ProgramController::class, 'department'])
+                ->whereUuid('program')->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])
+                ->name('programs.department');
 
             // Approval: OLOI's queue, the Chair's status page, and the submit/approve/return buttons.
             Route::get('/approvals', [ApprovalQueueController::class, 'index'])->middleware('can:curricula.approve')->name('approvals');

@@ -64,13 +64,15 @@ class CurriculumChairScopeTest extends TestCase
         $this->assertContains(self::NEW_PROGRAM, app(AccessScope::class)->programKeys($this->chair));
     }
 
-    public function test_department_chair_sees_their_own_program_request_but_not_its_curricula_yet(): void
+    public function test_department_chair_sees_their_own_program_request_and_its_curricula(): void
     {
         $requestedProgram = RequestedProgram::create([
             'id' => (string) Str::uuid(), 'user_id' => $this->chair->id, 'college_key' => 'agriculture',
             'name' => 'Bachelor of Science in Scope Test Requested Program', 'identity_hash' => hash('sha256', 'scope-test-request'),
             'status' => 'approved', 'edit_count' => 1, 'history' => [], 'course_id' => 1001, 'mapping_database' => ':memory:',
         ]);
+        // The request belongs to the requesting chair's department (answered Nov 23, 2026).
+        $requestedProgram->forceFill(['department_key' => self::DEPARTMENT])->save();
         $this->actingAs($this->chair);
         $scope = app(AccessScope::class);
         $requests = app(ProgramRequestService::class);
@@ -80,13 +82,10 @@ class CurriculumChairScopeTest extends TestCase
         $this->assertTrue($requests->canView($this->chair, $requestedProgram));
         $this->get('/curricula/programs/'.$requestedProgram->id)->assertOk();
 
-        // Today's behavior, recorded on purpose: requested programs belong to a college, not a department,
-        // so a department chair cannot see or create curricula for the approved program. This is an open
-        // question for the project lead (MD/27_Cleanup_Plan.md, Step 4); change this when it is decided.
-        $this->assertFalse($scope->assigned($this->chair, $requestedProgram->programKey()));
-        $this->assertFalse($scope->canCreate($this->chair, $requestedProgram->programKey()));
-        // Whatever the answer, the catalog rule and the Approval Status list must agree.
-        $this->assertNotContains($requestedProgram->programKey(), $scope->programKeys($this->chair));
+        $this->assertTrue($scope->assigned($this->chair, $requestedProgram->programKey()));
+        $this->assertTrue($scope->canCreate($this->chair, $requestedProgram->programKey()));
+        // The catalog rule and the Approval Status list must agree.
+        $this->assertContains($requestedProgram->programKey(), $scope->programKeys($this->chair));
     }
 
     public function test_list_checkers_give_the_same_answers_as_the_single_record_checks(): void

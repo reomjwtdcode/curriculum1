@@ -59,9 +59,15 @@ class ProgramPageFactory
             }
         }
 
+        $departmentChoices = $program ? $this->programs->departments($program->college_key) : [];
+
         return new PageData('curriculum.shared.programs.show', [
             'programRequest' => $program, 'colleges' => $colleges->keyBy('id'), 'collegeChoices' => $choices,
             'canEditProgram' => ! $program || $this->programs->canEdit($actor, $program), 'courses' => $courses,
+            // The owning department: its chairs get the approved program. Only Admin changes it.
+            'departmentChoices' => $departmentChoices,
+            'owningDepartment' => collect($departmentChoices)->firstWhere('id', $program?->department_key),
+            'canSetDepartment' => $actor->can('curricula.manage-access'),
         ]);
     }
 }

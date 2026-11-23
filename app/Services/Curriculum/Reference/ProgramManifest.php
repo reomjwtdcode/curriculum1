@@ -136,14 +136,29 @@ class ProgramManifest
                 $ids[] = $entry['base_program_id'];
             }
         }
-        $model = new RequestedProgram();
-        if ($model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
-            foreach ($model->newQuery()->with('majors')->approved()->orderBy('name')->get() as $program) {
-                array_push($reference['programs'], ...$program->referenceEntries());
-            }
-        }
+        array_push($reference['programs'], ...$this->requestedProgramEntries());
 
         return $reference;
+    }
+
+    /**
+     * Program-list entries of approved program requests, ordered by name. Each entry's `departments` holds its owning
+     * department (role `primary`), or nothing when none is set or the department is not in the inventory.
+     */
+    public function requestedProgramEntries(): array
+    {
+        $model = new RequestedProgram();
+        if (! $model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
+            return [];
+        }
+        $departments = collect($this->inventoryReference()['departments'])->keyBy('id');
+        $entries = [];
+        foreach ($model->newQuery()->with('majors')->approved()->orderBy('name')->get() as $program) {
+            $department = $departments->get($program->department_key ?? '');
+            array_push($entries, ...$program->referenceEntries($department ? [[...$department, 'role' => 'primary']] : []));
+        }
+
+        return $entries;
     }
 
     /** Program/major choices for the entry dropdowns: a chair sees only their assigned programs. */
@@ -155,11 +170,15 @@ class ProgramManifest
     private function programChoices(mixed $program, bool $onlyAssigned): array
     {
         $programOptions = $majorOptions = [];
+        $assigned = null;
         foreach ($this->reference()['programs'] as $entry) {
             // AccessScope is looked up here (not injected): AccessScope also uses ProgramManifest.
-            if ($onlyAssigned && request()->route() && auth()->user()?->can('curricula.create')
-                && ! app(AccessScope::class)->assigned(auth()->user(), $entry['id'])) {
-                continue;
+            // Its programKeys() answers for the whole list at once instead of once per program.
+            if ($onlyAssigned && request()->route() && auth()->user()?->can('curricula.create')) {
+                $assigned ??= app(AccessScope::class)->programKeys(auth()->user());
+                if (! in_array($entry['id'], $assigned, true)) {
+                    continue;
+                }
             }
             $programOptions[$entry['base_program_id']] = [
                 'id' => $entry['base_program_id'], 'name' => $entry['base_program_name'],
