@@ -2,7 +2,7 @@
 
 namespace App\Models\Cais;
 
-/** The Department Chair's comment on one semester of a returned curriculum (table curriculum_semester_comments). */
+/** The Department Chair's note on one semester of a draft or returned curriculum (table curriculum_semester_comments). */
 class SemesterComment extends CaisModel
 {
     protected $table = 'curriculum_semester_comments';

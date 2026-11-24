@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The Department Chair's comments on the semesters of a returned curriculum (MD/30_Semester_Comments.md).
- * - Written only while OLOI has returned the curriculum (AccessScope::canCommentOnSemesters).
+ * The Department Chair's notes ("comments" in code) on the semesters of a curriculum (MD/30_Semester_Comments.md).
+ * - Written while the curriculum is a draft or OLOI has returned it (AccessScope::canCommentOnSemesters).
  * - Optional: a comment is not a correction, so resubmitting still needs a saved change to the checklist.
  * - Shown on the curriculum page until final approval. Printed in the NOTE rows of the Program of Study for CHED
  *   submission (the Contents Noted checklist); never on the Final Version or the OAD Checklist.
@@ -68,7 +68,7 @@ class SemesterComments
             ->all();
     }
 
-    /** Copies the comments of a returned older curriculum to the proposal that holds its corrections. */
+    /** Copies the comments of an older draft or returned curriculum to the proposal that holds its edits. */
     public function copy(string $fromId, string $toId): void
     {
         foreach (SemesterComment::where('record_id', $fromId)->get() as $comment) {

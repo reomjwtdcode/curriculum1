@@ -235,12 +235,13 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
 
 ## Sequences (Typical Flow)
 
-1. A Chair submits; OLOI chooses **Approved by OLOI, waiting for CHED**. The curriculum is Waiting for CHED.
+1. A Chair may write a note per semester on the Draft (it prints in that semester's NOTE row), then submits; OLOI
+   chooses **Approved by OLOI, waiting for CHED**. The curriculum is Waiting for CHED.
 2. Admin (OAD) opens it and saves the BOR Resolution No. in *Details for the Program of Study and OAD Checklist*.
    Until then the page shows the missing-BOR hint.
 3. OLOI clicks **Download for CHED submission (PDF)** and sends it to CHED outside the system.
 4. If CHED returns it, OLOI chooses **Return for corrections in accordance with CHED**; the Chair corrects it and may
-   add a comment per semester, which prints in that semester's NOTE row the next time it goes to CHED.
+   add or edit a note per semester, which prints in that semester's NOTE row the next time it goes to CHED.
 5. When CHED notes the contents, OLOI chooses **Approved by CHED** and enters the date CHED noted them. The curriculum
    becomes the next official version, keeping its BOR number.
 6. Admin saves the OAD Checklist form code (and corrects the CHED date if needed). The status changes to *OAD details complete*.

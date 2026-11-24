@@ -166,12 +166,17 @@ class RevisionService
             $record['edited_at'] = now()->toIso8601String();
             $proposal->source_record = $record;
             $proposal->save();
-            // An older (non-proposal) curriculum that OLOI returned keeps its corrections in this new proposal,
-            // so its semester comments and OAD details move along. A revision of an approved curriculum starts
-            // without comments.
-            if (! $source instanceof CurriculumProposal && ApprovalStatus::of($original) === ApprovalStatus::RETURNED) {
-                $this->semesterComments->copy($parentId, $proposal->record_id);
-                $this->oadDetails->copy($parentId, $proposal->record_id);
+            // An older (non-proposal) curriculum that is a draft or that OLOI returned keeps its edits in this new
+            // proposal, so its semester notes move along. OAD details move only with a returned curriculum's
+            // corrections. A revision of an approved curriculum starts without notes.
+            if (! $source instanceof CurriculumProposal) {
+                $sourceStatus = ApprovalStatus::of($original);
+                if (in_array($sourceStatus, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true)) {
+                    $this->semesterComments->copy($parentId, $proposal->record_id);
+                }
+                if ($sourceStatus === ApprovalStatus::RETURNED) {
+                    $this->oadDetails->copy($parentId, $proposal->record_id);
+                }
             }
             // A save without content changes (for example only finishing an unfinished draft) is not logged.
             if ($changed) {

@@ -256,12 +256,16 @@ class AccessScope
         return ! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $this->program($record));
     }
 
-    /** Semester comments: only while OLOI has returned the curriculum, by someone who may edit its corrections. */
+    /**
+     * Semester notes (stored as semester comments): while the curriculum is a draft or OLOI has returned it, by
+     * someone who may edit it. Locked once it is submitted.
+     */
     public function canCommentOnSemesters(?User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);
 
-        return $record->status === ApprovalStatus::RETURNED && $this->canEdit($user, $record);
+        return in_array($record->status, [ApprovalStatus::DRAFT, ApprovalStatus::RETURNED], true)
+            && $this->canEdit($user, $record);
     }
 
     /**

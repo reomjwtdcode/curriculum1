@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  * Services call add() inside the database transaction that makes the change, so a failed change leaves no line.
  * Lines are never edited or deleted. Private working drafts ("Save unfinished draft") are not logged.
  * OLOI remark text is not copied (Admin can delete remarks); the line only says that remarks were given.
- * The Chair's semester comments are copied: only the Chair writes them and nobody else deletes them.
+ * The Chair's semester notes are copied: only the Chair writes them and nobody else deletes them.
  */
 class ChangeLog
 {
@@ -43,7 +43,10 @@ class ChangeLog
 
     public const REMOVE = 'remove';
 
-    /** The Chair's comment on a semester of a returned curriculum (details: change, semester, comment text). */
+    /**
+     * The Chair's note on a semester of a draft or returned curriculum (details: change, semester, comment text).
+     * Shown as "Semester note …"; the stored action name keeps "comment".
+     */
     public const SEMESTER_COMMENT = 'semester-comment';
 
     /** Added once per series by the migration that created the log: earlier edits were not recorded. */
@@ -62,7 +65,7 @@ class ChangeLog
         self::SET_VERSION => 'Version number changed',
         self::OAD_DETAILS => 'OAD details changed',
         self::REMOVE => 'Removed from the catalog',
-        self::SEMESTER_COMMENT => 'Semester comment changed',
+        self::SEMESTER_COMMENT => 'Semester note changed',
         self::LOG_START => 'Change log started',
     ];
 
@@ -120,7 +123,7 @@ class ChangeLog
             return 'Approved by CHED (recorded by OLOI)';
         }
         if ($action === self::SEMESTER_COMMENT && in_array($details['change'] ?? null, ['added', 'removed'], true)) {
-            return 'Semester comment '.$details['change'];
+            return 'Semester note '.$details['change'];
         }
 
         return self::LABELS[$action] ?? $action;
