@@ -8,7 +8,6 @@ use App\Models\Cais\SemesterComment;
 use App\Models\User;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\ChangeLog\ChangeLog;
-use App\Services\Curriculum\Validation\CourseIdentity;
 use Illuminate\Support\Facades\Storage;
 use Smalot\PdfParser\Parser;
 use Tests\Fixtures\PublishesApprovedCurricula;
@@ -39,21 +38,6 @@ class SemesterCommentsTest extends TestCase
         $user->assignRole($role);
 
         return $user;
-    }
-
-    /** Saves one real checklist change through the editor (a comment alone is not a correction). */
-    private function saveCorrection(string $id, string $title): string
-    {
-        $page = $this->get('/curricula/create')->assertOk();
-        $this->withCookie(config('session.cookie'), session()->getId());
-        $record = $this->savedRecord($id);
-        $rows = app(CourseIdentity::class)->editorRows($id, $record['subjects']);
-        $rows[0]['title'] = $title;
-
-        return $this->postJson('/curricula/'.$id.'/revisions', [
-            'draftToken' => $page->viewData('draftToken'), 'title' => 'BSIT 2024', 'effectiveYear' => '',
-            'rows' => $rows, 'expectedRevision' => $record['edit_count'] ?? 0, 'reviewed' => true,
-        ])->assertOk()->json('data.id');
     }
 
     private function pdfText(string $url): string
@@ -114,7 +98,7 @@ class SemesterCommentsTest extends TestCase
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve-oloi'])->assertSessionHasNoErrors();
         $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee(self::COMMENT);
         config(['curriculum_publication.enabled' => true]);
-        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertSessionHasNoErrors();
+        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertSessionHasNoErrors();
 
         // Approved: kept in the database, hidden on the page, never on the Program of Study or OAD Checklist.
         $this->assertSame(1, SemesterComment::where('record_id', $id)->count());

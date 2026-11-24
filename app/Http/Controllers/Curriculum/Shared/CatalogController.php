@@ -8,16 +8,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Curriculum\ModuleResponse;
 use App\Services\Curriculum\Export\OadChecklistPdf;
 use App\Services\Curriculum\Export\ProgramOfStudyPdf;
+use App\Services\Curriculum\Export\ProgramOfStudyVersion;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class CatalogController extends Controller
 {
-    /** Program of Study PDF of an approved curriculum. */
+    /** Program of Study PDF of an approved curriculum (the Final Version). */
     public function downloadProgramOfStudy(string $curriculum, ProgramOfStudyPdf $pdf): Response
     {
         return $this->attachment($pdf->make($curriculum));
+    }
+
+    /** Program of Study PDF sent to CHED (the Contents Noted checklist), while the curriculum is Waiting for CHED. */
+    public function downloadChedSubmission(string $curriculum, ProgramOfStudyPdf $pdf): Response
+    {
+        return $this->attachment($pdf->make($curriculum, ProgramOfStudyVersion::ChedSubmission));
     }
 
     /** OAD (Office of Admissions) Checklist PDF of an approved curriculum. */

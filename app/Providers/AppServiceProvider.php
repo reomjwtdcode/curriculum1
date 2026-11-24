@@ -39,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('edit-curriculum', [CurriculumPolicy::class, 'edit']);
         Gate::define('submit-curriculum', [CurriculumPolicy::class, 'submit']);
         Gate::define('download-curriculum', [CurriculumPolicy::class, 'download']);
+        Gate::define('download-ched-submission', [CurriculumPolicy::class, 'downloadChedSubmission']);
         Gate::define('manage-oad-details', [CurriculumPolicy::class, 'manageOadDetails']);
         Gate::define('view-change-log', [CurriculumPolicy::class, 'viewChangeLog']);
         Gate::define('comment-on-semesters', [CurriculumPolicy::class, 'commentOnSemesters']);

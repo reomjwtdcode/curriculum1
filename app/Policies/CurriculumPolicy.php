@@ -43,6 +43,11 @@ class CurriculumPolicy
         return $this->access->canDownload($user, $this->record($curriculum));
     }
 
+    public function downloadChedSubmission(User $user, CurriculumProposal|CurriculumPublication|array $curriculum): bool
+    {
+        return $this->access->canDownloadChedSubmission($user, $this->record($curriculum));
+    }
+
     public function manageOadDetails(User $user, CurriculumProposal|CurriculumPublication|array $curriculum): bool
     {
         return $this->access->canManageOadDetails($user, $this->record($curriculum));

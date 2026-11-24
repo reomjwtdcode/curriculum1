@@ -17,7 +17,7 @@ class OadChecklistPdf
     /** Builds the OAD Checklist PDF of an approved curriculum. */
     public function make(string $id): PdfDocument
     {
-        ['catalog' => $catalog, 'record' => $record] = $this->support->approvedRecord($id);
+        ['catalog' => $catalog, 'record' => $record] = $this->support->record($id, 'download-curriculum');
         $subjects = array_values(array_filter($catalog['subjects'], fn ($row) => $row['curriculum_id'] === $id));
         $oad = $record['oad_details'] ?? ['bor_resolution' => null, 'form_code' => null, 'complete' => false];
         $pdf = $this->support->dompdf();

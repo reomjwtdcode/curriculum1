@@ -1,45 +1,72 @@
-# Approved curriculum PDF downloads
+# Curriculum PDF downloads
 
-Approved curricula can be downloaded as two generated A4 PDFs:
+Three generated A4 PDFs:
 
-1. **Program of Study**: program components, curriculum map and the Program of Study tables (OVPAA / CHED notation).
-2. **OAD Checklist**: the Office of Admissions form (e.g. `ACA.OAD.YYY.F.183` for BSIT) used by the Records-in-Charge.
+1. **Program of Study, For Submission to CHED**: the **Contents Noted checklist** sent to CHED while a curriculum is
+   *Waiting for CHED*. It prints the Department Chair's semester comments in its NOTE rows.
+2. **Program of Study, Final Version**: the official Program of Study of an approved curriculum (approved by OLOI and
+   CHED). The OAD Checklist is based on it.
+3. **OAD Checklist**: the Office of Admissions form (e.g. `ACA.OAD.YYY.F.183` for BSIT) used by the Records-in-Charge.
 
-Design: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md`.
+Designs: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md` (OAD Checklist) and
+`docs/superpowers/specs/2026-11-24-program-of-study-versions-design.md` (the two Program of Study versions, Nov 24, 2026).
+
+> **Before this code runs on a database**, that database needs the CAIS migration
+> `2026_11_24_000002_let_oad_details_belong_to_proposals` (drops the foreign key on `curriculum_oad_details.record_id`
+> and adds `ched_noted_on`). Without it, saving a BOR number while Waiting for CHED fails, and so does OLOI's final
+> approval (it saves the CHED date):
+> `php artisan migrate --database=cais_migrations --path=database/migrations/cais`.
 
 ## Files Used (Source of Truth)
 
 - Controller and routes
-  - `app/Http/Controllers/Curriculum/Shared/CatalogController.php` (`downloadProgramOfStudy()`, `downloadOadChecklist()`)
+  - `app/Http/Controllers/Curriculum/Shared/CatalogController.php` (`downloadProgramOfStudy()`, `downloadChedSubmission()`, `downloadOadChecklist()`)
   - `routes/web.php`:
-    - `GET /curricula/{curriculum}/download` (`curricula.download.program-of-study`, Program of Study, 20 requests per minute)
+    - `GET /curricula/{curriculum}/download` (`curricula.download.program-of-study`, Final Version, 20 requests per minute)
+    - `GET /curricula/{curriculum}/download/ched-submission` (`curricula.download.ched-submission`, For Submission to CHED, 20 requests per minute)
     - `GET /curricula/{curriculum}/download/oad-checklist` (`curricula.download.oad-checklist`, 20 requests per minute)
     - `PUT /curricula/{curriculum}/oad-details` (`curricula.oad-details.update`, Admin only)
+    - `POST /curricula/{curriculum}/approval` (OLOI's decisions; the final approval carries the CHED date)
   - `app/Http/Controllers/Curriculum/Admin/OadDetailsController.php`, `app/Http/Requests/Curriculum/OadDetailsRequest.php`
+  - `app/Http/Controllers/Curriculum/Shared/ApprovalActionController.php`, `app/Http/Requests/Curriculum/ApprovalRequest.php`
 - Services and data
-  - `app/Services/Curriculum/Export/PdfSupport.php`: shared record lookup, Dompdf options and filenames.
-  - `app/Services/Curriculum/Export/ProgramOfStudyPdf.php`: Program of Study.
-  - `app/Services/Curriculum/Export/ProgramOfStudyPageFrame.php`: Program of Study letterhead and footer.
+  - `app/Services/Curriculum/Export/PdfSupport.php`: `record($id, $ability)` (record lookup checked with a Gate), Dompdf options, filenames.
+  - `app/Services/Curriculum/Export/ProgramOfStudyVersion.php`: the two versions and the Gate of each.
+  - `app/Services/Curriculum/Export/ProgramOfStudyPdf.php`: both Program of Study versions from one layout.
+  - `app/Services/Curriculum/Export/ProgramOfStudyPageFrame.php`: Program of Study letterhead, font and footer.
   - `app/Services/Curriculum/Export/OadChecklistPdf.php`, `OadChecklistRows.php` (rows, NSTP rule, totals), `OadPageFrame.php` (OAD footer).
-  - `app/Services/Curriculum/Publication/OadDetailsService.php`, `app/Models/Cais/OadDetail.php` (table `curriculum_oad_details`).
+  - `app/Services/Curriculum/Publication/OadDetailsService.php` (`save()`, `copy()`), `app/Models/Cais/OadDetail.php` (table `curriculum_oad_details`).
+  - `app/Services/Curriculum/Approval/ApprovalService.php` (saves the CHED date on final approval), `SemesterComments.php` (NOTE rows).
   - `app/Data/Curriculum/PdfDocument.php`
-  - Access: `CurriculumPolicy::download` → `AccessScope::canDownload()` (Gate `download-curriculum`);
-    `CurriculumPolicy::manageOadDetails` → `AccessScope::canManageOadDetails()` (Gate `manage-oad-details`).
+  - Access (all in `AccessScope`):
+    - `CurriculumPolicy::download` → `AccessScope::canDownload()` (Gate `download-curriculum`): Final Version and OAD Checklist;
+    - `CurriculumPolicy::downloadChedSubmission` → `AccessScope::canDownloadChedSubmission()` (Gate `download-ched-submission`);
+    - `CurriculumPolicy::manageOadDetails` → `AccessScope::canManageOadDetails()` (Gate `manage-oad-details`).
 - Views and assets
-  - `resources/views/curriculum/shared/catalog/program-of-study-pdf.blade.php` (Program of Study), `catalog/oad-checklist-pdf.blade.php` (OAD Checklist)
-  - `catalog/curricula.blade.php` (both download buttons), `catalog/partials/oad-status.blade.php`, `catalog/partials/oad-details.blade.php`
-  - `public/images/clsu-pdf-letterhead.jpeg` (from the user's `Header and Footer.docx`, unchanged)
+  - `resources/views/curriculum/shared/catalog/program-of-study-pdf.blade.php` and `program-of-study-table.blade.php` (Program of Study), `catalog/oad-checklist-pdf.blade.php` (OAD Checklist)
+  - `catalog/curricula.blade.php` (the download buttons and the missing-BOR hint), `catalog/partials/oad-status.blade.php`, `catalog/partials/oad-details.blade.php`
+  - `approval/partials/actions.blade.php` (OLOI's "Date CHED noted the contents" field), `public/js/approval/approval-actions.js` (its check)
+  - `public/images/clsu-pdf-letterhead.jpeg` (from the user's `Header and Footer.docx`, unchanged; the same letterhead as the templates)
   - `public/images/clsu-seal.png` (seal cropped from the letterhead, for the OAD Checklist)
-  - `public/fonts/arimo/` (OAD Checklist font, SIL OFL)
+  - `public/fonts/arimo/` (OAD Checklist font, SIL OFL), `public/fonts/libre-franklin/` (Program of Study font, SIL OFL)
+- Settings: `config/curriculum.php` → `program_of_study_form_code` (`.env`: `CURRICULUM_PROGRAM_OF_STUDY_FORM_CODE`).
+- Migrations: `database/migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php`, `2026_11_24_000002_let_oad_details_belong_to_proposals.php`.
 - Tests
-  - `tests/Feature/CurriculumDownloadTest.php`, `tests/Feature/OadChecklistPdfTest.php`, `tests/Feature/OadDetailsTest.php`, `tests/Unit/OadChecklistRowsTest.php`
+  - `tests/Feature/CurriculumDownloadTest.php` (Final Version), `tests/Feature/ChedSubmissionDownloadTest.php` (For Submission to CHED)
+  - `tests/Feature/OadChecklistPdfTest.php`, `tests/Feature/OadDetailsTest.php`, `tests/Unit/OadChecklistRowsTest.php`
+  - `tests/Feature/CurriculumPublicationTest.php` (the CHED date on approval), `tests/js/approval-actions.test.js`
 
-## Who can download (changed Nov 17, 2026)
+## Who can download (changed Nov 24, 2026)
 
-- **Admin (OAD)** and **Department Chairs** download both PDFs. Chairs only for the programs assigned to them.
-- **OLOI views curricula in the system but cannot download either PDF.** The buttons are hidden and the routes answer 403.
-  - This replaces the Nov 9, 2026 rule that every role could download.
-- Only **approved** curricula (approved by OLOI and CHED) can be downloaded. A curriculum *Waiting for CHED* cannot (`MD/28_Approval_Stages.md`). Older approved versions stay downloadable, including while a new revision proposal is pending.
+| PDF | When | Who |
+|---|---|---|
+| For Submission to CHED | Waiting for CHED only | OLOI, Admin (OAD), the Department Chair of that program |
+| Final Version | Approved (not a proposal) | Admin (OAD), the Department Chair of that program |
+| OAD Checklist | Approved (not a proposal) | Admin (OAD), the Department Chair of that program |
+
+- **OLOI downloads only the version for CHED**: OLOI sends it to CHED, outside the system. OLOI still views approved
+  curricula without downloading their Final Version or OAD Checklist (the rule of Nov 17, 2026).
+- Older approved versions stay downloadable, including while a new revision proposal is pending.
 - Approval and activation are separate; downloading does not depend on activation.
 
 ## Conditions (If / Then)
@@ -47,10 +74,13 @@ Design: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md`.
 ### Access
 
 - If the record is approved, not a proposal, the user can view it, and the user is Admin or a Department Chair:
-  - Then the PDF is returned as an attachment with private, no-store caching.
-- If the record is visible but not approved (including a version reset to Draft), or the user is OLOI:
+  - Then the Final Version and the OAD Checklist are returned as attachments with private, no-store caching.
+- If the record is Waiting for CHED, the user can view it, and the user is OLOI, Admin or a Department Chair:
+  - Then the version for CHED is returned the same way.
+- If the record is visible but at another status (Draft, For Approval, For Revision, or approved for the CHED version),
+  or the user's role may not download that PDF:
   - Then 403.
-- If the record is unknown, removed, or not visible to the user:
+- If the record is unknown, removed, or not visible to the user (for example a Chair of another program):
   - Then 404.
 - If the catalog cannot be loaded:
   - Then 503. There is never a fixture fallback.
@@ -59,73 +89,116 @@ Design: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md`.
 
 ### Filenames
 
-- Both PDFs use one scheme: `{program-slug}-v{version}-program-of-study.pdf` and `{program-slug}-v{version}-oad-checklist.pdf`.
+- Official versions: `{program-slug}-v{version}-program-of-study.pdf` and `{program-slug}-v{version}-oad-checklist.pdf`.
+- For CHED: `{program-slug}-program-of-study-for-ched.pdf`. No version number: a curriculum Waiting for CHED does not
+  have one yet.
 - The slug comes from the base program name, cut to 100 characters.
 
-## Program of Study
+## Program of Study (both versions, Nov 24, 2026)
+
+### Templates
+
+The user's Google Docs (shared by link):
+
+- For Submission to CHED: https://docs.google.com/document/d/1gGYt9dyGtFiitwBrq5F_bx_iOSc8UauU/edit
+- Final Version: https://docs.google.com/document/d/1HfLnlZL9GK1WZgFh6LUXeX5v2WdnfDve/edit
+
+They differ by one line: the Final Version adds *Contents Duly Noted by the Commission on Higher Education (CHED) on
+MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do not show is printed.
 
 ### Content and order
 
-- The PDF uses the saved snapshot only. It never serves the originally uploaded PDF and never writes scheduling data.
-- First page: a centered title block:
-  - *Office of the Vice President for Academic Affairs* (bold italic);
-  - **Program of Study for CHED Notation**;
-  - the program and major;
-  - *Effective Academic Year* with the saved year when known.
-- Then, each section starting on a fresh page:
-  1. Program Educational Objectives (numbered 1., 2., …; heading with its saved section number) and the outcome statements under their italic section headings (`MD/24_Program_Outcomes.md`).
-  2. The outcome-to-PEO relationship tables with checkmarks. More than six PEOs continue in labelled column groups.
-  3. The curriculum map, if saved (`MD/25_Curriculum_Map.md`):
-     - up to 24 outcome columns per table for short codes, 12 for long ones;
-     - subject rows repeat for extra column groups.
-  4. Program of Study, then the elective choices.
-- Older records with only a checklist start directly with Program of Study.
-- Nothing missing is invented: no CMO comparison tables, resource requirements, cover, rationale, or performance indicators.
+- The PDF uses the saved record only. It never serves the originally uploaded PDF and never writes scheduling data.
+- **Heading** (first page, centered):
+  - `OFFICE OF THE VICE PRESIDENT FOR ACADEMIC AFFAIRS` (12pt, not bold);
+  - `PROGRAM OF STUDY FOR`, the program name and, when recorded, `MAJOR IN {MAJOR}` (14pt, bold, capitals);
+  - `BOR Res. No. {number}` (11pt). Missing: `BOR Res. No. __ - __`;
+  - **Final Version only:** *`Contents Duly Noted by the Commission on Higher Education (CHED) on {MM-DD-YYYY},`*
+    (10pt italic). Missing date: `__________`;
+  - `Effective AY {year}` (11pt). Missing: `Effective AY __________`.
+- **One table per semester** that has checklist subjects, in year and semester order (First Year … Sixth Year; First
+  Semester, Second Semester, Mid Year/Summer):
+  - two band rows (year, semester), then the columns Catalogue No., Descriptive Title, No. of Units (Lec, Lab), Total
+    Units, Prerequisite;
+  - the subjects as saved. A null value prints *Not recorded*; blank and dash cells stay distinct; saved strings are
+    not normalized;
+  - a **Total** row with the semester total. It **includes NSTP** (unlike the OAD Checklist). A missing unit adds
+    *Some units not recorded*;
+  - a full-width **NOTE:** row: the Chair's comment for that semester on the version for CHED; always blank on the
+    Final Version;
+  - headers repeat when a table continues on the next page; a row never splits.
+- **ELECTIVE COURSES** (only when the curriculum has elective options): one table with the same columns and no Total
+  or NOTE row. Each saved elective group is a capitalized label row inside it. Elective options do not count toward
+  totals.
+- **Not printed** (changed Nov 24, 2026): the program components (PEOs, outcomes, relationship tables) and the
+  curriculum map. Their data and their display on the curriculum page do not change; where they print is a later part
+  of the work. Also no cover, closing notes, version or approval lines.
 
-### Program of Study table
+### Page frame and font
 
-- Compact monochrome tables with ordinal year/semester bands.
-- Columns: Catalogue No., Descriptive Title, No. of Units (Lec/Lab), Total Units, Prerequisite.
-- Semester totals sit in the matching unit cells. They **include NSTP**.
-- Elective/specialization choices are listed after the checklist and do not inflate totals.
-- Blank and dash cells stay distinct; a null value prints as *Not recorded*. Saved strings are not normalized.
-- Table headers repeat across pages.
-- No yellow source highlights; page breaks follow the actual rows.
-
-### Page frame (from `Header and Footer.docx`, Nov 15, 2026)
-
-- Every page has:
-  - the CLSU letterhead image at the top;
-  - a right-aligned footer with the program, the major (when recorded) and `Effective AY` with the saved year. A missing year is omitted, never invented.
-- No page numbers. No closing notes (version/approval/effectivity, overall totals, blank-cell explanations).
-- Margins: 140pt top, 83pt left, 68pt right, at least 78pt bottom (the bottom grows for wrapped footer lines).
+- Every page has the CLSU letterhead at the top and a footer with the **form code** on the left and **Page X of Y** on
+  the right.
+  - The form code is the setting `curriculum.program_of_study_form_code` (`.env`: `CURRICULUM_PROGRAM_OF_STUDY_FORM_CODE`).
+    Default: the template's placeholder `ACA.XXX.YYY.F.00X (Revision No. X; MM DD, YYYY)` (the template marks it as a
+    temporary DRAR code).
+  - A long code wraps onto extra lines above, beside the page number, and the page's bottom margin grows to fit.
+- Margins: 140pt top (below the letterhead), 83pt left, 68pt right, at least 78pt bottom.
 - `ProgramOfStudyPageFrame` draws the frame after layout, so continued tables get it too.
-- Font: DejaVu Sans (Unicode). 10pt narrative, 9pt matrices, 8pt checklist.
+- **Font: Libre Franklin** everywhere, as the templates use (12/14/11/10pt as above, tables 10pt).
+  - Files: `public/fonts/libre-franklin/` (Regular, Bold, Italic static TTFs, with the SIL Open Font License `OFL.txt`),
+    from the designer's project on GitHub (`impallari/Libre-Franklin`, downloaded Nov 24, 2026).
+  - `ProgramOfStudyPageFrame::registerFonts()` registers them with Dompdf, as `OadPageFrame` does for Arimo.
+- Column widths (16/32/8/8/9/27 %) were measured in Libre Franklin 10pt so codes like `ITELEC 4111` and the header
+  "No. of Units" stay on one line.
 
-## OAD Checklist
+## OAD details (Admin = OAD)
 
-### OAD details (Admin = OAD)
+### The details box (changed Nov 24, 2026)
 
-- On an approved curriculum's page, Admin sees **OAD details for the OAD Checklist** with two fields:
-  - **BOR Resolution No.**: printed in the header. Numbers only, optionally followed by a dash and a 4-digit
-    year: `43` or `43-2024`. Anything else (`abc`, `43-24`, `43/2024`) is rejected with
-    "Use numbers only, like 43 or 43-2024."
-  - **Form code**: printed in the footer, e.g. `ACA.OAD.YYY.F.183 (Revision No. 0; August 12, 2024)`.
-- Details belong to one curriculum version (keyed by record ID). A new approved version starts with none.
-- Both fields are optional and can be changed any time.
+- Admin sees **Details for the Program of Study and OAD Checklist** in *Admin tools* on a curriculum that is
+  **Waiting for CHED** or **approved**:
+  - **BOR Resolution No.**: printed on both Program of Study versions and in the OAD Checklist header. Numbers only,
+    optionally followed by a dash and a 4-digit year: `43` or `43-2024`. Anything else (`abc`, `43-24`, `43/2024`) is
+    rejected with "Use numbers only, like 43 or 43-2024."
+  - **Form code**: printed in the OAD Checklist footer, e.g. `ACA.OAD.YYY.F.183 (Revision No. 0; August 12, 2024)`.
+  - **Date CHED noted the contents** (approved versions only): OLOI enters it when recording CHED's approval; Admin
+    can correct it here. A valid date, not after today ("The CHED date cannot be in the future."). Sending one for a
+    curriculum that is not approved is refused ("The CHED date can only be set on an approved curriculum.").
+- Admin enters the BOR number while the curriculum is Waiting for CHED, so it prints on the version sent to CHED.
+- Details belong to one curriculum version (keyed by record ID). The approved version keeps its proposal's record ID,
+  so details saved while Waiting for CHED stay with it. A new revision starts with none.
+- When OLOI returned an **older** curriculum (not a proposal) and its corrections are saved as a new proposal, its
+  details move to that proposal, like its semester comments.
+- All fields are optional and can be changed any time.
   - Whitespace-only input saves as empty.
   - Limits: 100 characters for the BOR number, 191 for the form code.
-  - The last editor's user ID is recorded.
-- Only Admin can save. Chairs and OLOI get 403. Proposals and unknown records get 404.
-- The values live in `curriculum_oad_details`, not in the hashed approved snapshot.
+  - The last editor's user ID is recorded, and every change is a change log line.
+- Only Admin can save. Chairs and OLOI get 403; so does Admin on a Draft or For Approval curriculum. Unknown records
+  get 404.
+- The values live in `curriculum_oad_details`, not in the hashed snapshot; saving them never changes the snapshot or
+  its hash.
+
+### The CHED date (OLOI)
+
+- OLOI's review form has **Date CHED noted the contents** in the Approve group. It is required for **Approved by OLOI
+  and CHED** and **Approved by CHED** (a valid date, not after today), and ignored by every other button.
+- The page checks it before the confirmation dialog opens; the server checks it again ("Enter the date CHED noted the
+  contents.").
+- It is saved in `curriculum_oad_details.ched_noted_on` in the same transaction as the approval, never in the
+  snapshot. The approval's change log line adds "CHED noted the contents on {Month D, YYYY}."
+- Curricula approved before Nov 24, 2026 have no date: the Final Version prints the blank until Admin enters one.
 
 ### Status on the curriculum page
 
 - Admin and Chairs who can download see:
-  - **OAD details complete**: both values saved.
+  - **OAD details complete**: both the BOR number and form code saved.
   - **OAD details pending**: one or both missing. It names the missing one(s): `Missing: BOR Resolution No.`, `Missing: form code`.
-- OLOI does not see the status (they cannot download).
+- OLOI does not see the status (they cannot download the OAD Checklist).
+- While Waiting for CHED, everyone who can download the version for CHED sees, when the BOR number is missing:
+  *BOR Resolution No. not entered yet by OAD. It prints as a blank.*
 - If `curriculum_oad_details` has not been migrated yet, the catalog still loads, every record shows pending, and a warning is logged.
+
+## OAD Checklist
 
 ### Content
 
@@ -154,15 +227,23 @@ Design: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md`.
 - **Font: Arimo** (same character widths as Arial, which the official form uses; supports accented letters such as ñ).
   - Files: `public/fonts/arimo/` (Regular, Bold, Italic, with its SIL Open Font License `OFL.txt`), from the Arimo project on GitHub (`googlefonts/Arimo`).
   - `OadPageFrame::registerFonts()` registers them with Dompdf. Dompdf copies them once into `storage/fonts/` (git-ignored), set as `fontDir` in `PdfSupport`.
-  - The Program of Study keeps DejaVu Sans.
 
 ## Safety
 
-- Dompdf runs with remote fetching, PHP and JavaScript disabled. Blade escapes all saved text (including OAD details); literal markup is printed, not executed.
+- Dompdf runs with remote fetching, PHP and JavaScript disabled. Blade escapes all saved text (including OAD details and
+  semester comments); literal markup is printed, not executed.
 
 ## Sequences (Typical Flow)
 
-1. OLOI approves a curriculum.
-2. Admin (OAD) opens it in the catalog and saves the BOR Resolution No. and form code. The status changes to *OAD details complete*.
-3. A Chair (for their program) or Admin clicks **Download Program of Study (PDF)** or **Download OAD Checklist (PDF)**. The buttons show only if `download-curriculum` allows it.
-4. The server checks access again, builds the PDF from the snapshot (plus the OAD details for the checklist) and returns it as a file.
+1. A Chair submits; OLOI chooses **Approved by OLOI, waiting for CHED**. The curriculum is Waiting for CHED.
+2. Admin (OAD) opens it and saves the BOR Resolution No. in *Details for the Program of Study and OAD Checklist*.
+   Until then the page shows the missing-BOR hint.
+3. OLOI clicks **Download for CHED submission (PDF)** and sends it to CHED outside the system.
+4. If CHED returns it, OLOI chooses **Return for corrections in accordance with CHED**; the Chair corrects it and may
+   add a comment per semester, which prints in that semester's NOTE row the next time it goes to CHED.
+5. When CHED notes the contents, OLOI chooses **Approved by CHED** and enters the date CHED noted them. The curriculum
+   becomes the next official version, keeping its BOR number.
+6. Admin saves the OAD Checklist form code (and corrects the CHED date if needed). The status changes to *OAD details complete*.
+7. A Chair (for their program) or Admin clicks **Download Program of Study (PDF)** (the Final Version) or
+   **Download OAD Checklist (PDF)**. The server checks access again, builds the PDF from the saved record (plus the OAD
+   details) and returns it as a file.

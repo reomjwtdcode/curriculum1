@@ -45,10 +45,15 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
 - If a return was saved before Nov 18, 2026:
   - Then it has no reason, and none is shown.
 - If a curriculum is Waiting for CHED:
-  - Then nobody can edit it, and the Program of Study and OAD Checklist cannot be downloaded.
+  - Then nobody can edit it, and the Final Version of the Program of Study and the OAD Checklist cannot be downloaded.
+  - Then OLOI, Admin and the program's Chair can download the **Program of Study for CHED submission** (the Contents
+    Noted checklist), and Admin can enter the BOR Resolution No. it prints (`MD/23_Approved_PDF_Downloads.md`,
+    changed Nov 24, 2026).
 - If OLOI chooses **Approved by OLOI and CHED** or **Approved by CHED**:
+  - Then OLOI must enter the **date CHED noted the contents** (a valid date, not after today). It is saved with the OAD
+    details, not in the snapshot, and printed on the Final Version (added Nov 24, 2026).
   - Then the proposal becomes the next official version (V1, V2, …), is copied into the CAIS tables, and the
-    Program of Study and OAD Checklist can be downloaded (`MD/23_Approved_PDF_Downloads.md`).
+    Program of Study (Final Version) and OAD Checklist can be downloaded (`MD/23_Approved_PDF_Downloads.md`).
 - If someone sends an action that is not allowed from the current status (for example `return-draft` while Waiting
   for CHED, or the old plain `return`):
   - Then 422, and nothing changes.
@@ -71,6 +76,8 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
   `test_oloi_can_approve_with_ched_directly_…`, `test_returns_keep_their_reason_…`), `tests/Unit/ApprovalStatusTest.php`,
   `tests/js/approval-actions.test.js`.
 
-## Not yet built (from the same meeting)
+## Contents Noted checklist (built Nov 24, 2026)
 
-- The Contents Noted checklist sent to CHED, with those comments. Waiting for the standard form of the output.
+- The user's standard form turned out to be the **Program of Study [For Submission to CHED]** template. It is built as
+  the CHED version of the Program of Study, with the Chair's semester comments in its NOTE rows
+  (`MD/23_Approved_PDF_Downloads.md`, `docs/superpowers/specs/2026-11-24-program-of-study-versions-design.md`).

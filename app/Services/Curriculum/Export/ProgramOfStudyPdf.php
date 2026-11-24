@@ -3,49 +3,48 @@
 namespace App\Services\Curriculum\Export;
 
 use App\Data\Curriculum\PdfDocument;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Catalog\CatalogExplorer;
-use App\Services\Curriculum\Validation\CurriculumMap;
-use App\Services\Curriculum\Validation\ProgramOutcomes;
+use Illuminate\Support\Carbon;
 
-/** The Program of Study PDF (OVPAA / CHED notation). */
+/**
+ * The Program of Study PDF on the CLSU template, in either version (ProgramOfStudyVersion): semester tables with a
+ * NOTE row each, then the elective courses. The program components (PEOs, outcomes, curriculum map) are not printed.
+ */
 class ProgramOfStudyPdf
 {
     public function __construct(
         private readonly PdfSupport $support,
         private readonly CatalogExplorer $explorer,
-        private readonly ProgramOfStudyPageFrame $programOfStudyPageFrame,
-        private readonly CurriculumMap $curriculumMap,
-        private readonly ProgramOutcomes $programOutcomes,
+        private readonly ProgramOfStudyPageFrame $frame,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
-    /** Builds the Program of Study PDF of an approved curriculum. */
-    public function make(string $id): PdfDocument
+    /** Builds one version of a curriculum's Program of Study; who may download it is that version's Gate. */
+    public function make(string $id, ProgramOfStudyVersion $version = ProgramOfStudyVersion::Final): PdfDocument
     {
-        ['catalog' => $catalog, 'record' => $record] = $this->support->approvedRecord($id);
-        $values = $this->explorer->groupChecklist($catalog['subjects'], $id);
+        ['catalog' => $catalog, 'record' => $record] = $this->support->record($id, $version->ability());
+        $isFinal = $version === ProgramOfStudyVersion::Final;
+        $oad = $record['oad_details'] ?? [];
         $pdf = $this->support->dompdf();
-        $frame = $this->programOfStudyPageFrame;
-        $footerLines = $frame->footerLines($pdf, $record);
+        $this->frame->registerFonts($pdf);
+        $footerLines = $this->frame->footerLines($pdf, (string) config('curriculum.program_of_study_form_code'));
         $pdf->loadHtml(view('curriculum.shared.catalog.program-of-study-pdf', [
-            'footerMargin' => max(78, 52 + count($footerLines) * 11),
-            ...$values, 'record' => $record,
-            'curriculumMap' => $this->curriculumMap->forDisplay(
-                $record['curriculum_map'] ?? [],
-                array_values(array_filter($catalog['subjects'], fn ($row) => $row['curriculum_id'] === $id)),
-                $record['program_outcomes'] ?? [],
-                $record['program_objectives'] ?? [],
-            ),
-            'programObjectives' => $this->programOutcomes->objectivesForDisplay($record['program_objectives'] ?? []),
-            'outcomeGroups' => $this->programOutcomes->forDisplay(
-                $record['program_outcomes'] ?? [],
-                $record['base_program_name'] ?? $record['program_name'],
-                $record['program_objectives']['sections'] ?? null,
-            ),
+            ...$this->explorer->groupChecklist($catalog['subjects'], $id),
+            'record' => $record,
+            'isFinal' => $isFinal,
+            'bor' => $oad['bor_resolution'] ?? null,
+            'chedNotedOn' => filled($oad['ched_noted_on'] ?? null) ? Carbon::parse($oad['ched_noted_on'])->format('m-d-Y') : null,
+            // The Chair's semester comments print only on the version sent to CHED (MD/30_Semester_Comments.md).
+            'notes' => $isFinal ? [] : $this->semesterComments->forRecord($id),
+            'footerMargin' => $this->frame->bottomMargin($footerLines),
         ])->render());
         $pdf->render();
-        $frame->draw($pdf, $footerLines);
+        $this->frame->draw($pdf, $footerLines);
 
-        return new PdfDocument($pdf->output(), $this->support->filename($record, 'program-of-study'));
+        return new PdfDocument($pdf->output(), $isFinal
+            ? $this->support->filename($record, 'program-of-study')
+            : $this->support->unversionedFilename($record, 'program-of-study-for-ched'));
     }
 }

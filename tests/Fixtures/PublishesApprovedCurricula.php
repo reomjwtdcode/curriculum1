@@ -5,11 +5,30 @@ namespace Tests\Fixtures;
 use App\Models\Cais\CurriculumProposal;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Publication\Publisher;
+use App\Services\Curriculum\Validation\CourseIdentity;
 use Illuminate\Support\Str;
 
 /** Creates an approved BSIT curriculum stored as a real publication (the shape OLOI approval produces). */
 trait PublishesApprovedCurricula
 {
+    /**
+     * Saves one real checklist change through the editor (a comment alone is not a correction).
+     * Needs $this->withCredentials() first. @return string the record ID that holds the change
+     */
+    protected function saveCorrection(string $id, string $title): string
+    {
+        $page = $this->get('/curricula/create')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $record = $this->savedRecord($id);
+        $rows = app(CourseIdentity::class)->editorRows($id, $record['subjects']);
+        $rows[0]['title'] = $title;
+
+        return $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => 'BSIT 2024', 'effectiveYear' => '',
+            'rows' => $rows, 'expectedRevision' => $record['edit_count'] ?? 0, 'reviewed' => true,
+        ])->assertOk()->json('data.id');
+    }
+
     protected function bsitRow(array $changes = []): array
     {
         return [

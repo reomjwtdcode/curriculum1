@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Cais\Curriculum;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\CurriculumVersion;
+use App\Models\Cais\OadDetail;
 use App\Models\Cais\Program;
 use App\Models\Cais\Subject;
 use App\Services\Curriculum\Publication\Publisher;
@@ -140,7 +141,7 @@ class CurriculumPublicationTest extends TestCase
         ]);
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
-        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['action' => 'approve', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2, CurriculumPublication::where('record_id', $id)->firstOrFail()->record()['version']);
         $this->assertSame($archives, CurriculumPublication::whereNotNull('removed_at')->get()->toArray());
     }
@@ -398,7 +399,7 @@ class CurriculumPublicationTest extends TestCase
         $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'submit', 'confirmed' => true])->assertRedirect();
         $this->get('/curricula/'.$proposalId.'/edit')->assertForbidden();
         $this->actingAs($oloi)->get('/?curriculum='.$proposalId)->assertOk()->assertSee('Revised program outcome.');
-        $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'approve', 'confirmed' => true])->assertRedirect();
+        $this->postJson('/curricula/'.$proposalId.'/approval', ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect();
         $this->assertSame($original, CurriculumPublication::where('record_id', $id)->firstOrFail()->record());
         $published = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertSame(2, $published->record()['version']);
@@ -467,7 +468,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(0, Curriculum::count());
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('New program checklist');
         $this->postJson('/curricula/'.$id.'/approval', ['action' => 'submit', 'confirmed' => true])->assertRedirect();
-        $this->actingAs($oloi)->postJson('/curricula/'.$id.'/approval', ['action' => 'approve', 'confirmed' => true])->assertRedirect();
+        $this->actingAs($oloi)->postJson('/curricula/'.$id.'/approval', ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect();
         $this->assertSame(1, Curriculum::count());
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertNull(CurriculumPublication::first()->major_id);
@@ -534,6 +535,9 @@ class CurriculumPublicationTest extends TestCase
         (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
         (require database_path('migrations/cais/2026_11_18_000001_create_curriculum_change_log.php'))->up();
         (require database_path('migrations/cais/2026_11_18_000002_create_curriculum_semester_comments.php'))->up();
+        // The final approval saves the date CHED noted the contents with the OAD details.
+        (require database_path('migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php'))->up();
+        (require database_path('migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php'))->up();
     }
 
     private function record(string $seed = 'one', array $changes = []): string
@@ -689,7 +693,7 @@ class CurriculumPublicationTest extends TestCase
         $snapshot = $proposal->record();
         $snapshot['source'] = array_reverse($snapshot['source'], true);
         $proposal->update(['source_record' => $snapshot]);
-        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect()->assertSessionHasNoErrors();
         $official = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertSame(2, $official->record()['version']);
         $this->assertSame([1, 2], CurriculumVersion::orderBy('id')->pluck('version_number')->all());
@@ -697,7 +701,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame($original, CurriculumPublication::where('record_id', $id)->first()->toArray());
         $this->assertNotSame($original['subject_ids'], $official->subject_ids);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
-        $this->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
         $this->assertSame(2, Curriculum::count());
         $this->assertSame(0, \App\Models\Cais\CurriculumProposal::open()->count());
         $this->assertEqualsCanonicalizing([$id, $proposalId], app(\App\Services\Curriculum\Catalog\Snapshots::class)->all()->pluck('record_id')->all());
@@ -732,7 +736,7 @@ class CurriculumPublicationTest extends TestCase
         $url = '/curricula/'.$proposalId.'/approval';
         $this->post($url, ['action' => 'submit', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertCount(2, $snapshots->all());
-        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
 
         $official = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertSame(1, $official->record()['version']);
@@ -805,7 +809,7 @@ class CurriculumPublicationTest extends TestCase
         $this->post($url, ['action' => 'submit', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
-        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $approved = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertEquals($map, $approved->record()['curriculum_map']);
         $this->assertSame(2, $approved->record()['version']);
@@ -853,7 +857,7 @@ class CurriculumPublicationTest extends TestCase
         $this->actingAs($oloi);
         Subject::creating(fn () => throw new \RuntimeException('Simulated approval failure'));
         try {
-            app(\App\Services\Curriculum\Approval\ApprovalService::class)->transition($oloi, $id, 'approve', 'Approved note');
+            app(\App\Services\Curriculum\Approval\ApprovalService::class)->transition($oloi, $id, 'approve', 'Approved note', '2026-11-20');
             $this->fail('Approval should fail when publishing fails.');
         } catch (\RuntimeException $exception) {
             $this->assertSame('Simulated approval failure', $exception->getMessage());
@@ -864,7 +868,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(0, Curriculum::count());
         $this->assertSame(0, CurriculumVersion::count());
         $this->assertSame('submitted', \App\Models\Cais\CurriculumProposal::first()->record()['approval_status']);
-        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('%PDF-1.4 original-source', Storage::disk('local')->get('curriculum-imports/sources/'.$id.'.pdf'));
         $official = CurriculumPublication::first()->record();
@@ -1001,13 +1005,13 @@ class CurriculumPublicationTest extends TestCase
         $this->get('/curricula/'.$id.'/edit')->assertForbidden();
         $oloi = \App\Models\User::factory()->create();
         $oloi->assignRole('OLOI');
-        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertRedirect();
+        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('Database save', Curriculum::first()->code);
         $this->assertSame('GEELC 1', Subject::where('curriculum_id', Curriculum::first()->id)->value('code'));
         $this->assertSame(0, CurriculumVersion::first()->status);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
-        $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
+        $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
         $this->assertSame(1, Curriculum::count());
     }
 
@@ -1078,7 +1082,7 @@ class CurriculumPublicationTest extends TestCase
         $this->postJson($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Not allowed here.'])->assertUnprocessable();
         $this->assertSame($before, $this->proposalRecord($id));
 
-        $this->post($url, ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect()->assertSessionHasNoErrors();
         $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
         $this->assertSame(\App\Services\Curriculum\Approval\ApprovalStatus::APPROVED, $official['approval_status']);
         $this->assertSame(1, $official['version']);
@@ -1091,10 +1095,79 @@ class CurriculumPublicationTest extends TestCase
     {
         $id = $this->submittedProposal();
         $this->actingAs($this->userWithRole('OLOI'))
-            ->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+            ->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect()->assertSessionHasNoErrors();
         $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
         $this->assertSame(['submitted', 'approved'], array_column($official['approval_history'], 'to'));
         $this->assertSame(1, $official['version']);
+    }
+
+    public function test_ched_approval_needs_the_date_ched_noted_the_contents(): void
+    {
+        $id = $this->submittedProposal();
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($this->userWithRole('OLOI'))
+            ->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->post($url, ['confirmed' => true, 'action' => 'approve'])
+            ->assertSessionHasErrors(['ched_noted_on' => 'Enter the date CHED noted the contents.']);
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => now()->addDay()->toDateString()])
+            ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date cannot be in the future.']);
+        $this->assertSame('awaiting_ched', $this->proposalRecord($id)['approval_status']);
+        $this->assertSame(0, CurriculumPublication::count());
+
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-20', OadDetail::where('record_id', $id)->firstOrFail()->ched_noted_on?->format('Y-m-d'));
+        $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
+        $this->assertSame('approved', $official['approval_status']);
+        $this->assertArrayNotHasKey('ched_noted_on', $official, 'The date stays out of the hashed snapshot.');
+    }
+
+    public function test_direct_approval_from_for_approval_also_needs_the_date(): void
+    {
+        $id = $this->submittedProposal();
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($this->userWithRole('OLOI'))
+            ->post($url, ['confirmed' => true, 'action' => 'approve'])->assertSessionHasErrors('ched_noted_on');
+        $this->assertSame('submitted', $this->proposalRecord($id)['approval_status']);
+
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-20', OadDetail::where('record_id', $id)->firstOrFail()->ched_noted_on?->format('Y-m-d'));
+    }
+
+    public function test_approve_oloi_and_returns_do_not_need_the_date(): void
+    {
+        $id = $this->submittedProposal();
+        $chair = auth()->user();
+        $oloi = $this->userWithRole('OLOI');
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Fix the units.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->changeSavedRecord($id, ['edit_count' => $this->proposalRecord($id)['edit_count'] + 1]);
+        $this->actingAs($chair)->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post($url, ['confirmed' => true, 'action' => 'return-ched', 'remarks' => 'CHED asks for changes.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('returned', $this->proposalRecord($id)['approval_status']);
+        $this->assertSame(0, OadDetail::count());
+    }
+
+    public function test_bor_saved_while_waiting_for_ched_stays_with_the_approved_version(): void
+    {
+        $id = $this->submittedProposal();
+        $oloi = $this->userWithRole('OLOI');
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($this->userWithRole('ADMIN'))->put('/curricula/'.$id.'/oad-details', ['bor_resolution' => '43-2024'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(1, OadDetail::count());
+        $detail = OadDetail::firstOrFail();
+        $this->assertSame([$id, '43-2024', '2026-11-20'], [$detail->record_id, $detail->bor_resolution, $detail->ched_noted_on?->format('Y-m-d')]);
+        $this->assertTrue(CurriculumPublication::where('record_id', $id)->exists());
     }
 
     public function test_returns_keep_their_reason_until_the_curriculum_moves_on(): void

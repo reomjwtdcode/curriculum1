@@ -147,8 +147,9 @@ class CatalogPageFactory
                 $selectedCurriculum['base_program_name'] ?? $selectedCurriculum['program_name'] ?? 'the selected program',
                 $selectedCurriculum['program_objectives']['sections'] ?? null,
             ),
-            // The Chair's semester comments, keyed "{year}-{semester}". Hidden once finally approved (they belong to
-            // the Contents Noted checklist only); never passed to the Program of Study or OAD Checklist PDFs.
+            // The Chair's semester comments, keyed "{year}-{semester}". Hidden once finally approved. They print only
+            // in the NOTE rows of the Program of Study for CHED submission (ProgramOfStudyPdf reads them itself),
+            // never on the Final Version or the OAD Checklist.
             'semesterComments' => $selectedCurriculum && ApprovalStatus::of($selectedCurriculum) !== ApprovalStatus::APPROVED
                 ? $this->semesterComments->forRecord($selectedCurriculum['id']) : [],
             'historyData' => $historyData,

@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Cais\OadDetail;
+use App\Models\Cais\SemesterComment;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Import\ImportStore;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Smalot\PdfParser\Document;
 use Smalot\PdfParser\Parser;
 use Tests\TestCase;
 
@@ -14,60 +17,99 @@ class CurriculumDownloadTest extends TestCase
 {
     private string $id;
 
-    public function test_combined_pdf_reuses_outcome_statements_in_relationship_tables_with_dynamic_columns(): void
+    /** The downloaded Final Version, parsed. */
+    private function pdf(): Document
     {
-        $items = [];
-        for ($index = 1; $index <= 8; $index++) {
-            $items[] = ['id' => (string) Str::uuid(), 'description' => 'Educational objective '.$index];
-        }
-        $sectionId = (string) Str::uuid();
-        $this->record([
-            'program_objectives' => ['number' => '3.1', 'title' => 'Program goals <b>literal</b>', 'introduction' => 'Years after graduation:',
-                'outcome_introduction' => 'By graduation:', 'items' => $items,
-                'sections' => [['id' => $sectionId, 'number' => '3.2.1', 'title' => 'Foundational outcomes <b>literal</b>']]],
-            'program_outcomes' => [$sectionId => [['code' => 'c',
-                'description' => 'Design and develop computing solutions.',
-                'statement' => 'Work in multidisciplinary teams.', 'peo_ids' => [$items[0]['id'], $items[7]['id']]]]],
-        ]);
-        $page = $this->get('/?curriculum='.$this->id)->assertOk();
-        $page->assertSee('3.1 Program goals <b>literal</b>')->assertSee('Educational objective 8')->assertSee('PEO 8')->assertSee('Work in multidisciplinary teams.')
-            ->assertDontSee('Design and develop computing solutions.')->assertSee('Linked to PEO 8')
-            ->assertSee('3.2.1 Foundational outcomes &lt;b&gt;literal&lt;/b&gt;', false)
-            ->assertDontSee('Program outcomes common to ITE disciplines');
-        $pdf = (new Parser())->parseContent($this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent());
-        $text = $pdf->getText();
-        foreach (['3.1 Program goals <b>literal</b>', 'Educational objective 8', 'Work in multidisciplinary teams.', 'PEO 8', 'Computing & Society', '3.2.1 Foundational outcomes <b>literal</b>'] as $content) {
-            $this->assertStringContainsString($content, $text);
-        }
-        $this->assertLessThan(strpos($text, 'Work in multidisciplinary teams.'), strpos($text, 'Educational objective 8'));
-        $this->assertStringNotContainsString('Design and develop computing solutions.', $text);
-        // Once in the statement list and again in each of the two PEO column groups.
-        $this->assertSame(3, substr_count($text, 'Work in multidisciplinary teams.'));
-        $this->assertLessThan(strpos($text, 'Computing & Society'), strrpos($text, 'Work in multidisciplinary teams.'));
-        $pages = $pdf->getPages();
-        $this->assertStringContainsString('Educational objective 1', $pages[0]->getText());
-        $this->assertStringNotContainsString('Computing & Society', $pages[0]->getText());
-        $relationshipPage = collect($pages)->search(fn ($page) => str_contains($page->getText(), 'PEO 8'));
-        $checklistPage = collect($pages)->search(fn ($page) => str_contains($page->getText(), 'Computing & Society'));
-        $this->assertNotFalse($relationshipPage);
-        $this->assertGreaterThan($relationshipPage, $checklistPage);
-        $this->assertStringContainsString('Program of Study', $pages[$checklistPage]->getText());
+        return (new Parser())->parseContent($this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent());
     }
 
-    public function test_approved_pdf_includes_saved_outcomes_before_the_checklist_and_escapes_literal_markup(): void
+    /** PDF text with every run of whitespace as one space, so wrapped heading lines still match. */
+    private static function flat(string $text): string
     {
-        $this->record(['program_outcomes' => [
-            'all_programs' => [['code' => 'a', 'description' => 'Explain <b>literal content</b> & evidence.']],
-            'ite_disciplines' => [['code' => 'a', 'description' => 'Analyze computing requirements.']],
-            'program_specific' => [['code' => 'a', 'description' => 'Build information systems.']],
-        ]]);
-        $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('Explain &lt;b&gt;literal content&lt;/b&gt; &amp; evidence.', false);
-        $pdf = $this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent();
-        $text = (new Parser())->parseContent($pdf)->getText();
-        foreach (['Explain <b>literal content</b> & evidence.', 'Analyze computing requirements.', 'Build information systems.'] as $description) {
-            $this->assertStringContainsString($description, $text);
+        return trim(preg_replace('/\s+/u', ' ', $text));
+    }
+
+    public function test_final_version_follows_the_template_heading(): void
+    {
+        $this->record(['effective_year' => '2026-2027', 'major_name' => 'Recorded major']);
+        OadDetail::create(['record_id' => $this->id, 'bor_resolution' => '43-2024', 'ched_noted_on' => '2026-11-20']);
+        $first = self::flat($this->pdf()->getPages()[0]->getText());
+        foreach ([
+            'OFFICE OF THE VICE PRESIDENT FOR ACADEMIC AFFAIRS', 'PROGRAM OF STUDY FOR',
+            'BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY', 'MAJOR IN RECORDED MAJOR', 'BOR Res. No. 43-2024',
+            'Contents Duly Noted by the Commission on Higher Education (CHED) on 11-20-2026,', 'Effective AY 2026-2027',
+        ] as $line) {
+            $this->assertStringContainsString($line, $first);
         }
-        $this->assertLessThan(strpos($text, 'Computing & Society'), strpos($text, 'Build information systems.'));
+    }
+
+    public function test_final_version_prints_template_blanks_for_missing_values(): void
+    {
+        $text = self::flat($this->pdf()->getText());
+        $this->assertStringContainsString('BOR Res. No. __ - __', $text);
+        $this->assertStringContainsString('(CHED) on __________,', $text);
+        $this->assertStringContainsString('Effective AY __________', $text);
+    }
+
+    public function test_final_version_has_no_program_components_and_blank_notes(): void
+    {
+        $peo = (string) Str::uuid();
+        $this->record([
+            'program_objectives' => ['introduction' => '', 'outcome_introduction' => '', 'items' => [['id' => $peo, 'description' => 'Educational objective 8']]],
+            'program_outcomes' => ['program_specific' => [['code' => 'a', 'description' => 'Design solutions.',
+                'statement' => 'Work in multidisciplinary teams.', 'peo_ids' => [$peo]]]],
+        ]);
+        SemesterComment::create(['record_id' => $this->id, 'year_level' => 1, 'semester' => 1, 'comment' => 'Moved IT 1100 here.', 'updated_by' => '1']);
+        $text = self::flat($this->pdf()->getText());
+        foreach (['Educational objective 8', 'Work in multidisciplinary teams.', 'Moved IT 1100 here.'] as $absent) {
+            $this->assertStringNotContainsString($absent, $text);
+        }
+        $this->assertStringContainsString('NOTE:', $text);
+    }
+
+    public function test_footer_prints_the_form_code_and_page_numbers_on_every_page(): void
+    {
+        $this->record(['subjects' => $this->manyRows(70)]);
+        $pages = $this->pdf()->getPages();
+        $this->assertGreaterThan(1, count($pages));
+        foreach ($pages as $index => $page) {
+            $text = self::flat($page->getText());
+            $this->assertStringContainsString('ACA.XXX.YYY.F.00X (Revision No. X; MM DD, YYYY)', $text);
+            $this->assertStringContainsString('Page '.($index + 1).' of '.count($pages), $text);
+        }
+    }
+
+    public function test_long_form_code_wraps_beside_the_page_number(): void
+    {
+        $words = array_map(fn ($index) => 'Code'.$index, range(1, 45));
+        config(['curriculum.program_of_study_form_code' => implode(' ', $words)]);
+        $text = self::flat($this->pdf()->getPages()[0]->getText());
+        foreach ($words as $word) {
+            $this->assertStringContainsString($word.' ', $text.' ');
+        }
+        $this->assertStringContainsString('Page 1 of 1', $text);
+    }
+
+    public function test_long_program_and_major_names_print_in_full(): void
+    {
+        $major = trim(str_repeat('Long major name ', 10));
+        $this->record(['major_name' => $major]);
+        $this->assertStringContainsString('MAJOR IN '.mb_strtoupper($major), self::flat($this->pdf()->getText()));
+    }
+
+    /** @return list<array> $count first-year, first-semester rows with literal markup in their titles */
+    private function manyRows(int $count): array
+    {
+        $row = $this->savedRecord($this->id)['subjects'][0];
+        $rows = [];
+        for ($i = 0; $i < $count; $i++) {
+            $rows[] = [...$row, 'code' => 'IT '.(1100 + $i),
+                'title' => 'Course '.$i.' <b>literal text</b>',
+                'laboratory_units' => $i === 0 ? '' : '-',
+                'prerequisites' => $i === 0 ? '' : '-'];
+        }
+
+        return $rows;
     }
 
     protected function setUp(): void
@@ -120,7 +162,8 @@ class CurriculumDownloadTest extends TestCase
             $text = (new Parser())->parseContent($response->getContent())->getText();
             $this->assertStringContainsString('Computing & Society', $text);
             $this->assertStringContainsString('Elective choice', $text);
-            $this->assertStringContainsString('Bachelor of Science in Information Technology', $text);
+            $this->assertStringContainsString('BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY', $text);
+            $this->assertStringContainsString('ELECTIVE COURSES', $text);
             $this->assertStringNotContainsString('Checklist total:', $text);
             $this->assertStringNotContainsString('Effective year:', $text);
             $this->assertStringNotContainsString('Blank cells and dashes', $text);
@@ -160,23 +203,16 @@ class CurriculumDownloadTest extends TestCase
 
     public function test_multi_page_pdf_preserves_source_values_and_escapes_markup(): void
     {
-        $row = $this->savedRecord($this->id)['subjects'][0];
-        $rows = [];
-        for ($i = 0; $i < 70; $i++) {
-            $rows[] = [...$row, 'code' => 'IT '.(1100 + $i),
-                'title' => 'Course '.$i.' <b>literal text</b>',
-                'laboratory_units' => $i === 0 ? '' : '-',
-                'prerequisites' => $i === 0 ? '' : '-'];
-        }
+        $rows = $this->manyRows(70);
         $this->record(['subjects' => $rows]);
-        $response = $this->get('/curricula/'.$this->id.'/download')->assertOk();
-        $pdf = (new Parser())->parseContent($response->getContent());
+        $pdf = $this->pdf();
         $this->assertGreaterThan(1, count($pdf->getPages()));
         foreach ($pdf->getPages() as $page) {
-            $this->assertStringContainsString('Bachelor of Science in Information Technology', $page->getText());
-            $this->assertStringNotContainsString('Effective AY', $page->getText());
+            // The column headers repeat on every page a semester's table continues on.
+            $this->assertStringContainsString('Catalogue', $page->getText());
         }
-        $this->assertStringContainsString('Course 69 <b>literal text</b>', $pdf->getText());
+        // At the template's 10pt a long title may wrap inside its cell.
+        $this->assertStringContainsString('Course 69 <b>literal text</b>', self::flat($pdf->getText()));
         $this->assertStringContainsString('210', $pdf->getText());
         $html = view('curriculum.shared.catalog.program-of-study-table', ['items' => collect($rows), 'total' => null])->render();
         $this->assertStringContainsString('&lt;b&gt;literal text&lt;/b&gt;', $html);
@@ -184,14 +220,4 @@ class CurriculumDownloadTest extends TestCase
         $this->assertStringContainsString('<td class="units">-</td>', $html);
     }
 
-    public function test_pdf_footer_uses_recorded_year_and_major_without_template_placeholders(): void
-    {
-        $this->record(['effective_year' => '2026-2027', 'major_name' => 'Recorded major <literal>']);
-        $pdf = (new Parser())->parseContent($this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent());
-        foreach ($pdf->getPages() as $page) {
-            $this->assertStringContainsString('Recorded major <literal>, Effective AY 2026-2027', $page->getText());
-            $this->assertStringNotContainsString('[Program Name]', $page->getText());
-            $this->assertStringNotContainsString('[20xx]', $page->getText());
-        }
-    }
 }

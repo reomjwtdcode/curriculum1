@@ -146,6 +146,9 @@ class ChangeLog
         if (! empty($details['with_remarks'])) {
             $lines[] = 'With remarks (shown with the curriculum).';
         }
+        if ($action === self::APPROVE && isset($details['ched_noted_on'])) {
+            $lines[] = 'CHED noted the contents on '.\Illuminate\Support\Carbon::parse($details['ched_noted_on'])->format('F j, Y').'.';
+        }
         if ($action === self::SET_VERSION && isset($details['from'], $details['to'])) {
             $lines[] = 'From Version '.$details['from'].' to Version '.$details['to'].'.';
         }

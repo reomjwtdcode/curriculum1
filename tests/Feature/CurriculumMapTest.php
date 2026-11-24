@@ -161,7 +161,7 @@ class CurriculumMapTest extends TestCase
         app(ProgramOutcomes::class)->validate($outcomes, objectives: $objectives);
     }
 
-    public function test_map_is_saved_idempotently_and_exported_between_outcomes_and_checklist(): void
+    public function test_map_is_saved_idempotently_and_shown_on_the_page_but_not_printed(): void
     {
         Storage::fake('local');
         [$subjects, $outcomes, $objectives, $map] = $this->fixture();
@@ -175,15 +175,12 @@ class CurriculumMapTest extends TestCase
         $this->changeSavedRecord($id, ['approval_status' => 'approved', 'is_proposal' => false, 'version' => 1]);
         $this->get('/?curriculum='.$id)->assertOk()->assertSee('Curriculum map &lt;b&gt;literal&lt;/b&gt;', false)
             ->assertSee('GE Core Courses')->assertSee('Practiced')->assertSee('Mastered');
+        // The Program of Study follows the CLSU template, which has no curriculum map. Where the map prints is a
+        // later part of the work (docs/superpowers/specs/2026-11-24-program-of-study-versions-design.md).
         $text = (new Parser())->parseContent($this->get('/curricula/'.$id.'/download')->assertOk()->getContent())->getText();
-        foreach (['Curriculum map <b>literal</b>', 'A.1. GE Core Courses', 'Mastered', 'General outcomes', 'Specific outcomes'] as $word) {
-            $this->assertStringContainsString($word, $text);
+        foreach (['Curriculum map <b>literal</b>', 'Mastered', 'General outcomes'] as $word) {
+            $this->assertStringNotContainsString($word, $text);
         }
-        $this->assertLessThan(strpos($text, 'Curriculum map <b>literal</b>'), strpos($text, 'Program Outcomes and their Relationship'));
-        // The document title is "Program of Study for CHED Notation"; the checklist section heading
-        // "Program of Study" comes last, so compare against its last occurrence.
-        $this->assertLessThan(strrpos($text, 'Program of Study'), strpos($text, 'Curriculum map <b>literal</b>'));
-        $this->assertSame(4, substr_count($text, 'Shared descriptive title'));
     }
 
     public function test_wide_maps_continue_outcome_sections_without_dropping_columns(): void

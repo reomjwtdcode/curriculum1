@@ -160,15 +160,17 @@ class OadChecklistPdfTest extends TestCase
         $this->get('/curricula/'.$this->id.'/download/oad-checklist')->assertNotFound();
     }
 
-    public function test_oad_checklist_uses_arimo_and_program_of_study_keeps_dejavu(): void
+    public function test_oad_checklist_uses_arimo_and_program_of_study_uses_libre_franklin(): void
     {
         $fonts = fn ($pdf) => implode(' ', array_map(fn ($font) => $font->getName(), $pdf->getFonts()));
         $oad = $fonts($this->oadPdf());
         $this->assertStringContainsString('Arimo', $oad);
         $this->assertStringNotContainsString('DejaVu', $oad);
         $this->assertStringContainsString('Muñoz', $this->oadPdf()->getText());
+        // The Program of Study templates use Libre Franklin throughout.
         $programOfStudy = $fonts((new Parser())->parseContent($this->get('/curricula/'.$this->id.'/download')->assertOk()->getContent()));
-        $this->assertStringContainsString('DejaVu', $programOfStudy);
+        $this->assertStringContainsString('LibreFranklin', $programOfStudy);
+        $this->assertStringNotContainsString('DejaVu', $programOfStudy);
         $this->assertStringNotContainsString('Arimo', $programOfStudy);
     }
 

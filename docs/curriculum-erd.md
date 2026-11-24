@@ -2,6 +2,34 @@
 
 Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
 
+## November 24, 2026 OAD details from Waiting for CHED, and the CHED date (not applied yet)
+
+`database/migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php` changes `curriculum_oad_details`
+(design: `docs/superpowers/specs/2026-11-24-program-of-study-versions-design.md`):
+
+- **Drops the foreign key** `record_id` → `curriculum_publications.record_id`. The unique index on `record_id` stays.
+  Admin enters the BOR Resolution No. while a curriculum is Waiting for CHED, when it is still a proposal (a row in
+  `curriculum_proposals`). The approved version keeps the proposal's record ID, so the row stays with it.
+  `curriculum_semester_comments` has no foreign key for the same reason.
+- **Adds `ched_noted_on`** (date, nullable, after `form_code`): the date CHED noted the contents. OLOI enters it on
+  final approval; it prints on the Final Version of the Program of Study.
+- `down()` deletes the rows of proposals, drops `ched_noted_on` and restores the foreign key. On SQLite (the test
+  database), which cannot drop a foreign key, both directions rebuild the table and keep its rows.
+
+| Column | Type | Notes |
+|---|---|---|
+| `record_id` | varchar(80), unique | **no foreign key**: a proposal's or a publication's record ID |
+| `ched_noted_on` | date, nullable | new; printed on the Final Version |
+
+```mermaid
+erDiagram
+    curriculum_proposals ||--o| curriculum_oad_details : "record_id, unique (no FK)"
+    curriculum_publications ||--o| curriculum_oad_details : "record_id, unique (no FK)"
+```
+
+Not yet run on the local CAIS database. It must run before the code that uses it (saving a BOR number while Waiting
+for CHED, and OLOI's final approval): `php artisan migrate --database=cais_migrations --path=database/migrations/cais`.
+
 ## November 24, 2026 wider `record_hash`
 
 `database/migrations/cais/2026_11_24_000001_widen_publication_record_hash.php` changes

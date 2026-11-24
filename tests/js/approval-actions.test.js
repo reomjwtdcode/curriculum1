@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeApprovalActions} from '../../public/js/approval/approval-actions.js';
 
-function fixture(action) {
+// chedDate: undefined = the form has no CHED date field (program requests); a string = the field's value.
+function fixture(action, {chedDate} = {}) {
     const handlers = {};
     const windowHandlers = {};
     const attributes = {};
     const error = {hidden: true};
     const remarks = {value: 'Correct the subject units.', focus() { this.focused = true; }, setAttribute(name, value) { this[name] = value; }};
+    const chedField = chedDate === undefined ? null
+        : {value: chedDate, focus() { this.focused = true; }, setAttribute(name, value) { this[name] = value; }};
+    const chedError = {hidden: true, textContent: ''};
     // Curricula: approve-oloi, approve, return-draft, return-ched. Program requests: approve, return.
     const buttons = (action === 'submit' ? ['submit'] : ['approve-oloi', 'approve', 'return-draft', 'return-ched', 'return'])
         .map(value => ({name: action === 'submit' ? '' : 'action', value: action === 'submit' ? '' : value,
@@ -41,13 +45,15 @@ function fixture(action) {
         querySelector(selector) {
             if (selector === '[name="remarks"]') return remarks;
             if (selector === '[data-approval-remarks-error]') return error;
+            if (selector === '[name="ched_noted_on"]') return chedField;
+            if (selector === '[data-approval-ched-error]') return chedError;
             if (selector === 'input[name="action"]') return action === 'submit' ? {value: 'submit'} : null;
             if (selector === '[data-approval-pending-action]') return added.find(input => 'approvalPendingAction' in input.dataset);
             if (selector === '[data-approval-confirmed]') return added.find(input => 'approvalConfirmed' in input.dataset);
         },
         querySelectorAll: () => buttons,
     };
-    const state = {handlers, windowHandlers, attributes, error, remarks, buttons, added, dialog, fields, form};
+    const state = {handlers, windowHandlers, attributes, error, remarks, chedField, chedError, buttons, added, dialog, fields, form};
     globalThis.HTMLFormElement = {prototype: {submit() { this.nativePosts++; }}};
     globalThis.document = {
         body: {style: {overflow: 'auto'}},
@@ -151,6 +157,65 @@ test('every return requires remarks before opening the confirmation dialog', asy
             assert.equal(state.remarks.focused, true);
             assert.ok(state.buttons.every(button => !button.disabled));
         }
+    } finally {
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+        globalThis.HTMLFormElement = originalFormElement;
+    }
+});
+
+test('approve without a CHED date shows the error and does not confirm', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const originalFormElement = globalThis.HTMLFormElement;
+    try {
+        const state = fixture('approve', {chedDate: ''});
+        const first = state.submit();
+        const opened = state.dialog.openCount;
+        if (state.dialog.open) state.click('[data-confirm-cancel]'); // Never leave a dialog waiting.
+        assert.equal(await first, true);
+        assert.equal(opened, 0);
+        assert.equal(state.added.length, 0);
+        assert.equal(state.chedError.hidden, false);
+        assert.equal(state.chedError.textContent, 'Enter the date CHED noted the contents.');
+        assert.equal(state.chedField['aria-invalid'], 'true');
+        assert.equal(state.chedField.focused, true);
+        assert.ok(state.buttons.every(button => !button.disabled));
+
+        state.chedField.value = '2026-11-20';
+        const dated = state.submit();
+        assert.equal(state.dialog.openCount, 1);
+        state.click('[data-confirm-cancel]');
+        await dated;
+
+        // Only "approve" needs the date: sending to CHED or returning does not.
+        for (const action of ['approve-oloi', 'return-ched']) {
+            const other = fixture(action, {chedDate: ''});
+            const pending = other.submit();
+            assert.equal(other.dialog.openCount, 1);
+            assert.equal(other.chedError.hidden, true);
+            other.click('[data-confirm-cancel]');
+            await pending;
+        }
+    } finally {
+        globalThis.document = originalDocument;
+        globalThis.window = originalWindow;
+        globalThis.HTMLFormElement = originalFormElement;
+    }
+});
+
+test('program request approve has no date field and still confirms', async () => {
+    const originalDocument = globalThis.document;
+    const originalWindow = globalThis.window;
+    const originalFormElement = globalThis.HTMLFormElement;
+    try {
+        const state = fixture('approve');
+        state.form.dataset.programRequest = 'true';
+        const pending = state.submit();
+        assert.equal(state.dialog.openCount, 1);
+        assert.match(state.fields['#confirmation-title'].textContent, /approve program/i);
+        state.click('[data-confirm-cancel]');
+        await pending;
     } finally {
         globalThis.document = originalDocument;
         globalThis.window = originalWindow;

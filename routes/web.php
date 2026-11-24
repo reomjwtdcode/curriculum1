@@ -57,10 +57,12 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
                     ->middleware('can:curricula.remove')->name('destroy');
             });
 
-            // PDF downloads, checked per record: AccessScope::canDownload (Program of Study, OAD Checklist) and
-            // AccessScope::canViewChangeLog (change log).
+            // PDF downloads, checked per record: AccessScope::canDownload (Program of Study Final Version, OAD
+            // Checklist), AccessScope::canDownloadChedSubmission (Program of Study for CHED, while Waiting for CHED)
+            // and AccessScope::canViewChangeLog (change log).
             Route::middleware('throttle:20,1')->group(function () {
                 Route::get('/{curriculum}/download', [CatalogController::class, 'downloadProgramOfStudy'])->name('download.program-of-study');
+                Route::get('/{curriculum}/download/ched-submission', [CatalogController::class, 'downloadChedSubmission'])->name('download.ched-submission');
                 Route::get('/{curriculum}/download/oad-checklist', [CatalogController::class, 'downloadOadChecklist'])->name('download.oad-checklist');
                 Route::get('/{curriculum}/change-log/download', [ChangeLogController::class, 'download'])->name('change-log.download');
             });

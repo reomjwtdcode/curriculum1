@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
  * The Department Chair's comments on the semesters of a returned curriculum (MD/30_Semester_Comments.md).
  * - Written only while OLOI has returned the curriculum (AccessScope::canCommentOnSemesters).
  * - Optional: a comment is not a correction, so resubmitting still needs a saved change to the checklist.
- * - Shown on the curriculum page until final approval; never printed on the Program of Study or OAD Checklist.
- *   They are meant for the Contents Noted checklist sent to CHED.
+ * - Shown on the curriculum page until final approval. Printed in the NOTE rows of the Program of Study for CHED
+ *   submission (the Contents Noted checklist); never on the Final Version or the OAD Checklist.
  */
 class SemesterComments
 {

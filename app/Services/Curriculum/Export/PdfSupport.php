@@ -19,19 +19,20 @@ class PdfSupport
     }
 
     /**
-     * The decorated catalog and the downloadable record.
+     * The decorated catalog and the downloadable record, checked with the given Gate (for example
+     * download-curriculum, or download-ched-submission for a record Waiting for CHED).
      * 503 when the catalog is unavailable, 404 when unknown or not visible, 403 when not downloadable.
      *
      * @return array{catalog: array, record: array}
      */
-    public function approvedRecord(string $id): array
+    public function record(string $id, string $ability): array
     {
         // Only this curriculum's series: a PDF never needs the rest of the catalog (cleanup Step 5e).
         $catalog = $this->catalog->loadSeriesOf($id);
         abort_if($catalog['status'] === 'unavailable', 503, 'The curriculum catalog is unavailable. Try again later.');
         $record = collect($catalog['curricula'])->firstWhere('id', $id);
         abort_unless($record, 404);
-        Gate::authorize('download-curriculum', [$record]);
+        Gate::authorize($ability, [$record]);
         $catalog = $this->explorer->decorate($catalog);
 
         return ['catalog' => $catalog, 'record' => collect($catalog['curricula'])->firstWhere('id', $id)];
@@ -56,11 +57,20 @@ class PdfSupport
         return $pdf;
     }
 
-    /** One scheme for both PDFs: {program-slug}-v{version}-{kind}.pdf */
+    /** One scheme for the PDFs of an official version: {program-slug}-v{version}-{kind}.pdf */
     public function filename(array $record, string $kind): string
     {
-        $name = Str::slug($record['base_program_name'] ?? $record['program_name']);
+        return $this->slug($record).'-v'.$record['version'].'-'.$kind.'.pdf';
+    }
 
-        return substr($name, 0, 100).'-v'.$record['version'].'-'.$kind.'.pdf';
+    /** For a curriculum that has no version number yet (Waiting for CHED): {program-slug}-{kind}.pdf */
+    public function unversionedFilename(array $record, string $kind): string
+    {
+        return $this->slug($record).'-'.$kind.'.pdf';
+    }
+
+    private function slug(array $record): string
+    {
+        return substr(Str::slug($record['base_program_name'] ?? $record['program_name']), 0, 100);
     }
 }

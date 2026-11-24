@@ -187,6 +187,9 @@ class CurriculumAccessTest extends TestCase
         (require database_path('migrations/cais/2026_11_16_000001_add_filter_columns_to_curriculum_records.php'))->up();
         (require database_path('migrations/cais/2026_11_18_000001_create_curriculum_change_log.php'))->up();
         (require database_path('migrations/cais/2026_11_18_000002_create_curriculum_semester_comments.php'))->up();
+        // The final approval saves the date CHED noted the contents with the OAD details.
+        (require database_path('migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php'))->up();
+        (require database_path('migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php'))->up();
         $admin = $this->user(Roles::ADMIN);
         $chair = $this->user(Roles::CHAIR);
         $oloi = $this->user(Roles::OLOI);
@@ -205,7 +208,7 @@ class CurriculumAccessTest extends TestCase
             ], 'program_objectives' => ['items' => [['id' => $peoId, 'description' => 'Professional competence.']]]],
         ]);
         $url = '/curricula/'.$id.'/approval';
-        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $beforeSubmit = $publication->fresh()->record();
         $this->actingAs($chair)->postJson($url, ['action' => 'submit'])
@@ -213,7 +216,7 @@ class CurriculumAccessTest extends TestCase
         $this->assertSame($beforeSubmit, $publication->fresh()->record());
         $this->actingAs($chair)->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/approval-status')->assertOk()->assertSee('Awaiting OLOI approval')->assertSee($id);
-        $this->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertForbidden();
+        $this->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertForbidden();
         $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'return-draft'])->assertUnprocessable();
         $beforeDecision = $publication->fresh()->record();
         foreach (['approve-oloi', 'approve', 'return-draft', 'return-ched'] as $action) {
@@ -231,7 +234,7 @@ class CurriculumAccessTest extends TestCase
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->actingAs($chair)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable()->assertJsonValidationErrors('approval');
         $this->assertSame('returned', $publication->fresh()->record()['approval_status']);
-        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
         // A saved corrected version starts a new draft; the returned snapshot stays intact.
         $parent = $publication->fresh();
         $parentId = $id;
@@ -246,11 +249,11 @@ class CurriculumAccessTest extends TestCase
             'record_id' => $id, 'curriculum_id' => $curriculum->id, 'course_id' => 10, 'source_record' => $record,
         ]);
         $url = '/curricula/'.$id.'/approval';
-        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
         $this->actingAs($chair)->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/approval-status')->assertOk()->assertSee('Check the units.');
         $this->actingAs($oloi)->get('/curricula/approvals')->assertOk()->assertSee('Check the units.');
-        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve', 'remarks' => 'Corrections checked. Approved.'])->assertRedirect();
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20', 'remarks' => 'Corrections checked. Approved.'])->assertRedirect();
         $this->assertSame('approved', $publication->fresh()->record()['approval_status']);
         $this->assertCount(2, $publication->fresh()->record()['approval_history']);
         $this->assertSame('returned', $parent->fresh()->record()['approval_status']);

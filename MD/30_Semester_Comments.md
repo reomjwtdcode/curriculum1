@@ -25,8 +25,10 @@ opening a curriculum that is not approved fails, because the page reads its comm
   - on the curriculum page, under the semester's table, for everyone who can view the curriculum, while it is
     For Revision, For Approval or Waiting for CHED;
   - **not** after final approval (approved by OLOI and CHED). The comment stays in the database and the change log;
-  - **never** on the Program of Study PDF or the OAD Checklist PDF;
-  - later on the **Contents Noted checklist** sent to CHED (not built yet: waiting for the standard form).
+  - in the **NOTE row** of its semester on the **Program of Study for CHED submission** (the Contents Noted
+    checklist), downloadable while the curriculum is Waiting for CHED (built Nov 24, 2026,
+    `MD/23_Approved_PDF_Downloads.md`). Printed exactly as written, line breaks included;
+  - **never** on the Final Version of the Program of Study (its NOTE rows stay blank) or the OAD Checklist PDF.
 - **Older curricula:** a returned curriculum that is not a proposal keeps its corrections in a new proposal; its
   comments are copied to that proposal. A new revision of an approved curriculum starts without comments.
 - **Change log:** every add, change and removal is a line ("Semester comment added", "… changed", "… removed") with the

@@ -23,7 +23,7 @@ class PdfLoadsOneSeriesTest extends TestCase
         $this->publishApproved([$this->bsitRow(['code' => 'IT 1101'])]);
         $this->publishApproved([$this->bsitRow(['code' => 'IT 1102'])]);
 
-        $result = app(PdfSupport::class)->approvedRecord($wanted);
+        $result = app(PdfSupport::class)->record($wanted, 'download-curriculum');
 
         $this->assertSame([$wanted], array_column($result['catalog']['curricula'], 'id'));
         $this->assertSame([$wanted], array_values(array_unique(array_column($result['catalog']['subjects'], 'curriculum_id'))));
@@ -47,7 +47,7 @@ class PdfLoadsOneSeriesTest extends TestCase
         $expectedRecord = collect($whole['curricula'])->firstWhere('id', $wanted);
         $expectedSubjects = array_values(array_filter($whole['subjects'], fn ($row) => $row['curriculum_id'] === $wanted));
 
-        $result = app(PdfSupport::class)->approvedRecord($wanted);
+        $result = app(PdfSupport::class)->record($wanted, 'download-curriculum');
         $actualSubjects = array_values(array_filter($result['catalog']['subjects'], fn ($row) => $row['curriculum_id'] === $wanted));
 
         $this->assertSame($expectedRecord, $result['record']);

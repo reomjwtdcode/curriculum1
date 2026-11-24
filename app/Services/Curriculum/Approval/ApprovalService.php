@@ -4,6 +4,7 @@ namespace App\Services\Curriculum\Approval;
 
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
+use App\Models\Cais\OadDetail;
 use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
@@ -47,10 +48,13 @@ class ApprovalService
     /**
      * A Chair submits; OLOI makes one of the DECISIONS. Only the final approval of a proposal publishes it as the
      * next official version.
+     *
+     * @param ?string $chedNotedOn Y-m-d, required when the next status is approved (OLOI records CHED's approval).
+     *                             Saved with the OAD details, never in the hashed snapshot.
      */
-    public function transition(User $actor, string $id, string $action, ?string $remarks): void
+    public function transition(User $actor, string $id, string $action, ?string $remarks, ?string $chedNotedOn = null): void
     {
-        DB::connection(config('curriculum.connection'))->transaction(function () use ($actor, $id, $action, $remarks) {
+        DB::connection(config('curriculum.connection'))->transaction(function () use ($actor, $id, $action, $remarks, $chedNotedOn) {
             $publication = $this->snapshots->find($id);
             if ($publication->course_id) {
                 Program::whereKey($publication->course_id)->lockForUpdate()->firstOrFail();
@@ -92,6 +96,9 @@ class ApprovalService
                 $valid = in_array($status, $allowedFrom, true);
                 if ($returning && trim($remarks ?? '') === '') {
                     throw ValidationException::withMessages(['remarks' => 'Provide remarks explaining the corrections needed.']);
+                }
+                if ($next === ApprovalStatus::APPROVED && $chedNotedOn === null) {
+                    throw ValidationException::withMessages(['ched_noted_on' => 'Enter the date CHED noted the contents.']);
                 }
                 if ($valid && ! $returning && ! $proposal) {
                     $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
@@ -140,9 +147,14 @@ class ApprovalService
             }
             $publication->source_record = $record;
             $publication->save();
+            if ($next === ApprovalStatus::APPROVED) {
+                // Printed on the Final Version; Admin can correct it later (OadDetailsService).
+                OadDetail::updateOrCreate(['record_id' => $id], ['ched_noted_on' => $chedNotedOn, 'updated_by' => (string) $actor->getKey()]);
+            }
             $this->changeLog->add($publication, $actor, $reason !== null ? ChangeLog::RETURN : $action, array_filter([
                 'from' => $status, 'to' => $next, 'reason' => $reason,
                 'with_remarks' => $record['approval_remarks'] !== null ?: null,
+                'ched_noted_on' => $next === ApprovalStatus::APPROVED ? $chedNotedOn : null,
             ], fn ($value) => $value !== null));
             // Approval does not set the effective/active status. That policy is unconfirmed.
         });

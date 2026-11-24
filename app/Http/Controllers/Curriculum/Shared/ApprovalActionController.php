@@ -17,7 +17,7 @@ class ApprovalActionController extends Controller
     public function store(ApprovalRequest $request, string $curriculum, ApprovalService $approval): RedirectResponse
     {
         $input = $request->validated();
-        $approval->transition($request->user(), $curriculum, $input['action'], $input['remarks'] ?? null);
+        $approval->transition($request->user(), $curriculum, $input['action'], $input['remarks'] ?? null, $input['ched_noted_on'] ?? null);
 
         return $this->savedRedirect($this->curriculumUrl($curriculum), 'Curriculum approval status updated.');
     }

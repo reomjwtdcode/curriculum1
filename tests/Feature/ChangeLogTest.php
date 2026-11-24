@@ -91,7 +91,7 @@ class ChangeLogTest extends TestCase
 
         // A refused action writes nothing.
         $count = ChangeLogEntry::count();
-        $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertUnprocessable();
+        $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
         $this->assertSame($count, ChangeLogEntry::count());
 
         // The page and the PDF, for the Chair.
@@ -138,10 +138,11 @@ class ChangeLogTest extends TestCase
         $this->actingAs($this->user(Roles::OLOI, 'Olivia OLOI'));
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
         config(['curriculum_publication.enabled' => true]);
-        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect()->assertSessionHasNoErrors();
 
         $lines = $this->lines($id);
         $this->assertSame(['Approved by CHED (recorded by OLOI)', 'Version 1'], [$lines[0]['change'], $lines[0]['version']]);
+        $this->assertContains('CHED noted the contents on November 20, 2026.', $lines[0]['details']);
         $this->assertSame(['Approved by OLOI, waiting for CHED', 'Proposal'], [$lines[1]['change'], $lines[1]['version']]);
     }
 

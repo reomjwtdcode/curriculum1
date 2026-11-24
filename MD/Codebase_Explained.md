@@ -37,9 +37,9 @@ Three kinds of users (called **roles**) use it:
 
 | Role | What they do here |
 |---|---|
-| **Department Chair** | Enters curricula for the programs assigned to them, edits them, submits them for review, downloads both PDFs. |
-| **OLOI** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, because CHED does not use the app. Sees every curriculum. Does **not** download PDFs. |
-| **Admin** (= OAD, Office of Admissions) | Decides who has access, fixes version numbers, resets reviews, enters two details for the OAD Checklist PDF (BOR Resolution No. and form code), downloads both PDFs. |
+| **Department Chair** | Enters curricula for the programs assigned to them, edits them, submits them for review, downloads their PDFs (the Program of Study for CHED while Waiting for CHED; the Final Version and OAD Checklist once approved). |
+| **OLOI** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, with the date CHED noted the contents, because CHED does not use the app. Sees every curriculum. Downloads only the Program of Study for CHED submission (while Waiting for CHED), never the Final Version or OAD Checklist. |
+| **Admin** (= OAD, Office of Admissions) | Decides who has access, fixes version numbers, resets reviews, enters the details printed on the PDFs (BOR Resolution No. from Waiting for CHED on, the OAD Checklist form code, and corrections to the CHED date), downloads every PDF. |
 
 ## 2. The life of a curriculum
 
@@ -123,9 +123,9 @@ Most of the code is named after these words. Learn the first table; look up the 
 | **Program request** | A Chair asking for a new program that is not in the manifest yet; OLOI reviews it. Once approved, it belongs to its **owning department** (the requesting chair's, changeable by Admin). | table `curriculum_program_requests`, class `Models/Curriculum/RequestedProgram` |
 | **Mapping** | Which real CAIS program number (`course_id`) and major number (`major_id`) a manifest program belongs to. | `config/curriculum_publication.php`, `Reference/ProgramMappings` |
 | **CAIS host tables** | The university system's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`). This app writes to them **only** when a curriculum is approved. | `Models/Cais/` |
-| **Program of Study** | The first PDF: outcomes, curriculum map and the subject tables (OVPAA/CHED format). | `Export/ProgramOfStudyPdf` |
-| **OAD Checklist** | The second PDF: the Office of Admissions grade checklist. | `Export/OadChecklistPdf` |
-| **OAD details** | The BOR Resolution No. and form code that Admin types in for the OAD Checklist. | table `curriculum_oad_details`, class `Models/Cais/OadDetail` |
+| **Program of Study** | The CLSU-template PDF of the semester tables, in two versions: **For Submission to CHED** (the Contents Noted checklist, Waiting for CHED, with the Chair's semester comments in NOTE rows) and the **Final Version** (approved, with the date CHED noted the contents). | `Export/ProgramOfStudyPdf`, `Export/ProgramOfStudyVersion` |
+| **OAD Checklist** | The Office of Admissions grade checklist PDF, based on the Final Version. | `Export/OadChecklistPdf` |
+| **OAD details** | What prints on the PDFs besides the curriculum: the BOR Resolution No. and form code that Admin types in, and the date CHED noted the contents (OLOI enters it on final approval). One row per curriculum version, from Waiting for CHED on. | table `curriculum_oad_details`, class `Models/Cais/OadDetail` |
 | **Semester comment** | The Chair's optional note on one semester, written only while a curriculum is returned. See [30_Semester_Comments.md](30_Semester_Comments.md). | table `curriculum_semester_comments`, `Approval/SemesterComments` |
 | **Change log** | The logsheet of a series: one line per change, with who and when. Never edited. See [29_Change_Log.md](29_Change_Log.md). | table `curriculum_change_log`, `Services/Curriculum/ChangeLog/` |
 
@@ -736,19 +736,28 @@ which goes through approval and becomes the next version.
 library), and sends the file.
 
 1. The buttons are in `resources/views/curriculum/shared/catalog/curricula.blade.php`. They only show when
-   `@can('download-curriculum', …)` allows it (approved, not a proposal, user is Admin or the program's Chair).
-2. **Program of Study:** `GET /curricula/{id}/download` → `Shared/CatalogController::downloadProgramOfStudy` →
-   `Services/Curriculum/Export/ProgramOfStudyPdf::make` → view `catalog/program-of-study-pdf.blade.php`; letterhead
-   and footer drawn by `Export/ProgramOfStudyPageFrame`.
+   `@can('download-curriculum', …)` allows it (approved, not a proposal, user is Admin or the program's Chair), or,
+   for the version sent to CHED, `@can('download-ched-submission', …)` (Waiting for CHED; OLOI, Admin or the
+   program's Chair).
+2. **Program of Study:** two versions from one layout (`Export/ProgramOfStudyVersion`):
+   - Final Version: `GET /curricula/{id}/download` → `Shared/CatalogController::downloadProgramOfStudy`;
+   - For Submission to CHED: `GET /curricula/{id}/download/ched-submission` → `CatalogController::downloadChedSubmission`;
+   - both → `Services/Curriculum/Export/ProgramOfStudyPdf::make` → view `catalog/program-of-study-pdf.blade.php`
+     (one `program-of-study-table.blade.php` per semester, with its NOTE row); letterhead, Libre Franklin font and
+     footer (form code, Page X of Y) by `Export/ProgramOfStudyPageFrame`.
 3. **OAD Checklist:** `GET /curricula/{id}/download/oad-checklist` → `CatalogController::downloadOadChecklist` →
    `Export/OadChecklistPdf::make`:
    - `Export/OadChecklistRows::build` turns the subjects into year/semester tables and totals (NSTP prints as `[3]`
      and is left out of the totals);
    - view `catalog/oad-checklist-pdf.blade.php`;
    - `Export/OadPageFrame` draws the footer on every page and the Name / Prepared by block on page 1.
-4. Both PDFs share `Export/PdfSupport` (find the record, check access, set up Dompdf, build the filename).
+4. All PDFs share `Export/PdfSupport` (find the record, check access with the right Gate, set up Dompdf, build the
+   filename).
 5. **OAD details (Admin):** the form `catalog/partials/oad-details.blade.php` → `PUT /curricula/{id}/oad-details` →
    `Admin/OadDetailsController::update` → `Publication/OadDetailsService::save` → `curriculum_oad_details`.
+   Open while Waiting for CHED (the BOR number prints on the version for CHED) and on approved versions.
+6. **The CHED date (OLOI):** the final approval (`ApprovalService::transition`, action `approve`) saves the date CHED
+   noted the contents in `curriculum_oad_details.ched_noted_on`; the Final Version prints it.
 
 Full rules: `MD/23_Approved_PDF_Downloads.md`.
 

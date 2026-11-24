@@ -230,6 +230,19 @@ class AccessScope
     }
 
     /**
+     * The Program of Study sent to CHED (the Contents Noted checklist): only while the curriculum is Waiting for
+     * CHED, for OLOI (who sends it), Admin (OAD) and Department Chairs, the Chairs only for their programs.
+     */
+    public function canDownloadChedSubmission(?User $user, CurriculumRecord|array $record): bool
+    {
+        $record = CurriculumRecord::from($record);
+
+        return $record->status === ApprovalStatus::AWAITING_CHED
+            && $this->canView($user, $record)
+            && $user->hasAnyRole([Roles::OLOI, Roles::ADMIN, Roles::CHAIR]);
+    }
+
+    /**
      * The change log (page and PDF) of a record's series: Admin and OLOI for every curriculum they can view,
      * Department Chairs only for their assigned programs. Others (for example view-approved alone) cannot.
      */
@@ -251,12 +264,18 @@ class AccessScope
         return $record->status === ApprovalStatus::RETURNED && $this->canEdit($user, $record);
     }
 
-    /** OAD (Admin) enters the BOR Resolution No. and form code on records it can download. */
+    /**
+     * OAD (Admin) enters the BOR Resolution No. and form code on records it can download, and already while the
+     * curriculum is Waiting for CHED: the CHED submission version prints the BOR number too.
+     */
     public function canManageOadDetails(?User $user, CurriculumRecord|array $record): bool
     {
+        $record = CurriculumRecord::from($record);
+
         return $user !== null
             && $user->can('curricula.manage-oad-details')
-            && $this->canDownload($user, $record);
+            && ($this->canDownload($user, $record)
+                || ($record->status === ApprovalStatus::AWAITING_CHED && $this->canView($user, $record)));
     }
 
     /** Whether the user may edit this record (drafts/returned for assigned Chairs, approved ones with the revise permission). */

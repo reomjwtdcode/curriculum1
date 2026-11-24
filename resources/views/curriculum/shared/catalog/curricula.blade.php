@@ -79,6 +79,13 @@
                             @include ('curriculum.shared.catalog.partials.oad-status', ['record' => $selectedCurriculum])
                         </div>
                     @endcan
+                    {{-- Waiting for CHED: the Program of Study sent to CHED (the Contents Noted checklist). --}}
+                    @can('download-ched-submission', [$selectedCurriculum])
+                        <a class="button-secondary" href="{{ route('curricula.download.ched-submission', $selectedCurriculum['id']) }}" download>Download for CHED submission (PDF)</a>
+                        @if (empty($selectedCurriculum['oad_details']['bor_resolution']))
+                            <p class="basis-full text-sm text-muted">BOR Resolution No. not entered yet by OAD. It prints as a blank.</p>
+                        @endif
+                    @endcan
                 </div>
             </div>
         </div>

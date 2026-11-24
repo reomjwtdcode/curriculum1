@@ -64,6 +64,16 @@ export function initializeApprovalActions() {
             remarks.focus();
             return;
         }
+        // Recording CHED's approval needs the date CHED noted the contents. Program requests have no such field.
+        const chedDate = form.querySelector('[name="ched_noted_on"]');
+        if (action === "approve" && chedDate && !chedDate.value) {
+            const chedError = form.querySelector("[data-approval-ched-error]");
+            chedError.textContent = "Enter the date CHED noted the contents.";
+            chedError.hidden = false;
+            chedDate.setAttribute("aria-invalid", "true");
+            chedDate.focus();
+            return;
+        }
         const options = confirmationMessage(form, action);
         if (!options) return;
         form.dataset.confirming = 'true';

@@ -43,13 +43,13 @@ class CurriculumPageLayoutTest extends TestCase
 
         $this->assertInOrder($html, [
             'id="curriculum-detail-title"', 'id="review-workspace-heading"', 'id="admin-tools-heading"',
-            'OAD details for the OAD Checklist', 'Set or reset version number', 'Delete curriculum',
+            'Details for the Program of Study and OAD Checklist', 'Set or reset version number', 'Delete curriculum',
             'id="curriculum-overview-heading"',
         ]);
         // The header card itself no longer holds the Admin forms.
         $header = substr($html, strpos($html, 'id="curriculum-detail-title"'), strpos($html, 'id="review-workspace-heading"') - strpos($html, 'id="curriculum-detail-title"'));
         $this->assertStringNotContainsString('Set or reset version number', $header);
-        $this->assertStringNotContainsString('OAD details for the OAD Checklist', $header);
+        $this->assertStringNotContainsString('Details for the Program of Study and OAD Checklist', $header);
     }
 
     public function test_the_chair_sees_actions_by_importance_and_no_admin_tools(): void
