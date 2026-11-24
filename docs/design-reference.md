@@ -1,5 +1,21 @@
 # CLSU design reference
 
+## November 24 department in the top bar
+
+The top bar names the department the signed-in user works as, in a 13px muted line under their name
+(`.workspace-account-scope`, text from `AccessScope::scopeLabel()`):
+
+- A chair with a department (set in Manage access): `Department of Information Technology · College of Engineering`
+  (the department's display name, then its college).
+- Admin or OLOI: `Admin · All departments`, `OLOI · All departments`.
+- A chair with an explicit program list, or whose department is no longer in the program list:
+  `Department Chair · Assigned programs`.
+
+It is on every page that uses the shared workspace. From 48rem it is one line up to 30rem wide, then wraps. Below
+48rem the name is hidden as before, but the department line stays, cut to two lines (10rem wide) with the full text
+on hover. Checked in a browser on Nov 24 at 1440px (Chair and Admin) and 375px (Chair): the bar stays 64px tall
+and nothing scrolls sideways. Test: `tests/Feature/WorkspaceScopeLabelTest.php`.
+
 ## November 23 owning department panel
 
 A program request page has an **Owning department** panel (a `panel`, between the program details and the review

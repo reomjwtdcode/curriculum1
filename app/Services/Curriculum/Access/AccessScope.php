@@ -45,6 +45,34 @@ class AccessScope
     }
 
     /**
+     * The line under the user's name in the workspace top bar: which department the user works as (Nov 24).
+     * - A chair with a department: "<department> · <college>".
+     * - Admin or OLOI (they see every department): "Admin · All departments", "OLOI · All departments".
+     * - A chair with an explicit program list, or whose department is no longer in the program list:
+     *   "Department Chair · Assigned programs".
+     * Null for a user without curriculum access. Describes the scope only; it decides nothing.
+     */
+    public function scopeLabel(?User $user): ?string
+    {
+        if ($user === null) {
+            return null;
+        }
+        $department = $user->curriculum_department_key !== null
+            ? app(ProgramManifest::class)->department($user->curriculum_department_key)
+            : null;
+        if ($department !== null) {
+            return $department['name'].' · '.$department['college_name'];
+        }
+        if ($user->can('curricula.view-all')) {
+            $role = $user->hasRole(Roles::ADMIN) ? 'Admin' : ($user->hasRole(Roles::OLOI) ? Roles::OLOI : null);
+
+            return ($role !== null ? $role.' · ' : '').'All departments';
+        }
+
+        return $user->can('curricula.view-assigned') ? Roles::CHAIR.' · Assigned programs' : null;
+    }
+
+    /**
      * Every program key (from ProgramManifest::reference()) this user is assigned to.
      * Built from the same rule as assigned(), so pages that list programs and pages that check
      * one program always agree. Department chairs get their department's programs live,

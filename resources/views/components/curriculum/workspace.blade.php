@@ -2,6 +2,7 @@
 {{-- $focus (editor pages): no fixed sidebar on wide screens; the Menu button opens it as a drawer (shared/sidebar.js). --}}
 @php
     $user = auth()->user();
+    $scopeLabel = app(\App\Services\Curriculum\Access\AccessScope::class)->scopeLabel($user);
     $navigation = [
         ['key' => 'catalog', 'label' => 'Curriculum explorer', 'url' => route('curricula.index'), 'icon' => 'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z', 'visible' => true],
         ['key' => 'drafts', 'label' => $user?->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts', 'url' => route('curricula.drafts'), 'icon' => 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 14h8M8 17h5', 'visible' => $user?->can('manage-curriculum-drafts')],
@@ -122,10 +123,19 @@
                         aria-hidden="true"
                         >{{ mb_strtoupper(mb_substr(trim($user->name), 0, 1)) }}</span
                     >
-                    <span
-                        class="workspace-account-name"
-                        >{{ $user->name }}</span
-                    >
+                    <span class="workspace-account-text">
+                        <span
+                            class="workspace-account-name"
+                            >{{ $user->name }}</span
+                        >
+                        @if ($scopeLabel)
+                            <span
+                                class="workspace-account-scope"
+                                title="{{ $scopeLabel }}"
+                                >{{ $scopeLabel }}</span
+                            >
+                        @endif
+                    </span>
                 </div>
             @endif
         </header>

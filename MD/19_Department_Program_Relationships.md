@@ -64,6 +64,11 @@ Which departments own or support each program, how that shows in the catalog, an
     they filter by **Program** only, which lists just their programs. Rule: `AccessScope::seesOwnDepartmentOnly()`.
   - Then `college` and `department` values in the URL are ignored, so an old link cannot apply a hidden filter.
   - Admin, OLOI, chairs with view-approved, and chairs without a department keep both filters.
+- If any user opens a workspace page (Nov 24, 2026):
+  - Then the top bar shows, under their name, the department they work as: `<department> · <college>` for a chair
+    with a department, `Admin · All departments` / `OLOI · All departments`, or `Department Chair · Assigned programs`
+    for a chair with no department (or one no longer in the program list). Text: `AccessScope::scopeLabel()`;
+    names: `ProgramManifest::department()`, read from the program list file only.
 - If a chair has no department (an explicit program list):
   - Then their `curriculum_program_assignments` rows are their programs.
 - If a department has no links:

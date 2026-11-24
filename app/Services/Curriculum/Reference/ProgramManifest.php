@@ -118,6 +118,24 @@ class ProgramManifest
         return $this->inventory = compact('colleges', 'departments', 'programs');
     }
 
+    /**
+     * A department ("<college>:<department>") with its college's name, or null when the program list no longer has it.
+     * Reads the program list file only (no database), so the workspace top bar can use it on every page.
+     */
+    public function department(string $id): ?array
+    {
+        $reference = $this->inventoryReference();
+        $department = collect($reference['departments'])->firstWhere('id', $id);
+        if ($department === null) {
+            return null;
+        }
+
+        return [
+            'name' => $department['name'],
+            'college_name' => collect($reference['colleges'])->firstWhere('id', $department['college_id'])['name'],
+        ];
+    }
+
     /** Every program and major from the manifest and approved program requests. */
     public function inventoryPrograms(): array
     {

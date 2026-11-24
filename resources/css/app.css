@@ -562,6 +562,9 @@ html:has([data-stepper-ready]) { scroll-padding-bottom: 6rem; }
     .workspace-account { display: flex; min-width: 0; align-items: center; gap: 0.65rem; }
     .workspace-avatar { display: grid; width: 2.25rem; height: 2.25rem; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--color-cobra-green); color: white; font-size: 0.8125rem; font-weight: 600; }
     .workspace-account-name { max-width: 16rem; overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 500; }
+    /* Name with the department the user works as under it (AccessScope::scopeLabel). */
+    .workspace-account-text { display: flex; min-width: 0; flex-direction: column; gap: 0.125rem; }
+    .workspace-account-scope { max-width: 30rem; overflow-wrap: anywhere; color: var(--color-muted); font-size: 0.8125rem; line-height: 1.35; }
     /* Every wrapped page shares one content width and gutter. */
     .workspace-content main { width: 100%; max-width: 90rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
     /* Editor pages (no fixed sidebar) use the screen width for the form and its preview; capped for very wide monitors. */
@@ -756,6 +759,8 @@ html:has([data-stepper-ready]) { scroll-padding-bottom: 6rem; }
         .workspace-topbar { gap: 0.75rem; padding: 0.5rem 1rem; }
         .workspace-breadcrumb-root { display: none; }
         .workspace-account-name { display: none; }
+        /* Phones: the department stays, cut to two lines; the full text is in its title. */
+        .workspace-account-scope { display: -webkit-box; max-width: 10rem; overflow: hidden; overflow-wrap: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
         .workspace-overview { gap: 0.5rem; }
         .overview-card { padding: 1rem; }
     }
