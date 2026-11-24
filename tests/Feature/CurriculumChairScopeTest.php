@@ -88,6 +88,30 @@ class CurriculumChairScopeTest extends TestCase
         $this->assertContains($requestedProgram->programKey(), $scope->programKeys($this->chair));
     }
 
+    public function test_department_chair_explorer_has_no_college_or_department_filters(): void
+    {
+        $listChair = auth()->user(); // Tests\TestCase chair: explicit program list, no department.
+        $this->actingAs($this->chair);
+        foreach (['curricula', 'catalog'] as $view) {
+            // Filters from an old link are ignored, not applied out of sight (and not reported as invalid).
+            $html = $this->get('/?view='.$view.'&college=science&department=science:ctmrd')->assertOk()
+                ->assertViewHas('college', '')->assertViewHas('department', '')->getContent();
+            $this->assertStringNotContainsString('college-caption', $html, $view);
+            $this->assertStringNotContainsString('id="college"', $html, $view);
+            $this->assertStringNotContainsString('id="department"', $html, $view);
+            $this->assertStringContainsString('id="program"', $html, $view);
+            $this->assertStringNotContainsString('Check the selected filters', $html, $view);
+        }
+
+        // Admin, OLOI, and a chair without a department (an explicit program list) keep both filters.
+        foreach ([$this->admin, $this->user(Roles::OLOI), $listChair] as $user) {
+            $html = $this->actingAs($user)->get('/')->assertOk()->getContent();
+            $this->assertStringContainsString('college-caption', $html);
+            $this->assertStringContainsString('id="college"', $html);
+            $this->assertStringContainsString('id="department"', $html);
+        }
+    }
+
     public function test_list_checkers_give_the_same_answers_as_the_single_record_checks(): void
     {
         $listChair = auth()->user(); // Tests\TestCase chair: explicit program list, no department.

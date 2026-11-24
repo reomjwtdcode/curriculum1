@@ -1,6 +1,8 @@
 @use('App\Services\Curriculum\Approval\ApprovalStatus')
 <div data-explorer data-state="{{ json_encode($state) }}">
     <x-curriculum.workspace active="catalog" title="Curriculum explorer">
+        {{-- Department chairs see only their own department's programs, so there is no college to browse. --}}
+        @unless ($ownDepartmentOnly)
         <x-slot:collegeFilters>
             <p class="college-caption" id="college-caption">Browse by college</p>
                 <nav aria-labelledby="college-caption" class="space-y-0.5 px-1">
@@ -27,6 +29,7 @@
                     @endforeach
                 </nav>
         </x-slot:collegeFilters>
+        @endunless
         <main class="workspace-page">
             @if (session('curriculum-error'))
                 <p class="alert alert-danger mb-5" role="alert">{{ session('curriculum-error') }}</p>

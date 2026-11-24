@@ -59,6 +59,11 @@ Which departments own or support each program, how that shows in the catalog, an
   - Then `users.curriculum_department_key` is saved together with the role in one transaction. It is not mass assignable; changing the role clears it.
 - If a program is added to the department later:
   - Then the chair gets it everywhere at once — catalog, Approval Status, program requests — because `AccessScope` reads the department's programs live (cleanup Step 4, Nov 16, 2026). The `curriculum_program_assignments` rows are only a display snapshot for department chairs.
+- If a department chair (department set, no view-approved or view-all) opens the Curriculum explorer (Nov 24, 2026):
+  - Then the **Browse by college** sidebar list and the **College** and department filters are hidden on every tab;
+    they filter by **Program** only, which lists just their programs. Rule: `AccessScope::seesOwnDepartmentOnly()`.
+  - Then `college` and `department` values in the URL are ignored, so an old link cannot apply a hidden filter.
+  - Admin, OLOI, chairs with view-approved, and chairs without a department keep both filters.
 - If a chair has no department (an explicit program list):
   - Then their `curriculum_program_assignments` rows are their programs.
 - If a department has no links:

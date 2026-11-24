@@ -31,7 +31,11 @@
         </div>
     </div>
     <div id="catalog-filter-body" data-filter-body data-open="true">
-    <div class="grid items-end gap-4 p-5 md:grid-cols-3">
+    {{-- Department chairs get no college or department filter (their catalog holds only their own programs). Their two
+         rows become "contents", so Program, Status, Effective year and Versions share this one grid. --}}
+    <div @class (['grid items-end gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4' => $ownDepartmentOnly])>
+    <div @class (['grid items-end gap-4 p-5 md:grid-cols-3' => ! $ownDepartmentOnly, 'contents' => $ownDepartmentOnly])>
+        @unless ($ownDepartmentOnly)
         <div>
             <label class="field-label" for="college">College</label>
             <select
@@ -60,6 +64,7 @@
             :options="$departmentOptions"
             placeholder="All departments"
         />
+        @endunless
         <x-ui.forms.searchable-select
             id="program"
             label="Program"
@@ -68,7 +73,7 @@
             placeholder="All programs"
         />
     </div>
-    <div class="grid items-end gap-4 border-t border-stone-100 p-5 sm:grid-cols-2 xl:grid-cols-3">
+    <div @class (['grid items-end gap-4 border-t border-stone-100 p-5 sm:grid-cols-2 xl:grid-cols-3' => ! $ownDepartmentOnly, 'contents' => $ownDepartmentOnly])>
         <div>
             <label class="field-label" for="curriculum-status">Status</label>
             <select
@@ -132,6 +137,7 @@
             </select>
             <x-ui.forms.field-error field="scope" />
         </div>
+    </div>
     </div>
     @if ($tab === 'catalog')
         <form data-search-form class="border-t border-stone-100 p-5">

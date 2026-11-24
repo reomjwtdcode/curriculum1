@@ -49,8 +49,7 @@ class CatalogRepository
             $seriesIds = $seriesIds === null ? null : $seriesIds();
             $reference = $this->manifest->reference();
             $user = auth()->user();
-            if ($user && $user->can('curricula.view-assigned')
-                && ! $user->canAny(['curricula.view-approved', 'curricula.view-all'])) {
+            if ($this->accessScope->seesAssignedOnly($user)) {
                 // One assignment rule for the whole list (AccessScope loads what it needs once, not per program).
                 $assigned = $this->accessScope->programKeys($user);
                 $reference['programs'] = array_values(array_filter(

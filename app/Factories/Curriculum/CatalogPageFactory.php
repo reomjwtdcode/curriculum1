@@ -44,6 +44,12 @@ class CatalogPageFactory
         if (auth()->user()?->hasRole(\App\Services\Curriculum\Access\Roles::ADMIN)) {
             $input += ['scope' => 'all'];
         }
+        // A department chair's catalog holds only their own programs, so the college and department filters are
+        // hidden and ignored (an old link cannot apply a filter the chair can no longer see or reset).
+        $ownDepartmentOnly = $this->access->seesOwnDepartmentOnly(auth()->user());
+        if ($ownDepartmentOnly) {
+            unset($input['college'], $input['department']);
+        }
         // Every curriculum is prepared (the tab count, dropdowns and URL checks need them all). The URL checks read only
         // raw subject fields, so subject lines are prepared afterwards, and only for the curricula on screen.
         $catalog = $this->explorer->decorateCurricula($this->catalog->load());
@@ -56,6 +62,7 @@ class CatalogPageFactory
         $catalog = $this->explorer->decorateSubjects($catalog, $this->curriculaOnScreen($query));
         $comparisonCurricula = array_values(array_filter($catalog['curricula'], $canCompare));
         $values = $this->viewData($query, $catalog, $comparisonCurricula);
+        $values['ownDepartmentOnly'] = $ownDepartmentOnly;
         $errors = request()->hasSession() ? request()->session()->get('errors', new ViewErrorBag()) : new ViewErrorBag();
         $messages = new MessageBag($errors->getBag('default')->getMessages());
         $messages->merge($query->errors);

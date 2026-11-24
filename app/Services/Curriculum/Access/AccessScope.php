@@ -25,6 +25,26 @@ class AccessScope
     }
 
     /**
+     * Whether the user sees only their assigned programs: a Department Chair without view-approved or view-all.
+     * The catalog then loads just those programs (CatalogRepository).
+     */
+    public function seesAssignedOnly(?User $user): bool
+    {
+        return $user !== null
+            && $user->can('curricula.view-assigned')
+            && ! $user->canAny(['curricula.view-approved', 'curricula.view-all']);
+    }
+
+    /**
+     * Whether the user sees only their own department's programs: a department chair (department set in Manage
+     * access) who sees assigned programs only. The explorer hides its college and department filters for them.
+     */
+    public function seesOwnDepartmentOnly(?User $user): bool
+    {
+        return $user?->curriculum_department_key !== null && $this->seesAssignedOnly($user);
+    }
+
+    /**
      * Every program key (from ProgramManifest::reference()) this user is assigned to.
      * Built from the same rule as assigned(), so pages that list programs and pages that check
      * one program always agree. Department chairs get their department's programs live,
