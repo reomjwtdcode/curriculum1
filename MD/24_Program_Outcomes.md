@@ -100,7 +100,10 @@ Program Educational Objectives (PEOs), outcome statements, and their relationshi
 - If a PDF is extracted:
   - Then only the Program of Study is read. The user enters program components in the review form. The original PDF and raw extraction stay unchanged.
 - If an approved curriculum is downloaded:
-  - Then the PDF includes PEOs, outcome statements, relationship tables and the checklist in that order, with all text escaped.
+  - Then (since Nov 24, 2026) the Program of Study PDF follows the CLSU template and prints only the semester tables and
+    elective courses. PEOs, outcome statements and relationship tables are **not printed**; they stay on the curriculum
+    page, and where they print is a later part of the work (`MD/23_Approved_PDF_Downloads.md`). Before Nov 24 the PDF
+    printed them before the checklist.
 
 ## Sequences (Typical Flow)
 

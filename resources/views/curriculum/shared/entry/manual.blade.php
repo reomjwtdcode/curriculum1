@@ -14,6 +14,7 @@
         data-initial-outcomes="{{ json_encode($revision['program_outcomes'] ?? [], JSON_THROW_ON_ERROR) }}"
         data-initial-objectives="{{ json_encode($revision['program_objectives'] ?? [], JSON_THROW_ON_ERROR) }}"
         data-initial-map="{{ json_encode($revision['curriculum_map'] ?? [], JSON_THROW_ON_ERROR) }}"
+        data-initial-notes="{{ json_encode((object) ($revision['semester_notes'] ?? []), JSON_THROW_ON_ERROR) }}"
         data-program-name="{{ $revision['base_program_name'] ?? $revision['program_id'] }}"
     @endisset
     data-college-programs="{{ json_encode($collegePrograms, JSON_THROW_ON_ERROR) }}"

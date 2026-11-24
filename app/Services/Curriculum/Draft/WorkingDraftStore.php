@@ -6,6 +6,7 @@ use App\Data\Curriculum\WorkingDraftSubmission;
 use App\Models\Curriculum\WorkingDraft;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CurriculumMap;
@@ -20,6 +21,7 @@ class WorkingDraftStore
         private readonly ProgramManifest $programManifest,
         private readonly ChecklistUnits $checklistUnits,
         private readonly CurriculumMap $curriculumMap,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
@@ -55,6 +57,8 @@ class WorkingDraftStore
             $data['programOutcomes'],
             $data['programObjectives'],
         );
+        // Kept as typed (trimmed): the semester check waits until the entry is saved as a curriculum.
+        $data['semesterNotes'] = $this->semesterComments->normalize($data['semesterNotes'] ?? [], $data['rows'], checkSemesters: false);
         $draft = !empty($data['id'])
             ? WorkingDraft::ownedBy($user)->findOrFail($data['id'])
             : new WorkingDraft(['id' => (string) Str::uuid(), 'user_id' => $user->id]);

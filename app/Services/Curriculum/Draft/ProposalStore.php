@@ -8,6 +8,7 @@ use App\Models\Cais\Program;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Approval\ApprovalStatus;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\ChangeLog\ChangeLog;
 use App\Services\Curriculum\Publication\Publisher;
 use App\Services\Curriculum\Validation\ChecklistRows;
@@ -30,17 +31,21 @@ class ProposalStore
         private readonly CourseIdentity $courseIdentity,
         private readonly ChecklistUnits $checklistUnits,
         private readonly ChangeLog $changeLog,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
-    /** Saves a newly entered or imported record as a draft proposal (no JSON file involved). */
-    public function stage(array $record, User $actor, bool $unfinished = false): string
+    /**
+     * Saves a newly entered or imported record as a draft proposal (no JSON file involved), with the Chair's
+     * semester notes from SemesterComments::normalize(). A retry of an already saved record changes nothing.
+     */
+    public function stage(array $record, User $actor, bool $unfinished = false, array $notes = []): string
     {
         $plan = $this->publisher->plan($record, unfinished: $unfinished);
         $id = $plan->record['id'];
         abort_unless($this->accessScope->canCreate($actor, $plan->record['program_id']), 403);
 
-        return DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $actor, $plan, $unfinished) {
+        return DB::connection(config('curriculum.connection'))->transaction(function () use ($id, $actor, $plan, $unfinished, $notes) {
             Program::whereKey($plan->courseId)->lockForUpdate()->firstOrFail();
             $existing = CurriculumProposal::where('record_id', $id)->first();
             if ($existing) {
@@ -67,6 +72,7 @@ class ProposalStore
                 'subjects' => count($record['subjects'] ?? []),
                 ...($unfinished ? ['unfinished' => true] : []),
             ]);
+            $this->semesterComments->sync($proposal, $actor, $notes);
 
             return $id;
         });

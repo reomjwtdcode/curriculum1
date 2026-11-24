@@ -6,6 +6,7 @@ use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Catalog\Snapshots;
 use App\Services\Curriculum\Draft\ProposalStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
@@ -38,6 +39,7 @@ class ImportStore
         private readonly ProgramOutcomes $programOutcomes,
         private readonly CurriculumMap $curriculumMap,
         private readonly ProposalStore $proposalStore,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
@@ -152,7 +154,10 @@ class ImportStore
         return $this->checklistUnits->validate($rows, calculate: true);
     }
 
-    /** Saves a manual curriculum as a database proposal. Retrying the same form returns the same ID. */
+    /**
+     * Saves a manual curriculum as a database proposal, with the Chair's semester notes ("{year}-{semester}" =>
+     * text). Retrying the same form returns the same ID.
+     */
     public function saveManual(
         string $token,
         string $owner,
@@ -162,6 +167,7 @@ class ImportStore
         array $objectives = [],
         array $map = [],
         ?User $actor = null,
+        array $notes = [],
     ): string {
         $actor = $this->actor($actor);
         $objectives = $this->programOutcomes->validateObjectives($objectives);
@@ -173,6 +179,7 @@ class ImportStore
         $rows = $this->courseIdentity->validate($rows);
         $rows = $this->calculateManualUnits($this->checklistRows->validate($rows));
         $map = $this->curriculumMap->validate($map, $rows, $outcomes, $objectives);
+        $notes = $this->semesterComments->normalize($notes, $rows);
         foreach ($rows as &$row) {
             $row['source_page'] = null;
         }
@@ -180,7 +187,7 @@ class ImportStore
         // A signed, locked form token and session identity make retries idempotent.
         $id = 'manual-'.hash('sha256', $owner.'|'.$token);
 
-        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows, $outcomes, $objectives, $map, $actor) {
+        return Cache::lock('curriculum-save:'.$id, 30)->block(5, function () use ($id, $metadata, $rows, $outcomes, $objectives, $map, $actor, $notes) {
             if ($this->savedRecord($id) !== null) {
                 return $id;
             }
@@ -201,11 +208,11 @@ class ImportStore
                 'review_notes' => [], 'semester_totals' => [],
             ];
 
-            return $this->proposalStore->stage($record, $actor);
+            return $this->proposalStore->stage($record, $actor, notes: $notes);
         });
     }
 
-    /** Saves a reviewed PDF import as a database proposal and retains the PDF in sources/. */
+    /** Saves a reviewed PDF import as a database proposal (with its semester notes) and retains the PDF in sources/. */
     public function save(
         string $token,
         string $owner,
@@ -215,6 +222,7 @@ class ImportStore
         array $objectives = [],
         array $map = [],
         ?User $actor = null,
+        array $notes = [],
     ): string {
         $actor = $this->actor($actor);
         $objectives = $this->programOutcomes->validateObjectives($objectives);
@@ -225,6 +233,7 @@ class ImportStore
         $rows = $unfinished ? $this->checklistRows->validateUnfinished($rows) : $this->checklistRows->validate($rows, $draft['extraction']['pages']);
         $rows = $this->checklistUnits->validate($rows);
         $map = $this->curriculumMap->validate($map, $rows, $outcomes, $objectives);
+        $notes = $this->semesterComments->normalize($notes, $rows);
 
         return Cache::lock('curriculum-save:'.$draft['id'], 30)->block(5, function () use (
             $draft,
@@ -235,6 +244,7 @@ class ImportStore
             $objectives,
             $map,
             $actor,
+            $notes,
         ) {
             $disk = Storage::disk('local');
             $existing = $this->savedRecord($draft['id']);
@@ -278,7 +288,7 @@ class ImportStore
                 throw new \RuntimeException('Unable to retain curriculum source.');
             }
             try {
-                $this->proposalStore->stage($record, $actor, $unfinished);
+                $this->proposalStore->stage($record, $actor, $unfinished, $notes);
             } catch (\Throwable $exception) {
                 if ($createdSource) {
                     $disk->delete($sourcePath);

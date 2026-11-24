@@ -10,6 +10,7 @@ use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Approval\ApprovalListService;
 use App\Services\Curriculum\Approval\ApprovalStatus;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Revision\RevisionService;
@@ -25,6 +26,7 @@ class PageFactory
         private readonly ApprovalListService $approvalLists,
         private readonly RevisionService $revisions,
         private readonly CourseIdentity $courseIdentity,
+        private readonly SemesterComments $semesterComments,
     ) {
     }
 
@@ -127,6 +129,8 @@ class PageFactory
                 $record['subjects'][$index]['origin_token'] = null;
             }
         }
+        // The semester notes the editor starts with (none for a revision of an approved curriculum).
+        $record['semester_notes'] = $this->semesterComments->forEditing($record);
 
         return new PageData('curriculum.shared.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
     }

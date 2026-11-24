@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\ChecklistSubmission;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
@@ -21,6 +22,7 @@ class ImportRequest extends FormRequest
         return [
             ...app(ProgramOutcomes::class)->rules(),
             ...app(CurriculumMap::class)->rules(),
+            ...app(SemesterComments::class)->rules(),
             'unfinished' => ['sometimes', 'boolean'],
             'draftToken' => ['required', 'string', 'uuid'],
             'reviewed' => $this->boolean('unfinished') ? ['nullable', 'boolean'] : ['accepted'],
@@ -43,11 +45,16 @@ class ImportRequest extends FormRequest
             programOutcomes: $this->validated('programOutcomes'),
             programObjectives: $this->validated('programObjectives'),
             curriculumMap: $this->validated('curriculumMap'),
+            semesterNotes: $this->validated('semesterNotes'),
         );
     }
 
     public function attributes(): array
     {
-        return [...app(ProgramOutcomes::class)->attributes(), ...app(CurriculumMap::class)->attributes()];
+        return [
+            ...app(ProgramOutcomes::class)->attributes(),
+            ...app(CurriculumMap::class)->attributes(),
+            ...app(SemesterComments::class)->attributes(),
+        ];
     }
 }

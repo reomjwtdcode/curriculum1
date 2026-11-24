@@ -12,6 +12,7 @@ test('server errors open the earliest step that owns one', () => {
     assert.equal(stepForErrors(['programOutcomes.abc.0.text']), 2);
     assert.equal(stepForErrors(['programObjectives.items']), 2);
     assert.equal(stepForErrors(['curriculumMap.legend']), 4);
+    assert.equal(stepForErrors(['semesterNotes.1-2', 'reviewed']), 3);
     assert.equal(stepForErrors(['reviewed']), 5);
     assert.equal(stepForErrors(['draftToken']), null);
     assert.equal(stepForErrors(['workingDraftId', 'rows']), 3);

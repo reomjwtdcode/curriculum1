@@ -2,7 +2,7 @@
 
 export const STEP_COUNT = 5;
 
-const ERROR_STEPS = {programOutcomes: 2, programObjectives: 2, rows: 3, curriculumMap: 4, reviewed: 5};
+const ERROR_STEPS = {programOutcomes: 2, programObjectives: 2, rows: 3, semesterNotes: 3, curriculumMap: 4, reviewed: 5};
 const IGNORED_ERRORS = new Set(['draftToken', 'workingDraftId']);
 
 /** The earliest step owning one of the server's error keys, or null when none does. */

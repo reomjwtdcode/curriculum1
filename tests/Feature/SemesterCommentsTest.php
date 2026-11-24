@@ -6,21 +6,30 @@ use App\Models\Cais\ChangeLogEntry;
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\OadDetail;
 use App\Models\Cais\SemesterComment;
+use App\Models\Curriculum\WorkingDraft;
 use App\Models\User;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Approval\ApprovalStatus;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\ChangeLog\ChangeLog;
+use App\Services\Curriculum\Validation\CourseIdentity;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Smalot\PdfParser\Parser;
 use Tests\Fixtures\PublishesApprovedCurricula;
 use Tests\TestCase;
 
-/** The Department Chair's notes on the semesters of a draft or returned curriculum (MD/30_Semester_Comments.md). */
+/**
+ * The Department Chair's semester notes (stored as semester comments), written in the editor's semester cards while
+ * the curriculum is a draft or returned (MD/30_Semester_Comments.md). The curriculum page only shows them.
+ */
 class SemesterCommentsTest extends TestCase
 {
     use PublishesApprovedCurricula;
 
     private const COMMENT = 'Units follow CMO No. 25, s. 2015.';
+
+    private ?string $draftToken = null;
 
     protected function setUp(): void
     {
@@ -29,9 +38,24 @@ class SemesterCommentsTest extends TestCase
         $this->withCredentials();
     }
 
-    private function comment(string $id, int $year, int $semester, ?string $text): \Illuminate\Testing\TestResponse
+    /** Saves the curriculum through the editor, keeping its subjects, with these semester notes. */
+    private function saveNotes(string $id, array $notes): TestResponse
     {
-        return $this->put('/curricula/'.$id.'/semester-comments', ['year_level' => $year, 'semester' => $semester, 'comment' => $text]);
+        // The editor's form token comes from the entry page (as the Chair, on the first call).
+        $this->draftToken ??= $this->get('/curricula/create')->assertOk()->viewData('draftToken');
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $record = $this->savedRecord($id);
+
+        return $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $this->draftToken, 'title' => $record['label'], 'effectiveYear' => $record['effective_year'] ?? '',
+            'rows' => app(CourseIdentity::class)->editorRows($id, $record['subjects']),
+            'expectedRevision' => $record['edit_count'] ?? 0, 'reviewed' => true, 'semesterNotes' => $notes,
+        ]);
+    }
+
+    private function notes(string $id): array
+    {
+        return app(SemesterComments::class)->forRecord($id);
     }
 
     private function user(string $role, string $name): User
@@ -47,7 +71,7 @@ class SemesterCommentsTest extends TestCase
         return (new Parser())->parseContent($this->get($url)->assertOk()->getContent())->getText();
     }
 
-    public function test_the_chair_writes_notes_on_drafts_and_returned_curricula_and_they_stay_out_of_the_final_pdfs(): void
+    public function test_the_chair_writes_notes_in_the_editor_while_draft_or_returned_and_they_stay_out_of_the_final_pdfs(): void
     {
         $chair = auth()->user();
         $id = $this->submittableDraft([$this->bsitRow(), $this->bsitRow(['code' => 'IT 1200', 'title' => 'Programming 1', 'semester' => 2])]);
@@ -55,58 +79,54 @@ class SemesterCommentsTest extends TestCase
         $other = $this->user(Roles::CHAIR, 'Other chair');
         $other->curriculumPrograms()->create(['program_key' => 'bachelor-of-science-in-agriculture']);
 
-        // Draft: the Chair may already write a note; OLOI and a Chair of another program may not.
-        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee('Add note');
-        $this->comment($id, 1, 2, 'Draft note.')->assertStatus(303)->assertSessionHasNoErrors();
-        $this->actingAs($oloi)->comment($id, 1, 1, 'OLOI may not.')->assertForbidden();
-        $this->actingAs($other)->comment($id, 1, 1, 'Not my program.')->assertForbidden();
-        $this->assertSame(['Draft note.'], SemesterComment::where('record_id', $id)->pluck('comment')->all());
+        // Draft: notes are saved with the editor's save (trimmed; empty ones left out). The editor reopens with them;
+        // the curriculum page only shows them.
+        $this->saveNotes($id, ['1-1' => 'First draft of the note.', '1-2' => '  Draft note.  ', '2-3' => ''])->assertOk();
+        $this->assertSame(['1-1' => 'First draft of the note.', '1-2' => 'Draft note.'], $this->notes($id));
+        $this->get(route('curricula.edit', $id))->assertOk()->assertSee('data-initial-notes', false)->assertSee('Draft note.');
+        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()
+            ->assertSee("Department Chair's note", false)->assertSee('Draft note.')->assertDontSee('Add note')->assertDontSee('Save note');
+
+        // Refused: a semester without subjects, an unknown semester, a too-long note, OLOI and a Chair of another program.
+        $this->saveNotes($id, ['2-1' => 'No such semester.'])->assertUnprocessable()->assertJsonValidationErrors('semesterNotes.2-1');
+        $this->saveNotes($id, ['7-1' => 'Year 7.'])->assertUnprocessable()->assertJsonValidationErrors('semesterNotes');
+        $this->saveNotes($id, ['1-1' => str_repeat('x', 2001)])->assertUnprocessable()->assertJsonValidationErrors('semesterNotes.1-1');
+        $this->actingAs($oloi)->saveNotes($id, ['1-1' => 'OLOI may not.'])->assertForbidden();
+        $this->actingAs($other)->saveNotes($id, ['1-1' => 'Not my program.'])->assertForbidden();
+        $this->assertSame(['1-1' => 'First draft of the note.', '1-2' => 'Draft note.'], $this->notes($id));
 
         // Submitted: locked until OLOI returns it.
         $this->actingAs($chair)->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertSessionHasNoErrors();
-        $this->comment($id, 1, 2, 'Changed after submitting.')->assertForbidden();
-        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee('Draft note.')->assertDontSee('Edit note');
+        $this->saveNotes($id, ['1-1' => 'Changed after submitting.'])->assertForbidden();
         $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', [
             'confirmed' => true, 'action' => 'return-ched', 'remarks' => 'CHED asks about the units.',
         ])->assertSessionHasNoErrors();
 
-        // Returned: the Chair adds, changes and removes notes.
-        $this->actingAs($chair)->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee('Add note');
-        $this->comment($id, 1, 1, 'First draft of the note.')->assertStatus(303)->assertSessionHas('curriculum-success', 'Semester note saved.');
-        $this->comment($id, 1, 1, '  '.self::COMMENT.'  ')->assertStatus(303);
-        $this->comment($id, 1, 2, 'Temporary.')->assertStatus(303);
-        $this->comment($id, 1, 2, '')->assertStatus(303)->assertSessionHas('curriculum-success', 'Semester note removed.');
-        $this->assertSame([self::COMMENT], SemesterComment::where('record_id', $id)->pluck('comment')->all());
-        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()
-            ->assertSee("Department Chair's note", false)->assertSee(self::COMMENT)->assertSee('Edit note');
+        // Returned: a save that only changes notes is accepted, but a note is not a correction.
+        $this->actingAs($chair)->saveNotes($id, ['1-1' => self::COMMENT, '1-2' => ''])->assertOk();
+        $this->assertSame(['1-1' => self::COMMENT], $this->notes($id));
+        $this->assertSame(ApprovalStatus::RETURNED, $this->savedRecord($id)['approval_status']);
+        $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])
+            ->assertUnprocessable()->assertJsonValidationErrors('approval');
+        $this->saveCorrection($id, 'Computing and Society');
+        $this->assertSame(['1-1' => self::COMMENT], $this->notes($id), 'A save without notes leaves them alone.');
+        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertSessionHasNoErrors();
 
-        // Refused: a semester without subjects, a too-long note, OLOI, and a Chair of another program.
-        $this->comment($id, 2, 1, 'No such semester.')->assertSessionHasErrors('semester');
-        $this->comment($id, 1, 1, str_repeat('x', 2001))->assertSessionHasErrors('comment');
-        $this->actingAs($oloi)->comment($id, 1, 1, 'OLOI may not.')->assertForbidden();
-        $this->actingAs($other)->comment($id, 1, 1, 'Not my program.')->assertForbidden();
-        $this->assertSame([self::COMMENT], SemesterComment::where('record_id', $id)->pluck('comment')->all());
-
-        // The change log keeps the Chair's words, newest first, back to the note written on the draft.
-        $lines = app(ChangeLog::class)->forSeries($id)->all();
-        $noteLines = array_values(array_filter($lines, fn (array $line) => str_starts_with($line['change'], 'Semester note')));
+        // The change log keeps the Chair's words, newest first.
+        $noteLines = array_values(array_filter(
+            app(ChangeLog::class)->forSeries($id)->all(),
+            fn (array $line) => str_starts_with($line['change'], 'Semester note'),
+        ));
         $this->assertSame(
-            ['Semester note removed', 'Semester note changed', 'Semester note changed', 'Semester note added', 'Semester note added'],
+            ['Semester note removed', 'Semester note changed', 'Semester note added', 'Semester note added'],
             array_column($noteLines, 'change'),
         );
         $this->assertSame(['Year 1, Second Semester.'], $noteLines[0]['details']);
-        $this->assertSame(['Year 1, First Semester: "'.self::COMMENT.'"'], $noteLines[2]['details']);
-        $this->assertSame(['Year 1, Second Semester: "Draft note."'], $noteLines[4]['details']);
+        $this->assertSame(['Year 1, First Semester: "'.self::COMMENT.'"'], $noteLines[1]['details']);
+        $this->assertSame(['Year 1, Second Semester: "Draft note."'], $noteLines[2]['details']);
 
-        // A note is not a correction: resubmitting still needs a saved change to the checklist.
-        $this->actingAs($chair)->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])
-            ->assertUnprocessable()->assertJsonValidationErrors('approval');
-        $this->saveCorrection($id, 'Computing and Society');
-        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertSessionHasNoErrors();
-
-        // Locked after resubmission; OLOI sees the note, read-only, until the final approval.
-        $this->comment($id, 1, 1, 'Changed after submitting.')->assertForbidden();
-        $this->actingAs($oloi)->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee(self::COMMENT)->assertDontSee('Edit note');
+        // OLOI sees the note, read-only, until the final approval.
+        $this->actingAs($oloi)->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee(self::COMMENT)->assertDontSee('Save note');
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve-oloi'])->assertSessionHasNoErrors();
         $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee(self::COMMENT);
         config(['curriculum_publication.enabled' => true]);
@@ -114,7 +134,7 @@ class SemesterCommentsTest extends TestCase
 
         // Approved: kept in the database, hidden on the page, never on the Program of Study or OAD Checklist.
         $this->assertSame(1, SemesterComment::where('record_id', $id)->count());
-        $this->actingAs($chair)->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertDontSee(self::COMMENT)->assertDontSee('Add note');
+        $this->actingAs($chair)->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertDontSee(self::COMMENT);
         foreach (['/curricula/'.$id.'/download', '/curricula/'.$id.'/download/oad-checklist'] as $url) {
             $text = $this->pdfText($url);
             $this->assertStringContainsString('Computing and Society', $text);
@@ -122,19 +142,48 @@ class SemesterCommentsTest extends TestCase
         }
     }
 
-    public function test_comments_on_an_older_returned_curriculum_move_to_its_correction_proposal(): void
+    public function test_a_new_manual_entry_and_its_private_working_draft_keep_their_notes(): void
+    {
+        $page = $this->get('/curricula/create')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $form = [
+            'program' => 'bachelor-of-science-in-information-technology', 'major' => '', 'title' => 'BSIT 2025',
+            'effectiveYear' => '', 'sourceReference' => '', 'rows' => [$this->bsitRow()],
+            'semesterNotes' => ['1-1' => self::COMMENT, '1-2' => ''],
+        ];
+
+        // A private working draft keeps the notes as typed (no subject check yet).
+        $draftId = $this->postJson('/curricula/drafts', [...$form, 'semesterNotes' => ['1-1' => self::COMMENT, '3-2' => 'Later.']])
+            ->assertOk()->json('data.id');
+        $this->assertSame(['1-1' => self::COMMENT, '3-2' => 'Later.'], WorkingDraft::findOrFail($draftId)->payload['semesterNotes']);
+        $this->get('/curricula/drafts/'.$draftId.'/edit')->assertOk()->assertSee('Later.');
+
+        // Saving the entry: a note needs a semester with subjects; then the notes go to the new draft proposal.
+        $save = [...$form, 'draftToken' => $page->viewData('draftToken'), 'reviewed' => true, 'workingDraftId' => $draftId];
+        $this->postJson('/curricula/manual', [...$save, 'semesterNotes' => ['3-2' => 'Later.']])
+            ->assertUnprocessable()->assertJsonValidationErrors('semesterNotes.3-2');
+        $id = $this->postJson('/curricula/manual', $save)->assertOk()->json('data.id');
+        $this->assertSame(['1-1' => self::COMMENT], $this->notes($id));
+        $this->assertSame(1, ChangeLogEntry::where('action', ChangeLog::SEMESTER_COMMENT)->count());
+
+        // Retrying the same form changes nothing.
+        $this->assertSame($id, $this->postJson('/curricula/manual', $save)->assertOk()->json('data.id'));
+        $this->assertSame(1, ChangeLogEntry::where('action', ChangeLog::SEMESTER_COMMENT)->count());
+    }
+
+    public function test_notes_on_an_older_returned_curriculum_move_to_its_correction_proposal(): void
     {
         // An older curriculum (not a proposal) that OLOI returned: its corrections are saved as a new proposal.
         $id = $this->publishApproved([$this->bsitRow()]);
-        $this->changeSavedRecord($id, ['approval_status' => 'returned']);
-        $this->comment($id, 1, 1, self::COMMENT)->assertStatus(303)->assertSessionHasNoErrors();
+        $this->changeSavedRecord($id, ['approval_status' => ApprovalStatus::RETURNED]);
+        SemesterComment::create(['record_id' => $id, 'year_level' => 1, 'semester' => 1, 'comment' => self::COMMENT]);
+        $this->get(route('curricula.edit', $id))->assertOk()->assertSee(self::COMMENT);
 
         $proposalId = $this->saveCorrection($id, 'Computing and Society');
         $this->assertNotSame($id, $proposalId);
-        $this->assertSame(self::COMMENT, SemesterComment::where('record_id', $proposalId)->value('comment'));
-        // The correction proposal is a draft, so the Chair can keep editing its notes.
-        $this->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()->assertSee(self::COMMENT)->assertSee('Edit note');
-        $this->assertSame(1, ChangeLogEntry::where('action', ChangeLog::SEMESTER_COMMENT)->count(), 'Copying is not a new comment.');
+        $this->assertSame(['1-1' => self::COMMENT], $this->notes($proposalId));
+        $this->get(route('curricula.edit', $proposalId))->assertOk()->assertSee(self::COMMENT);
+        $this->assertSame(0, ChangeLogEntry::where('action', ChangeLog::SEMESTER_COMMENT)->count(), 'Copying is not a new note.');
     }
 
     public function test_notes_on_an_older_draft_move_to_its_proposal_without_its_oad_details(): void
@@ -143,26 +192,26 @@ class SemesterCommentsTest extends TestCase
         $id = $this->publishApproved([$this->bsitRow()]);
         $this->changeSavedRecord($id, ['approval_status' => ApprovalStatus::DRAFT]);
         OadDetail::create(['record_id' => $id, 'bor_resolution' => '45']);
-        $this->comment($id, 1, 1, self::COMMENT)->assertStatus(303)->assertSessionHasNoErrors();
 
-        $proposalId = $this->saveCorrection($id, 'Computing and Society');
+        $proposalId = $this->saveNotes($id, ['1-1' => self::COMMENT])->assertOk()->json('data.id');
         $this->assertNotSame($id, $proposalId);
-        $this->assertSame(self::COMMENT, SemesterComment::where('record_id', $proposalId)->value('comment'));
-        $this->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()->assertSee(self::COMMENT)->assertSee('Edit note');
-        $this->assertSame(1, ChangeLogEntry::where('action', ChangeLog::SEMESTER_COMMENT)->count(), 'Copying is not a new note.');
+        $this->assertSame(['1-1' => self::COMMENT], $this->notes($proposalId));
+        $this->assertSame([], $this->notes($id), 'The older draft itself is not changed.');
+        $this->assertSame(1, ChangeLogEntry::where('action', ChangeLog::SEMESTER_COMMENT)->count());
         $this->assertFalse(OadDetail::where('record_id', $proposalId)->exists(), 'OAD details move only with a returned curriculum.');
     }
 
-    public function test_a_revision_of_an_approved_curriculum_starts_without_comments(): void
+    public function test_a_revision_of_an_approved_curriculum_starts_without_notes(): void
     {
         $id = $this->publishApproved([$this->bsitRow()]);
         SemesterComment::create(['record_id' => $id, 'year_level' => 1, 'semester' => 1, 'comment' => 'From an earlier review.']);
         auth()->user()->givePermissionTo('curricula.revise-approved');
+        $this->get(route('curricula.edit', $id))->assertOk()->assertDontSee('From an earlier review.');
 
         $proposalId = $this->saveCorrection($id, 'Computing and Society');
 
         $this->assertTrue(CurriculumProposal::where('record_id', $proposalId)->exists());
-        $this->assertSame(0, SemesterComment::where('record_id', $proposalId)->count());
+        $this->assertSame([], $this->notes($proposalId));
         $this->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()->assertDontSee('From an earlier review.');
     }
 }

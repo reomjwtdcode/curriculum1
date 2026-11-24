@@ -16,7 +16,6 @@ use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
 use App\Http\Controllers\Curriculum\Shared\ProgramController;
 use App\Http\Controllers\Curriculum\Shared\RemovalController;
 use App\Http\Controllers\Curriculum\Shared\RevisionController;
-use App\Http\Controllers\Curriculum\Shared\SemesterCommentController;
 use App\Http\Middleware\CurriculumAuthenticated;
 use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\Route;
@@ -109,9 +108,6 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
                 // Editing an existing curriculum (makes a proposal / the next version).
                 Route::get('/{curriculum}/edit', [RevisionController::class, 'edit'])->name('edit');
                 Route::post('/{curriculum}/revisions', [RevisionController::class, 'revise'])->middleware('throttle:curriculum-save')->name('revisions.store');
-                // The Chair's comments on the semesters of a returned curriculum (AccessScope::canCommentOnSemesters).
-                Route::put('/{curriculum}/semester-comments', [SemesterCommentController::class, 'update'])
-                    ->middleware('throttle:curriculum-save')->name('semester-comments.update');
 
                 // New curriculum: typed in, or from a PDF.
                 Route::middleware('can:curricula.create')->group(function () {

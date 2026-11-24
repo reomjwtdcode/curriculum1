@@ -42,7 +42,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('download-ched-submission', [CurriculumPolicy::class, 'downloadChedSubmission']);
         Gate::define('manage-oad-details', [CurriculumPolicy::class, 'manageOadDetails']);
         Gate::define('view-change-log', [CurriculumPolicy::class, 'viewChangeLog']);
-        Gate::define('comment-on-semesters', [CurriculumPolicy::class, 'commentOnSemesters']);
         // Limits count per signed-in user (many Chairs share one campus IP); the IP is only a fallback.
         RateLimiter::for('curriculum-extract', fn (Request $request) => Limit::perMinute(5)
             ->by($request->user()?->getKey() ?? $request->ip()));

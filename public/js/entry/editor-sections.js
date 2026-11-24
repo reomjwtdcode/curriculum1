@@ -80,6 +80,54 @@ function updateGroupInfo(meta, group, footer) {
     footer.replaceChildren(total);
 }
 
+/** The key of a semester's note: "{year}-{semester}" (MD/30_Semester_Comments.md). */
+export function semesterNoteKey(year, semester) {
+    return `${Number(year)}-${Number(semester)}`;
+}
+
+/** The notes to send with a save: trimmed, empty ones left out (an empty note removes a saved one). */
+export function notesForSave(notes) {
+    return Object.fromEntries(Object.entries(notes ?? {})
+        .map(([key, note]) => [key, String(note ?? '').trim()])
+        .filter(([, note]) => note !== ''));
+}
+
+/**
+ * The NOTE box under a semester's Total units, as on the CHED form. Its name matches the server's error key
+ * (semesterNotes.{key}), so a refused note is marked and its semester opened.
+ */
+function semesterNoteField(group, value) {
+    const key = semesterNoteKey(group.year, group.semester);
+    const id = `semester-note-${key}`;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'semester-note border-t border-stone-100 px-4 py-3';
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.className = 'field-label';
+    label.textContent = 'NOTE (optional)';
+    const help = document.createElement('p');
+    help.id = `${id}-help`;
+    help.className = 'text-xs text-muted';
+    help.textContent = "Printed in this semester's NOTE line on the Program of Study for CHED submission.";
+    const field = document.createElement('textarea');
+    field.id = id;
+    field.name = `semesterNotes.${key}`;
+    field.dataset.semesterNote = key;
+    field.maxLength = 2000;
+    field.rows = 2;
+    field.className = 'control mt-2 w-full';
+    field.value = value ?? '';
+    field.setAttribute('aria-describedby', `${id}-help semesterNotes.${key}-error`);
+    const error = document.createElement('p');
+    error.id = `semesterNotes.${key}-error`;
+    error.dataset.error = `semesterNotes.${key}`;
+    error.className = 'mt-2 text-xs text-brand-brown';
+    error.setAttribute('role', 'alert');
+    error.hidden = true;
+    wrapper.append(label, help, field, error);
+    return wrapper;
+}
+
 export function nextYear(layout) {
     return [1, 2, 3, 4, 5, 6].find(year => !layout.has(year)) ?? null;
 }
@@ -89,9 +137,10 @@ export function remainingSemesters(layout, year) {
 }
 
 export class EditorSections {
-    constructor(list, getRows, isComplete, revision, startEmpty = false) {
+    constructor(list, getRows, isComplete, revision, startEmpty = false, getNotes = () => ({})) {
         this.list = list;
         this.getRows = getRows;
+        this.getNotes = getNotes;
         this.isComplete = isComplete;
         this.revision = revision;
         this.initialized = false;
@@ -230,6 +279,9 @@ export class EditorSections {
                 body.append(actions);
             }
             section.append(body, footer);
+            if (group.year && group.semester) {
+                section.append(semesterNoteField(group, this.getNotes()[semesterNoteKey(group.year, group.semester)]));
+            }
             const yearBody = years.get(group.yearKey);
             yearBody.insertBefore(section, yearBody.querySelector('[data-semester-picker], [data-elective-actions]'));
         }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, remainingSemesters} from '../../public/js/entry/editor-sections.js';
+import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, remainingSemesters, semesterNoteKey, notesForSave} from '../../public/js/entry/editor-sections.js';
 import {reviewWarnings, courseLocation} from '../../public/js/entry/review.js';
 import {checklistSummary, updateRow} from '../../public/js/entry/checklist.js';
 import {revealDisclosure} from '../../public/js/shared/disclosures.js';
@@ -136,4 +136,12 @@ test('review warnings identify fields and placements, clear after corrections, a
     rows[0].prerequisite_text = 'comm1100; Senior standing';
     assert.equal(reviewWarnings(rows).length, 2);
     assert.equal(subjectComplete({...slot, entry_type: 'Elective option', code: 'ITELEC 4100', elective_group: ''}), false);
+});
+
+test('semester notes are keyed by year and semester and sent trimmed, without empty ones', () => {
+    assert.equal(semesterNoteKey('2', 3), '2-3');
+    assert.deepEqual(notesForSave({'1-1': '  Units follow CMO No. 25.  ', '1-2': '   ', '2-1': '', '2-2': null}),
+        {'1-1': 'Units follow CMO No. 25.'});
+    assert.deepEqual(notesForSave(undefined), {});
+    assert.deepEqual(notesForSave([]), {}, 'An empty PHP array arrives as [].');
 });

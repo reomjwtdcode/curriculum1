@@ -21,7 +21,7 @@ A user-defined course-to-outcome map, saved, reviewed and approved with the curr
 
 ## Key Concepts
 
-- **Source (Nov 10, 2026):** section 3.4 (pages 7–8) of the supplied BSIT curriculum document. The map comes after the outcome-to-PEO tables and before Program of Study, in the editor, the saved view and the PDF.
+- **Source (Nov 10, 2026):** section 3.4 (pages 7–8) of the supplied BSIT curriculum document. The map comes after the outcome-to-PEO tables and before Program of Study, in the editor and the saved view. Since Nov 24, 2026 the Program of Study PDF follows the CLSU template and does **not** print the map; where it prints is a later part of the work (`MD/23_Approved_PDF_Downloads.md`).
 - **Everything is user-defined:**
   - the map's optional number and title;
   - headings (e.g. *A. General Education*) and subheadings (e.g. *A.1. GE Core Courses*), which are examples, not preset categories;
@@ -67,6 +67,6 @@ A user-defined course-to-outcome map, saved, reviewed and approved with the curr
 - Each step shows a next-step status message. Paired fields (number/title, symbol/meaning, label/title) share grid rows so wrapped labels and errors don't misalign; narrow screens stack them.
 - Adding subjects announces the title or count and destination, clears the filter and selection, returns focus to the filter, and keeps the destination. Add buttons explain why they are disabled. Saving the draft is a separate action.
 - The editable grid pages 20 subjects at a time, with sticky outcome headers and subject titles. The saved view shows the full map.
-- Table header: *Subjects* plus the grouped outcome-section titles. Outcome codes repeat on each main heading row; subheading rows show only their label. The same layout is used in the editor, saved view and PDF (with repeated headers on continued pages; see `MD/23_Approved_PDF_Downloads.md`).
+- Table header: *Subjects* plus the grouped outcome-section titles. Outcome codes repeat on each main heading row; subheading rows show only their label. The same layout is used in the editor and saved view. (The PDF printed it too, with repeated headers on continued pages, until Nov 24, 2026; the print styles stay in `curriculum-map-table.blade.php` (`printMap`) for when the map prints again.)
 - Maps are never extracted automatically, and instructional levels are never guessed from course names.
 - **Live preview (Nov 18, 2026):** beside the editor, a pinned pane shows the map as the curriculum page will (heading, table, legend), redrawn about 0.3 s after each change. It is hidden while *Include a curriculum map* is off. `POST /curricula/preview/map` (`curricula.preview.map`) runs the unsaved state through `CurriculumMap::validate()` (draft rules) and `forDisplay()`, then `curriculum-map-table.blade.php` with `preview => true`, and saves nothing. Preview mode draws the headings even before outcome columns exist and shows hints: *Legend symbols you define in step 1 appear here.*, *Headings you create in step 2 appear here.*, *Subjects you add in step 3 appear under this heading.* (not under a main heading that has subheadings), *Outcome columns come from Program components above.* A map row whose subject was just removed from the checklist pauses the preview with the server's message until the editor prunes it. Status texts and layout: `MD/24_Program_Outcomes.md`, "Live preview".

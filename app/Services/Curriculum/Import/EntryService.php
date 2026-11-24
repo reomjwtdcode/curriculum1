@@ -55,6 +55,7 @@ class EntryService
                 $submission->programObjectives ?? [],
                 $submission->curriculumMap ?? [],
                 $actor,
+                $submission->semesterNotes ?? [],
             );
             if ($workingDraftId !== null) {
                 WorkingDraft::ownedBy($actor)->whereKey($workingDraftId)->delete();
@@ -85,6 +86,7 @@ class EntryService
                 $submission->programOutcomes ?? [],
                 $submission->programObjectives ?? [],
                 $submission->curriculumMap ?? [],
+                notes: $submission->semesterNotes ?? [],
             );
 
             return $id;

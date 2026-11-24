@@ -173,8 +173,8 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
   - Whitespace-only input saves as empty.
   - Limits: 100 characters for the BOR number, 191 for the form code.
   - The last editor's user ID is recorded, and every change is a change log line.
-- Only Admin can save. Chairs and OLOI get 403; so does Admin on a Draft or For Approval curriculum. Unknown records
-  get 404.
+- Only Admin can save. Chairs and OLOI get 403; so does Admin on a Draft, For Approval or For Revision curriculum.
+  Unknown records get 404.
 - The values live in `curriculum_oad_details`, not in the hashed snapshot; saving them never changes the snapshot or
   its hash.
 
@@ -235,13 +235,14 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
 
 ## Sequences (Typical Flow)
 
-1. A Chair may write a note per semester on the Draft (it prints in that semester's NOTE row), then submits; OLOI
+1. A Chair may write a note per semester in the editor's NOTE boxes while it is a Draft (it prints in that
+   semester's NOTE row), then submits; OLOI
    chooses **Approved by OLOI, waiting for CHED**. The curriculum is Waiting for CHED.
 2. Admin (OAD) opens it and saves the BOR Resolution No. in *Details for the Program of Study and OAD Checklist*.
    Until then the page shows the missing-BOR hint.
 3. OLOI clicks **Download for CHED submission (PDF)** and sends it to CHED outside the system.
-4. If CHED returns it, OLOI chooses **Return for corrections in accordance with CHED**; the Chair corrects it and may
-   add or edit a note per semester, which prints in that semester's NOTE row the next time it goes to CHED.
+4. If CHED returns it, OLOI chooses **Return for corrections in accordance with CHED**; the Chair corrects it in the editor and
+   may add or edit a note per semester there, which prints in that semester's NOTE row the next time it goes to CHED.
 5. When CHED notes the contents, OLOI chooses **Approved by CHED** and enters the date CHED noted them. The curriculum
    becomes the next official version, keeping its BOR number.
 6. Admin saves the OAD Checklist form code (and corrects the CHED date if needed). The status changes to *OAD details complete*.

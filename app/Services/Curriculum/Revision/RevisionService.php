@@ -132,8 +132,13 @@ class RevisionService
             );
             $record['label'] = $submission->metadata['title'] ?? '';
             $record['effective_year'] = ($submission->metadata['effectiveYear'] ?? '') ?: null;
+            // The Chair's semester notes; null when the client sent none (they stay as they are). A save that only
+            // changes notes is accepted, but it is not a correction: edit_count stays, so a returned curriculum
+            // still needs a checklist change before it can be resubmitted.
+            $notes = $submission->semesterNotes === null ? null : $this->semesterComments->normalize($submission->semesterNotes, $rows);
+            $notesChanged = $notes !== null && $notes != $this->semesterComments->forEditing($original);
             $changed = $this->content($record) != $this->content($original);
-            if (! $changed && (! $source instanceof CurriculumProposal || (ApprovalStatus::of($original) === ApprovalStatus::RETURNED
+            if (! $changed && ! $notesChanged && (! $source instanceof CurriculumProposal || (ApprovalStatus::of($original) === ApprovalStatus::RETURNED
                 && ($original['edit_count'] ?? 0) <= ($original['returned_edit_count'] ?? 0)))) {
                 throw ValidationException::withMessages(['rows' => 'No changes to save. Edit the curriculum before saving corrections.']);
             }
@@ -178,14 +183,18 @@ class RevisionService
                     $this->oadDetails->copy($parentId, $proposal->record_id);
                 }
             }
-            // A save without content changes (for example only finishing an unfinished draft) is not logged.
-            if ($changed) {
-                $startsProposal = ! $source instanceof CurriculumProposal;
+            // A save without content changes (for example only finishing an unfinished draft) is not logged, unless
+            // it starts a proposal (possible when only the notes changed).
+            $startsProposal = ! $source instanceof CurriculumProposal;
+            if ($changed || $startsProposal) {
                 $this->changeLog->add($proposal, auth()->user(), $startsProposal ? ChangeLog::START_PROPOSAL : ChangeLog::EDIT, [
                     ...($startsProposal ? ['from_version' => $original['version'] ?? null] : []),
                     ...$this->changeSummary->between($original, $record),
                     ...($unfinished ? ['unfinished' => true] : []),
                 ]);
+            }
+            if ($notes !== null) {
+                $this->semesterComments->sync($proposal, auth()->user(), $notes);
             }
 
             return $proposal->record_id;

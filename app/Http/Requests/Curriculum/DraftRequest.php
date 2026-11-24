@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Curriculum;
 
 use App\Data\Curriculum\WorkingDraftSubmission;
+use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\CurriculumMap;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
@@ -20,6 +21,7 @@ class DraftRequest extends FormRequest
         return [
             ...app(ProgramOutcomes::class)->rules(),
             ...app(CurriculumMap::class)->rules(),
+            ...app(SemesterComments::class)->rules(),
             ...app(ProgramManifest::class)->selectionRules($this->input('program')),
             'id' => ['nullable', 'uuid'], 'title' => ['nullable', 'string', 'max:180'],
             'effectiveYear' => ['nullable', 'string', 'max:32'],
@@ -36,6 +38,10 @@ class DraftRequest extends FormRequest
 
     public function attributes(): array
     {
-        return [...app(ProgramOutcomes::class)->attributes(), ...app(CurriculumMap::class)->attributes()];
+        return [
+            ...app(ProgramOutcomes::class)->attributes(),
+            ...app(CurriculumMap::class)->attributes(),
+            ...app(SemesterComments::class)->attributes(),
+        ];
     }
 }

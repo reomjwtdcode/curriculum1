@@ -79,6 +79,21 @@ class CurriculumDownloadTest extends TestCase
         }
     }
 
+    /** A server set up from .env.example may have the key with no value: the footer still gets the placeholder. */
+    public function test_an_empty_form_code_setting_falls_back_to_the_template_placeholder(): void
+    {
+        $key = 'CURRICULUM_PROGRAM_OF_STUDY_FORM_CODE';
+        $_ENV[$key] = $_SERVER[$key] = '';
+        putenv($key.'=');
+        try {
+            $config = require config_path('curriculum.php');
+        } finally {
+            unset($_ENV[$key], $_SERVER[$key]);
+            putenv($key);
+        }
+        $this->assertSame('ACA.XXX.YYY.F.00X (Revision No. X; MM DD, YYYY)', $config['program_of_study_form_code']);
+    }
+
     public function test_long_form_code_wraps_beside_the_page_number(): void
     {
         $words = array_map(fn ($index) => 'Code'.$index, range(1, 45));
@@ -219,5 +234,4 @@ class CurriculumDownloadTest extends TestCase
         $this->assertStringContainsString('<td class="units"></td>', $html);
         $this->assertStringContainsString('<td class="units">-</td>', $html);
     }
-
 }

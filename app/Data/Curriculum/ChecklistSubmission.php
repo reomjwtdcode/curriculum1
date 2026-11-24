@@ -13,6 +13,8 @@ final class ChecklistSubmission
         public readonly ?array $programOutcomes = null,
         public readonly ?array $programObjectives = null,
         public readonly ?array $curriculumMap = null,
+        /** The Chair's semester notes ("{year}-{semester}" => text); null when the client sent none. */
+        public readonly ?array $semesterNotes = null,
     ) {
     }
 }
