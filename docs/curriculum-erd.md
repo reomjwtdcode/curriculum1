@@ -2,6 +2,16 @@
 
 Latest applied local update: publication storage is now applied; `curriculum_publications.removed_at` is a nullable timestamp and `curriculum_versions.effective_year` is nullable. Withdrawal sets status 0 and retains subject rows. Older visual panels marked pending describe the earlier migration stage; see `MD/15_Database_Catalog_Cutover.md` for current state.
 
+## November 24, 2026 wider `record_hash`
+
+`database/migrations/cais/2026_11_24_000001_widen_publication_record_hash.php` changes
+`curriculum_publications.record_hash` from varchar(64) to **varchar(200)**, NOT NULL. The local CAIS database was
+changed by hand on November 24; the migration makes every other copy match. On a copy that is already varchar(200)
+it changes nothing. `Publisher` still writes a 64-character SHA-256 hex hash. `down()` goes back to varchar(64) and
+stops if any stored hash is longer than 64 characters. The tests' in-memory SQLite database skips it (SQLite cannot
+run `->change()` and ignores varchar lengths). Other environments:
+`php artisan migrate --database=cais_migrations --path=database/migrations/cais`.
+
 ## November 18, 2026 semester comments (applied to the local CAIS database on November 18, batch 8)
 
 `database/migrations/cais/2026_11_18_000002_create_curriculum_semester_comments.php` adds `curriculum_semester_comments`:

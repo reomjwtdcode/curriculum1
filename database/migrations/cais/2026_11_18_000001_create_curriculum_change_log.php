@@ -21,11 +21,11 @@ return new class () extends Migration {
     {
         Schema::create(self::TABLE, function (Blueprint $table) {
             $table->id();
-            $table->string('series_id', 80);
-            $table->string('record_id', 80);
-            $table->unsignedInteger('version')->nullable();
-            $table->string('action', 40);
             $table->string('actor_id', 64)->nullable();
+            $table->string('record_id', 80);
+            $table->string('series_id', 80);
+            $table->string('action', 40);
+            $table->unsignedInteger('version')->nullable();
             $table->string('actor_name', 191)->nullable();
             $table->string('actor_role', 64)->nullable();
             $table->json('details')->nullable();
