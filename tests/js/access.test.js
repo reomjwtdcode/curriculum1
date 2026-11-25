@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initializeAccess } from '../../public/js/access/access-page.js';
+import { deactivationOptions, initializeAccess } from '../../public/js/access/access-page.js';
 
 test('department choices follow college and program preview includes only linked programs', () => {
     const previousDocument = globalThis.document;
@@ -57,4 +57,12 @@ test('department choices follow college and program preview includes only linked
         globalThis.document = previousDocument;
         globalThis.window = previousWindow;
     }
+});
+
+test('deactivating asks for confirmation naming the user', () => {
+    assert.deepEqual(deactivationOptions('Ana Cruz'), {
+        action: 'deactivate', title: 'Deactivate this account?',
+        message: 'They will be signed out and cannot sign in until you reactivate the account. Their name stays on approvals and change logs.',
+        curriculum: 'Ana Cruz', subject: 'User', label: 'Deactivate',
+    });
 });

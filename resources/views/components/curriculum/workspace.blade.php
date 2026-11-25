@@ -117,7 +117,18 @@
                 </nav>
             </div>
             @if ($user)
-                <div class="workspace-account">
+                @php
+                    // With the module's own login (MD/32): the name opens a small menu (Change password; no JavaScript
+                    // needed), and Sign out is a button beside it, always in sight.
+                    $accountMenu = (bool) config('curriculum_access.own_login');
+                @endphp
+                @if ($accountMenu)
+                    <div class="workspace-account-actions">
+                    <details class="workspace-account-menu">
+                        <summary class="workspace-account" aria-label="Account menu for {{ $user->name }}">
+                @else
+                    <div class="workspace-account">
+                @endif
                     <span
                         class="workspace-avatar"
                         aria-hidden="true"
@@ -136,7 +147,21 @@
                             >
                         @endif
                     </span>
-                </div>
+                @if ($accountMenu)
+                            <svg class="workspace-account-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                        </summary>
+                        <div class="workspace-account-panel">
+                            <a class="workspace-account-item" href="{{ route('account.password') }}">Change password</a>
+                        </div>
+                    </details>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="button-secondary workspace-sign-out" type="submit">Sign out</button>
+                    </form>
+                    </div>
+                @else
+                    </div>
+                @endif
             @endif
         </header>
         <div id="workspace-main" tabindex="-1">{{ $slot }}</div>

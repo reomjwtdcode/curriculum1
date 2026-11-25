@@ -68,7 +68,8 @@ Existing accounts move automatically: every `ADMIN` becomes OAD Admin, every `OL
 
 On the real database, each of steps 2 to 4 waits for the user's OK.
 
-**Not yet:** creating new accounts. The user plans the module's own login later. Until then the Super Admin gives
+**Accounts:** with the module's own login switched on (`CURRICULUM_OWN_LOGIN=true`), the Super Admin also creates
+accounts, resets passwords and deactivates accounts from Manage access (MD/32). With it off, the Super Admin gives
 roles to users who already exist (from the CAIS sign-in, or the local sample users).
 
 ## Local role preview

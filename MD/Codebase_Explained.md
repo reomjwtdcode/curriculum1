@@ -901,7 +901,8 @@ follow the controller method into the service → read the error.
 
 ```text
 app/
-  Console/Commands/          PlanProgramImport, PruneCurriculumImportDrafts
+  Console/Commands/          PlanProgramImport, PruneCurriculumImportDrafts, MakeCurriculumSuperAdmin,
+                             SetCurriculumPassword
   Data/Curriculum/           DTOs: small typed boxes that carry values between classes (CurriculumRecord, ChecklistSubmission, PageData, …)
   Factories/Curriculum/      Page factories: gather everything a screen needs
   Http/
@@ -962,10 +963,13 @@ asking: the cache holds PDF import previews.
 
 **Local role preview.** On your own computer, `/local/roles` lets you sign in as a sample user of each role (MD/31)
 (`Shared/LocalRolePreviewController`). It only works with `APP_ENV=local` and `CURRICULUM_LOCAL_ROLE_PREVIEW=true`.
+With the module's own login on (`CURRICULUM_OWN_LOGIN=true`, MD/32), guests go to `/login` instead, its
+local-only link "Sign in as a sample role" leads to `/local/roles`, and the role preview bar at the top is hidden.
 
 **Rate limits:** PDF extraction 5 per minute, saves 30 per minute, live preview 120 per minute (all in
 `AppServiceProvider`, counted per signed-in user, with the IP only as a fallback, because many Chairs share one campus
-IP); PDF downloads 20 per minute (`throttle:20,1` on the routes, also per user).
+IP); PDF downloads 20 per minute (`throttle:20,1` on the routes, also per user); the login form 5 per minute per email
+and address (`curriculum-login`, MD/32).
 
 **Migrations** are versioned changes to the database structure (new tables, new columns). `database/migrations/`
 holds the module's own tables; `database/migrations/cais/` holds the CAIS ones, run with
@@ -973,7 +977,8 @@ holds the module's own tables; `database/migrations/cais/` holds the CAIS ones, 
 on the real database.**
 
 **Commands:** `PlanProgramImport` (preview program mapping work), `PruneCurriculumImportDrafts` (delete expired PDF
-previews; never touches saved curricula).
+previews; never touches saved curricula), `curriculum:make-super-admin <email>` (the first Super Admin, MD/31),
+`curriculum:set-password <email>` (a temporary password for the module's own login, asked without echo, MD/32).
 
 ## 16. Not finished yet (CAIS integration)
 

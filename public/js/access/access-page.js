@@ -1,7 +1,27 @@
 import { initializeNavigationLoading } from "../shared/http.js";
+import { confirmAction } from "../shared/confirmation-dialog.js";
+
+/** The confirmation box shown before the Super Admin deactivates an account (MD/32). */
+export function deactivationOptions(name) {
+    return {
+        action: "deactivate",
+        title: "Deactivate this account?",
+        message: "They will be signed out and cannot sign in until you reactivate the account. Their name stays on approvals and change logs.",
+        curriculum: name,
+        subject: "User",
+        label: "Deactivate",
+    };
+}
 
 export function initializeAccess() {
     initializeNavigationLoading();
+    // One listener for every Deactivate form, so rows added later are covered too.
+    document.addEventListener("submit", async (event) => {
+        const form = event.target.closest?.("[data-confirm-deactivate]");
+        if (!form) return;
+        event.preventDefault();
+        if (await confirmAction(deactivationOptions(form.dataset.userName))) form.submit();
+    });
     document.querySelectorAll("[data-access-form]").forEach((form) => {
         const role = form.querySelector('[name="role"]');
         const assignments = form.querySelector("[data-program-assignments]");

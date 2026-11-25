@@ -1,5 +1,7 @@
 @php
-    $useWorkspace = ! in_array($screen, ['curriculum.shared.catalog.index', 'curriculum.shared.access.role-preview'], true);
+    // Pages without the workspace sidebar: the catalog draws its own; the sign-in pages stand alone (MD/32).
+    $standalonePages = ['curriculum.shared.access.role-preview', 'curriculum.shared.account.login', 'curriculum.shared.account.password'];
+    $useWorkspace = ! in_array($screen, ['curriculum.shared.catalog.index', ...$standalonePages], true);
     $workspacePage = match ($screen) {
         'curriculum.shared.entry.manual' => [isset($revision) ? 'drafts' : 'manual', isset($revision) ? 'Edit draft proposal' : 'Manual entry'],
         'curriculum.chair.entry.import' => ['import', 'Import curriculum'],
@@ -17,7 +19,7 @@
         $browserModule = 'programs';
     } elseif ($screen === 'curriculum.super-admin.access.index') {
         $browserModule = 'access';
-    } elseif ($screen === 'curriculum.shared.change-log.index') {
+    } elseif (in_array($screen, ['curriculum.shared.change-log.index', 'curriculum.shared.account.login', 'curriculum.shared.account.password'], true)) {
         $browserModule = 'static'; // A read-only page: only the shared sidebar script.
     } elseif (in_array($screen, ['curriculum.chair.approval-status.index', 'curriculum.oloi.approval.index'], true)) {
         $browserModule = 'approval';
@@ -41,7 +43,8 @@
     data-curriculum-page="{{ $browserModule }}"
     data-workspace-navigation="{{ $useWorkspace ? 'true' : 'false' }}"
 >
-    @if (app()->environment('local') && config('curriculum_access.local_preview'))
+    {{-- The role preview bar; hidden while the module's own login is on (its login page links to /local/roles, MD/32). --}}
+    @if (app()->environment('local') && config('curriculum_access.local_preview') && ! config('curriculum_access.own_login'))
         <div
             class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-muted"
         >

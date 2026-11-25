@@ -43,7 +43,7 @@ Block and validate; don't sanitize and save. Server-side checks are authoritativ
   - Record checks (this program, owner, status) run once in the service through `AccessScope` (via `CurriculumPolicy` / the named Gates). Hidden buttons and route roles alone are not enough.
 - Recheck authorization on every request, including every `fetch()` endpoint; a check when the page loads is not enough. Treat hidden inputs and IDs as user-controlled.
 - Validate accepted attributes and choose what may be persisted. `$fillable` on every model (never `$guarded = []`) is extra protection, not authorization.
-- Passwords via Laravel hashing. Regenerate the session after login; invalidate it and the CSRF token on logout. (The host CAIS owns login in this module.)
+- Passwords via Laravel hashing. Regenerate the session after login; invalidate it and the CSRF token on logout. (The module has its own login, switch `CURRICULUM_OWN_LOGIN`, MD/32; when it is off, the host CAIS owns login.)
 
 ## CSRF and requests
 

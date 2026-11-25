@@ -1,5 +1,9 @@
 # Curriculum module
 
+## November 25 module login
+
+The module has its own email-and-password login, switched by `CURRICULUM_OWN_LOGIN` (off unless set; when off, the host CAIS session decides who is signed in, as before). With it on, guests go to `/login` (5 tries per minute per email and address), everyone has Change password and Sign out in the top bar, and the Super Admin can **Add user** (with a temporary password the person must replace at first sign-in), **Reset password** and **Deactivate / Reactivate** accounts on Manage access. Accounts are never deleted. Sign-ins and account changes are recorded in `storage/logs/auth-*.log`. The migration `2026_11_25_000002_add_login_fields_to_users` adds `users.must_change_password` and `users.deactivated_at`; `php artisan curriculum:set-password <email>` gives the first user a password. Rules: `MD/32_Login_and_Accounts.md`. Design: `docs/superpowers/specs/2026-11-25-module-login-design.md`.
+
 ## November 25 role split
 
 The module now has five roles: **Super Admin** (new: Manage access, version numbers, deletion, and everything the OAD Admin and OLOI Approver can do), **OAD Admin** (was `ADMIN`: OAD details, review management, downloads), **OLOI Approver** (was `OLOI`: the review and CHED decisions, and now every PDF download), **OLOI Viewer** (new: views everything, downloads and decides nothing) and **Department Chair** (unchanged). Downloads need the new `curricula.download` permission. The migration `2026_11_25_000001_rename_curriculum_roles` renames the stored roles so existing accounts follow; `php artisan curriculum:make-super-admin <email>` makes the first Super Admin. Where this conflicts with older sections below (who manages access, who downloads, OLOI not downloading), this section wins. Rules: `MD/31_Roles_and_Permissions.md`. Design: `docs/superpowers/specs/2026-11-25-role-split-design.md`.

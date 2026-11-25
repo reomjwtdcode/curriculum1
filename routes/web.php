@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Curriculum\Account\LoginController;
+use App\Http\Controllers\Curriculum\Account\PasswordController;
 use App\Http\Controllers\Curriculum\Chair\ApprovalStatusController;
 use App\Http\Controllers\Curriculum\Chair\EntryController;
 use App\Http\Controllers\Curriculum\OadAdmin\OadDetailsController;
@@ -14,9 +16,13 @@ use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
 use App\Http\Controllers\Curriculum\Shared\ProgramController;
 use App\Http\Controllers\Curriculum\Shared\RevisionController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccessController;
+use App\Http\Controllers\Curriculum\SuperAdmin\AccountController;
 use App\Http\Controllers\Curriculum\SuperAdmin\RemovalController;
 use App\Http\Controllers\Curriculum\SuperAdmin\VersionController;
 use App\Http\Middleware\CurriculumAuthenticated;
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\OwnLoginOnly;
+use App\Http\Middleware\OwnLoginSession;
 use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\Route;
 
@@ -32,17 +38,37 @@ use Illuminate\Support\Facades\Route;
 Route::get('/local/roles', [LocalRolePreviewController::class, 'index'])->name('curricula.preview');
 Route::post('/local/roles', [LocalRolePreviewController::class, 'store'])->middleware('throttle:30,1')->name('curricula.preview.store');
 
-Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
+// The module's own login (MD/32). Every route here answers 404 while CURRICULUM_OWN_LOGIN is off.
+Route::middleware(OwnLoginOnly::class)->group(function () {
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [LoginController::class, 'create'])->name('login');
+        Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:curriculum-login')->name('login.store');
+    });
+    Route::post('/logout', [LoginController::class, 'destroy'])->middleware(CurriculumAuthenticated::class)->name('logout');
+    // Any signed-in person (no module role needed) changes their own password, also when forced to after a temporary one.
+    Route::middleware([CurriculumAuthenticated::class, OwnLoginSession::class])->group(function () {
+        Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password');
+        Route::put('/account/password', [PasswordController::class, 'update'])->middleware('throttle:curriculum-save')->name('account.password.update');
+    });
+});
+
+Route::middleware([CurriculumAuthenticated::class, OwnLoginSession::class, EnsurePasswordChanged::class, 'can:access-curricula'])
     ->where(['curriculum' => CurriculumId::PATTERN])
     ->group(function () {
         // The catalog (main page).
         Route::get('/', [CatalogController::class, 'index'])->name('curricula.index');
 
         Route::prefix('curricula')->name('curricula.')->group(function () {
-            // Super Admin: roles and access.
+            // Super Admin: roles, access and accounts.
             Route::middleware('can:curricula.manage-access')->group(function () {
                 Route::get('/access', [AccessController::class, 'index'])->name('access');
                 Route::put('/access/{user}', [AccessController::class, 'update'])->middleware('throttle:curriculum-save')->name('access.update');
+                // Accounts of the module's own login (MD/32); 404 while CURRICULUM_OWN_LOGIN is off.
+                Route::middleware([OwnLoginOnly::class, 'throttle:curriculum-save'])->group(function () {
+                    Route::post('/access/users', [AccountController::class, 'store'])->name('access.users.store');
+                    Route::put('/access/{user}/password', [AccountController::class, 'password'])->name('access.password');
+                    Route::put('/access/{user}/status', [AccountController::class, 'status'])->name('access.status');
+                });
             });
 
             // Admin tools on one curriculum: review management and OAD details (OAD Admin), version and removal

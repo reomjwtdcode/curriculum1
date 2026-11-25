@@ -26,7 +26,7 @@
         ></h2>
         <p id="confirmation-message" class="mt-3 text-sm leading-relaxed text-muted"></p>
         <div class="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-4">
-            <p class="text-xs font-medium text-muted">Curriculum</p>
+            <p data-confirm-subject class="text-xs font-medium text-muted">Curriculum</p>
             <p data-confirm-curriculum class="text-cobra-green mt-1 text-sm font-semibold break-words"></p>
         </div>
     </div>

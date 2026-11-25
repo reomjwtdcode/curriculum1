@@ -58,5 +58,22 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'must_change_password' => 'boolean',
+        'deactivated_at' => 'datetime',
     ];
+
+    /**
+     * The user with this email, ignoring capitals and surrounding spaces. New accounts are stored in lowercase, but
+     * accounts that existed before the module's own login (MD/32), e.g. from CAIS, may have capitals.
+     */
+    public static function findByEmail(string $email): ?self
+    {
+        return static::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->orderBy('id')->first();
+    }
+
+    /** Whether the Super Admin has deactivated this account (only enforced while the module's own login is on). */
+    public function isDeactivated(): bool
+    {
+        return $this->deactivated_at !== null;
+    }
 }

@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use App\Http\Resources\Curriculum\ModuleResponse;
+use App\Services\Curriculum\Access\AccountManager;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -36,6 +38,8 @@ class Handler extends ExceptionHandler
         'current_password',
         'password',
         'password_confirmation',
+        // The Super Admin's temporary password for someone else (Add user, Reset password, MD/32).
+        'temporary_password',
     ];
 
     /**
@@ -57,6 +61,10 @@ class Handler extends ExceptionHandler
                 $status = 422;
                 $message = 'Check the highlighted fields.';
                 $errors = $exception->errors();
+            } elseif ($exception instanceof AuthenticationException) {
+                // E.g. a session ended because the password changed elsewhere (OwnLoginSession, MD/32).
+                $status = 401;
+                $message = AccountManager::SIGN_IN_REQUIRED;
             } elseif ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
                 $status = $exception->getStatusCode();
                 $message = match ($status) {

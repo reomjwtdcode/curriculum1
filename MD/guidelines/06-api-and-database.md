@@ -32,7 +32,7 @@ Use the shared `ModuleResponse` resource. Keep the established contract; don't w
 
 ```
 Request
-  └── signed in?                  no  → login (host CAIS)
+  └── signed in?                  no  → login (/login with CURRICULUM_OWN_LOGIN on, MD/32; else host CAIS)
   └── route guard (can:...)?      no  → 403
   └── Form Request validates input  → 422 on errors
   └── Controller (thin) calls the Service

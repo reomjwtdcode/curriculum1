@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Policies\CurriculumPolicy;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Access\AuthLog;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -51,5 +52,19 @@ class AppServiceProvider extends ServiceProvider
         // Live preview on the entry page: one request per pause in typing (MD/24, MD/25).
         RateLimiter::for('curriculum-preview', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->getKey() ?? $request->ip()));
+        // The login form (MD/32): 5 tries per minute for one email from one address.
+        RateLimiter::for('curriculum-login', fn (Request $request) => Limit::perMinute(5)
+            ->by(mb_strtolower(trim((string) $request->input('email'))).'|'.$request->ip())
+            ->response(function (Request $request, array $headers) {
+                // The field was not validated here; record it only if it is an email (not, say, a mistyped password).
+                $email = mb_strtolower(trim((string) $request->input('email')));
+                app(AuthLog::class)->record('sign-in-failed', 'failed', null, null, [
+                    'email' => filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null,
+                    'reason' => 'too-many-attempts',
+                ]);
+
+                return back()->withErrors(['email' => 'Too many attempts. Try again in '.$headers['Retry-After'].' seconds.'])
+                    ->onlyInput('email');
+            }));
     }
 }

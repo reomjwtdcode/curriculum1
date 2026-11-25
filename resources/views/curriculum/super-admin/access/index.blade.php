@@ -12,6 +12,49 @@
     @if ($errors->any())
         <p class="alert alert-danger mb-5" role="alert">{{ $errors->first() }}</p>
     @endif
+    @if ($ownLogin)
+        @php
+            // After a failed Add user, reopen the panel with what the Super Admin typed (never the password).
+            $addingUser = old('form') === 'add-user';
+            $newRole = $addingUser && array_key_exists((string) old('role'), $roles) ? old('role') : null;
+        @endphp
+        <details class="panel mb-6" @if ($addingUser) open @endif>
+            <summary class="text-ink cursor-pointer px-5 py-4 font-semibold">Add user</summary>
+            <form
+                data-access-form
+                method="POST"
+                action="{{ route('curricula.access.users.store') }}"
+                class="space-y-4 border-t border-stone-100 px-5 py-5"
+            >
+                @csrf
+                <input type="hidden" name="form" value="add-user" />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="field-label" for="new-user-name">Name</label>
+                        <input class="control" id="new-user-name" name="name" type="text" maxlength="255" autocomplete="off" value="{{ $addingUser ? old('name') : '' }}" required />
+                    </div>
+                    <div>
+                        <label class="field-label" for="new-user-email">Email</label>
+                        <input class="control" id="new-user-email" name="email" type="email" maxlength="255" autocomplete="off" value="{{ $addingUser ? old('email') : '' }}" required />
+                    </div>
+                </div>
+                @include ('curriculum.super-admin.access.role-fields', [
+                    'idSuffix' => 'new', 'isNew' => true, 'moduleRole' => $newRole,
+                    'selectedCollege' => $addingUser ? old('college') : null,
+                    'selectedDepartment' => $addingUser ? old('department') : null,
+                ])
+                <div class="max-w-sm">
+                    <label class="field-label" for="new-user-password">Temporary password</label>
+                    {{-- Plain text so the Super Admin can read it back while passing it on; never shown again. --}}
+                    <input class="control" id="new-user-password" name="temporary_password" type="text" minlength="8" autocomplete="off" spellcheck="false" required />
+                    <p class="text-muted mt-1 text-xs">At least 8 characters. They will choose their own password at first sign-in.</p>
+                </div>
+                <div class="flex justify-end border-t border-stone-200 pt-4">
+                    <button class="button-primary" type="submit">Create user</button>
+                </div>
+            </form>
+        </details>
+    @endif
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section
             class="panel overflow-hidden"
@@ -56,6 +99,9 @@
                             >
                         </span>
                         <span class="text-right">
+                            @if ($ownLogin && $person->isDeactivated())
+                                <span class="badge bg-stone-100 text-muted">Deactivated</span>
+                            @endif
                             <span
                                 @class (['badge', 'bg-clsu-yellow/20 text-brand-brown' => in_array($moduleRole, [Roles::SUPER_ADMIN, Roles::OAD_ADMIN], true), 'bg-cobra-green/10 text-cobra-green' => $moduleRole === Roles::CHAIR, 'bg-stone-100 text-muted' => !in_array($moduleRole, [Roles::SUPER_ADMIN, Roles::OAD_ADMIN, Roles::CHAIR], true)])
                                 >{{ $moduleRole ?? 'No role' }}</span
@@ -75,95 +121,7 @@
                     >
                         @csrf
                         @method ('PUT')
-                        <div class="max-w-sm">
-                            <label
-                                class="field-label"
-                                for="role-{{ $person->id }}"
-                                >Module role</label
-                            >
-                            <select
-                                class="control"
-                                id="role-{{ $person->id }}"
-                                name="role"
-                                required
-                            >
-                                <option value="">Choose a role</option>
-                                @foreach ($roles as $role => $description)
-                                    <option value="{{ $role }}" data-description="{{ $description }}" @selected ($moduleRole === $role)>
-                                        {{ $role }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <p data-role-scope class="text-muted text-sm leading-relaxed" role="status">{{ $moduleRole !== null ? $roles[$moduleRole] : 'Choose a module role.' }}</p>
-                        <fieldset
-                            data-program-assignments
-                            @disabled ($moduleRole !== Roles::CHAIR)
-                            @if ($moduleRole !== Roles::CHAIR) hidden @endif
-                            class="rounded-xl border border-stone-200 bg-white p-4"
-                        >
-                            <legend class="field-label px-1">
-                                Department access
-                            </legend>
-                            <label
-                                for="college-{{ $person->id }}"
-                                class="field-label"
-                                >Assigned college</label
-                            >
-                            <select
-                                id="college-{{ $person->id }}"
-                                name="college"
-                                data-college-select
-                                class="control"
-                            >
-                                <option value="">Choose a college</option>
-                                @foreach ($colleges as $college)
-                                    <option
-                                        value="{{ $college['id'] }}"
-                                        @selected ($selectedCollege === $college['id'])
-                                    >
-                                        {{ $college['name'] }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <label
-                                for="department-{{ $person->id }}"
-                                class="field-label mt-4"
-                                >Assigned department</label
-                            >
-                            <select
-                                id="department-{{ $person->id }}"
-                                name="department"
-                                data-department-select
-                                class="control"
-                            >
-                                <option value="">Choose a department</option>
-                                @foreach ($departments as $department)
-                                    <option
-                                        value="{{ $department['id'] }}"
-                                        data-college="{{ $department['college_id'] }}"
-                                        @selected ($selectedDepartment === $department['id'])
-                                        @disabled ($selectedCollege !== $department['college_id'])
-                                        @if ($selectedCollege !== $department['college_id']) hidden @endif
-                                    >
-                                        {{ $department['name'] }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <p class="text-muted mt-3 text-sm">Access includes primary and supporting programs and their majors. Saving replaces previous program assignments.</p>
-                            @if ($moduleRole === Roles::CHAIR && !$selectedDepartment)
-                                <p class="text-muted mt-3 text-sm">Existing program access is retained until you select a department and save.</p>
-                            @endif
-                            <p data-no-programs class="text-muted mt-3 text-sm" hidden>No programs are linked to this department. Saving grants no program access.</p>
-                            <div
-                                class="mt-3 max-h-64 overflow-y-auto"
-                                data-college-programs
-                            >
-                                @foreach ($programs as $program)
-                                    <p data-program-departments="{{ json_encode(array_column($program['departments'] ?? [], 'id')) }}" @if (!in_array($selectedDepartment, array_column($program['departments'] ?? [], 'id'), true)) hidden @endif class="text-muted py-2 text-sm">{{ $program['name'] }}</p>
-                                @endforeach
-                            </div>
-                        </fieldset>
+                        @include ('curriculum.super-admin.access.role-fields', ['idSuffix' => $person->id])
                         <div
                             class="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4"
                         >
@@ -175,6 +133,36 @@
                             </button>
                         </div>
                     </form>
+                    @if ($ownLogin && $person->id !== auth()->id())
+                        {{-- Not on your own row: use Change password, and you cannot lock yourself out (MD/32). --}}
+                        <div class="space-y-4 border-t border-stone-100 bg-stone-50/60 px-5 py-5">
+                            <h3 class="field-label">Account</h3>
+                            <form
+                                method="POST"
+                                action="{{ route('curricula.access.password', $person) }}"
+                                class="flex flex-wrap items-end gap-3"
+                            >
+                                @csrf
+                                @method ('PUT')
+                                <div class="min-w-0 flex-1 basis-56">
+                                    <label class="field-label" for="temporary-password-{{ $person->id }}">New temporary password</label>
+                                    <input class="control" id="temporary-password-{{ $person->id }}" name="temporary_password" type="text" minlength="8" autocomplete="off" spellcheck="false" required />
+                                </div>
+                                <button class="button-secondary" type="submit">Reset password</button>
+                            </form>
+                            <p class="text-muted text-xs">They choose their own password at next sign-in, and their open sessions end.</p>
+                            <form
+                                method="POST"
+                                action="{{ route('curricula.access.status', $person) }}"
+                                @unless ($person->isDeactivated()) data-confirm-deactivate data-user-name="{{ $person->name }}" @endunless
+                            >
+                                @csrf
+                                @method ('PUT')
+                                <input type="hidden" name="active" value="{{ $person->isDeactivated() ? 1 : 0 }}" />
+                                <button class="button-secondary" type="submit">{{ $person->isDeactivated() ? 'Reactivate account' : 'Deactivate account' }}</button>
+                            </form>
+                        </div>
+                    @endif
                 </details>
             @empty
                 <p class="text-muted px-5 py-10 text-center text-sm">No users available.</p>

@@ -24,5 +24,7 @@ class TrimStrings extends Middleware
         'current_password',
         'password',
         'password_confirmation',
+        // The Super Admin's temporary password for someone else (Add user, Reset password, MD/32).
+        'temporary_password',
     ];
 }

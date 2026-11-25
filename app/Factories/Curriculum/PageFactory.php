@@ -64,6 +64,8 @@ class PageFactory
             'colleges' => $reference['colleges'],
             'departments' => $reference['departments'],
             'programs' => $reference['programs'],
+            // Add user, Reset password and Deactivate appear only with the module's own login (MD/32).
+            'ownLogin' => (bool) config('curriculum_access.own_login'),
         ]);
     }
 

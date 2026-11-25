@@ -30,8 +30,11 @@ class LocalRolePreviewController extends Controller
         $this->ensureLocal();
         $input = $request->validate(['role' => ['required', Rule::in(array_keys(LocalCurriculumUserSeeder::USERS))]]);
         $user = User::where('email', $input['role'].'@curriculum.local.invalid')->firstOrFail();
+        // A clean session per switch: with the module's own login on (MD/32), the previous sample user's stored
+        // password fingerprint would otherwise sign the new one out on the next page (OwnLoginSession).
+        $request->session()->invalidate();
         Auth::guard('web')->login($user);
-        $request->session()->regenerate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('curricula.index');
     }

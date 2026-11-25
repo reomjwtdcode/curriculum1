@@ -1,4 +1,5 @@
-export function confirmAction({action, title, message, curriculum, label}) {
+// `subject` labels the name shown in the box: a curriculum by default, or e.g. a user on Manage access (MD/32).
+export function confirmAction({action, title, message, curriculum, label, subject = 'Curriculum'}) {
     const dialog = document.getElementById('curriculum-confirmation');
     if (!dialog || typeof dialog.showModal !== 'function') throw new Error('Confirmation dialog is unavailable.');
     if (dialog.open) return Promise.resolve(false);
@@ -7,6 +8,8 @@ export function confirmAction({action, title, message, curriculum, label}) {
     dialog.querySelector('#confirmation-title').textContent = title;
     dialog.querySelector('#confirmation-message').textContent = message;
     dialog.querySelector('[data-confirm-curriculum]').textContent = curriculum;
+    const subjectLabel = dialog.querySelector('[data-confirm-subject]');
+    if (subjectLabel) subjectLabel.textContent = subject;
     const accept = dialog.querySelector('[data-confirm-accept]');
     accept.textContent = label;
     accept.disabled = false;

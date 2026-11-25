@@ -27,11 +27,14 @@ abstract class TestCase extends BaseTestCase
             'database.default' => 'role_fixture',
             'curriculum_access.connection' => 'role_fixture',
             'curriculum_access.local_preview' => false,
+            // Not from the developer's .env: tests of the module's own login turn it on (Tests\Concerns\OwnLogin).
+            'curriculum_access.own_login' => false,
         ]);
         DB::purge('role_fixture');
         foreach ([
             '2014_10_12_000000_create_users_table.php',
             '2026_10_28_000001_add_curriculum_department_to_users.php',
+            '2026_11_25_000002_add_login_fields_to_users.php',
             '2026_10_21_000001_create_permission_tables.php',
             '2026_11_25_000001_rename_curriculum_roles.php',
             '2026_10_21_000002_create_curriculum_program_assignments.php',

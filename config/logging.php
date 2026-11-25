@@ -70,6 +70,14 @@ return [
             'days' => 14,
         ],
 
+        // Sign-ins, failed attempts and account changes of the module's own login (MD/32). Never a password.
+        'curriculum_auth' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/auth.log'),
+            'level' => 'info',
+            'days' => 90,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
