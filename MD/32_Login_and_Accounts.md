@@ -42,6 +42,10 @@ That clears only the saved settings. Never `cache:clear`: the cache holds PDF im
 - On the developer's computer (`APP_ENV=local`, `CURRICULUM_LOCAL_ROLE_PREVIEW=true`) the login page links to
   `/local/roles`, the sample users of each role (MD/31). The "Local role preview / Switch test role" bar at the top of
   every page is hidden while the login is on: to switch sample roles, sign out and use that link.
+- **Look (Nov 26):** Sign in and Change password stand alone (no sidebar) in a shared frame,
+  `<x-curriculum.sign-in-frame>`: a deep green CLSU brand panel beside the form on wide screens, a short green band
+  above it on phones. The sample-role link sits in a dashed "Local development only" box. Details:
+  `docs/design-reference.md` ("November 26 sign-in pages").
 
 ## Passwords
 

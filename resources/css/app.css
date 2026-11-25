@@ -805,3 +805,33 @@ html:has([data-stepper-ready]) { scroll-padding-bottom: 6rem; }
         .button-primary:active:not(:disabled), .button-secondary:active:not(:disabled) { transform: none; }
     }
 }
+
+/* Stand-alone account pages (<x-curriculum.sign-in-frame>): the sidebar's deep green brand panel
+   beside a centered form from 48rem; a short green band above the form on phones. */
+@layer components {
+    .sign-in { display: grid; min-height: 100dvh; grid-template-rows: auto 1fr; }
+    .sign-in-brand { display: flex; align-items: center; padding: 1rem 1.25rem; background: linear-gradient(180deg, var(--color-rail), var(--color-rail-deep)); color: var(--color-rail-text); }
+    .sign-in-brand-mark { display: flex; align-items: center; gap: 0.75rem; }
+    /* The green seal on a white disc with a gold ring, as in the sidebar. */
+    .sign-in-brand img { width: 2.75rem; height: 2.75rem; flex-shrink: 0; object-fit: contain; border-radius: 50%; background: white; padding: 2px; box-shadow: 0 0 0 2px var(--color-clsu-gold); }
+    .sign-in-brand strong { display: block; color: white; font-size: 1.0625rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.08em; }
+    .sign-in-brand-mark span { display: block; margin-top: 0.125rem; font-size: 0.8125rem; color: var(--color-rail-muted); }
+    .sign-in-brand-note { display: none; }
+    /* Phones keep the form near the top (above the keyboard); wider screens center it. */
+    .sign-in-main { display: grid; place-items: start center; padding: 2rem 1.25rem 2.5rem; }
+    .sign-in-body { width: 100%; max-width: 26rem; }
+    .sign-in-title { margin: 0; color: var(--color-cobra-green); font-size: clamp(1.625rem, 2vw, 1.875rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+    .sign-in-description { margin-top: 0.375rem; color: var(--color-muted); font-size: 0.9375rem; line-height: 1.55; }
+    /* The development shortcut, set apart so it doesn't read as a real feature. */
+    .sign-in-dev-note { border: 1px dashed var(--color-control-border); border-radius: var(--workspace-control-radius); padding: 0.75rem 1rem; color: var(--color-muted); font-size: 0.875rem; }
+    @media (min-width: 48rem) {
+        .sign-in { grid-template-columns: minmax(16rem, 2fr) 3fr; grid-template-rows: none; }
+        .sign-in-brand { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2rem; padding: 3rem; }
+        .sign-in-brand-mark { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+        .sign-in-brand img { width: 4.5rem; height: 4.5rem; padding: 3px; box-shadow: 0 0 0 3px var(--color-clsu-gold); }
+        .sign-in-brand strong { font-size: 2rem; letter-spacing: 0.1em; }
+        .sign-in-brand-mark span { margin-top: 0.25rem; font-size: 1.0625rem; }
+        .sign-in-brand-note { display: block; font-size: 0.875rem; color: var(--color-rail-muted); }
+        .sign-in-main { place-items: center; padding: 3rem 2rem; }
+    }
+}

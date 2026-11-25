@@ -1,6 +1,4 @@
-<main class="mx-auto max-w-md px-5 py-12">
-    <p class="context-label">CLSU Curriculum Module</p>
-    <h1 class="mt-3 text-3xl font-semibold">Sign in</h1>
+<x-curriculum.sign-in-frame title="Sign in" description="Use the account the Super Admin created for you.">
     @if (session('curriculum-success'))
         <p class="alert alert-success mt-6" role="status">{{ session('curriculum-success') }}</p>
     @endif
@@ -37,13 +35,13 @@
                 required
             />
         </div>
-        <button class="button-primary" type="submit">Sign in</button>
+        <button class="button-primary w-full" type="submit">Sign in</button>
     </form>
-    <p class="mt-6 text-sm text-muted">Forgot your password? Ask the Super Admin to reset it.</p>
+    <p class="mt-5 text-sm text-muted">Forgot your password? Ask the Super Admin to reset it.</p>
     @if ($showSampleRoles)
-        <p class="mt-4 text-sm text-muted">
+        <p class="sign-in-dev-note mt-6">
             Local development only:
-            <a class="text-cobra-green underline" href="{{ route('curricula.preview') }}">Sign in as a sample role</a>
+            <a class="text-link" href="{{ route('curricula.preview') }}">Sign in as a sample role</a>
         </p>
     @endif
-</main>
+</x-curriculum.sign-in-frame>

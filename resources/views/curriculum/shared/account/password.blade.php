@@ -1,9 +1,4 @@
-<main class="mx-auto max-w-md px-5 py-12">
-    <p class="context-label">CLSU Curriculum Module</p>
-    <h1 class="mt-3 text-3xl font-semibold">Change password</h1>
-    @if ($mustChange)
-        <p class="mt-4 text-sm text-muted">Choose your own password to continue.</p>
-    @endif
+<x-curriculum.sign-in-frame title="Change password" :description="$mustChange ? 'Choose your own password to continue.' : null">
     @if ($errors->any())
         <p class="alert alert-danger mt-6" role="alert">{{ $errors->first() }}</p>
     @endif
@@ -51,15 +46,15 @@
                 required
             />
         </div>
-        <button class="button-primary" type="submit">Change password</button>
+        <button class="button-primary w-full" type="submit">Change password</button>
     </form>
-    <div class="mt-6 flex flex-wrap items-center gap-4 text-sm">
+    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         @unless ($mustChange)
-            <a class="text-cobra-green underline" href="{{ route('curricula.index') }}">Back to the module</a>
+            <a class="text-link" href="{{ route('curricula.index') }}">Back to the module</a>
         @endunless
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button class="text-cobra-green underline" type="submit">Sign out</button>
+            <button class="text-link" type="submit">Sign out</button>
         </form>
     </div>
-</main>
+</x-curriculum.sign-in-frame>
