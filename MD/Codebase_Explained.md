@@ -227,7 +227,8 @@ Line by line:
 - `$entries->saveManual(...)` — the real work happens in the service. It returns the new curriculum's ID.
 - `$this->savedDraft(...)` — the reply: open the saved curriculum, with the message "Draft proposal saved…".
 
-Controllers are in folders by role: `Chair/`, `Oloi/`, `Admin/`, and `Shared/` for actions several roles use.
+Controllers are in folders by role: `SuperAdmin/`, `OadAdmin/`, `Oloi/` (both OLOI roles), `Chair/`, and `Shared/` for
+actions several roles use. A file sits with the role whose job it is, even when the Super Admin can use it too.
 
 ### 4.5 The service: the kitchen
 
@@ -757,8 +758,8 @@ library), and sends the file.
    - `Export/OadPageFrame` draws the footer on every page and the Name / Prepared by block on page 1.
 4. All PDFs share `Export/PdfSupport` (find the record, check access with the right Gate, set up Dompdf, build the
    filename).
-5. **OAD details (Admin):** the form `catalog/partials/oad-details.blade.php` → `PUT /curricula/{id}/oad-details` →
-   `Admin/OadDetailsController::update` → `Publication/OadDetailsService::save` → `curriculum_oad_details`.
+5. **OAD details (OAD Admin):** the form `catalog/partials/oad-details.blade.php` → `PUT /curricula/{id}/oad-details` →
+   `OadAdmin/OadDetailsController::update` → `Publication/OadDetailsService::save` → `curriculum_oad_details`.
    Open while Waiting for CHED (the BOR number prints on the version for CHED) and on approved versions.
 6. **The CHED date (OLOI):** the final approval (`ApprovalService::transition`, action `approve`) saves the date CHED
    noted the contents in `curriculum_oad_details.ched_noted_on`; the Final Version prints it.
@@ -904,7 +905,7 @@ app/
   Data/Curriculum/           DTOs: small typed boxes that carry values between classes (CurriculumRecord, ChecklistSubmission, PageData, …)
   Factories/Curriculum/      Page factories: gather everything a screen needs
   Http/
-    Controllers/Curriculum/  Admin/, Chair/, Oloi/ = screens for one role; Shared/ = used by several roles
+    Controllers/Curriculum/  SuperAdmin/, OadAdmin/, Oloi/, Chair/ = one role's work; Shared/ = used by several roles
     Middleware/              Door checks (CurriculumAuthenticated, …)
     Requests/Curriculum/     Form Requests: input rules only
     Resources/Curriculum/    ModuleResponse: the JSON reply shape

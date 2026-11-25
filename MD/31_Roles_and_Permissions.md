@@ -84,6 +84,6 @@ roles to users who already exist (from the CAIS sign-in, or the local sample use
   `canDownloadChangeLog`, `canEdit`, `scopeLabel`.
 - `app/Services/Curriculum/Access/AccessManager.php`: assigning roles; the Super Admin self-protection.
 - `database/migrations/2026_11_25_000001_rename_curriculum_roles.php`, `app/Console/Commands/MakeCurriculumSuperAdmin.php`.
-- `resources/views/curriculum/admin/access/index.blade.php`, `public/js/access/access-page.js`: Manage access.
+- `resources/views/curriculum/super-admin/access/index.blade.php`, `public/js/access/access-page.js`: Manage access.
 - `database/seeders/LocalCurriculumUserSeeder.php`, `app/Http/Controllers/Curriculum/Shared/LocalRolePreviewController.php`.
 - Tests: `tests/Feature/RoleSplitTest.php`, `tests/Feature/CurriculumAccessTest.php`, `tests/js/access.test.js`.

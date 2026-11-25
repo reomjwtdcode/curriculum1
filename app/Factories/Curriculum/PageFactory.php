@@ -41,7 +41,7 @@ class PageFactory
         ]);
     }
 
-    /** OLOI's review queue page. */
+    /** The OLOI Approver's review queue page (the Super Admin sees it too). */
     public function approvals(User $user, array $query = []): PageData
     {
         return new PageData('curriculum.oloi.approval.index', [
@@ -56,7 +56,7 @@ class PageFactory
     {
         $reference = $this->manifest->reference();
 
-        return new PageData('curriculum.admin.access.index', [
+        return new PageData('curriculum.super-admin.access.index', [
             'mode' => 'manual',
             'users' => User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
             // Role => one-line description (role guide, help line under the role field).

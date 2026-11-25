@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum\Admin;
+namespace App\Http\Controllers\Curriculum\OadAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Curriculum\RespondsAfterSaving;
@@ -13,7 +13,7 @@ class OadDetailsController extends Controller
 {
     use RespondsAfterSaving;
 
-    /** OAD (Admin) saves the BOR Resolution No., form code and (approved only) CHED date of a curriculum. */
+    /** The OAD Admin saves the BOR Resolution No., form code and (approved only) CHED date of a curriculum. */
     public function update(OadDetailsRequest $request, string $curriculum, OadDetailsService $details): ModuleResponse|RedirectResponse
     {
         $details->save($curriculum, $request->details(), (string) $request->user()->getKey());

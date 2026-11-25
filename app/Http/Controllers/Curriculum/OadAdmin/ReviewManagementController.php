@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum\Admin;
+namespace App\Http\Controllers\Curriculum\OadAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Curriculum\RespondsAfterSaving;
@@ -13,11 +13,11 @@ class ReviewManagementController extends Controller
 {
     use RespondsAfterSaving;
 
-    /** Admin deletes a review remark or resets a curriculum's status to Draft, then returns to the same view. */
+    /** The OAD Admin deletes a review remark or resets a curriculum's status to Draft, then returns to the same view. */
     public function update(ReviewManagementRequest $request, string $curriculum, ReviewManagement $reviews): ModuleResponse|RedirectResponse
     {
         $reviews->update($curriculum, $request->change());
-        // Back to where the Admin was: the same filters, with the same curriculum open.
+        // Back to where the OAD Admin was: the same filters, with the same curriculum open.
         $url = route('curricula.index', [
             ...$request->validated('return_filters', []),
             'curriculum' => $request->validated('catalog_curriculum', $curriculum),

@@ -6,7 +6,7 @@
         'curriculum.shared.drafts.index' => ['drafts', auth()->user()?->can('curricula.revise-approved') ? 'Revision drafts' : 'Drafts'],
         'curriculum.chair.approval-status.index' => ['tracking', 'Approval status'],
         'curriculum.oloi.approval.index' => ['approvals', 'Curriculum approvals'],
-        'curriculum.admin.access.index' => ['access', 'Curriculum access'],
+        'curriculum.super-admin.access.index' => ['access', 'Curriculum access'],
         'curriculum.shared.change-log.index' => ['catalog', 'Change log'],
         default => ['programs', 'Program requests'],
     };
@@ -15,7 +15,7 @@
     $browserModule = 'explorer';
     if (str_starts_with($screen, 'curriculum.shared.programs.')) {
         $browserModule = 'programs';
-    } elseif ($screen === 'curriculum.admin.access.index') {
+    } elseif ($screen === 'curriculum.super-admin.access.index') {
         $browserModule = 'access';
     } elseif ($screen === 'curriculum.shared.change-log.index') {
         $browserModule = 'static'; // A read-only page: only the shared sidebar script.

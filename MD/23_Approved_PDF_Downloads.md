@@ -27,7 +27,7 @@ Designs: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md` (OAD Checkl
     - `GET /curricula/{curriculum}/download/oad-checklist` (`curricula.download.oad-checklist`, 20 requests per minute)
     - `PUT /curricula/{curriculum}/oad-details` (`curricula.oad-details.update`, Admin only)
     - `POST /curricula/{curriculum}/approval` (OLOI's decisions; the final approval carries the CHED date)
-  - `app/Http/Controllers/Curriculum/Admin/OadDetailsController.php`, `app/Http/Requests/Curriculum/OadDetailsRequest.php`
+  - `app/Http/Controllers/Curriculum/OadAdmin/OadDetailsController.php`, `app/Http/Requests/Curriculum/OadDetailsRequest.php`
   - `app/Http/Controllers/Curriculum/Shared/ApprovalActionController.php`, `app/Http/Requests/Curriculum/ApprovalRequest.php`
 - Services and data
   - `app/Services/Curriculum/Export/PdfSupport.php`: `record($id, $ability)` (record lookup checked with a Gate), Dompdf options, filenames.

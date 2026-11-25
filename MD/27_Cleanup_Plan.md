@@ -680,7 +680,7 @@ safe file uploads, `$fillable` on models. Gaps, in order:
 
 ---
 
-## Step 9 — Match the CAIS directory conventions ✅ DONE (Nov 17, Step 10 item 5)
+## Step 9 — Match the CAIS directory conventions ✅ DONE (Nov 17, Step 10 item 5; item 4 Nov 25)
 On Nov 17 the guidelines gained conventions taken from the old CLSU-CAIS prototype's folder layout (only where
 they agree with the Technical Standard): role folders, `tbl_` host-table models, grouped routes, grouped Blade
 components and method docblocks. New code follows them already; these items bring the existing code in line.
@@ -707,6 +707,21 @@ Do each item separately, with the full test suite before and after.
    - Do it one folder at a time (controllers, then each `Services/Curriculum/{Domain}`, then models and `Data`).
      Combine it with Step 8 item 5 (Pint/line length) where they touch the same files, so the diffs stay small.
    - Comments only; no behaviour changes.
+4. ✅ **Role folders after the role split.** (Nov 25; `02-coding-standards.md`, "Directory layout")
+   - The Nov 25 role split (`MD/31_Roles_and_Permissions.md`) turned `ADMIN` into two roles, so `Admin/` no longer
+     said whose files it held, and some files sat under a role that no longer matched who uses them.
+   - New `Controllers/Curriculum/SuperAdmin/`: `AccessController` and `VersionController` (from `Admin/`), and
+     `RemovalController` (from `Shared/`: only `curricula.remove` reaches it, which only one role ever had).
+   - `Admin/` renamed `OadAdmin/`: `OadDetailsController`, `ReviewManagementController`.
+   - View `curriculum/admin/access/index.blade.php` → `curriculum/super-admin/access/index.blade.php` (screen name
+     `curriculum.super-admin.access.index` in `PageFactory::access()` and `views/index.blade.php`). The OAD Admin
+     has no page of its own, so there is no `oad-admin/` views folder.
+   - `Oloi/` stays and covers both OLOI roles (the OLOI Viewer has no screens of its own).
+   - New rule in the guideline: a file goes in the folder of the role whose job it is; the Super Admin also doing
+     that work does not make it `Shared`.
+   - Stale "Admin" comments in `routes/web.php` and the moved controllers now name the role.
+   - **Unchanged:** every URL, route name, guard and throttle. `route:list` before and after: the same 42 routes;
+     only the six controller class names differ.
 
 ## Step 10 — Make the codebase easier to understand (from the Nov 17, 2026 review)
 The Nov 17 review found the code safe but inconsistent, and the developer guide out of date. Items, in the agreed

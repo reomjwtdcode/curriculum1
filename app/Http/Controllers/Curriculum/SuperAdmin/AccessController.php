@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum\Admin;
+namespace App\Http\Controllers\Curriculum\SuperAdmin;
 
 use App\Factories\Curriculum\PageFactory;
 use App\Http\Controllers\Controller;
@@ -15,13 +15,13 @@ class AccessController extends Controller
 {
     use RespondsAfterSaving;
 
-    /** The Admin page for assigning roles and departments. */
+    /** The Super Admin's page for assigning roles and departments. */
     public function index(PageFactory $pages): View
     {
         return view('index', $pages->access()->viewData());
     }
 
-    /** Admin gives a user a role and, for chairs, a department. */
+    /** The Super Admin gives a user a role and, for chairs, a department. */
     public function update(AccessRequest $request, User $user, AccessManager $manager): RedirectResponse
     {
         $input = $request->validated();

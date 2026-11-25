@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum\Shared;
+namespace App\Http\Controllers\Curriculum\SuperAdmin;
 
 use App\Exceptions\CurriculumOperationFailed;
 use App\Http\Controllers\Controller;

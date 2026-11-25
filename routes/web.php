@@ -1,11 +1,9 @@
 <?php
 
-use App\Http\Controllers\Curriculum\Admin\AccessController;
-use App\Http\Controllers\Curriculum\Admin\OadDetailsController;
-use App\Http\Controllers\Curriculum\Admin\ReviewManagementController;
-use App\Http\Controllers\Curriculum\Admin\VersionController;
 use App\Http\Controllers\Curriculum\Chair\ApprovalStatusController;
 use App\Http\Controllers\Curriculum\Chair\EntryController;
+use App\Http\Controllers\Curriculum\OadAdmin\OadDetailsController;
+use App\Http\Controllers\Curriculum\OadAdmin\ReviewManagementController;
 use App\Http\Controllers\Curriculum\Oloi\ApprovalQueueController;
 use App\Http\Controllers\Curriculum\Shared\ApprovalActionController;
 use App\Http\Controllers\Curriculum\Shared\CatalogController;
@@ -14,8 +12,10 @@ use App\Http\Controllers\Curriculum\Shared\DraftController;
 use App\Http\Controllers\Curriculum\Shared\EntryPreviewController;
 use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
 use App\Http\Controllers\Curriculum\Shared\ProgramController;
-use App\Http\Controllers\Curriculum\Shared\RemovalController;
 use App\Http\Controllers\Curriculum\Shared\RevisionController;
+use App\Http\Controllers\Curriculum\SuperAdmin\AccessController;
+use App\Http\Controllers\Curriculum\SuperAdmin\RemovalController;
+use App\Http\Controllers\Curriculum\SuperAdmin\VersionController;
 use App\Http\Middleware\CurriculumAuthenticated;
 use App\Services\Curriculum\Validation\CurriculumId;
 use Illuminate\Support\Facades\Route;
@@ -27,7 +27,8 @@ use Illuminate\Support\Facades\Route;
 | - Every {curriculum} parameter must be a curriculum record ID (manual-… or import-…).
 */
 
-// Local development only: sign in as a sample Admin / Chair / OLOI.
+// Local development only: sign in as a sample user of each role (Super Admin, OAD Admin, OLOI Approver, OLOI
+// Viewer, Department Chair).
 Route::get('/local/roles', [LocalRolePreviewController::class, 'index'])->name('curricula.preview');
 Route::post('/local/roles', [LocalRolePreviewController::class, 'store'])->middleware('throttle:30,1')->name('curricula.preview.store');
 
@@ -38,13 +39,14 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
         Route::get('/', [CatalogController::class, 'index'])->name('curricula.index');
 
         Route::prefix('curricula')->name('curricula.')->group(function () {
-            // Admin: roles and access.
+            // Super Admin: roles and access.
             Route::middleware('can:curricula.manage-access')->group(function () {
                 Route::get('/access', [AccessController::class, 'index'])->name('access');
                 Route::put('/access/{user}', [AccessController::class, 'update'])->middleware('throttle:curriculum-save')->name('access.update');
             });
 
-            // Admin tools on one curriculum, and removal.
+            // Admin tools on one curriculum: review management and OAD details (OAD Admin), version and removal
+            // (Super Admin only).
             Route::middleware('throttle:curriculum-save')->group(function () {
                 Route::post('/{curriculum}/review-management', [ReviewManagementController::class, 'update'])
                     ->middleware('can:curricula.manage-review')->name('review.manage');
@@ -74,12 +76,12 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
             Route::get('/programs/{program}', [ProgramController::class, 'show'])->whereUuid('program')->name('programs.show');
             Route::post('/programs/{program}/review', [ProgramController::class, 'transition'])
                 ->whereUuid('program')->middleware('throttle:curriculum-save')->name('programs.review');
-            // Admin sets which department owns a requested program (its chairs get the program).
+            // The Super Admin sets which department owns a requested program (its chairs get the program).
             Route::put('/programs/{program}/department', [ProgramController::class, 'department'])
                 ->whereUuid('program')->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])
                 ->name('programs.department');
 
-            // Approval: OLOI's queue, the Chair's status page, and the submit/approve/return buttons.
+            // Approval: the OLOI Approver's queue, the Chair's status page, and the submit/approve/return buttons.
             Route::get('/approvals', [ApprovalQueueController::class, 'index'])->middleware('can:curricula.approve')->name('approvals');
             Route::get('/approval-status', [ApprovalStatusController::class, 'index'])->middleware('can:curricula.view-assigned')->name('approval-status');
             Route::post('/{curriculum}/approval', [ApprovalActionController::class, 'store'])->middleware('throttle:curriculum-save')->name('approval');

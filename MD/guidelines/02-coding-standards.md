@@ -35,7 +35,8 @@ Group code first by module, then by the role that uses it. Use the same grouping
 | DTOs / page factories | `app/Data/Curriculum/`, `app/Factories/Curriculum/` | `CurriculumRecord.php` |
 | CAIS host models / module models | `app/Models/Cais/`, `app/Models/Curriculum/` | `Cais/Subject.php` |
 
-- Role folders: `Admin`, `Chair`, `Oloi`, and `Shared` for anything used by two or more roles. Don't add a role folder for a role that has no screens yet.
+- Role folders (controllers / views): `SuperAdmin` / `super-admin`, `OadAdmin` / `oad-admin`, `Oloi` / `oloi` (both OLOI roles), `Chair` / `chair`, and `Shared` / `shared` for anything two or more of those roles use. Don't add a role folder for a role that has nothing of its own yet (the OAD Admin has controllers but no page, so it has no views folder; the OLOI Viewer has neither).
+- A file goes in the folder of the role whose job it is. The Super Admin can also do the OAD Admin's and the OLOI Approver's work (`MD/31_Roles_and_Permissions.md`); that alone doesn't make a file `Shared`.
 - Namespace and folder names must match exactly, including letter case (`Curriculum\Chair`, not `curriculum\chair`). Windows doesn't notice a mismatch, but the Linux server's autoloader does.
 - Keep nesting shallow: module → role → class. Don't add deeper controller folders.
 

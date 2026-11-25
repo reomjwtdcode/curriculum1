@@ -12,13 +12,13 @@ Admin**, who can also do everything the OAD Admin can. Where this page says "Adm
   - `app/Services/Curriculum/Access/Roles.php` (`Roles::PERMISSIONS`), `database/seeders/CurriculumRoleSeeder.php`
   - `app/Services/Curriculum/Access/AccessScope.php` (`canEdit()` rejects Admin)
 - Version numbers
-  - `PUT /curricula/{curriculum}/version`: `app/Http/Controllers/Curriculum/Admin/VersionController.php`, `app/Http/Requests/Curriculum/VersionRequest.php`, `app/Data/Curriculum/VersionChange.php`, `app/Services/Curriculum/Revision/VersionService.php`
+  - `PUT /curricula/{curriculum}/version`: `app/Http/Controllers/Curriculum/SuperAdmin/VersionController.php`, `app/Http/Requests/Curriculum/VersionRequest.php`, `app/Data/Curriculum/VersionChange.php`, `app/Services/Curriculum/Revision/VersionService.php`
   - `resources/views/curriculum/shared/catalog/partials/version-controls.blade.php`
 - Deletion
-  - `DELETE /curricula/{curriculum}`: `app/Http/Controllers/Curriculum/Shared/RemovalController.php`, `app/Http/Requests/Curriculum/RemovalRequest.php`, `app/Services/Curriculum/Revision/RemovalService.php`
+  - `DELETE /curricula/{curriculum}`: `app/Http/Controllers/Curriculum/SuperAdmin/RemovalController.php`, `app/Http/Requests/Curriculum/RemovalRequest.php`, `app/Services/Curriculum/Revision/RemovalService.php`
   - `resources/views/curriculum/shared/catalog/partials/remove-button.blade.php`
 - Reset to Draft and remarks
-  - `POST /curricula/{curriculum}/review-management`: `app/Http/Controllers/Curriculum/Admin/ReviewManagementController.php`, `app/Http/Requests/Curriculum/ReviewManagementRequest.php`, `app/Data/Curriculum/ReviewChange.php`, `app/Services/Curriculum/Approval/ReviewManagement.php`
+  - `POST /curricula/{curriculum}/review-management`: `app/Http/Controllers/Curriculum/OadAdmin/ReviewManagementController.php`, `app/Http/Requests/Curriculum/ReviewManagementRequest.php`, `app/Data/Curriculum/ReviewChange.php`, `app/Services/Curriculum/Approval/ReviewManagement.php`
   - `resources/views/components/curriculum-remarks.blade.php`
 - Tests
   - `tests/Feature/CurriculumPublicationTest.php`, `CurriculumRemovalTest.php`, `CurriculumAccessTest.php`

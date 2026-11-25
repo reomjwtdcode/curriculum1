@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Curriculum\Admin;
+namespace App\Http\Controllers\Curriculum\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Curriculum\RespondsAfterSaving;
@@ -13,7 +13,7 @@ class VersionController extends Controller
 {
     use RespondsAfterSaving;
 
-    /** Admin sets or resets the version number of an approved curriculum. */
+    /** The Super Admin sets or resets the version number of an approved curriculum. */
     public function update(VersionRequest $request, string $curriculum, VersionService $versions): ModuleResponse|RedirectResponse
     {
         $versions->set($curriculum, $request->change());

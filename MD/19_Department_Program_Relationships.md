@@ -13,9 +13,9 @@ Which departments own or support each program, how that shows in the catalog, an
   - `app/Services/Curriculum/Access/AccessManager.php` (admin assigns a role + college + department)
   - `app/Services/Curriculum/Reference/ProgramRequestService.php` (`save()` records the requesting chair's department;
     `setDepartment()` lets the Super Admin change it; it was the Admin's job before Nov 25, 2026, MD/31)
-- Admin screens
-  - `app/Http/Controllers/Curriculum/Admin/AccessController.php`, `app/Http/Requests/Curriculum/AccessRequest.php`
-  - `resources/views/curriculum/admin/access/index.blade.php`
+- Super Admin screens
+  - `app/Http/Controllers/Curriculum/SuperAdmin/AccessController.php`, `app/Http/Requests/Curriculum/AccessRequest.php`
+  - `resources/views/curriculum/super-admin/access/index.blade.php`
   - Program request page: `ProgramController::department()`, `app/Http/Requests/Curriculum/ProgramDepartmentRequest.php`,
     `resources/views/curriculum/shared/programs/partials/department.blade.php` (route `curricula.programs.department`)
 - Migrations
