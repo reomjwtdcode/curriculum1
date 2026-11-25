@@ -34,10 +34,10 @@ One line per change, for the whole curriculum **series** (every version and prop
 | Approved by OLOI, waiting for CHED | OLOI | "With remarks" when remarks were given |
 | Approved by OLOI and CHED / Approved by CHED (recorded by OLOI) | OLOI | The official version number |
 | Returned by OLOI | OLOI | The reason, and "With remarks" |
-| Status reset to Draft by Admin, OLOI remark deleted by Admin | Admin | |
-| Version number changed | Admin | From and to |
-| OAD details changed | Admin, only when a value really changes | Old and new value |
-| Removed from the catalog | Admin | One line per removed version |
+| Status reset to Draft by Admin, OLOI remark deleted by Admin | OAD Admin or Super Admin (the labels still say "Admin") | |
+| Version number changed | Super Admin | From and to |
+| OAD details changed | OAD Admin or Super Admin, only when a value really changes | Old and new value |
+| Removed from the catalog | Super Admin | One line per removed version |
 | Semester note added / changed / removed | Department Chair, with an editor save while Draft or returned | The semester and the note text ([30_Semester_Comments.md](30_Semester_Comments.md)) |
 | Change log started | Once per series, when the migration ran | Earlier edits were not recorded |
 
@@ -50,8 +50,8 @@ One line per change, for the whole curriculum **series** (every version and prop
 - If someone saves a private working draft ("Save unfinished draft"):
   - Then nothing is logged. Those drafts are private until saved as a curriculum.
 - If OLOI gives remarks:
-  - Then the line says "With remarks (shown with the curriculum)". The remark text is **not** copied, because Admin can
-    delete a remark and a copy would keep it alive.
+  - Then the line says "With remarks (shown with the curriculum)". The remark text is **not** copied, because the OAD Admin
+    or Super Admin can delete a remark and a copy would keep it alive.
 - If a user's name changes later:
   - Then lines written after Nov 18, 2026 keep the name saved with them. Lines copied from older history look the name
     up by user ID; an unknown user shows as "User #ID".
@@ -68,10 +68,11 @@ because edits saved before then were never recorded and cannot be rebuilt.
 
 ## Who can see it
 
-- **Admin and OLOI:** every curriculum they can view.
+- **Every all-departments role** (Super Admin, OAD Admin, OLOI Approver, OLOI Viewer): every curriculum they can view.
 - **Department Chairs:** only curricula of their assigned programs.
 - **Anyone else** (for example a user with only the view-approved permission): no.
-- All of them can also download the PDF.
+- All of them except the OLOI Viewer can also download the PDF (it needs `curricula.download`:
+  `AccessScope::canDownloadChangeLog`, MD/31).
 - Rule: `AccessScope::canViewChangeLog` → `CurriculumPolicy::viewChangeLog` → Gate `view-change-log`.
 
 ## Where
@@ -92,5 +93,5 @@ because edits saved before then were never recorded and cannot be rebuilt.
 - `app/Services/Curriculum/Export/ChangeLogPdf.php`, `app/Http/Controllers/Curriculum/Shared/ChangeLogController.php`
 - Views: `resources/views/curriculum/shared/change-log/index.blade.php` (page), `pdf.blade.php` (PDF).
 - Writers: `ProposalStore::stage`, `RevisionService::save`, `ApprovalService::transition`, `ReviewManagement::update`,
-  `VersionService::set`, `OadDetailsService::save`, `RemovalService::remove`, `SemesterComments::save`.
+  `VersionService::set`, `OadDetailsService::save`, `RemovalService::remove`, `SemesterComments::sync`.
 - Tests: `tests/Feature/ChangeLogTest.php`, `tests/Unit/ChangeSummaryTest.php`.

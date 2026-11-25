@@ -7,14 +7,15 @@ project. Every idea is explained in plain words first, then shown with a small p
 
 - **Part 1** (sections 1–3): what the app does and the words it uses. Read this first.
 - **Part 2** (sections 4–6): how a web app like this works, from a click in the browser to the reply. Read this second.
-- **Parts 3–5** (sections 7–9): where the data lives, who may do what, and five walkthroughs that follow one action
+- **Parts 3–5** (sections 7–9): where the data lives, who may do what, and six walkthroughs that follow one action
   through the exact files.
 - **Parts 6–8** (sections 10–17): tests, how to change things safely, and reference tables to look things up.
 
 You do not need to memorize any of this. The trick is: **follow one action from start to end.** Every other action
 reuses the same parts.
 
-Related documents: feature rules are in `MD/19`, `MD/23`–`MD/26`, `MD/28`–`MD/30`. The database tables are drawn in
+Related documents: feature rules are in `MD/19`, `MD/23`–`MD/26`, `MD/28`–`MD/32` (roles in `MD/31`, the module's own
+login in `MD/32`). The database tables are drawn in
 `docs/curriculum-erd.md`. What changed and when is in `MD/27_Cleanup_Plan.md`, not here.
 
 ---
@@ -121,8 +122,8 @@ Most of the code is named after these words. Learn the first table; look up the 
 | **Active** | The version a program actually uses (`curriculum_versions.status = 1`). Not set by this app yet. | table `curriculum_versions` |
 | **Removed** | Hidden, but kept. To ask only for visible rows, add `->notRemoved()` to a query. | column `removed_at`; `Models/Cais/Concerns/CanBeRemoved` |
 | **Subject row types** | Each row's `entry_type` is **Checklist course** (a normal subject), **Elective slot** (a placeholder like `ITELEC 4___`) or **Elective option** (one of the choices for a slot; does not count toward unit totals). | inside `subjects` |
-| **Working draft** | A half-finished entry form saved with **Save unfinished draft**, so the Chair can continue later. Not a proposal yet. | table `curriculum_working_drafts`, class `Models/Curriculum/WorkingDraft` |
-| **Program request** | A Chair asking for a new program that is not in the manifest yet; OLOI reviews it. Once approved, it belongs to its **owning department** (the requesting chair's, changeable by Admin). | table `curriculum_program_requests`, class `Models/Curriculum/RequestedProgram` |
+| **Working draft** | A half-finished **new typed-in** entry form saved with **Save unfinished draft**, so the Chair can continue later. Not a proposal yet. (From a PDF import or a revision, the same button saves an unfinished *proposal* instead.) | table `curriculum_working_drafts`, class `Models/Curriculum/WorkingDraft` |
+| **Program request** | A Chair asking for a new program that is not in the manifest yet; OLOI reviews it. Once approved, it belongs to its **owning department** (the requesting chair's, changeable by the Super Admin). | table `curriculum_program_requests`, class `Models/Curriculum/RequestedProgram` |
 | **Mapping** | Which real CAIS program number (`course_id`) and major number (`major_id`) a manifest program belongs to. | `config/curriculum_publication.php`, `Reference/ProgramMappings` |
 | **CAIS host tables** | The university system's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`). This app writes to them **only** when a curriculum is approved. | `Models/Cais/` |
 | **Program of Study** | The CLSU-template PDF of the semester tables, in two versions: **For Submission to CHED** (the Contents Noted checklist, Waiting for CHED, with the Chair's semester comments in NOTE rows) and the **Final Version** (approved, with the date CHED noted the contents). | `Export/ProgramOfStudyPdf`, `Export/ProgramOfStudyVersion` |
@@ -178,7 +179,13 @@ door checks (signed in, allowed to use the module, allowed to create curricula).
 
 Middleware runs **before** the controller and can stop the request. This module uses:
 
-- `CurriculumAuthenticated` — are you signed in? If not: 401 (or, on a local computer, the role-preview page).
+- `CurriculumAuthenticated` — are you signed in? With the module's own login on (`CURRICULUM_OWN_LOGIN=true`,
+  `MD/32`): if not, the login page (JSON calls: 401), and a deactivated account is signed out. With it off: 401 (or,
+  on a local computer, the role-preview page).
+- `OwnLoginSession` — own login only: a session whose password was changed or reset elsewhere is signed out.
+- `EnsurePasswordChanged` — own login only: someone still using a temporary password is sent to Change password.
+- `OwnLoginOnly` — on the login, logout and password routes and the Super Admin's account tools: 404 while the own
+  login is off.
 - `can:…` — does your role have this permission? If not: **403 Forbidden**.
 - `throttle:…` — too many requests in a minute? Then: **429 Too Many Requests**.
 - Laravel's own: sessions (remembering who you are), the **CSRF check** (proves a form came from this site, not a
@@ -227,8 +234,9 @@ Line by line:
 - `$entries->saveManual(...)` — the real work happens in the service. It returns the new curriculum's ID.
 - `$this->savedDraft(...)` — the reply: open the saved curriculum, with the message "Draft proposal saved…".
 
-Controllers are in folders by role: `SuperAdmin/`, `OadAdmin/`, `Oloi/` (both OLOI roles), `Chair/`, and `Shared/` for
-actions several roles use. A file sits with the role whose job it is, even when the Super Admin can use it too.
+Controllers are in folders by role: `SuperAdmin/`, `OadAdmin/`, `Oloi/` (both OLOI roles), `Chair/`, `Account/`
+(signing in and your own password), and `Shared/` for actions several roles use. A file sits with the role whose job it
+is, even when the Super Admin can use it too.
 
 ### 4.5 The service: the kitchen
 
@@ -422,7 +430,7 @@ if (screen === "explorer") {
 | `approval` | `approval/approval-page.js` |
 | `programs` | `programs/program-page.js` |
 | `access` | `access/access-page.js` |
-| `static` | none (read-only pages such as the change log) |
+| `static` | none (read-only pages such as the change log, the login page and Change password) |
 
 The files are plain **ES modules**: one file `export`s a function, another `import`s it. There is no build step for
 JavaScript and no framework (no jQuery, Alpine or Livewire). Small reusable helpers live in `public/js/shared/`.
@@ -485,8 +493,8 @@ The app talks to **two database connections**:
 
 | Connection | What is on it | Migrations folder |
 |---|---|---|
-| The module's own (`curriculum_access.connection`) | Users, roles and permissions, program assignments, working drafts, program requests, majors | `database/migrations/` |
-| **CAIS**, the university system (`curriculum.connection`) | Proposals, publications, OAD details, change log, semester comments, **and** the university's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`, `curriculum_versions`) | `database/migrations/cais/` |
+| The module's own, **SQLite** (`database/curriculum-access.sqlite`; `curriculum_access.connection`) | Users (with the login fields, `MD/32`), roles and permissions, program assignments, working drafts, program requests, majors | `database/migrations/` |
+| **CAIS**, the university system, **MySQL** (database `admissions`; `curriculum.connection`) | Proposals, publications, OAD details, change log, semester comments, **and** the university's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`, `curriculum_versions`) | `database/migrations/cais/` |
 
 Models on the CAIS connection extend `CaisModel`, which picks the right connection by itself.
 
@@ -531,6 +539,9 @@ to empty (`null`) is refused, so a curriculum always has one.
   `curriculum_versions`). The proposal row stays and points to it (`official_record_id`).
 - A publication's content (subjects, outcomes, map) is never edited. A change makes a new proposal in the same
   series. Only Admin tools touch a publication, and only its status, remarks, version number or removal.
+- **One open proposal per series.** Proposals have a unique `open_series_id` column: it holds the series ID while the
+  proposal is open and is emptied on approval or removal, so the database itself refuses a second open proposal in
+  the same series.
 
 ### Files
 
@@ -625,7 +636,7 @@ Details: `MD/19_Department_Program_Relationships.md`.
 
 # Part 5 — Walkthroughs
 
-## 9. Five walkthroughs
+## 9. Six walkthroughs
 
 Open the files in this order and read **only the method named**. For each step ask: *what comes in, and what goes
 out?* Paths are relative to `app/` unless they start with `routes/`, `resources/` or `public/`.
@@ -727,12 +738,19 @@ for last.
 *In plain words:* editing an approved curriculum never changes it. It makes a **new proposal in the same series**,
 which goes through approval and becomes the next version.
 
+*Who may:* a Chair edits draft or returned curricula of their programs. Editing an **approved** one needs the extra
+permission `curricula.revise-approved` (`AccessScope::canEdit`), which no role has by default and the Access page cannot
+give yet (section 8). So today nobody starts a V2 unless that permission is given to a user by hand.
+
 1. `GET /curricula/{id}/edit` → `Shared/RevisionController::edit` → `Revision/RevisionService::editingRecord`. If the
    series already has an open proposal, you are sent to that one instead (one open proposal per series).
 2. The same editor opens (`PageFactory::revision`), but the form posts to `POST /curricula/{id}/revisions`.
 3. `Http/Requests/Curriculum/RevisionRequest` → `RevisionController::revise` → `RevisionService::save`. It locks the
-   row, checks `AccessScope::canEdit`, refuses if someone else saved in the meantime (`expectedRevision`), and stores
-   the new proposal.
+   row and checks `AccessScope::canEdit`. From an approved version, it refuses if the series already has an open
+   proposal or a newer approved version, then stores a **new proposal** (`revision_of` = the approved one). The same
+   method also saves corrections to a draft or returned proposal: it updates **that row**, and refuses a save from an
+   out-of-date window (`expectedRevision`, the proposal's `edit_count`). A returned curriculum needs a content change
+   before it can be submitted again; a save that only changes semester notes does not count.
 4. From here it is walkthrough C again. Approval gives it the next version (V2, V3…).
 
 ### E. Download the PDFs (and enter OAD details)
@@ -766,6 +784,31 @@ library), and sends the file.
 
 Full rules: `MD/23_Approved_PDF_Downloads.md`.
 
+### F. Sign in (the module's own login)
+
+*In plain words:* with `CURRICULUM_OWN_LOGIN=true`, people sign in with an email and a password from the Super Admin,
+and someone with a temporary password must choose their own first. With the switch off, these routes answer 404 and
+the CAIS session decides who is signed in.
+
+1. `routes/web.php` — the `OwnLoginOnly` group: `GET /login` → `Account/LoginController::create` → screen
+   `curriculum/shared/account/login.blade.php` (a page without the sidebar).
+2. `POST /login` → `Http/Requests/Curriculum/LoginRequest` (5 tries a minute per email and address, limiter
+   `curriculum-login`) → `LoginRequest::authenticate`: `User::findByEmail` (ignores capitals), then the password. A
+   wrong email and a wrong password get the same message; "deactivated" shows only after a correct password.
+3. `LoginController::store` signs in, starts a fresh session, writes a line with `Services/Curriculum/Access/AuthLog`
+   (`storage/logs/auth-YYYY-MM-DD.log`, never a password) and opens the page the person wanted.
+4. On every module page after that, three door checks run before `can:access-curricula` (section 4.2):
+   `CurriculumAuthenticated` (signs out a deactivated account), `OwnLoginSession` (ends a session whose password was
+   changed elsewhere) and `EnsurePasswordChanged` (a temporary password → `/account/password`).
+5. Change password: `PUT /account/password` → `Account/PasswordController::update` →
+   `Access/AccountManager::changeOwnPassword`.
+6. The Super Admin's account tools on Manage access: `POST /curricula/access/users`,
+   `PUT /curricula/access/{user}/password` and `PUT /curricula/access/{user}/status` → `SuperAdmin/AccountController`
+   → `AccountManager::create`, `resetPassword`, `setActive`. Roles stay with `SuperAdmin/AccessController` →
+   `Access/AccessManager`.
+
+Full rules: `MD/32_Login_and_Accounts.md`.
+
 ---
 
 # Part 6 — Tests
@@ -792,9 +835,12 @@ npm test                                                                      # 
 | `tests/Unit/` | One class on its own, or rules about the code itself (for example, no hand-typed statuses) |
 | `tests/js/` | The JavaScript helpers, run with Node |
 | `tests/Fixtures/` | Shared fake data (fictional curricula) |
+| `tests/Concerns/` | Shared test helpers (`OwnLogin` switches the module's own login on for one test) |
 
-**Tests never touch the real database.** `tests/TestCase.php` builds an empty, in-memory copy of the tables for every
-single test, and signs in as a Chair who is assigned every program. A test adds only the rows it needs.
+**Tests never touch the real database.** `tests/TestCase.php` points every real connection at a file that does not
+exist (so a test that forgets the copy fails loudly), builds an empty, in-memory copy of the tables for every single
+test, switches the module's own login off (login tests switch it on with `Tests\Concerns\OwnLogin`), and signs in as a
+Chair who is assigned every program. A test adds only the rows it needs.
 
 **Reading a real test** (`tests/Feature/CurriculumRateLimitTest.php`):
 
@@ -883,6 +929,8 @@ Rules of the project (from `CLAUDE.md` and `MD/guidelines/`):
 | "The page scripts could not be loaded" | The failed request in the Network tab | `index.blade.php` (`curriculum-js-base`), `View/Components/Curriculum/Scripts` |
 | "The request could not be completed" | `storage/logs/laravel.log` (newest entry at the bottom) | The service named in the error |
 | "Your session expired" (419) | Reload the page | The CSRF token in `index.blade.php` |
+| Every page sends you to Change password | Expected while you have a temporary password | `EnsurePasswordChanged`, `users.must_change_password` |
+| Signed out on your next click | Your password was changed or reset elsewhere, or the account was deactivated | `OwnLoginSession`, `CurriculumAuthenticated`, `storage/logs/auth-*.log` |
 | Wrong program or major choices | `Reference/ProgramManifest` (`entryOptions`) | `database/imports/clsu-programs.json`; the editor loads majors from `GET /curricula/majors` |
 | PDF filename rejected | `Validation/Filename` | The selected program and major |
 | PDF rows wrong | `Import/ProgramOfStudyExtractor` | The PDF's real layout |
@@ -906,8 +954,9 @@ app/
   Data/Curriculum/           DTOs: small typed boxes that carry values between classes (CurriculumRecord, ChecklistSubmission, PageData, …)
   Factories/Curriculum/      Page factories: gather everything a screen needs
   Http/
-    Controllers/Curriculum/  SuperAdmin/, OadAdmin/, Oloi/, Chair/ = one role's work; Shared/ = used by several roles
-    Middleware/              Door checks (CurriculumAuthenticated, …)
+    Controllers/Curriculum/  SuperAdmin/, OadAdmin/, Oloi/, Chair/ = one role's work; Shared/ = used by several roles;
+                             Account/ = signing in and your own password
+    Middleware/              Door checks (CurriculumAuthenticated, OwnLoginSession, EnsurePasswordChanged, OwnLoginOnly)
     Requests/Curriculum/     Form Requests: input rules only
     Resources/Curriculum/    ModuleResponse: the JSON reply shape
   Models/
@@ -916,7 +965,8 @@ app/
   Policies/                  CurriculumPolicy: forwards to AccessScope
   Providers/                 Start-up settings: Gates, rate limits, pagination (AppServiceProvider); Policy registration (AuthServiceProvider)
   Services/Curriculum/
-    Access/                  Roles, AccessScope (all record-level permission rules), AccessManager
+    Access/                  Roles, AccessScope (all record-level permission rules), AccessManager (roles),
+                             AccountManager (accounts of the own login), AuthLog (sign-in records)
     Approval/                Submit/approve/return, statuses, remarks, review resets, the approval lists, semester comments
     Catalog/                 Loading, filtering and comparing curricula for the main page
     ChangeLog/               The change log: writing a line, the edit summary, the page/PDF data
@@ -939,7 +989,7 @@ public/fonts/, public/images/  PDF fonts and the CLSU letterhead and seal
 resources/css/app.css        Styles (Tailwind plus shared classes and colours)
 resources/views/
   index.blade.php            The page shell every screen uses
-  curriculum/{admin,chair,oloi,shared}/   Screens, grouped like the controllers
+  curriculum/{chair,oloi,shared,super-admin}/   Screens, grouped like the controllers
   components/                Blade components: curriculum/ (<x-curriculum.status>, …) and ui/{forms,notifications}/
   vendor/pagination/         This app's pagination templates (numbered, previous-next)
 routes/web.php               Every URL of the module
@@ -986,7 +1036,7 @@ This module will be merged into the university's CAIS system. These parts still 
 
 | Decision | Files | Still needs confirmation |
 |---|---|---|
-| Signed-in user | `CurriculumAuthenticated`, `Models/User`, `config/auth.php` | How CAIS supplies the logged-in user |
+| Signed-in user | `CurriculumAuthenticated`, `Models/User`, `config/auth.php` | How CAIS supplies the logged-in user (until then, the module's own login can stand in: `MD/32`) |
 | Roles and permissions | `AppServiceProvider`, `AccessScope`, `CurriculumPolicy`, `Roles`, `config/curriculum_access.php` | The real CAIS role/permission names |
 | Database connections | `config/database.php`, `config/curriculum.php` | The target connections and schema |
 | College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | The official IDs, including majors |

@@ -63,7 +63,8 @@ Which departments own or support each program, how that shows in the catalog, an
   - Then the **Browse by college** sidebar list and the **College** and department filters are hidden on every tab;
     they filter by **Program** only, which lists just their programs. Rule: `AccessScope::seesOwnDepartmentOnly()`.
   - Then `college` and `department` values in the URL are ignored, so an old link cannot apply a hidden filter.
-  - Admin, OLOI, chairs with view-approved, and chairs without a department keep both filters.
+  - The all-departments roles (Super Admin, OAD Admin, OLOI Approver, OLOI Viewer), chairs with view-approved, and
+    chairs without a department keep both filters.
 - If any user opens a workspace page (Nov 24, 2026):
   - Then the top bar shows, under their name, the department they work as: `<department> · <college>` for a chair
     with a department, `<role> · All departments` for Super Admin, OAD Admin, OLOI Approver and OLOI Viewer (since
@@ -75,7 +76,7 @@ Which departments own or support each program, how that shows in the catalog, an
 - If a department has no links:
   - Then it can be selected but grants no programs.
 - If an existing account had program access before departments existed:
-  - Then it keeps that access until an admin selects a department and saves. No department is guessed.
+  - Then it keeps that access until the Super Admin selects a department and saves. No department is guessed.
 ### Requested programs (decided by the project lead, Nov 23, 2026)
 
 - If a department chair requests a new program:
@@ -84,21 +85,23 @@ Which departments own or support each program, how that shows in the catalog, an
     chairs assigned to the department later. Chairs of other departments do not.
   - Then the catalog shows that department in the curriculum overview and the department filter.
 - If a chair without a department (an explicit program list) requests a program:
-  - Then no department owns it until Admin sets one.
+  - Then no department owns it until the Super Admin sets one.
 - If the author changes the request's college while editing:
   - Then the owning department is cleared (a department in another college cannot own it).
-- If Admin opens **Program requests** (sidebar link, shown to Admin since Nov 23, 2026) and then a request:
-  - Then an **Owning department** form lists only that college's departments. Admin can change it at any status; chairs and
-    OLOI see the name, or "No department yet". Changes are not written to the request's review history.
-  - Then a department from another college, or an empty choice, is refused (422); a non-Admin is refused (403).
+- If the Super Admin opens **Program requests** (sidebar link) and then a request:
+  - Then an **Owning department** form lists only that college's departments. The Super Admin can change it at any
+    status (`can:curricula.manage-access`); everyone else sees the name, or "No department yet". Changes are not
+    written to the request's review history.
+  - Then a department from another college, or an empty choice, is refused (422); anyone else is refused (403).
 - If the owning department is empty or no longer in the inventory:
-  - Then no department chair gets the program, and the approved page says Admin must set the owning department.
+  - Then no department chair gets the program, and the approved page says Admin must set the owning department (the
+    screen text still says "Admin"; it is the Super Admin's job).
 - If a chair has an explicit program list (no department):
   - Then they keep the earlier rule: every approved requested program in their colleges.
 
 ## Sequences (Typical Flow)
 
-1. Admin opens Access, picks a user, role Department Chair, college, then department, and saves.
+1. The Super Admin opens Manage access, picks a user, role Department Chair, college, then department, and saves.
 2. The chair signs in and sees only the department's programs in the entry dropdowns, the catalog and Approval Status.
 3. When the inventory gains a program for that department, the chair sees it without being reassigned.
 
