@@ -75,7 +75,7 @@ class SemesterCommentsTest extends TestCase
     {
         $chair = auth()->user();
         $id = $this->submittableDraft([$this->bsitRow(), $this->bsitRow(['code' => 'IT 1200', 'title' => 'Programming 1', 'semester' => 2])]);
-        $oloi = $this->user(Roles::OLOI, 'Olivia OLOI');
+        $oloi = $this->user(Roles::OLOI_APPROVER, 'Olivia OLOI');
         $other = $this->user(Roles::CHAIR, 'Other chair');
         $other->curriculumPrograms()->create(['program_key' => 'bachelor-of-science-in-agriculture']);
 

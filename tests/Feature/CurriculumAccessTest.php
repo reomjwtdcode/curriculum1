@@ -49,9 +49,9 @@ class CurriculumAccessTest extends TestCase
     public function test_role_matrix_and_program_scoping_are_enforced(): void
     {
         $access = app(AccessScope::class);
-        $admin = $this->user(Roles::ADMIN);
+        $admin = $this->user(Roles::OAD_ADMIN);
         $chair = $this->user(Roles::CHAIR);
-        $oloi = $this->user(Roles::OLOI);
+        $oloi = $this->user(Roles::OLOI_APPROVER);
         $program = 'bachelor-of-science-in-agriculture';
         $draft = ['program_id' => $program, 'approval_status' => 'draft'];
         $approved = [...$draft, 'approval_status' => 'approved'];
@@ -62,15 +62,20 @@ class CurriculumAccessTest extends TestCase
             $this->assertTrue($access->canView($admin, $record));
             $this->assertFalse($access->canEdit($admin, $record));
         }
-        $this->assertTrue($admin->can('curricula.manage-version'));
-        $this->assertTrue($admin->can('curricula.remove'));
+        // Nov 25: versions and deletion moved from the OAD Admin to the Super Admin (MD/31).
+        $superAdmin = $this->user(Roles::SUPER_ADMIN);
+        $this->assertFalse($admin->can('curricula.manage-version'));
+        $this->assertFalse($admin->can('curricula.remove'));
+        $this->assertTrue($superAdmin->can('curricula.manage-version'));
+        $this->assertTrue($superAdmin->can('curricula.remove'));
+        $this->assertFalse($access->canCreate($superAdmin, $program));
         $this->assertFalse($admin->can('import-curricula'));
         $this->assertFalse($admin->can('manage-curriculum-drafts'));
         $this->assertFalse($access->canCreate($admin, $program));
         $this->assertTrue($access->canView($oloi, $draft));
         $this->assertFalse($access->canEdit($oloi, $draft));
         $this->assertFalse($access->canCreate($chair, $program));
-        app(AccessManager::class)->assign($admin, $chair, Roles::CHAIR, [$program]);
+        app(AccessManager::class)->assign($superAdmin, $chair, Roles::CHAIR, [$program]);
         $this->assertTrue($access->canCreate($chair, $program));
         $this->assertTrue($access->canEdit($chair, $draft));
         $this->assertFalse($access->canEdit($chair, [...$draft, 'approval_status' => 'submitted']));
@@ -83,11 +88,11 @@ class CurriculumAccessTest extends TestCase
     public function test_guests_and_non_creators_cannot_use_entry_endpoints(): void
     {
         $this->getJson('/')->assertUnauthorized();
-        $this->actingAs($this->user(Roles::OLOI))->get('/curricula/create')->assertForbidden();
-        $this->actingAs($this->user(Roles::ADMIN))->postJson('/curricula/manual', [])->assertForbidden();
+        $this->actingAs($this->user(Roles::OLOI_APPROVER))->get('/curricula/create')->assertForbidden();
+        $this->actingAs($this->user(Roles::OAD_ADMIN))->postJson('/curricula/manual', [])->assertForbidden();
         $this->actingAs($this->user(Roles::CHAIR))->get('/curricula/access')->assertForbidden();
         $this->get('/curricula/approvals')->assertForbidden();
-        $this->actingAs($this->user(Roles::ADMIN))->get('/curricula/approvals')->assertForbidden();
+        $this->actingAs($this->user(Roles::OAD_ADMIN))->get('/curricula/approvals')->assertForbidden();
         $this->get('/curricula/approval-status')->assertForbidden();
     }
 
@@ -100,7 +105,7 @@ class CurriculumAccessTest extends TestCase
 
     public function test_unfinished_drafts_allow_missing_subject_values_but_enforce_ownership(): void
     {
-        $admin = $this->user(Roles::ADMIN);
+        $admin = $this->user(Roles::SUPER_ADMIN);
         $chair = $this->user(Roles::CHAIR);
         $other = $this->user(Roles::CHAIR);
         $program = 'bachelor-of-science-in-agriculture';
@@ -119,15 +124,45 @@ class CurriculumAccessTest extends TestCase
 
     public function test_admin_access_page_renders_and_chair_cannot_assign_roles(): void
     {
-        $admin = $this->user(Roles::ADMIN);
+        $admin = $this->user(Roles::SUPER_ADMIN);
         $chair = $this->user(Roles::CHAIR);
         $this->actingAs($admin)->get('/curricula/access')->assertOk()->assertSee('Curriculum access');
-        $this->actingAs($chair)->put('/curricula/access/'.$chair->id, ['role' => Roles::ADMIN])->assertForbidden();
+        $this->actingAs($chair)->put('/curricula/access/'.$chair->id, ['role' => Roles::OAD_ADMIN])->assertForbidden();
+    }
+
+    public function test_only_the_super_admin_manages_access(): void
+    {
+        $person = $this->user(Roles::CHAIR);
+        $this->actingAs($this->user(Roles::OAD_ADMIN))->get('/curricula/access')->assertForbidden();
+        $this->put('/curricula/access/'.$person->id, ['role' => Roles::OLOI_VIEWER])->assertForbidden();
+        $this->actingAs($this->user(Roles::SUPER_ADMIN))->get('/curricula/access')->assertOk();
+        $this->put('/curricula/access/'.$person->id, ['role' => Roles::OLOI_VIEWER])->assertRedirect();
+        $this->assertSame([Roles::OLOI_VIEWER], $person->fresh()->getRoleNames()->all());
+    }
+
+    public function test_a_super_admin_cannot_change_their_own_role(): void
+    {
+        $super = $this->user(Roles::SUPER_ADMIN);
+        $this->actingAs($super)->putJson('/curricula/access/'.$super->id, ['role' => Roles::OAD_ADMIN])
+            ->assertStatus(422); // The JSON error handler hides abort messages; the role stays.
+        $this->put('/curricula/access/'.$super->id, ['role' => Roles::OLOI_VIEWER])->assertStatus(422);
+        $this->assertTrue($super->fresh()->hasRole(Roles::SUPER_ADMIN));
+    }
+
+    public function test_the_access_page_lists_the_five_roles_with_their_descriptions(): void
+    {
+        $html = $this->actingAs($this->user(Roles::SUPER_ADMIN))->get('/curricula/access')->assertOk();
+        foreach (Roles::DESCRIPTIONS as $role => $description) {
+            $html->assertSee('<option value="'.$role.'"', false)
+                ->assertSee('data-description="'.e($description).'"', false)
+                ->assertSee('<dt class="text-cobra-green font-semibold">'.$role.'</dt>', false);
+        }
+        $html->assertDontSee('>ADMIN<', false)->assertDontSee('OLOI can view and review');
     }
 
     public function test_department_assignment_includes_both_roles_and_replaces_previous_access(): void
     {
-        $admin = $this->user(Roles::ADMIN);
+        $admin = $this->user(Roles::SUPER_ADMIN);
         $chair = $this->user(Roles::CHAIR);
         $url = '/curricula/access/'.$chair->id;
         $this->actingAs($admin)->putJson($url, ['role' => Roles::CHAIR])->assertUnprocessable();
@@ -158,7 +193,7 @@ class CurriculumAccessTest extends TestCase
         $this->actingAs($admin)->putJson($url, ['role' => Roles::CHAIR, 'college' => 'engineering', 'department' => 'engineering:engineering-science'])->assertUnprocessable();
         $this->put($url, ['role' => Roles::CHAIR, 'college' => 'science', 'department' => 'science:ctmrd'])->assertRedirect();
         $this->assertSame(0, $chair->curriculumPrograms()->count());
-        $this->put($url, ['role' => Roles::ADMIN])->assertRedirect();
+        $this->put($url, ['role' => Roles::OAD_ADMIN])->assertRedirect();
         $this->assertNull($chair->fresh()->curriculum_department_key);
         $this->assertSame(0, $chair->curriculumPrograms()->count());
     }
@@ -190,9 +225,9 @@ class CurriculumAccessTest extends TestCase
         // The final approval saves the date CHED noted the contents with the OAD details.
         (require database_path('migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php'))->up();
         (require database_path('migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php'))->up();
-        $admin = $this->user(Roles::ADMIN);
+        $admin = $this->user(Roles::SUPER_ADMIN);
         $chair = $this->user(Roles::CHAIR);
-        $oloi = $this->user(Roles::OLOI);
+        $oloi = $this->user(Roles::OLOI_APPROVER);
         $program = 'bachelor-of-science-in-agriculture';
         app(AccessManager::class)->assign($admin, $chair, Roles::CHAIR, [$program]);
         $curriculum = \App\Models\Cais\Curriculum::create([]);

@@ -76,6 +76,7 @@ class PermissionChecksTest extends TestCase
         $this->assertSame(array_values(array_unique($all)), $all);
         $this->assertContains('curricula.approve', $all);
         $this->assertContains('curricula.manage-oad-details', $all);
+        $this->assertContains('curricula.download', $all);
         $this->assertContains('curricula.view-approved', $all);
         $this->assertContains('curricula.revise-approved', $all);
     }

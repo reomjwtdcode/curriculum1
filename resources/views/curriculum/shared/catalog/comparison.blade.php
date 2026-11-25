@@ -5,7 +5,7 @@
     <p class="mt-2 text-sm leading-relaxed text-muted">Compare versions within an effective year, across effective years, or across programs.</p>
     <div class="mt-5 grid gap-5 md:grid-cols-2">
         @foreach (['left' => 'Reference curriculum', 'right' => 'Comparison curriculum'] as $side => $label)
-            @if (auth()->user()->hasAnyRole(['ADMIN', 'OLOI']))
+            @if (auth()->user()->can('curricula.view-all'))
                 @php
                     $searchableOptions = $comparisonOptions->flatMap(fn ($options, $programName) => $options
                         ->reject(fn ($item) => $side === 'right' && $item['id'] === $left)

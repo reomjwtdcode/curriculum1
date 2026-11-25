@@ -27,7 +27,7 @@ class RequestedProgramOwnershipTest extends TestCase
     {
         parent::setUp();
         $this->admin = User::factory()->create();
-        $this->admin->assignRole(Roles::ADMIN);
+        $this->admin->assignRole(Roles::SUPER_ADMIN);
     }
 
     public function test_migration_fills_the_authors_department_only_within_the_requests_college(): void
@@ -170,7 +170,7 @@ class RequestedProgramOwnershipTest extends TestCase
         $chair = $this->departmentChair('agriculture:animal-science');
         $program = $this->requestedProgram($chair, 'agriculture', 'agriculture:animal-science');
         $oloi = User::factory()->create();
-        $oloi->assignRole(Roles::OLOI);
+        $oloi->assignRole(Roles::OLOI_APPROVER);
 
         foreach ([$chair, $oloi] as $user) {
             $this->actingAs($user)

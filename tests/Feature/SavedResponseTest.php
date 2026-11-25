@@ -17,7 +17,7 @@ class SavedResponseTest extends TestCase
     {
         $chair = User::create(['name' => 'Other chair', 'email' => 'other@example.test', 'password' => 'unused-test-password']);
         $chair->assignRole(Roles::CHAIR);
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::SUPER_ADMIN]);
 
         $this->put('/curricula/access/'.$chair->id, ['role' => Roles::CHAIR, 'college' => 'agriculture', 'department' => 'agriculture:agri-management'])
             ->assertStatus(303)
@@ -29,7 +29,7 @@ class SavedResponseTest extends TestCase
     {
         Storage::fake('local');
         $id = $this->publishApproved([$this->bsitRow()]);
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
 
         $this->putJson('/curricula/'.$id.'/oad-details', ['bor_resolution' => '43-2024'])
             ->assertOk()
@@ -42,7 +42,7 @@ class SavedResponseTest extends TestCase
     {
         Storage::fake('local');
         $id = $this->publishApproved([$this->bsitRow()]);
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
 
         $this->put('/curricula/'.$id.'/oad-details', ['bor_resolution' => '43-2024'])
             ->assertStatus(303)

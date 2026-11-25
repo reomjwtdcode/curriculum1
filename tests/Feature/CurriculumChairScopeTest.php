@@ -32,7 +32,7 @@ class CurriculumChairScopeTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        $this->admin = $this->user(Roles::ADMIN);
+        $this->admin = $this->user(Roles::SUPER_ADMIN);
         $this->chair = $this->user(Roles::CHAIR);
         // Assigned by department, before the new program exists.
         app(AccessManager::class)->assignDepartment($this->admin, $this->chair, Roles::CHAIR, 'agriculture', self::DEPARTMENT);
@@ -104,7 +104,7 @@ class CurriculumChairScopeTest extends TestCase
         }
 
         // Admin, OLOI, and a chair without a department (an explicit program list) keep both filters.
-        foreach ([$this->admin, $this->user(Roles::OLOI), $listChair] as $user) {
+        foreach ([$this->admin, $this->user(Roles::OLOI_APPROVER), $listChair] as $user) {
             $html = $this->actingAs($user)->get('/')->assertOk()->getContent();
             $this->assertStringContainsString('college-caption', $html);
             $this->assertStringContainsString('id="college"', $html);
@@ -116,7 +116,7 @@ class CurriculumChairScopeTest extends TestCase
     {
         $listChair = auth()->user(); // Tests\TestCase chair: explicit program list, no department.
         $listChair->curriculumPrograms()->where('program_key', 'bachelor-of-science-in-agriculture')->delete();
-        $users = [$this->chair, $listChair, $this->user(Roles::OLOI), $this->admin, null];
+        $users = [$this->chair, $listChair, $this->user(Roles::OLOI_APPROVER), $this->admin, null];
         $programs = collect(app(ProgramManifest::class)->reference()['programs'])->pluck('id')->take(12)->all();
         $records = [];
         foreach ($programs as $index => $program) {

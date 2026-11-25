@@ -38,7 +38,7 @@ class CurriculumPageLayoutTest extends TestCase
     {
         $id = $this->publishApproved([$this->bsitRow()]);
         $admin = User::factory()->create();
-        $admin->assignRole(Roles::ADMIN);
+        $admin->assignRole(Roles::SUPER_ADMIN);
         $html = $this->actingAs($admin)->get('/?curriculum='.$id.'&scope=all')->assertOk()->getContent();
 
         $this->assertInOrder($html, [

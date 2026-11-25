@@ -46,13 +46,16 @@ class WorkspaceScopeLabelTest extends TestCase
         $this->assertSame('Department Chair · Assigned programs', $this->scopeLabel());
     }
 
-    public function test_admin_and_oloi_see_all_departments(): void
+    public function test_every_all_departments_role_names_itself(): void
     {
-        $this->actingAs($this->userWithRole(Roles::ADMIN, 'admin'));
-        $this->assertSame('Admin · All departments', $this->scopeLabel());
-
-        $this->actingAs($this->userWithRole(Roles::OLOI, 'oloi'));
-        $this->assertSame('OLOI · All departments', $this->scopeLabel());
+        $roles = [
+            Roles::SUPER_ADMIN => 'super-admin', Roles::OAD_ADMIN => 'admin',
+            Roles::OLOI_APPROVER => 'oloi', Roles::OLOI_VIEWER => 'oloi-viewer',
+        ];
+        foreach ($roles as $role => $key) {
+            $this->actingAs($this->userWithRole($role, $key));
+            $this->assertSame($role.' · All departments', $this->scopeLabel());
+        }
     }
 
     private function chair(string $department): User

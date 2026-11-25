@@ -32,11 +32,8 @@ export function initializeAccess() {
             assignments.disabled = !chair;
             college.required = chair;
             department.required = chair;
-            help.textContent = {
-                ADMIN: "ADMIN can view approved curricula across all colleges and departments. No program assignments are needed.",
-                OLOI: "OLOI can view and review curricula across all colleges and departments. No program assignments are needed.",
-                "Department Chair": "Choose the college and department whose primary and supporting programs this chair can access.",
-            }[role.value] ?? "Choose a module role.";
+            // Each role option carries its description (Roles::DESCRIPTIONS), so the texts live in one place.
+            help.textContent = role.selectedOptions[0]?.dataset.description || "Choose a module role.";
         }
         role.addEventListener("change", update);
         update();

@@ -151,18 +151,18 @@ class CurriculumDownloadTest extends TestCase
         $this->changeSavedRecord($this->id, $changes);
     }
 
-    public function test_oloi_views_but_cannot_download(): void
+    public function test_oloi_viewer_views_but_cannot_download(): void
     {
-        auth()->user()->syncRoles([Roles::OLOI]);
+        auth()->user()->syncRoles([Roles::OLOI_VIEWER]);
         $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('Computing &amp; Society', false)
             ->assertDontSee('Download Program of Study (PDF)');
         $this->get('/curricula/'.$this->id.'/download')->assertForbidden();
     }
 
-    public function test_admin_and_chairs_download_the_program_of_study_and_see_the_action(): void
+    public function test_admins_oloi_approver_and_chairs_download_the_program_of_study_and_see_the_action(): void
     {
         $this->record(['version' => 1]);
-        foreach ([Roles::CHAIR, Roles::ADMIN] as $role) {
+        foreach ([Roles::CHAIR, Roles::OAD_ADMIN, Roles::OLOI_APPROVER, Roles::SUPER_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('download>Download Program of Study (PDF)', false);
             $response = $this->get('/curricula/'.$this->id.'/download')->assertOk()
@@ -191,7 +191,7 @@ class CurriculumDownloadTest extends TestCase
 
     public function test_unapproved_records_and_proposals_are_never_downloadable(): void
     {
-        foreach ([Roles::CHAIR, Roles::ADMIN, Roles::OLOI] as $role) {
+        foreach ([Roles::CHAIR, Roles::OAD_ADMIN, Roles::OLOI_APPROVER] as $role) {
             auth()->user()->syncRoles([$role]);
             foreach (['draft', 'submitted', 'returned'] as $status) {
                 $this->record(['approval_status' => $status]);
@@ -208,7 +208,7 @@ class CurriculumDownloadTest extends TestCase
     {
         auth()->user()->curriculumPrograms()->delete();
         $this->get('/curricula/'.$this->id.'/download')->assertNotFound();
-        auth()->user()->syncRoles([Roles::OLOI]);
+        auth()->user()->syncRoles([Roles::OLOI_APPROVER]);
         $this->record(['removed_at' => now()->toIso8601String()]);
         $this->get('/curricula/'.$this->id.'/download')->assertNotFound();
         $this->get('/curricula/manual-'.str_repeat('f', 64).'/download')->assertNotFound();

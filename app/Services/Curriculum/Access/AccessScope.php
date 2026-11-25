@@ -47,7 +47,8 @@ class AccessScope
     /**
      * The line under the user's name in the workspace top bar: which department the user works as (Nov 24).
      * - A chair with a department: "<department> · <college>".
-     * - Admin or OLOI (they see every department): "Admin · All departments", "OLOI · All departments".
+     * - Super Admin, OAD Admin, OLOI Approver or OLOI Viewer (they see every department): "<role> · All departments",
+     *   for example "OAD Admin · All departments".
      * - A chair with an explicit program list, or whose department is no longer in the program list:
      *   "Department Chair · Assigned programs".
      * Null for a user without curriculum access. Describes the scope only; it decides nothing.
@@ -64,7 +65,7 @@ class AccessScope
             return $department['name'].' · '.$department['college_name'];
         }
         if ($user->can('curricula.view-all')) {
-            $role = $user->hasRole(Roles::ADMIN) ? 'Admin' : ($user->hasRole(Roles::OLOI) ? Roles::OLOI : null);
+            $role = collect(Roles::ALL_DEPARTMENTS)->first(fn (string $role) => $user->hasRole($role));
 
             return ($role !== null ? $role.' · ' : '').'All departments';
         }
@@ -244,8 +245,9 @@ class AccessScope
     }
 
     /**
-     * Program of Study and OAD Checklist PDFs: approved, non-proposal records the user can view,
-     * for Admin (OAD) and Department Chairs only. OLOI views records but does not download them.
+     * Program of Study (Final Version) and OAD Checklist PDFs: approved, non-proposal records the user can view, for
+     * users with curricula.download (Super Admin, OAD Admin, OLOI Approver, Department Chairs). The OLOI Viewer views
+     * records but downloads nothing (MD/31).
      */
     public function canDownload(?User $user, CurriculumRecord|array $record): bool
     {
@@ -254,12 +256,12 @@ class AccessScope
         return $record->status === ApprovalStatus::APPROVED
             && ! $record->isProposal
             && $this->canView($user, $record)
-            && $user->hasAnyRole([Roles::ADMIN, Roles::CHAIR]);
+            && $user->can('curricula.download');
     }
 
     /**
      * The Program of Study sent to CHED (the Contents Noted checklist): only while the curriculum is Waiting for
-     * CHED, for OLOI (who sends it), Admin (OAD) and Department Chairs, the Chairs only for their programs.
+     * CHED, for users with curricula.download (the OLOI Approver sends it), Chairs only for their programs.
      */
     public function canDownloadChedSubmission(?User $user, CurriculumRecord|array $record): bool
     {
@@ -267,21 +269,28 @@ class AccessScope
 
         return $record->status === ApprovalStatus::AWAITING_CHED
             && $this->canView($user, $record)
-            && $user->hasAnyRole([Roles::OLOI, Roles::ADMIN, Roles::CHAIR]);
+            && $user->can('curricula.download');
     }
 
     /**
-     * The change log (page and PDF) of a record's series: Admin and OLOI for every curriculum they can view,
+     * The change log page of a record's series: every all-departments role (view-all) for every curriculum, and
      * Department Chairs only for their assigned programs. Others (for example view-approved alone) cannot.
      */
     public function canViewChangeLog(?User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);
-        if (! $this->canView($user, $record) || ! $user->hasAnyRole([Roles::ADMIN, Roles::OLOI, Roles::CHAIR])) {
+        if (! $this->canView($user, $record)) {
             return false;
         }
 
-        return ! $user->hasRole(Roles::CHAIR) || $this->assigned($user, $this->program($record));
+        return $user->can('curricula.view-all')
+            || ($user->hasRole(Roles::CHAIR) && $this->assigned($user, $this->program($record)));
+    }
+
+    /** The change log PDF: whoever sees the change log page and may download (not the OLOI Viewer). */
+    public function canDownloadChangeLog(?User $user, CurriculumRecord|array $record): bool
+    {
+        return $this->canViewChangeLog($user, $record) && $user->can('curricula.download');
     }
 
     /**
@@ -310,11 +319,14 @@ class AccessScope
                 || ($record->status === ApprovalStatus::AWAITING_CHED && $this->canView($user, $record)));
     }
 
-    /** Whether the user may edit this record (drafts/returned for assigned Chairs, approved ones with the revise permission). */
+    /**
+     * Whether the user may edit this record (drafts/returned for assigned Chairs, approved ones with the revise
+     * permission). Never the OAD Admin or the Super Admin.
+     */
     public function canEdit(?User $user, CurriculumRecord|array $record): bool
     {
         $record = CurriculumRecord::from($record);
-        if (! $this->canView($user, $record) || $user->hasRole(Roles::ADMIN)) {
+        if (! $this->canView($user, $record) || $user->hasAnyRole([Roles::OAD_ADMIN, Roles::SUPER_ADMIN])) {
             return false;
         }
         if ($record->status === ApprovalStatus::APPROVED) {

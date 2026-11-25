@@ -2,6 +2,11 @@
 
 Added Nov 18, 2026, from the project lead's meeting notes.
 
+**Roles (Nov 25, 2026):** "OLOI" below means whoever may make OLOI's decisions: the **OLOI Approver** and the **Super
+Admin** (`curricula.approve` / `curricula.return`). The **OLOI Viewer** sees the curricula and their history but makes no
+decision and has no approvals queue (`MD/31_Roles_and_Permissions.md`). The change log records who decided and their
+role.
+
 CHED reviews curricula too, but **CHED is not a user of this system**. OLOI sends the checklist to CHED
 outside the system and records CHED's decision here.
 
@@ -47,8 +52,9 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
   - Then it has no reason, and none is shown.
 - If a curriculum is Waiting for CHED:
   - Then nobody can edit it, and the Final Version of the Program of Study and the OAD Checklist cannot be downloaded.
-  - Then OLOI, Admin and the program's Chair can download the **Program of Study for CHED submission** (the Contents
-    Noted checklist), and Admin can enter the BOR Resolution No. it prints (`MD/23_Approved_PDF_Downloads.md`,
+  - Then everyone with `curricula.download` (Super Admin, OAD Admin, OLOI Approver, the program's Chair) can download
+    the **Program of Study for CHED submission** (the Contents Noted checklist), and the OAD Admin can enter the BOR
+    Resolution No. it prints (`MD/23_Approved_PDF_Downloads.md`,
     changed Nov 24, 2026).
 - If OLOI chooses **Approved by OLOI and CHED** or **Approved by CHED**:
   - Then OLOI must enter the **date CHED noted the contents** (a valid date, not after today). It is saved with the OAD

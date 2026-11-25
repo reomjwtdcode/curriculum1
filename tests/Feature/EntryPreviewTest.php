@@ -209,7 +209,7 @@ class EntryPreviewTest extends TestCase
 
     public function test_preview_needs_the_editor_permission(): void
     {
-        foreach ([Roles::OLOI, Roles::ADMIN] as $role) {
+        foreach ([Roles::OLOI_APPROVER, Roles::OAD_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->components($this->componentsPayload())->assertForbidden();
         }

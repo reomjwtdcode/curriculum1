@@ -8,9 +8,11 @@
         :back="route('curricula.index', ['curriculum' => $id, 'scope' => 'all'])"
         back-label="Back to the curriculum"
     >
-        <x-slot:actions>
-            <a class="button-secondary" href="{{ route('curricula.change-log.download', $id) }}" download>Download change log (PDF)</a>
-        </x-slot:actions>
+        @if ($canDownload)
+            <x-slot:actions>
+                <a class="button-secondary" href="{{ route('curricula.change-log.download', $id) }}" download>Download change log (PDF)</a>
+            </x-slot:actions>
+        @endif
     </x-ui.layout.page-header>
     @if ($entries->isEmpty())
         <section class="panel p-5 sm:p-6">

@@ -15,10 +15,10 @@ class ChangeLogPdf
     ) {
     }
 
-    /** Builds the change log PDF of the curriculum's series (same access rule as the page). */
+    /** Builds the change log PDF of the curriculum's series (the page's rule plus curricula.download). */
     public function make(string $id): PdfDocument
     {
-        $sheet = $this->sheet->for($id);
+        $sheet = $this->sheet->for($id, 'downloadChangeLog');
         $pdf = $this->support->dompdf();
         $pdf->setPaper('A4', 'landscape');
         $pdf->loadHtml(view('curriculum.shared.change-log.pdf', [

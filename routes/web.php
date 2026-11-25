@@ -58,7 +58,7 @@ Route::middleware([CurriculumAuthenticated::class, 'can:access-curricula'])
 
             // PDF downloads, checked per record: AccessScope::canDownload (Program of Study Final Version, OAD
             // Checklist), AccessScope::canDownloadChedSubmission (Program of Study for CHED, while Waiting for CHED)
-            // and AccessScope::canViewChangeLog (change log).
+            // and AccessScope::canDownloadChangeLog (change log). All need curricula.download (not the OLOI Viewer).
             Route::middleware('throttle:20,1')->group(function () {
                 Route::get('/{curriculum}/download', [CatalogController::class, 'downloadProgramOfStudy'])->name('download.program-of-study');
                 Route::get('/{curriculum}/download/ched-submission', [CatalogController::class, 'downloadChedSubmission'])->name('download.ched-submission');

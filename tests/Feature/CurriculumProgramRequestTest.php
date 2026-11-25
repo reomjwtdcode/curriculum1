@@ -23,7 +23,7 @@ class CurriculumProgramRequestTest extends TestCase
         $this->chair->curriculumPrograms()->delete();
         ProgramAssignment::create(['user_id' => $this->chair->id, 'program_key' => 'bachelor-of-science-in-agriculture']);
         $this->oloi = User::factory()->create();
-        $this->oloi->assignRole('OLOI');
+        $this->oloi->assignRole('OLOI Approver');
         config(['curriculum.connection' => 'role_fixture', 'curriculum_publication.colleges' => ['agriculture' => 1]]);
         $db = DB::connection('role_fixture');
         $db->getSchemaBuilder()->create('tbl_course', function ($table) {
@@ -73,7 +73,7 @@ class CurriculumProgramRequestTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->assertSame(1, RequestedProgram::count());
         $this->assertFalse(collect(app(ProgramManifest::class)->reference()['programs'])->contains('id', $program->programKey()));
-        foreach (['ADMIN', 'OLOI'] as $role) {
+        foreach (['OAD Admin', 'OLOI Approver'] as $role) {
             $user = User::factory()->create();
             $user->assignRole($role);
             $this->actingAs($user)->postJson('/curricula/programs', ['college' => 'agriculture', 'name' => 'Unauthorized'])->assertForbidden();

@@ -48,9 +48,9 @@ class OadChecklistPdfTest extends TestCase
         return (new Parser())->parseContent($response->getContent());
     }
 
-    public function test_chair_and_admin_download_the_oad_checklist(): void
+    public function test_chair_admins_and_oloi_approver_download_the_oad_checklist(): void
     {
-        foreach ([Roles::CHAIR, Roles::ADMIN] as $role) {
+        foreach ([Roles::CHAIR, Roles::OAD_ADMIN, Roles::OLOI_APPROVER, Roles::SUPER_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('download>Download OAD Checklist (PDF)', false);
             $response = $this->get('/curricula/'.$this->id.'/download/oad-checklist')->assertOk()
@@ -64,9 +64,9 @@ class OadChecklistPdfTest extends TestCase
         }
     }
 
-    public function test_oloi_cannot_download_the_oad_checklist(): void
+    public function test_oloi_viewer_cannot_download_the_oad_checklist(): void
     {
-        auth()->user()->syncRoles([Roles::OLOI]);
+        auth()->user()->syncRoles([Roles::OLOI_VIEWER]);
         $this->get('/?curriculum='.$this->id)->assertOk()->assertDontSee('Download OAD Checklist (PDF)');
         $this->get('/curricula/'.$this->id.'/download/oad-checklist')->assertForbidden();
     }

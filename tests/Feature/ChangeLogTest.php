@@ -76,7 +76,7 @@ class ChangeLogTest extends TestCase
 
         // Submit, then OLOI returns it. The remark text is not copied into the log.
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertRedirect()->assertSessionHasNoErrors();
-        $oloi = $this->user(Roles::OLOI, 'Olivia OLOI');
+        $oloi = $this->user(Roles::OLOI_APPROVER, 'Olivia OLOI');
         $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', [
             'confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Secret remark text.',
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -86,7 +86,7 @@ class ChangeLogTest extends TestCase
         );
         $this->assertSame(['Returned for draft corrections.', 'With remarks (shown with the curriculum).'], $this->lines($id)[0]['details']);
         $saved = ChangeLogEntry::where('record_id', $id)->where('action', ChangeLog::RETURN)->firstOrFail();
-        $this->assertSame(['Olivia OLOI', 'OLOI'], [$saved->actor_name, $saved->actor_role]);
+        $this->assertSame(['Olivia OLOI', 'OLOI Approver'], [$saved->actor_name, $saved->actor_role]);
         $this->assertStringNotContainsString('Secret remark text', json_encode(ChangeLogEntry::all()->toArray()));
 
         // A refused action writes nothing.
@@ -109,7 +109,7 @@ class ChangeLogTest extends TestCase
     public function test_approvals_versions_oad_details_and_removal_are_logged(): void
     {
         $id = $this->publishApproved([$this->bsitRow()]);
-        $admin = $this->user(Roles::ADMIN, 'Ada Admin');
+        $admin = $this->user(Roles::SUPER_ADMIN, 'Ada Admin');
         $this->actingAs($admin);
 
         $this->put('/curricula/'.$id.'/oad-details', ['bor_resolution' => '123', 'form_code' => ''])->assertRedirect();
@@ -135,7 +135,7 @@ class ChangeLogTest extends TestCase
     {
         $id = $this->submittableDraft([$this->bsitRow()]);
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->actingAs($this->user(Roles::OLOI, 'Olivia OLOI'));
+        $this->actingAs($this->user(Roles::OLOI_APPROVER, 'Olivia OLOI'));
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
         config(['curriculum_publication.enabled' => true]);
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect()->assertSessionHasNoErrors();
@@ -150,7 +150,7 @@ class ChangeLogTest extends TestCase
     {
         $draft = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', ['program' => self::BSIT, 'title' => 'BSIT 2024'], [$this->bsitRow()]);
         $approved = $this->publishApproved([$this->bsitRow()]);
-        foreach ([Roles::ADMIN, Roles::OLOI] as $role) {
+        foreach ([Roles::OAD_ADMIN, Roles::OLOI_APPROVER, Roles::SUPER_ADMIN] as $role) {
             $this->actingAs($this->user($role, $role.' user'));
             $this->get('/curricula/'.$draft.'/change-log')->assertOk();
             $this->get('/curricula/'.$draft.'/change-log/download')->assertOk();
@@ -170,15 +170,15 @@ class ChangeLogTest extends TestCase
         $this->get('/?curriculum='.$approved.'&scope=all')->assertOk()->assertDontSee(route('curricula.change-log', $approved), false);
         $this->get('/curricula/'.$approved.'/change-log')->assertForbidden();
 
-        $this->actingAs($this->user(Roles::ADMIN, 'Admin'));
+        $this->actingAs($this->user(Roles::OAD_ADMIN, 'Admin'));
         $this->get('/curricula/manual-'.str_repeat('f', 64).'/change-log')->assertNotFound();
     }
 
     public function test_the_migration_copies_existing_history_and_marks_where_the_log_starts(): void
     {
         $id = $this->publishApproved([$this->bsitRow()]);
-        $oloi = $this->user(Roles::OLOI, 'Olivia OLOI');
-        $admin = $this->user(Roles::ADMIN, 'Ada Admin');
+        $oloi = $this->user(Roles::OLOI_APPROVER, 'Olivia OLOI');
+        $admin = $this->user(Roles::OAD_ADMIN, 'Ada Admin');
         $this->changeSavedRecord($id, [
             'created_at' => '2026-10-01T08:00:00+08:00',
             'approval_history' => [

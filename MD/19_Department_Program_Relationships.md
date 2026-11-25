@@ -12,7 +12,7 @@ Which departments own or support each program, how that shows in the catalog, an
   - `app/Services/Curriculum/Access/AccessScope.php` (`assigned()`, `programKeys()`: the one access rule)
   - `app/Services/Curriculum/Access/AccessManager.php` (admin assigns a role + college + department)
   - `app/Services/Curriculum/Reference/ProgramRequestService.php` (`save()` records the requesting chair's department;
-    `setDepartment()` lets Admin change it)
+    `setDepartment()` lets the Super Admin change it; it was the Admin's job before Nov 25, 2026, MD/31)
 - Admin screens
   - `app/Http/Controllers/Curriculum/Admin/AccessController.php`, `app/Http/Requests/Curriculum/AccessRequest.php`
   - `resources/views/curriculum/admin/access/index.blade.php`
@@ -66,7 +66,8 @@ Which departments own or support each program, how that shows in the catalog, an
   - Admin, OLOI, chairs with view-approved, and chairs without a department keep both filters.
 - If any user opens a workspace page (Nov 24, 2026):
   - Then the top bar shows, under their name, the department they work as: `<department> · <college>` for a chair
-    with a department, `Admin · All departments` / `OLOI · All departments`, or `Department Chair · Assigned programs`
+    with a department, `<role> · All departments` for Super Admin, OAD Admin, OLOI Approver and OLOI Viewer (since
+    Nov 25, 2026; before: `Admin · …` / `OLOI · …`), or `Department Chair · Assigned programs`
     for a chair with no department (or one no longer in the program list). Text: `AccessScope::scopeLabel()`;
     names: `ProgramManifest::department()`, read from the program list file only.
 - If a chair has no department (an explicit program list):

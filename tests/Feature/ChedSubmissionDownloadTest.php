@@ -60,7 +60,7 @@ class ChedSubmissionDownloadTest extends TestCase
 
     public function test_oloi_admin_and_assigned_chair_download_while_waiting_for_ched(): void
     {
-        foreach ([Roles::OLOI, Roles::ADMIN, Roles::CHAIR] as $role) {
+        foreach ([Roles::OLOI_APPROVER, Roles::OAD_ADMIN, Roles::CHAIR, Roles::SUPER_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->get('/?curriculum='.$this->id.'&scope=all')->assertOk()
                 ->assertSee('download>Download for CHED submission (PDF)', false);
@@ -76,7 +76,7 @@ class ChedSubmissionDownloadTest extends TestCase
 
     public function test_not_downloadable_at_any_other_status(): void
     {
-        foreach ([Roles::OLOI, Roles::CHAIR] as $role) {
+        foreach ([Roles::OLOI_APPROVER, Roles::CHAIR] as $role) {
             auth()->user()->syncRoles([$role]);
             foreach (['draft', 'submitted', 'returned'] as $status) {
                 $this->changeSavedRecord($this->id, ['approval_status' => $status]);

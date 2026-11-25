@@ -75,9 +75,9 @@ class CurriculumPolicyTest extends TestCase
     /** @return array<string, User> */
     private function users(): array
     {
-        $admin = $this->user(Roles::ADMIN);
+        $admin = $this->user(Roles::OAD_ADMIN);
         $departmentChair = $this->user(Roles::CHAIR);
-        app(AccessManager::class)->assignDepartment($admin, $departmentChair, Roles::CHAIR, 'agriculture', 'agriculture:animal-science');
+        app(AccessManager::class)->assignDepartment($this->user(Roles::SUPER_ADMIN), $departmentChair, Roles::CHAIR, 'agriculture', 'agriculture:animal-science');
         $listChair = $this->user(Roles::CHAIR);
         $listChair->curriculumPrograms()->create(['program_key' => self::ASSIGNED]);
         $reviser = $this->user(Roles::CHAIR);
@@ -86,7 +86,8 @@ class CurriculumPolicyTest extends TestCase
         }
 
         return [
-            'admin' => $admin, 'oloi' => $this->user(Roles::OLOI), 'department chair' => $departmentChair,
+            'super admin' => $this->user(Roles::SUPER_ADMIN), 'admin' => $admin, 'oloi' => $this->user(Roles::OLOI_APPROVER),
+            'oloi viewer' => $this->user(Roles::OLOI_VIEWER), 'department chair' => $departmentChair,
             'program-list chair' => $listChair, 'reviser' => $reviser,
         ];
     }

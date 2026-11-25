@@ -46,7 +46,7 @@ class OadDetailsTest extends TestCase
     public function test_admin_saves_the_bor_number_while_waiting_for_ched(): void
     {
         $id = $this->waitingForChed();
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'form_code' => ''], $id)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('43-2024', OadDetail::where('record_id', $id)->value('bor_resolution'));
         $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->assertSee('/curricula/'.$id.'/oad-details')
@@ -56,7 +56,7 @@ class OadDetailsTest extends TestCase
     public function test_admin_cannot_save_details_on_drafts_or_for_approval(): void
     {
         $id = $this->waitingForChed();
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         foreach (['draft', 'submitted'] as $status) {
             $this->changeSavedRecord($id, ['approval_status' => $status]);
             $this->save(['bor_resolution' => '43-2024'], $id)->assertForbidden();
@@ -67,7 +67,7 @@ class OadDetailsTest extends TestCase
     public function test_chair_and_oloi_cannot_save_details_while_waiting_for_ched(): void
     {
         $id = $this->waitingForChed();
-        foreach ([Roles::CHAIR, Roles::OLOI] as $role) {
+        foreach ([Roles::CHAIR, Roles::OLOI_APPROVER] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->save(['bor_resolution' => '43-2024'], $id)->assertForbidden();
         }
@@ -76,7 +76,7 @@ class OadDetailsTest extends TestCase
 
     public function test_admin_corrects_the_ched_date_on_an_approved_version(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'form_code' => self::FORM_CODE, 'ched_noted_on' => '2026-11-20'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('2026-11-20', OadDetail::where('record_id', $this->id)->firstOrFail()->ched_noted_on?->format('Y-m-d'));
@@ -88,7 +88,7 @@ class OadDetailsTest extends TestCase
     public function test_ched_date_cannot_be_set_while_waiting_for_ched(): void
     {
         $id = $this->waitingForChed();
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => '2026-11-20'], $id)
             ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date can only be set on an approved curriculum.']);
         $this->assertNull(OadDetail::where('record_id', $id)->value('ched_noted_on'));
@@ -97,7 +97,7 @@ class OadDetailsTest extends TestCase
     public function test_saving_details_leaves_the_approved_snapshot_unchanged(): void
     {
         $before = CurriculumPublication::where('record_id', $this->id)->firstOrFail();
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'form_code' => self::FORM_CODE, 'ched_noted_on' => '2026-11-20'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $after = CurriculumPublication::where('record_id', $this->id)->firstOrFail();
@@ -107,7 +107,7 @@ class OadDetailsTest extends TestCase
 
     public function test_ched_date_must_be_a_valid_date_not_after_today(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => '2026-13-01'])->assertSessionHasErrors('ched_noted_on');
         $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => now()->addDay()->toDateString()])
             ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date cannot be in the future.']);
@@ -131,7 +131,7 @@ class OadDetailsTest extends TestCase
 
     public function test_new_approved_record_shows_pending_status_to_chair_and_admin(): void
     {
-        foreach ([Roles::CHAIR, Roles::ADMIN] as $role) {
+        foreach ([Roles::CHAIR, Roles::OAD_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('OAD details pending')
                 ->assertSee('Missing: BOR Resolution No.')->assertSee('Missing: form code');
@@ -140,7 +140,7 @@ class OadDetailsTest extends TestCase
 
     public function test_admin_saves_details_and_status_becomes_complete(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'form_code' => self::FORM_CODE])->assertRedirect();
         $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('OAD details complete')
             ->assertDontSee('OAD details pending');
@@ -152,7 +152,7 @@ class OadDetailsTest extends TestCase
 
     public function test_one_value_saved_names_the_other_as_missing(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'form_code' => ''])->assertRedirect();
         $this->get('/?curriculum='.$this->id)->assertSee('OAD details pending')
             ->assertDontSee('Missing: BOR Resolution No.')->assertSee('Missing: form code');
@@ -160,7 +160,7 @@ class OadDetailsTest extends TestCase
 
     public function test_whitespace_only_values_save_as_empty_and_stay_pending(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '   ', 'form_code' => "  \t "])->assertRedirect();
         $detail = OadDetail::where('record_id', $this->id)->firstOrFail();
         $this->assertNull($detail->bor_resolution);
@@ -170,14 +170,14 @@ class OadDetailsTest extends TestCase
 
     public function test_too_long_values_are_rejected(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => str_repeat('9', 101), 'form_code' => 'x'])->assertSessionHasErrors('bor_resolution');
         $this->assertSame(0, OadDetail::count());
     }
 
     public function test_bor_resolution_accepts_only_a_number_with_an_optional_year(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         foreach (['abc', '43a', '43-24', '43/2024', '43 - 2024', '-2024'] as $bad) {
             $this->save(['bor_resolution' => $bad])->assertSessionHasErrors('bor_resolution');
         }
@@ -191,7 +191,7 @@ class OadDetailsTest extends TestCase
 
     public function test_markup_in_details_is_escaped_on_the_page(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43', 'form_code' => '<b>43</b>'])->assertRedirect();
         $this->get('/?curriculum='.$this->id)->assertSee('&lt;b&gt;43&lt;/b&gt;', false)
             ->assertDontSee('<b>43</b>', false);
@@ -199,7 +199,7 @@ class OadDetailsTest extends TestCase
 
     public function test_chair_and_oloi_cannot_save_details(): void
     {
-        foreach ([Roles::CHAIR, Roles::OLOI] as $role) {
+        foreach ([Roles::CHAIR, Roles::OLOI_APPROVER] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->save(['bor_resolution' => '43-2024', 'form_code' => self::FORM_CODE])->assertForbidden();
             $this->get('/?curriculum='.$this->id)->assertOk()->assertDontSee('/curricula/'.$this->id.'/oad-details');
@@ -209,14 +209,17 @@ class OadDetailsTest extends TestCase
 
     public function test_admin_sees_the_form(): void
     {
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('/curricula/'.$this->id.'/oad-details')
             ->assertSee('BOR Resolution No.')->assertSee('Form code');
     }
 
-    public function test_oloi_does_not_see_the_status(): void
+    public function test_oloi_approver_sees_the_status_and_the_viewer_does_not(): void
     {
-        auth()->user()->syncRoles([Roles::OLOI]);
+        // Everyone who can download the OAD Checklist sees whether its details are complete (MD/23, MD/31).
+        auth()->user()->syncRoles([Roles::OLOI_APPROVER]);
+        $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('OAD details pending');
+        auth()->user()->syncRoles([Roles::OLOI_VIEWER]);
         $this->get('/?curriculum='.$this->id)->assertOk()->assertDontSee('OAD details');
     }
 
@@ -225,7 +228,7 @@ class OadDetailsTest extends TestCase
         // Details are keyed by record ID, so any other approved version (here a second record) starts pending.
         // Records are created as the assigned chair; Admin cannot create curricula.
         $second = $this->publishApproved([$this->bsitRow()]);
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'form_code' => self::FORM_CODE])->assertRedirect();
         $this->get('/?curriculum='.$second.'&scope=all')->assertOk()->assertSee('OAD details pending');
         $this->get('/?curriculum='.$this->id.'&scope=all')->assertOk()->assertSee('OAD details complete');
@@ -243,12 +246,12 @@ class OadDetailsTest extends TestCase
     {
         \App\Models\Permission::where('name', 'curricula.manage-oad-details')->delete();
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
-        foreach ([Roles::ADMIN, Roles::CHAIR, Roles::OLOI] as $role) {
+        foreach ([Roles::OAD_ADMIN, Roles::CHAIR, Roles::OLOI_APPROVER] as $role) {
             auth()->user()->syncRoles([$role]);
             $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('Computing &amp; Society', false)
                 ->assertDontSee('/curricula/'.$this->id.'/oad-details');
         }
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024'])->assertForbidden();
     }
 
@@ -258,7 +261,7 @@ class OadDetailsTest extends TestCase
             'program' => 'bachelor-of-science-in-information-technology',
             'title' => 'Draft', 'effectiveYear' => '', 'sourceReference' => '',
         ], [$this->bsitRow()]);
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->put('/curricula/'.$draft.'/oad-details', ['bor_resolution' => '1'])->assertForbidden();
         $this->put('/curricula/manual-'.str_repeat('f', 64).'/oad-details', ['bor_resolution' => '1'])->assertNotFound();
         $this->assertSame(0, OadDetail::count());

@@ -51,7 +51,7 @@ class PageFactory
         ]);
     }
 
-    /** The Admin page for roles and department assignments. */
+    /** The Super Admin's page for roles and department assignments. */
     public function access(): PageData
     {
         $reference = $this->manifest->reference();
@@ -59,7 +59,8 @@ class PageFactory
         return new PageData('curriculum.admin.access.index', [
             'mode' => 'manual',
             'users' => User::with(['roles', 'curriculumPrograms'])->orderBy('name')->paginate(25),
-            'roles' => array_keys(Roles::PERMISSIONS),
+            // Role => one-line description (role guide, help line under the role field).
+            'roles' => Roles::DESCRIPTIONS,
             'colleges' => $reference['colleges'],
             'departments' => $reference['departments'],
             'programs' => $reference['programs'],

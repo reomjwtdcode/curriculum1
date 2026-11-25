@@ -180,7 +180,7 @@ class CurriculumExplorerTest extends TestCase
         $chair->curriculumPrograms()->delete();
         $this->getJson($valid)->assertUnprocessable()->assertJsonValidationErrors(['left', 'right']);
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $this->actingAs($oloi)->get('/?view=compare&left=demo-it-2024-v1&right=demo-agriculture-2024-v1')
             ->assertOk()->assertSee('id="compare-left-search"', false)->assertSee('id="compare-right-search"', false)
             ->assertViewHas('comparison', fn ($comparison) => $comparison['counts']['added'] > 0 && $comparison['counts']['removed'] > 0);

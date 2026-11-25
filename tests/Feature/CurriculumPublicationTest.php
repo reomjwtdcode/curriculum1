@@ -8,6 +8,7 @@ use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\OadDetail;
 use App\Models\Cais\Program;
 use App\Models\Cais\Subject;
+use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Publication\Publisher;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -39,13 +40,13 @@ class CurriculumPublicationTest extends TestCase
         $publication = CurriculumPublication::where('record_id', $first)->firstOrFail();
         $subjects = Subject::all()->toArray();
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $admin->assignRole('OAD Admin');
         $this->actingAs($admin)->get('/?curriculum='.$second)->assertOk()->assertSee('Delete remark')->assertSee('Remove approval/status');
         $token = \App\Services\Curriculum\Approval\ReviewManagement::token($publication->record());
         $url = '/curricula/'.$first.'/review-management';
         $payload = ['action' => 'delete-remark', 'review_token' => $token, 'remark_key' => '1',
             'confirmed' => true, 'catalog_curriculum' => $second, 'return_filters' => ['college' => 'agriculture', 'scope' => 'all']];
-        foreach (['Department Chair', 'OLOI'] as $role) {
+        foreach (['Department Chair', 'OLOI Approver'] as $role) {
             $user = \App\Models\User::factory()->create();
             $user->assignRole($role);
             $this->actingAs($user)->postJson($url, $payload)->assertForbidden();
@@ -80,7 +81,7 @@ class CurriculumPublicationTest extends TestCase
     public function test_admin_resets_proposal_status_and_deletes_legacy_remarks_without_creating_publications(): void
     {
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $admin->assignRole('OAD Admin');
         $this->actingAs($admin);
         foreach (['submitted', 'returned'] as $status) {
             $id = 'manual-'.hash('sha256', 'review-'.$status);
@@ -116,7 +117,7 @@ class CurriculumPublicationTest extends TestCase
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => []]);
         app(Publisher::class)->publish($this->fixture($third));
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $admin->assignRole(Roles::SUPER_ADMIN);
         $this->actingAs($admin)->put('/curricula/'.$third.'/version', ['version' => 1, 'expected_version' => 3])
             ->assertSessionHasErrors('version');
         $this->deleteJson('/curricula/'.$first, ['scope' => 'selected', 'versions' => [$first, $second]])->assertOk();
@@ -140,7 +141,7 @@ class CurriculumPublicationTest extends TestCase
             'record_id' => $id, 'course_id' => 10, 'open_series_id' => $first, 'source_record' => $record,
         ]);
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(2, CurriculumPublication::where('record_id', $id)->firstOrFail()->record()['version']);
         $this->assertSame($archives, CurriculumPublication::whereNotNull('removed_at')->get()->toArray());
@@ -154,7 +155,7 @@ class CurriculumPublicationTest extends TestCase
         $original = $publication->record();
         $subjects = Subject::all()->toArray();
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $admin->assignRole(Roles::SUPER_ADMIN);
         $this->actingAs($admin)->get('/?curriculum='.$id)->assertOk()
             ->assertSee('Set or reset version number')->assertSee('Delete curriculum')->assertDontSee('Edit curriculum')
             ->assertViewHas('scope', 'all');
@@ -175,7 +176,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(1, (int) CurriculumVersion::firstOrFail()->version_number);
         $this->assertSame($subjects, Subject::all()->toArray());
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
-        foreach (['Department Chair', 'OLOI'] as $role) {
+        foreach (['Department Chair', 'OLOI Approver'] as $role) {
             $user = \App\Models\User::factory()->create();
             $user->assignRole($role);
             $this->actingAs($user)->putJson($url, ['version' => 2, 'expected_version' => 1])->assertForbidden();
@@ -194,7 +195,7 @@ class CurriculumPublicationTest extends TestCase
         $second = $this->record('version-two', ['version' => 2, 'series_id' => $id, 'revision_of' => $id]);
         app(Publisher::class)->publish($this->fixture($second));
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('ADMIN');
+        $admin->assignRole(Roles::SUPER_ADMIN);
         $this->actingAs($admin)->putJson('/curricula/'.$second.'/version', ['version' => 1, 'expected_version' => 2])
             ->assertUnprocessable()->assertJsonValidationErrors('version');
         $proposalId = 'manual-'.hash('sha256', 'admin-delete-proposal');
@@ -367,7 +368,7 @@ class CurriculumPublicationTest extends TestCase
         $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
         $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $this->actingAs($oloi)->get('/curricula/'.$id.'/edit')->assertForbidden();
         $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
@@ -436,7 +437,7 @@ class CurriculumPublicationTest extends TestCase
     {
         $chair = auth()->user();
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         Schema::table('tbl_course', function (Blueprint $table) {
             $table->string('course_name')->nullable();
             $table->string('course_desc')->nullable();
@@ -619,7 +620,7 @@ class CurriculumPublicationTest extends TestCase
         $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
         $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $chair = auth()->user();
         $id = $this->record('approved-original', [
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
@@ -712,7 +713,7 @@ class CurriculumPublicationTest extends TestCase
         $this->withCredentials();
         $chair = auth()->user();
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $id = $this->record('legacy-draft', [
             'approval_status' => 'draft', 'effective_year' => null, 'college_id' => 'agriculture',
             'review_notes' => [], 'semester_totals' => [],
@@ -808,7 +809,7 @@ class CurriculumPublicationTest extends TestCase
         $proposal->update(['source_record' => $snapshot]);
         $this->post($url, ['action' => 'submit', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $this->actingAs($oloi)->post($url, ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
         $approved = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertEquals($map, $approved->record()['curriculum_map']);
@@ -822,7 +823,7 @@ class CurriculumPublicationTest extends TestCase
         $this->withCredentials();
         $chair = auth()->user();
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $fixture = $this->record('pdf-proposal-fixture');
         $row = $this->fixture($fixture)['subjects'][0];
         $row = [...$row, 'source_page' => 1, 'lecture_units' => '3', 'laboratory_units' => '0'];
@@ -1004,7 +1005,7 @@ class CurriculumPublicationTest extends TestCase
         $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/'.$id.'/edit')->assertForbidden();
         $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI');
+        $oloi->assignRole('OLOI Approver');
         $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('Database save', Curriculum::first()->code);
@@ -1056,7 +1057,7 @@ class CurriculumPublicationTest extends TestCase
         $url = '/curricula/'.$id.'/approval';
         $this->postJson($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertForbidden();
 
-        $oloi = $this->userWithRole('OLOI');
+        $oloi = $this->userWithRole('OLOI Approver');
         $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve-oloi', 'remarks' => 'Sent to CHED.'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $record = $this->proposalRecord($id);
@@ -1094,7 +1095,7 @@ class CurriculumPublicationTest extends TestCase
     public function test_oloi_can_approve_with_ched_directly_from_for_approval(): void
     {
         $id = $this->submittedProposal();
-        $this->actingAs($this->userWithRole('OLOI'))
+        $this->actingAs($this->userWithRole('OLOI Approver'))
             ->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect()->assertSessionHasNoErrors();
         $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
         $this->assertSame(['submitted', 'approved'], array_column($official['approval_history'], 'to'));
@@ -1105,7 +1106,7 @@ class CurriculumPublicationTest extends TestCase
     {
         $id = $this->submittedProposal();
         $url = '/curricula/'.$id.'/approval';
-        $this->actingAs($this->userWithRole('OLOI'))
+        $this->actingAs($this->userWithRole('OLOI Approver'))
             ->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->post($url, ['confirmed' => true, 'action' => 'approve'])
@@ -1127,7 +1128,7 @@ class CurriculumPublicationTest extends TestCase
     {
         $id = $this->submittedProposal();
         $url = '/curricula/'.$id.'/approval';
-        $this->actingAs($this->userWithRole('OLOI'))
+        $this->actingAs($this->userWithRole('OLOI Approver'))
             ->post($url, ['confirmed' => true, 'action' => 'approve'])->assertSessionHasErrors('ched_noted_on');
         $this->assertSame('submitted', $this->proposalRecord($id)['approval_status']);
 
@@ -1140,7 +1141,7 @@ class CurriculumPublicationTest extends TestCase
     {
         $id = $this->submittedProposal();
         $chair = auth()->user();
-        $oloi = $this->userWithRole('OLOI');
+        $oloi = $this->userWithRole('OLOI Approver');
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Fix the units.'])
             ->assertRedirect()->assertSessionHasNoErrors();
@@ -1156,10 +1157,10 @@ class CurriculumPublicationTest extends TestCase
     public function test_bor_saved_while_waiting_for_ched_stays_with_the_approved_version(): void
     {
         $id = $this->submittedProposal();
-        $oloi = $this->userWithRole('OLOI');
+        $oloi = $this->userWithRole('OLOI Approver');
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->actingAs($this->userWithRole('ADMIN'))->put('/curricula/'.$id.'/oad-details', ['bor_resolution' => '43-2024'])
+        $this->actingAs($this->userWithRole('OAD Admin'))->put('/curricula/'.$id.'/oad-details', ['bor_resolution' => '43-2024'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
             ->assertRedirect()->assertSessionHasNoErrors();
@@ -1174,7 +1175,7 @@ class CurriculumPublicationTest extends TestCase
     {
         $id = $this->submittedProposal();
         $chair = auth()->user();
-        $oloi = $this->userWithRole('OLOI');
+        $oloi = $this->userWithRole('OLOI Approver');
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'return-draft'])
             ->assertUnprocessable()->assertJsonValidationErrors('remarks');
@@ -1207,7 +1208,7 @@ class CurriculumPublicationTest extends TestCase
             ->assertSee('Returned for corrections in accordance with CHED by OLOI.')->assertSee('CHED: add the PE units.');
 
         // An Admin reset to draft clears the reason too.
-        $admin = $this->userWithRole('ADMIN');
+        $admin = $this->userWithRole('OAD Admin');
         $this->actingAs($admin)->postJson('/curricula/'.$id.'/review-management', [
             'action' => 'reset-status', 'confirmed' => true,
             'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record),

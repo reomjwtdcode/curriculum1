@@ -9,7 +9,8 @@ web
 ## Users
 
 - Department Chairs prepare curricula for their assigned programs, review imported checklists, save drafts, submit proposals and respond to OLOI's remarks.
-- OLOI reviews proposed programs and curricula, requests corrections with remarks, and approves submissions.
+- OLOI Approvers review proposed programs and curricula, request corrections with remarks, and approve submissions. OLOI Viewers see every curriculum and its history but do not download or decide.
+- The OAD Admin enters the details printed on the PDFs and manages review remarks. The Super Admin manages users and their roles, version numbers and deletion, and can also do everything the OAD Admin and OLOI Approver can (roles since Nov 25, 2026: `MD/31_Roles_and_Permissions.md`).
 - Admin views all catalog curricula, sets or resets version numbers, deletes curricula and remarks, resets approval/review status to Draft and manages access. Admin cannot edit curriculum content or create revisions.
 
 ## Product Purpose
@@ -48,7 +49,7 @@ The established workflow is: prepare a draft, save or resume it, review it, conf
 - Units use explicit integers from 0 through 12. Lecture and laboratory components must be entered, and their sum must not exceed 12. Zero values need understandable review guidance.
 - Use Laravel 10, Blade, Tailwind CSS and native JavaScript ES modules in public/js. Vite builds CSS only. Follow the CAIS technical standard, with PSR-12, thin controllers, page factories, typed DTOs, services and shared JSON Resources. Server validation and authorization remain authoritative.
 - Host CAIS role/session identifiers, program/major mappings and checklist/scheduling queries remain partly unconfirmed. Do not infer official IDs or ownership from local keys or reference code. Preserve tbl_subjects identities and scheduling references when creating revisions.
-- BOR/CHED fields, required documents and responsible roles remain open decisions. Admin, OLOI and Department Chairs can download approved, non-proposal curricula as PDFs within their existing viewing scope. Downloads include recorded PEOs, outcome statements, relationship tables, optional curriculum maps, semester checklists, totals and elective/specialization choices. CHED/CLSU component comparisons and resource requirements remain broader export scope not yet captured as structured records. Cover, rationale and revision highlights are excluded.
+- BOR/CHED fields, required documents and responsible roles remain open decisions. Super Admin, OAD Admin, OLOI Approver and Department Chairs can download approved, non-proposal curricula as PDFs within their existing viewing scope; the OLOI Viewer cannot. Downloads include recorded PEOs, outcome statements, relationship tables, optional curriculum maps, semester checklists, totals and elective/specialization choices. CHED/CLSU component comparisons and resource requirements remain broader export scope not yet captured as structured records. Cover, rationale and revision highlights are excluded.
 
 ## Brand Commitments
 

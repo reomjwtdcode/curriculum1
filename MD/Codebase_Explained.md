@@ -33,13 +33,15 @@ This app lets a department:
 3. **get it approved** (by OLOI, and then by CHED),
 4. **download the official forms** as PDFs.
 
-Three kinds of users (called **roles**) use it:
+Five kinds of users (called **roles**) use it (split on Nov 25, 2026; details in `MD/31_Roles_and_Permissions.md`):
 
 | Role | What they do here |
 |---|---|
 | **Department Chair** | Enters curricula for the programs assigned to them, edits them, submits them for review, downloads their PDFs (the Program of Study for CHED while Waiting for CHED; the Final Version and OAD Checklist once approved). |
-| **OLOI** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, with the date CHED noted the contents, because CHED does not use the app. Sees every curriculum. Downloads only the Program of Study for CHED submission (while Waiting for CHED), never the Final Version or OAD Checklist. |
-| **Admin** (= OAD, Office of Admissions) | Decides who has access, fixes version numbers, resets reviews, enters the details printed on the PDFs (BOR Resolution No. from Waiting for CHED on, the OAD Checklist form code, and corrections to the CHED date), downloads every PDF. |
+| **OLOI Approver** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, with the date CHED noted the contents, because CHED does not use the app. Sees every curriculum and downloads every PDF. |
+| **OLOI Viewer** | Sees every curriculum, its review history and change log. Downloads nothing and decides nothing. |
+| **OAD Admin** (OAD = Office of Admissions) | Resets reviews, enters the details printed on the PDFs (BOR Resolution No. from Waiting for CHED on, the OAD Checklist form code, and corrections to the CHED date), downloads every PDF. |
+| **Super Admin** | Decides who has access (Manage access), fixes version numbers, deletes curricula, and can also do everything the OAD Admin and the OLOI Approver do. Never edits curriculum content. |
 
 ## 2. The life of a curriculum
 
@@ -547,9 +549,11 @@ A **role** is a bundle of **permissions** (named rights, like `curricula.approve
 
 ```php
 public const PERMISSIONS = [
-    self::ADMIN => ['curricula.view-all', 'curricula.manage-version', 'curricula.remove', /* … */],
-    self::CHAIR => ['curricula.view-assigned', 'curricula.create', 'curricula.edit-draft', 'curricula.submit'],
-    self::OLOI  => ['curricula.view-all', 'curricula.approve', 'curricula.return'],
+    self::SUPER_ADMIN   => ['curricula.view-all', 'curricula.manage-access', 'curricula.manage-version', /* … */],
+    self::OAD_ADMIN     => ['curricula.view-all', 'curricula.manage-review', 'curricula.manage-oad-details', 'curricula.download'],
+    self::OLOI_APPROVER => ['curricula.view-all', 'curricula.approve', 'curricula.return', 'curricula.download'],
+    self::OLOI_VIEWER   => ['curricula.view-all'],
+    self::CHAIR         => ['curricula.view-assigned', 'curricula.create', 'curricula.edit-draft', 'curricula.submit', 'curricula.download'],
 ];
 
 /** Permissions that exist (and are checked) but no role gets by default; they are given to individual users. */
@@ -575,7 +579,7 @@ on a misspelled permission name.)
 ### Two layers, each check once
 
 1. **At the door (coarse):** the route checks the role or permission, for example `can:curricula.manage-access` on
-   the Admin pages. This answers "may this *kind* of user use this page at all?"
+   the Manage access pages (Super Admin). This answers "may this *kind* of user use this page at all?"
 2. **On the record (fine):** "may *this* user act on *this* curriculum?" is answered **only** by
    `Services/Curriculum/Access/AccessScope.php`, called from inside the service. Don't copy these checks into
    controllers or Form Requests.
@@ -586,8 +590,8 @@ A real rule from `AccessScope`, in full:
 public function canEdit(?User $user, CurriculumRecord|array $record): bool
 {
     $record = CurriculumRecord::from($record);
-    if (! $this->canView($user, $record) || $user->hasRole(Roles::ADMIN)) {
-        return false;                                  // can't see it, or Admin (Admin never edits content)
+    if (! $this->canView($user, $record) || $user->hasAnyRole([Roles::OAD_ADMIN, Roles::SUPER_ADMIN])) {
+        return false;                                  // can't see it, or an admin (admins never edit content)
     }
     if ($record->status === ApprovalStatus::APPROVED) {
         return $user->can('curricula.revise-approved'); // approved: only with the extra permission
@@ -736,9 +740,9 @@ which goes through approval and becomes the next version.
 library), and sends the file.
 
 1. The buttons are in `resources/views/curriculum/shared/catalog/curricula.blade.php`. They only show when
-   `@can('download-curriculum', …)` allows it (approved, not a proposal, user is Admin or the program's Chair), or,
-   for the version sent to CHED, `@can('download-ched-submission', …)` (Waiting for CHED; OLOI, Admin or the
-   program's Chair).
+   `@can('download-curriculum', …)` allows it (approved, not a proposal, user has `curricula.download`: Super Admin,
+   OAD Admin, OLOI Approver, or the program's Chair), or, for the version sent to CHED,
+   `@can('download-ched-submission', …)` (Waiting for CHED; the same users). The OLOI Viewer downloads nothing.
 2. **Program of Study:** two versions from one layout (`Export/ProgramOfStudyVersion`):
    - Final Version: `GET /curricula/{id}/download` → `Shared/CatalogController::downloadProgramOfStudy`;
    - For Submission to CHED: `GET /curricula/{id}/download/ched-submission` → `CatalogController::downloadChedSubmission`;
@@ -955,7 +959,7 @@ tests/                       Feature/, Unit/, js/, Fixtures/ (section 10)
 After changing `.env`, a cached config can still hold old values. **Never run `php artisan cache:clear`** without
 asking: the cache holds PDF import previews.
 
-**Local role preview.** On your own computer, `/local/roles` lets you sign in as a sample Admin, Chair or OLOI
+**Local role preview.** On your own computer, `/local/roles` lets you sign in as a sample user of each role (MD/31)
 (`Shared/LocalRolePreviewController`). It only works with `APP_ENV=local` and `CURRICULUM_LOCAL_ROLE_PREVIEW=true`.
 
 **Rate limits:** PDF extraction 5 per minute, saves 30 per minute, live preview 120 per minute (all in

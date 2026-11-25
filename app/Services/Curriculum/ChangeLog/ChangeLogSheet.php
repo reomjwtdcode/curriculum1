@@ -17,14 +17,15 @@ class ChangeLogSheet
     }
 
     /**
-     * 404 when the record is unknown or removed, 403 when the user may not see its log (CurriculumPolicy::viewChangeLog).
+     * 404 when the record is unknown or removed, 403 when the user may not see its log. $ability is the
+     * CurriculumPolicy check: viewChangeLog for the page, downloadChangeLog for the PDF (not the OLOI Viewer).
      *
-     * @return array{id: string, program: string, label: string, entries: \Illuminate\Support\Collection}
+     * @return array{id: string, program: string, label: string, entries: \Illuminate\Support\Collection, canDownload: bool}
      */
-    public function for(string $id): array
+    public function for(string $id, string $ability = 'viewChangeLog'): array
     {
         $row = $this->snapshots->find($id);
-        Gate::authorize('viewChangeLog', $row);
+        Gate::authorize($ability, $row);
         $record = $row->record();
         $program = collect($this->manifest->reference()['programs'])->firstWhere('id', $record['program_id'] ?? null);
 
@@ -33,6 +34,7 @@ class ChangeLogSheet
             'program' => $program['name'] ?? 'Program not mapped',
             'label' => $record['label'] ?? 'Curriculum',
             'entries' => $this->changeLog->forSeries($row->series_id ?? $row->record_id),
+            'canDownload' => Gate::allows('downloadChangeLog', $row),
         ];
     }
 }

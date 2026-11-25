@@ -16,7 +16,7 @@ class AccessManager
     ) {
     }
 
-    /** Admin gives a user a role; a Chair also gets a department, which decides their programs. */
+    /** The Super Admin gives a user a role; a Chair also gets a department, which decides their programs. */
     public function assignDepartment(User $actor, User $target, string $role, ?string $college, ?string $department): void
     {
         abort_unless($actor->can('curricula.manage-access'), 403);
@@ -36,12 +36,12 @@ class AccessManager
         $this->assign($actor, $target, $role, $programs, $role === Roles::CHAIR ? $department : null);
     }
 
-    /** Admin gives a user a role and (for a Chair) programs; other CAIS modules' roles are kept. */
+    /** The Super Admin gives a user a role and (for a Chair) programs; other CAIS modules' roles are kept. */
     public function assign(User $actor, User $target, string $role, array $programs, ?string $department = null): void
     {
         abort_unless($actor->can('curricula.manage-access'), 403);
-        // Prevent accidentally removing the current administrator's access.
-        abort_if($actor->is($target) && $role !== Roles::ADMIN, 422, 'Ask another administrator to change your role.');
+        // A Super Admin cannot change their own role, so the last one cannot lock everyone out of Manage access.
+        abort_if($actor->is($target) && $role !== Roles::SUPER_ADMIN, 422, 'Ask another Super Admin to change your role.');
         Validator::make(compact('role', 'programs'), [
             'role' => [Rule::in(array_keys(Roles::PERMISSIONS))],
             'programs' => ['array', 'max:100'],

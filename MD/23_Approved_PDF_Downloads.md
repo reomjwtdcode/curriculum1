@@ -56,16 +56,20 @@ Designs: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md` (OAD Checkl
   - `tests/Feature/OadChecklistPdfTest.php`, `tests/Feature/OadDetailsTest.php`, `tests/Unit/OadChecklistRowsTest.php`
   - `tests/Feature/CurriculumPublicationTest.php` (the CHED date on approval), `tests/js/approval-actions.test.js`
 
-## Who can download (changed Nov 24, 2026)
+## Who can download (changed Nov 25, 2026)
+
+Every download needs the `curricula.download` permission (`MD/31_Roles_and_Permissions.md`): Super Admin, OAD Admin,
+OLOI Approver and Department Chairs have it; the **OLOI Viewer** does not and downloads nothing.
 
 | PDF | When | Who |
 |---|---|---|
-| For Submission to CHED | Waiting for CHED only | OLOI, Admin (OAD), the Department Chair of that program |
-| Final Version | Approved (not a proposal) | Admin (OAD), the Department Chair of that program |
-| OAD Checklist | Approved (not a proposal) | Admin (OAD), the Department Chair of that program |
+| For Submission to CHED | Waiting for CHED only | Super Admin, OAD Admin, OLOI Approver, the Department Chair of that program |
+| Final Version | Approved (not a proposal) | Super Admin, OAD Admin, OLOI Approver, the Department Chair of that program |
+| OAD Checklist | Approved (not a proposal) | Super Admin, OAD Admin, OLOI Approver, the Department Chair of that program |
+| Change log | Any status the user can see | Super Admin, OAD Admin, OLOI Approver, the Department Chair of that program |
 
-- **OLOI downloads only the version for CHED**: OLOI sends it to CHED, outside the system. OLOI still views approved
-  curricula without downloading their Final Version or OAD Checklist (the rule of Nov 17, 2026).
+- **OLOI Approver downloads every PDF** since Nov 25, 2026. Before, OLOI downloaded only the version for CHED (the
+  rule of Nov 17 and Nov 24, 2026). The OLOI Viewer sees the curricula and the change log page but no download button.
 - Older approved versions stay downloadable, including while a new revision proposal is pending.
 - Approval and activation are separate; downloading does not depend on activation.
 
@@ -73,9 +77,9 @@ Designs: `docs/superpowers/specs/2026-11-17-oad-checklist-design.md` (OAD Checkl
 
 ### Access
 
-- If the record is approved, not a proposal, the user can view it, and the user is Admin or a Department Chair:
+- If the record is approved, not a proposal, the user can view it, and the user has `curricula.download`:
   - Then the Final Version and the OAD Checklist are returned as attachments with private, no-store caching.
-- If the record is Waiting for CHED, the user can view it, and the user is OLOI, Admin or a Department Chair:
+- If the record is Waiting for CHED, the user can view it, and the user has `curricula.download`:
   - Then the version for CHED is returned the same way.
 - If the record is visible but at another status (Draft, For Approval, For Revision, or approved for the CHED version),
   or the user's role may not download that PDF:
@@ -173,7 +177,8 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
   - Whitespace-only input saves as empty.
   - Limits: 100 characters for the BOR number, 191 for the form code.
   - The last editor's user ID is recorded, and every change is a change log line.
-- Only Admin can save. Chairs and OLOI get 403; so does Admin on a Draft, For Approval or For Revision curriculum.
+- Only the OAD Admin and the Super Admin can save. Chairs and both OLOI roles get 403; so do the admins on a Draft, For
+  Approval or For Revision curriculum.
   Unknown records get 404.
 - The values live in `curriculum_oad_details`, not in the hashed snapshot; saving them never changes the snapshot or
   its hash.
@@ -190,10 +195,10 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
 
 ### Status on the curriculum page
 
-- Admin and Chairs who can download see:
+- Everyone who can download the OAD Checklist (Super Admin, OAD Admin, OLOI Approver, the program's Chair) sees:
   - **OAD details complete**: both the BOR number and form code saved.
   - **OAD details pending**: one or both missing. It names the missing one(s): `Missing: BOR Resolution No.`, `Missing: form code`.
-- OLOI does not see the status (they cannot download the OAD Checklist).
+- The OLOI Viewer does not see the status (they cannot download the OAD Checklist).
 - While Waiting for CHED, everyone who can download the version for CHED sees, when the BOR number is missing:
   *BOR Resolution No. not entered yet by OAD. It prints as a blank.*
 - If `curriculum_oad_details` has not been migrated yet, the catalog still loads, every record shows pending, and a warning is logged.

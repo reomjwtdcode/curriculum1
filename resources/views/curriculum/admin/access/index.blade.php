@@ -1,3 +1,4 @@
+@use('App\Services\Curriculum\Access\Roles')
 <main>
     <x-ui.layout.page-header
         title="Curriculum access"
@@ -26,7 +27,7 @@
             </div>
             @forelse ($users as $person)
                 @php
-                    $moduleRole = $person->roles->pluck('name')->first(fn ($name) => in_array($name, $roles, true));
+                    $moduleRole = $person->roles->pluck('name')->first(fn ($name) => array_key_exists($name, $roles));
                     $assigned = $person->curriculumPrograms->pluck('program_key')->all();
                     $assignedColleges = collect($programs)->whereIn('id', $assigned)->pluck('college_id')->unique();
                     $selectedCollege = $assignedColleges->count() === 1 ? $assignedColleges->first() : null;
@@ -56,12 +57,12 @@
                         </span>
                         <span class="text-right">
                             <span
-                                @class (['badge', 'bg-clsu-yellow/20 text-brand-brown' => $moduleRole === 'ADMIN', 'bg-cobra-green/10 text-cobra-green' => $moduleRole === 'Department Chair', 'bg-stone-100 text-muted' => !in_array($moduleRole, ['ADMIN', 'Department Chair'], true)])
+                                @class (['badge', 'bg-clsu-yellow/20 text-brand-brown' => in_array($moduleRole, [Roles::SUPER_ADMIN, Roles::OAD_ADMIN], true), 'bg-cobra-green/10 text-cobra-green' => $moduleRole === Roles::CHAIR, 'bg-stone-100 text-muted' => !in_array($moduleRole, [Roles::SUPER_ADMIN, Roles::OAD_ADMIN, Roles::CHAIR], true)])
                                 >{{ $moduleRole ?? 'No role' }}</span
                             >
                             <span
                                 class="text-muted mt-1 block text-xs"
-                                >{{ $moduleRole === 'Department Chair' ? count($assigned).' assigned programs' : ($moduleRole ? 'All departments' : 'No access') }}</span
+                                >{{ $moduleRole === Roles::CHAIR ? count($assigned).' assigned programs' : ($moduleRole ? 'All departments' : 'No access') }}</span
                             >
                         </span>
                         <svg class="access-chevron text-muted ml-1 h-4 w-4 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
@@ -87,18 +88,18 @@
                                 required
                             >
                                 <option value="">Choose a role</option>
-                                @foreach ($roles as $role)
-                                    <option @selected ($person->hasRole($role))>
+                                @foreach ($roles as $role => $description)
+                                    <option value="{{ $role }}" data-description="{{ $description }}" @selected ($moduleRole === $role)>
                                         {{ $role }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
-                        <p data-role-scope class="text-muted text-sm leading-relaxed" role="status">{{ $person->hasRole('ADMIN') ? 'ADMIN can view approved curricula across all colleges and departments. No program assignments are needed.' : ($person->hasRole('OLOI') ? 'OLOI can view and review curricula across all colleges and departments. No program assignments are needed.' : 'Department Chairs can access only their assigned programs.') }}</p>
+                        <p data-role-scope class="text-muted text-sm leading-relaxed" role="status">{{ $moduleRole !== null ? $roles[$moduleRole] : 'Choose a module role.' }}</p>
                         <fieldset
                             data-program-assignments
-                            @disabled (!$person->hasRole('Department Chair'))
-                            @if (!$person->hasRole('Department Chair')) hidden @endif
+                            @disabled ($moduleRole !== Roles::CHAIR)
+                            @if ($moduleRole !== Roles::CHAIR) hidden @endif
                             class="rounded-xl border border-stone-200 bg-white p-4"
                         >
                             <legend class="field-label px-1">
@@ -150,7 +151,7 @@
                                 @endforeach
                             </select>
                             <p class="text-muted mt-3 text-sm">Access includes primary and supporting programs and their majors. Saving replaces previous program assignments.</p>
-                            @if ($moduleRole === 'Department Chair' && !$selectedDepartment)
+                            @if ($moduleRole === Roles::CHAIR && !$selectedDepartment)
                                 <p class="text-muted mt-3 text-sm">Existing program access is retained until you select a department and save.</p>
                             @endif
                             <p data-no-programs class="text-muted mt-3 text-sm" hidden>No programs are linked to this department. Saving grants no program access.</p>
@@ -185,29 +186,12 @@
             </h2>
             <p class="text-muted mt-2 text-xs leading-relaxed">Each role has a different responsibility.</p>
             <dl class="mt-5 space-y-5 text-sm">
-                <div>
-                    <dt class="text-cobra-green font-semibold">ADMIN</dt>
-                    <dd class="text-muted mt-1.5 leading-relaxed">
-                        Views approved curricula across all departments. Edits
-                        go to OLOI for approval.
-                    </dd>
-                </div>
-                <div class="border-t border-stone-100 pt-4">
-                    <dt class="text-cobra-green font-semibold">
-                        Department Chair
-                    </dt>
-                    <dd class="text-muted mt-1.5 leading-relaxed">
-                        Creates and submits curricula for primary and supporting
-                        programs and majors linked to their assigned department.
-                    </dd>
-                </div>
-                <div class="border-t border-stone-100 pt-4">
-                    <dt class="text-cobra-green font-semibold">OLOI</dt>
-                    <dd class="text-muted mt-1.5 leading-relaxed">
-                        Reviews all departments. Approves or returns submissions
-                        with remarks.
-                    </dd>
-                </div>
+                @foreach ($roles as $role => $description)
+                    <div @class (['border-t border-stone-100 pt-4' => !$loop->first])>
+                        <dt class="text-cobra-green font-semibold">{{ $role }}</dt>
+                        <dd class="text-muted mt-1.5 leading-relaxed">{{ $description }}</dd>
+                    </div>
+                @endforeach
             </dl>
         </aside>
     </div>

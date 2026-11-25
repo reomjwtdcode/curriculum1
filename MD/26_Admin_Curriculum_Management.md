@@ -1,6 +1,10 @@
 # Admin curriculum management
 
-What the Admin role can do with curricula: see everything, set or reset version numbers, delete curricula, reset approval to Draft, delete remarks, and manage access.
+What the admins can do with curricula: see everything, set or reset version numbers, delete curricula, reset approval to Draft, delete remarks, and manage access.
+
+**Since Nov 25, 2026 this is split** (`MD/31_Roles_and_Permissions.md`): the **OAD Admin** resets approval to Draft and
+deletes remarks; setting or resetting version numbers, deleting curricula and managing access belong to the **Super
+Admin**, who can also do everything the OAD Admin can. Where this page says "Admin", read it with that split.
 
 ## Files Used (Source of Truth)
 

@@ -5,6 +5,7 @@ namespace App\Factories\Curriculum;
 use App\Data\Curriculum\CatalogPageQuery;
 use App\Data\Curriculum\PageData;
 use App\Services\Curriculum\Access\AccessScope;
+use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Catalog\CatalogComparison;
@@ -41,7 +42,8 @@ class CatalogPageFactory
     /** Prepares the catalog page: loads what the user may see, checks the filters, then builds the list, subjects, comparison or history. */
     public function make(array $input, bool $expectsJson): PageData
     {
-        if (auth()->user()?->hasRole(\App\Services\Curriculum\Access\Roles::ADMIN)) {
+        // The admins see every version by default (the Super Admin sets version numbers).
+        if (auth()->user()?->hasAnyRole([Roles::OAD_ADMIN, Roles::SUPER_ADMIN])) {
             $input += ['scope' => 'all'];
         }
         // A department chair's catalog holds only their own programs, so the college and department filters are

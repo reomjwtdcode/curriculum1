@@ -40,7 +40,7 @@ class PdfLoadsOneSeriesTest extends TestCase
                 'elective_group' => 'MAJOR IN SOFTWARE', 'year_level' => null, 'semester' => null]),
         ], ['effective_year' => '2024-2025']);
         OadDetail::create(['record_id' => $wanted, 'bor_resolution' => '43-2024', 'form_code' => 'ACA.OAD.YYY.F.183']);
-        auth()->user()->syncRoles([Roles::ADMIN]);
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
 
         // The old way: load and prepare the whole catalog, then pick the record.
         $whole = app(CatalogExplorer::class)->decorate(app(CatalogRepository::class)->load());
@@ -71,7 +71,7 @@ class PdfLoadsOneSeriesTest extends TestCase
         $this->get('/curricula/manual-'.str_repeat('f', 64).'/download')->assertNotFound();
         auth()->user()->curriculumPrograms()->delete();
         $this->get('/curricula/'.$id.'/download')->assertNotFound();
-        auth()->user()->syncRoles([Roles::OLOI]);
+        auth()->user()->syncRoles([Roles::OLOI_VIEWER]);
         $this->get('/curricula/'.$id.'/download')->assertForbidden();
     }
 }
