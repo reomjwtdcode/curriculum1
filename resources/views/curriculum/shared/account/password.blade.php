@@ -5,7 +5,7 @@
     <form
         method="POST"
         action="{{ route('account.password.update') }}"
-        class="panel mt-6 space-y-4 p-6"
+        class="mt-6 space-y-4"
     >
         @csrf
         @method ('PUT')
@@ -48,7 +48,7 @@
         </div>
         <button class="button-primary w-full" type="submit">Change password</button>
     </form>
-    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+    <div class="sign-in-card-foot flex flex-wrap items-center gap-x-6 gap-y-2">
         @unless ($mustChange)
             <a class="text-link" href="{{ route('curricula.index') }}">Back to the module</a>
         @endunless

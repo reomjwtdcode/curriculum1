@@ -3,15 +3,20 @@
 ## November 26 sign-in pages
 
 The Sign in (`/login`) and Change password (`/account/password`) pages share one frame,
-`<x-curriculum.sign-in-frame>` (title, optional description, the page's alerts, form and links in the slot). From
-48rem a deep green brand panel (the sidebar's rail gradient) fills the left two fifths: the CLSU logo on a white disc
-with a gold ring, **CAIS** and "Curriculum Management", and "Central Luzon State University" at the bottom. The form
-sits centered in the rest, at most 26rem wide. Below 48rem the panel becomes a short band with the small logo, and
-the form starts near the top so the phone keyboard doesn't cover it. The title uses the page-header look (Cobra green,
-bold); the main button spans the card. On the login page the "Local development only" sample-role link sits in its
-own dashed box (`.sign-in-dev-note`) so it doesn't read as a real feature. Only existing colour tokens are used.
-Checked in a browser on Nov 26 at 1440px, 768px and 375px (login with an error, signed-out message, Change
-password): nothing scrolls sideways, no console errors.
+`<x-curriculum.sign-in-frame>`: a single white card, at most 30rem wide, centered on the page. Its header strip uses
+the sidebar's deep green gradient with a 3px CLSU-gold bottom edge, and holds the CLSU logo (white disc, gold ring),
+**CAIS** and "Curriculum Management". The body holds the Cobra-green title, an optional description, the page's alerts
+and form, and a footer line above a thin rule (the "Forgot your password?" note, or Back to the module / Sign out).
+Labels, fields (48px) and the full-width button are a step larger than workspace forms, since this is the first
+screen people see. Under the card: on the login page the "Local development only" sample-role link in its own dashed
+box (`.sign-in-dev-note`, the `after` slot), then "Central Luzon State University" in small muted text. Below 30rem
+the card fills the width and sits near the top so the phone keyboard doesn't cover it. Only existing colour, radius
+and shadow tokens are used.
+
+The first version that day was a split screen (a green brand panel on the left two fifths, the form on the right).
+The user rejected it for its empty space; they picked this card layout from a mockup over a variant with a green
+band across the top of the page. Checked in a browser on Nov 26 at 1440px and 375px (login, signed-out message,
+Change password): nothing scrolls sideways, no console errors.
 
 ## November 24 department in the top bar
 

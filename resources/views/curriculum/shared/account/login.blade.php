@@ -8,7 +8,7 @@
     <form
         method="POST"
         action="{{ route('login.store') }}"
-        class="panel mt-6 space-y-4 p-6"
+        class="mt-6 space-y-4"
     >
         @csrf
         <div>
@@ -37,11 +37,13 @@
         </div>
         <button class="button-primary w-full" type="submit">Sign in</button>
     </form>
-    <p class="mt-5 text-sm text-muted">Forgot your password? Ask the Super Admin to reset it.</p>
+    <p class="sign-in-card-foot">Forgot your password? Ask the Super Admin to reset it.</p>
     @if ($showSampleRoles)
-        <p class="sign-in-dev-note mt-6">
-            Local development only:
-            <a class="text-link" href="{{ route('curricula.preview') }}">Sign in as a sample role</a>
-        </p>
+        <x-slot:after>
+            <p class="sign-in-dev-note">
+                Local development only:
+                <a class="text-link underline" href="{{ route('curricula.preview') }}">Sign in as a sample role</a>
+            </p>
+        </x-slot:after>
     @endif
 </x-curriculum.sign-in-frame>
