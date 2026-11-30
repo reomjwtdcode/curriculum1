@@ -23,8 +23,9 @@ export function unitLimitError(row) {
     return "";
 }
 
+// A lecture-only or laboratory-only subject is normal; only a zero total needs a second look.
 export function zeroUnitWarning(row) {
-    return [row.lecture_units, row.laboratory_units, row.units].some((value) => validUnitInput(value) && Number(value) === 0)
+    return validUnitInput(row.units) && Number(row.units) === 0
         ? "0 units entered. Check that zero is intentional before saving."
         : "";
 }

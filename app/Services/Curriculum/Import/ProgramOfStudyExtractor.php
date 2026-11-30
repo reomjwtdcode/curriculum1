@@ -516,6 +516,7 @@ class ProgramOfStudyExtractor
             $row['laboratory_units'] = '0';
         }
         unset($row['_no_lab_column']);
+        $this->fillEmptyUnitCell($row);
         $row['code'] = preg_replace('/^([A-Za-z]+)(?=[\d_])/u', '$1 ', trim($row['code']));
         $row['title'] = trim($row['title']);
         if ($row['prerequisites'] !== null) {
@@ -554,6 +555,26 @@ class ProgramOfStudyExtractor
         }
         $subjects[] = $row;
         $row = null;
+    }
+
+    /**
+     * A laboratory-only (or lecture-only) subject may print its empty unit cell as blank or a dash.
+     * That cell becomes 0 only when the other cell equals the printed total; otherwise it stays for review.
+     * The source rows keep the original cells.
+     */
+    private function fillEmptyUnitCell(array &$row): void
+    {
+        if ($row['units'] === null) {
+            return;
+        }
+        foreach (['lecture_units' => 'laboratory_units', 'laboratory_units' => 'lecture_units'] as $empty => $other) {
+            if ($row[$empty] !== null && preg_match('/^[-–—]?$/u', trim($row[$empty]))
+                && $this->number($row[$other]) === $row['units']) {
+                $row[$empty] = '0';
+
+                return;
+            }
+        }
     }
 
     private function append(?string $current, string $next): string

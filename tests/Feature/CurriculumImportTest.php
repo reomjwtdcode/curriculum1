@@ -76,6 +76,44 @@ class CurriculumImportTest extends TestCase
         app(ChecklistRows::class)->validate($result['subjects'], $result['pages']);
     }
 
+    public function test_laboratory_only_subject_with_blank_or_dash_lecture_cell_imports_as_zero(): void
+    {
+        $rows = collect([
+            ['GEC 1100', 'Understanding the Self', '3', '0', '3'],
+            ['PE 1100', 'Physical Fitness', '', '2', '2'],
+            ['IT 1101', 'Computer Laboratory', '-', '3', '3'],
+            ['IT 1102', 'Laboratory Practice', '', '2', '3'],
+        ])->map(fn ($cells) => '<tr><td>'.implode('</td><td>', $cells).'</td><td></td></tr>')->implode('');
+        $dompdf = new \Dompdf\Dompdf();
+        $dompdf->loadHtml('<p>Program of Study</p><p>First Year</p><p>First Semester</p><table style="width:100%">'
+            .'<tr><td style="width:16%">Catalog</td><td style="width:36%">Descriptive Title</td><td style="width:8%">Lec</td>'
+            .'<td style="width:8%">Lab</td><td style="width:10%">Total</td><td style="width:22%">Prerequisite</td></tr>'
+            .$rows.'</table>');
+        $dompdf->render();
+        $path = tempnam(sys_get_temp_dir(), 'pos');
+        file_put_contents($path, $dompdf->output());
+
+        try {
+            $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        } finally {
+            unlink($path);
+        }
+        $units = collect($result['subjects'])->mapWithKeys(fn ($row) => [$row['code'] => [
+            $row['lecture_units'], $row['laboratory_units'], $row['units'],
+        ]])->all();
+        $this->assertSame([
+            'GEC 1100' => ['3', '0', 3],
+            'PE 1100' => ['0', '2', 2],
+            'IT 1101' => ['0', '3', 3],
+            // Lab does not equal the printed total, so the blank cell is left for the reviewer.
+            'IT 1102' => ['', '2', 3],
+        ], $units);
+        // The source rows keep the printed cells.
+        $this->assertSame(['', '-', ''], collect($result['source_rows'])
+            ->filter(fn ($row) => str_starts_with($row['cells']['code'], 'PE') || str_starts_with($row['cells']['code'], 'IT'))
+            ->pluck('cells.lecture_units')->values()->all());
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -246,6 +284,13 @@ class CurriculumImportTest extends TestCase
         $this->assertSame([12, 13, 14], $result['pages']);
         $this->assertCount(68, $result['subjects']);
         foreach ($baseline['subjects'] as $index => $expected) {
+            // The baseline keeps the printed cells. A blank or dash cell is read as 0 when the other
+            // cell equals the printed total (42 lecture-only subjects print "-" for Lab).
+            foreach (['lecture_units' => 'laboratory_units', 'laboratory_units' => 'lecture_units'] as $empty => $other) {
+                if (in_array($expected[$empty], ['', '-'], true) && (string) $expected[$other] === (string) $expected['units']) {
+                    $expected[$empty] = '0';
+                }
+            }
             foreach (ChecklistRows::FIELDS as $field) {
                 if ($field === 'specialization') {
                     $this->assertNull($result['subjects'][$index][$field] ?? null);

@@ -296,7 +296,10 @@ test('blank unit fields block applying and explicit zero has a nonblocking warni
     }
     assert.equal(unitLimitError(zero), '');
     assert.match(zeroUnitWarning(zero), /zero is intentional/);
-    assert.match(zeroUnitWarning({lecture_units: '3', laboratory_units: '0', units: '3'}), /zero is intentional/);
+    // Lecture-only and laboratory-only subjects are normal and get no warning.
+    assert.equal(zeroUnitWarning({lecture_units: '3', laboratory_units: '0', units: '3'}), '');
+    assert.equal(zeroUnitWarning({lecture_units: '0', laboratory_units: '3', units: '3'}), '');
+    assert.equal(unitLimitError({lecture_units: '0', laboratory_units: '3', units: '3'}), '');
     assert.equal(zeroUnitWarning({lecture_units: '2', laboratory_units: '1', units: '3'}), '');
     assert.equal(zeroUnitWarning(blankRow()), '');
 });
