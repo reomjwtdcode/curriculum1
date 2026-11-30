@@ -39,8 +39,8 @@
                                 <span
                                     data-code-number-hint
                                     class="text-muted mt-1 block text-xs"
-                                    >Enter 1 to 7 letters or digits, starting with a digit.</span
-                                >
+                                    hidden
+                                ></span>
                             </label>
                         </div>
                         <input type="hidden" data-row-field="code" />

@@ -10,6 +10,7 @@
         data-revision="true"
         data-expected-revision="{{ $revision['edit_count'] ?? 0 }}"
         data-unassigned-identities="{{ json_encode($revision['unassigned_identity_keys'] ?? []) }}"
+        data-locked-prefixes="{{ json_encode($lockedPrefixes ?? []) }}"
         data-initial-rows="{{ json_encode($revision['subjects'], JSON_THROW_ON_ERROR) }}"
         data-initial-outcomes="{{ json_encode($revision['program_outcomes'] ?? [], JSON_THROW_ON_ERROR) }}"
         data-initial-objectives="{{ json_encode($revision['program_objectives'] ?? [], JSON_THROW_ON_ERROR) }}"

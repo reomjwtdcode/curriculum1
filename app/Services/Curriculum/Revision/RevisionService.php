@@ -103,7 +103,13 @@ class RevisionService
                     unset($identitySource[$index]);
                 }
             }
-            $rows = $this->courseIdentity->validate($submission->rows, $identitySource, $parentId, $unfinished);
+            $rows = $this->courseIdentity->validate(
+                $submission->rows,
+                $identitySource,
+                $parentId,
+                $unfinished,
+                $this->prefixLockedIndexes($original),
+            );
             if ($unfinished) {
                 $rows = $this->checklistRows->validateUnfinished($rows);
             }
@@ -199,6 +205,54 @@ class RevisionService
 
             return $proposal->record_id;
         });
+    }
+
+    /**
+     * Positions in $record['subjects'] whose alphabetic prefix is locked: the subjects already in an approved version.
+     * A curriculum that has never been approved locks nothing, so a misread prefix (ENTREF for ENTREP) can be
+     * corrected. A subject matches an approved one by its row_key or its code; a subject without a row_key (saved
+     * before row keys existed) stays locked whenever an approved version exists.
+     */
+    public function prefixLockedIndexes(array $record): array
+    {
+        $approved = $this->approvedSubjects($record);
+        if ($approved === null) {
+            return [];
+        }
+        $approvedKeys = array_filter(array_column($approved, 'row_key'));
+        $approvedCodes = array_column($approved, 'code');
+        $locked = [];
+        foreach ($record['subjects'] as $index => $row) {
+            if (in_array($row['row_key'] ?? '', $record['unassigned_identity_keys'] ?? [], true)) {
+                continue;
+            }
+            if (empty($row['row_key']) || in_array($row['row_key'], $approvedKeys, true)
+                || in_array($row['code'] ?? null, $approvedCodes, true)) {
+                $locked[] = $index;
+            }
+        }
+
+        return $locked;
+    }
+
+    /** The subjects of the approved version $record is or descends from; null when there is none. */
+    private function approvedSubjects(array $record): ?array
+    {
+        $seen = [];
+        while (ApprovalStatus::of($record) !== ApprovalStatus::APPROVED) {
+            $parentId = $record['revision_of'] ?? null;
+            if ($parentId === null || isset($seen[$parentId])) {
+                return null;
+            }
+            $seen[$parentId] = true;
+            $parent = CurriculumPublication::where('record_id', $parentId)->first();
+            if ($parent === null) {
+                return null;
+            }
+            $record = $parent->record();
+        }
+
+        return $record['subjects'] ?? [];
     }
 
     private function content(array $record): array

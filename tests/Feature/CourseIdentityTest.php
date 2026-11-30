@@ -154,6 +154,30 @@ class CourseIdentityTest extends TestCase
         $this->assertSame('TFTEC 4398B', $service->validate([['origin_token' => null, 'code' => 'TFTEC 4398B']], [], 'version-two')[0]['code']);
     }
 
+    public function test_only_the_listed_source_rows_keep_their_prefix_locked(): void
+    {
+        $service = app(CourseIdentity::class);
+        $original = [['code' => 'ENTREF 1105'], ['code' => 'COMSCI 1100'], ['code' => 'PATHFIT I']];
+        $rows = $service->editorRows('draft', $original);
+        // Row 1 is approved; rows 0 and 2 are not, so the misread ENTREF can be corrected.
+        $saved = $service->validate([[...$rows[0], 'code' => 'ENTREP 1105'], $rows[1], $rows[2]], $original, 'draft', lockedIndexes: [1]);
+        $this->assertSame(['ENTREP 1105', 'COMSCI 1100', 'PATHFIT I'], array_column($saved, 'code'));
+        $this->assertSame('ENTREP 1105', $service->validate([[...$rows[0], 'code' => 'ENTREP 1105']], $original, 'draft', lockedIndexes: [])[0]['code']);
+        foreach ([
+            [[...$rows[1], 'code' => 'MATH 1100'], 'rows.0.code', 'locked'],
+            [[...$rows[0], 'code' => 'ENTREP'], 'rows.0.code', 'catalog number'],
+            [[...$rows[0], 'code' => 'ENTREP 11.5'], 'rows.0.code', 'catalog number'],
+            [[...$rows[2], 'code' => 'PATHFIT II'], 'rows.0.code', 'locked'],
+        ] as [$row, $field, $message]) {
+            try {
+                $service->validate([$row], $original, 'draft', lockedIndexes: [1]);
+                $this->fail('An invalid code was accepted: '.$row['code']);
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString($message, $exception->errors()[$field][0]);
+            }
+        }
+    }
+
     public function test_nonstandard_source_codes_are_preserved_and_new_codes_need_both_parts(): void
     {
         $service = app(CourseIdentity::class);

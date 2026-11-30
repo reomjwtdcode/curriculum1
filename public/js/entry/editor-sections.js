@@ -2,8 +2,8 @@ import {semesterLabel, unitLimitError} from './checklist.js';
 import {courseCodeError} from './course-code.js';
 import {revealDisclosure} from '../shared/disclosures.js';
 
-export function subjectComplete(row, original = null) {
-    return Boolean(row.title?.trim()) && !courseCodeError(row.code, original, row.entry_type) && !unitLimitError(row)
+export function subjectComplete(row, original = null, locked = original !== null) {
+    return Boolean(row.title?.trim()) && !courseCodeError(row.code, original, row.entry_type, locked) && !unitLimitError(row)
         && (row.entry_type !== 'Elective option' || Boolean(row.elective_group?.trim()))
         && (row.entry_type === 'Elective option' || (Number(row.year_level) >= 1 && Number(row.year_level) <= 6
             && [1, 2, 3].includes(Number(row.semester))));

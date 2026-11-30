@@ -71,6 +71,17 @@ test('identity validation flags prefix/suffix changes, malformed numbers, and mi
     assert.equal(combineCourseCode('NSTP', '1', 'NSTP I'), 'NSTP I');
 });
 
+test('a prefix not yet approved can be corrected, but unusual source codes stay as printed', () => {
+    assert.equal(courseCodeError('ENTREP 1105', 'ENTREF 1105', 'Checklist course', false), '');
+    assert.equal(courseCodeError('BAFIL 4401 B', 'BAFIL 4400 A', 'Checklist course', false), '');
+    assert.equal(courseCodeError('ENTREP', 'ENTREF 1105', 'Checklist course', false), 'Enter an alphabetic prefix and a catalog number that starts with a digit.');
+    assert.equal(courseCodeError('ENTREP 12345678', 'ENTREF 1105', 'Checklist course', false), CATALOG_NUMBER_ERROR);
+    assert.equal(courseCodeError('PATHFIT I', 'PATHFIT I', 'Checklist course', false), '');
+    assert.match(courseCodeError('PATHFIT II', 'PATHFIT I', 'Checklist course', false), /unusual format/);
+    // Without the flag an original code is locked, as before.
+    assert.match(courseCodeError('ENTREP 1105', 'ENTREF 1105'), /locked/);
+});
+
 test('all prefixes support one to seven letters or digits starting with a digit, including leading zeros', () => {
     for (const prefix of ['GEELC', 'COMM', 'MS', 'NSTP', 'PATHFIT']) {
         for (const number of ['1', '12', '123', '1234', '0', '00', '001', '0010', '12345', '1234567', '1100A', '4398AB', '1A2']) {

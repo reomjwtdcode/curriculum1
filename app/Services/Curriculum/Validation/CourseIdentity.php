@@ -31,9 +31,21 @@ class CourseIdentity
         return ['prefix' => trim($parts[1]), 'number' => $parts[2], 'suffix' => $parts[3]];
     }
 
-    /** Resolve editor references against trusted source rows, never browser-supplied prefixes. */
-    public function validate(mixed $rows, array $original = [], string $recordId = '', bool $unfinished = false): mixed
-    {
+    /**
+     * Resolve editor references against trusted source rows, never browser-supplied prefixes.
+     *
+     * $lockedIndexes lists the source rows whose alphabetic prefix and spaced suffix are locked (subjects already in
+     * an approved version, see RevisionService::prefixLockedIndexes); null locks every source row. Other source rows
+     * may change their whole code, as long as it is still a prefix and a catalog number. A source code with an
+     * unusual format is always kept as printed.
+     */
+    public function validate(
+        mixed $rows,
+        array $original = [],
+        string $recordId = '',
+        bool $unfinished = false,
+        ?array $lockedIndexes = null,
+    ): mixed {
         if (! is_array($rows)) {
             return $rows;
         }
@@ -89,9 +101,12 @@ class CourseIdentity
                 $beforeParts = $this->split($before);
                 $after = $row['code'] ?? '';
                 $afterParts = is_string($after) ? $this->split($after) : null;
+                $locked = $lockedIndexes === null || in_array($sourceIndex, $lockedIndexes, true);
                 if ($beforeParts === null ? $after !== $before : ($afterParts === null
-                    || $beforeParts['prefix'] !== $afterParts['prefix'] || $beforeParts['suffix'] !== $afterParts['suffix'])) {
-                    $errors["rows.$index.code"] = 'The existing alphabetic prefix and letter suffix are locked. Only the catalog number may change.';
+                    || ($locked && ($beforeParts['prefix'] !== $afterParts['prefix'] || $beforeParts['suffix'] !== $afterParts['suffix'])))) {
+                    $errors["rows.$index.code"] = $locked || $beforeParts === null
+                        ? 'The existing alphabetic prefix and letter suffix are locked. Only the catalog number may change.'
+                        : 'Enter an alphabetic prefix and a catalog number that starts with a digit.';
                 }
             } elseif (! $unfinished && $recordId === '' && ! empty($row['code']) && is_string($row['code']) && $this->split($row['code']) === null) {
                 $errors["rows.$index.code"] = 'Enter an alphabetic prefix and a catalog number that starts with a digit, in separate fields.';

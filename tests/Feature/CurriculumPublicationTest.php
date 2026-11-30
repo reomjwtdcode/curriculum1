@@ -720,7 +720,10 @@ class CurriculumPublicationTest extends TestCase
         $this->postJson($url, ['confirmed' => true, 'action' => 'return-draft', 'remarks' => 'Duplicate'])->assertUnprocessable();
         $this->actingAs($editor)->postJson($url, ['confirmed' => true, 'action' => 'submit'])->assertUnprocessable();
         $body = $edit();
+        // Only the subject from the approved version keeps its prefix locked; the one added in this proposal does not.
+        $this->assertSame([0], $this->get('/curricula/'.$proposalId.'/edit')->viewData('lockedPrefixes'));
         $body['rows'][0]['title'] = 'Final correction';
+        $body['rows'][1]['code'] = 'NEWER 1101';
         $this->postJson('/curricula/'.$proposalId.'/revisions', $body)->assertOk();
         $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->actingAs($oloi)->get('/?curriculum='.$proposalId.'&scope=all')->assertOk()

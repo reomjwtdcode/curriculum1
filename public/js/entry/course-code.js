@@ -18,14 +18,16 @@ export const CATALOG_NUMBER_ERROR = 'The catalog number must be 1 to 7 letters o
 export const CATALOG_NUMBER_PATTERN = '[0-9][A-Za-z0-9]{0,6}';
 export const CATALOG_NUMBER_MAX_LENGTH = 7;
 
-export function courseCodeError(code, original = null, entryType = 'Checklist course') {
+// `original` is the saved (or extracted) code. `locked` keeps its prefix and spaced suffix: true for subjects already
+// in an approved version (CourseIdentity::validate checks the same). An unusual original code is always kept as printed.
+export function courseCodeError(code, original = null, entryType = 'Checklist course', locked = original !== null) {
     const parts = splitCourseCode(code);
     const before = original === null ? null : splitCourseCode(original);
     if (original !== null && !before) {
         return code === original ? "" : "This source code has an unusual format and must remain unchanged.";
     }
     if (!parts) return "Enter an alphabetic prefix and a catalog number that starts with a digit.";
-    if (before && (parts.prefix !== before.prefix || parts.suffix !== before.suffix)) {
+    if (locked && before && (parts.prefix !== before.prefix || parts.suffix !== before.suffix)) {
         return "The existing prefix and letter suffix are locked. Only the catalog number may change.";
     }
     if (parts.number.includes('_')) {

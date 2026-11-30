@@ -273,7 +273,7 @@ class NativeCurriculumTest extends TestCase
         $this->postJson('/curricula/imports', $body)->assertUnprocessable()->assertJsonValidationErrors('reviewed');
         $body['reviewed'] = true;
         $invalidIdentity = $body;
-        $invalidIdentity['rows'][0]['code'] = 'MATH 1100';
+        $invalidIdentity['rows'][0]['code'] = 'MATH';
         $this->postJson('/curricula/imports', $invalidIdentity)->assertUnprocessable()->assertJsonValidationErrors('rows.0.code');
         $response = $this->postJson('/curricula/imports', $body)->assertOk();
         $id = $response->json('data.id');
@@ -285,6 +285,28 @@ class NativeCurriculumTest extends TestCase
         $this->assertSame(self::BOTANY, $record['program_id']);
         Storage::disk('local')->assertExists('curriculum-imports/sources/'.$id.'.pdf');
         $this->extract(['program' => self::BIOLOGY, 'major' => self::BOTANY])->assertUnprocessable()->assertJsonValidationErrors('pdf');
+    }
+
+    public function test_a_misread_prefix_can_be_corrected_until_the_curriculum_is_approved(): void
+    {
+        $this->mockExtraction();
+        $preview = $this->extract()->assertOk()->json('data');
+        // The PDF review: the extracted IT 1100 is saved as ITT 1100.
+        $body = ['draftToken' => $preview['token'], 'reviewed' => true, 'rows' => [$this->row(['source_page' => 2, 'code' => 'ITT 1100'])]];
+        $id = $this->postJson('/curricula/imports', $body)->assertOk()->json('data.id');
+        $this->assertSame('ITT 1100', $this->savedRecord($id)['subjects'][0]['code']);
+        // The saved draft has never been approved, so no prefix is locked in its editor either.
+        $page = $this->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->assertSame([], $page->viewData('lockedPrefixes'));
+        $record = $page->viewData('revision');
+        $rows = $record['subjects'];
+        $rows[0]['code'] = 'COMSCI 1100';
+        $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => $record['label'],
+            'effectiveYear' => $record['effective_year'], 'rows' => $rows,
+            'expectedRevision' => $record['edit_count'], 'reviewed' => true,
+        ])->assertOk()->assertJsonPath('data.id', $id);
+        $this->assertSame('COMSCI 1100', $this->savedRecord($id)['subjects'][0]['code']);
     }
 
     public function test_pdf_prerequisite_selection_retains_original_extraction_and_validates_placement(): void

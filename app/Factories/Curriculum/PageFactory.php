@@ -135,7 +135,12 @@ class PageFactory
         // The semester notes the editor starts with (none for a revision of an approved curriculum).
         $record['semester_notes'] = $this->semesterComments->forEditing($record);
 
-        return new PageData('curriculum.shared.entry.manual', [...$this->manual($owner)->values, 'revision' => $record]);
+        return new PageData('curriculum.shared.entry.manual', [
+            ...$this->manual($owner)->values,
+            'revision' => $record,
+            // Subjects already in an approved version keep their prefix; the save checks the same list.
+            'lockedPrefixes' => $this->revisions->prefixLockedIndexes($record),
+        ]);
     }
 
     private function collegeOptions(): array

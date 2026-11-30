@@ -229,7 +229,8 @@ class ImportStore
         $outcomes = $this->programOutcomes->validate($outcomes, objectives: $objectives);
         $draft = $this->draft($token, $owner);
         $metadata = Validator::make($draft['metadata'], $this->metadataRules())->validate();
-        $rows = $this->courseIdentity->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished);
+        // Rows read from the PDF were never approved, so a misread prefix can still be corrected.
+        $rows = $this->courseIdentity->validate($rows, $draft['extraction']['subjects'], $draft['id'], $unfinished, lockedIndexes: []);
         $rows = $unfinished ? $this->checklistRows->validateUnfinished($rows) : $this->checklistRows->validate($rows, $draft['extraction']['pages']);
         $rows = $this->checklistUnits->validate($rows);
         $map = $this->curriculumMap->validate($map, $rows, $outcomes, $objectives);

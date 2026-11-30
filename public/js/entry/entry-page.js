@@ -86,9 +86,15 @@ export function initializeEntry() {
     componentsPreview.refresh();
     mapPreview.refresh();
     const unassignedIdentities = JSON.parse(root.dataset.unassignedIdentities ?? "[]");
-    const lockedCodes = new Map(revision ? rows.filter((row) => !unassignedIdentities.includes(row.row_key)).map((row) => [row.row_key, row.code]) : []);
+    // Codes as saved or as read from the PDF, by row: kept when unchanged; an unusual one stays as printed.
+    const sourceCodes = new Map(revision ? rows.filter((row) => !unassignedIdentities.includes(row.row_key)).map((row) => [row.row_key, row.code]) : []);
+    // Rows whose prefix is locked: subjects already in an approved version (RevisionService::prefixLockedIndexes).
+    // The server lists their positions, read here before any row can move.
+    const lockedPrefixes = JSON.parse(root.dataset.lockedPrefixes ?? "[]");
+    const lockedKeys = new Set(revision ? rows.filter((row, index) => lockedPrefixes.includes(index)).map((row) => row.row_key) : []);
+    const codeError = (row) => courseCodeError(row.code, sourceCodes.get(row.row_key) ?? null, row.entry_type, lockedKeys.has(row.row_key));
     const sections = new EditorSections(rowList, () => rows,
-        row => subjectComplete(row, lockedCodes.get(row.row_key) ?? null), revision,
+        row => subjectComplete(row, sourceCodes.get(row.row_key) ?? null, lockedKeys.has(row.row_key)), revision,
         manual && !revision && !root.dataset.workingDraft, () => semesterNotes);
     const extractedValues = new Map();
     let token = root.dataset.token;
@@ -251,7 +257,7 @@ export function initializeEntry() {
             input.setAttribute("aria-describedby", [...descriptions].join(" "));
         }
         if (subjectDialog?.contains(node)) {
-            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message || courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null, row.entry_type));
+            subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message || codeError(row));
         }
         return !message;
     }
@@ -302,13 +308,13 @@ export function initializeEntry() {
         numberInput.maxLength = slot ? 12 : CATALOG_NUMBER_MAX_LENGTH;
         numberInput.inputMode = 'text';
         node.querySelector('[data-code-number-label]').textContent = slot ? 'Catalog number / placeholder' : 'Catalog number';
-        node.querySelector('[data-code-number-hint]').textContent = slot
-            ? 'Use the printed number or placeholder, e.g. 4____. Each slot remains a separate entry.'
-            : CATALOG_NUMBER_ERROR;
-        const original = lockedCodes.get(row.row_key) ?? null;
+        // Only elective slots get a standing hint; a wrong catalog number shows its rule as an error below.
+        const hint = node.querySelector('[data-code-number-hint]');
+        hint.textContent = slot ? 'Use the printed number or placeholder, e.g. 4____. Each slot remains a separate entry.' : '';
+        hint.hidden = !slot;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
-        error.textContent = courseCodeError(row.code, original, row.entry_type);
+        error.textContent = codeError(row);
         error.hidden = !error.textContent;
         for (const part of ["prefix", "number"]) {
             const input = node.querySelector(`[data-code-part="${part}"]`);
@@ -322,7 +328,7 @@ export function initializeEntry() {
     }
 
     function validateAllCourseCodes() {
-        const index = rows.findIndex((row) => courseCodeError(row.code, lockedCodes.get(row.row_key) ?? null, row.entry_type));
+        const index = rows.findIndex((row) => codeError(row));
         if (index < 0) return true;
         sections.reveal(index);
         if (revision && !subjectEdit) openSubject(index);
@@ -508,19 +514,21 @@ export function initializeEntry() {
                 input.after(error);
             });
             const parts = splitCourseCode(row.code);
-            const original = lockedCodes.get(row.row_key) ?? null;
+            const original = sourceCodes.get(row.row_key) ?? null;
+            const preserved = original !== null && !splitCourseCode(original);
+            const locked = lockedKeys.has(row.row_key);
             const prefix = details.querySelector('[data-code-part="prefix"]');
             const number = details.querySelector('[data-code-part="number"]');
             prefix.value = parts?.prefix ?? row.code ?? "";
             number.value = parts?.number ?? "";
-            prefix.readOnly = original !== null;
-            prefix.classList.toggle("bg-stone-100", original !== null);
-            number.readOnly = original !== null && !parts;
+            prefix.readOnly = locked || preserved;
+            prefix.classList.toggle("bg-stone-100", locked || preserved);
+            number.readOnly = preserved;
             prefix.dataset.previous = prefix.value;
             number.dataset.previous = number.value;
-            details.querySelector("[data-code-format-note]").textContent = original !== null && !parts
+            details.querySelector("[data-code-format-note]").textContent = preserved
                 ? "Source code has an unusual format. It is preserved unchanged for review."
-                : original !== null ? `Prefix locked. Only the number is editable.${parts?.suffix ? ` Letter suffix ${parts.suffix.trim()} is also fixed.` : ""}`
+                : locked ? `Approved subject: prefix locked. Only the number is editable.${parts?.suffix ? ` Letter suffix ${parts.suffix.trim()} is also fixed.` : ""}`
                 : "Enter the prefix and number separately. They appear together in the checklist.";
             const source = extractedValues.get(row.row_key);
             if (source) {
@@ -671,7 +679,7 @@ export function initializeEntry() {
             input.dataset.previous = input.value;
             const prefix = node.querySelector('[data-code-part="prefix"]').value;
             const number = node.querySelector('[data-code-part="number"]').value;
-            rows[index].code = combineCourseCode(prefix, number, lockedCodes.get(rows[index].row_key) ?? null);
+            rows[index].code = combineCourseCode(prefix, number, sourceCodes.get(rows[index].row_key) ?? null);
             node.querySelector('[data-row-field="code"]').value = rows[index].code;
             validateCourseCode(node, rows[index]);
             resetReview();
@@ -944,10 +952,11 @@ export function initializeEntry() {
             token = data.token;
             pages = data.pages;
             rows = data.subjects.map(preparePrerequisites);
-            lockedCodes.clear();
+            // Codes read from the PDF were never approved: their prefixes stay editable (no lockedKeys).
+            sourceCodes.clear();
             extractedValues.clear();
             rows.forEach((row) => {
-                lockedCodes.set(row.row_key, row.code);
+                sourceCodes.set(row.row_key, row.code);
                 extractedValues.set(row.row_key, structuredClone(row));
             });
             root.querySelector("[data-review-panel]").hidden = false;
