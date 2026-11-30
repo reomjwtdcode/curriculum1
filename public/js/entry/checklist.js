@@ -89,7 +89,7 @@ export function calculatedUnits(row) {
         : "";
 }
 
-export function updateRow(row, field, value, calculateUnits = false) {
+export function updateRow(row, field, value) {
     // Empty placement is nullable for elective options; source text stays verbatim.
     const next = {
         ...row,
@@ -98,7 +98,9 @@ export function updateRow(row, field, value, calculateUnits = false) {
                 ? null
                 : value,
     };
-    if (calculateUnits && ["lecture_units", "laboratory_units"].includes(field))
+    // Manual and PDF rows alike: changing lecture or laboratory units recalculates the total.
+    // A printed PDF total stays until one of them is edited (and can still be typed over in the PDF editor).
+    if (["lecture_units", "laboratory_units"].includes(field))
         next.units = calculatedUnits(next);
     return next;
 }

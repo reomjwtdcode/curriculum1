@@ -261,8 +261,42 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(1, CurriculumVersion::count());
     }
 
-    public function test_a_saved_proposal_with_an_unchecked_outcome_cannot_be_submitted(): void
+    public function test_a_draft_without_program_components_can_be_submitted_while_they_are_not_required(): void
     {
+        $blankObjectives = ['introduction' => '', 'outcome_introduction' => '', 'title' => '', 'items' => [], 'sections' => []];
+        $subject = [
+            'code' => 'TEST 1100', 'title' => 'Course', 'units' => '3',
+            'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+            'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+            'elective_group' => '', 'source_page' => null,
+        ];
+        $id = $this->record('no-program-components', [
+            'approval_status' => 'draft', 'program_outcomes' => [], 'program_objectives' => $blankObjectives,
+            'subjects' => [$subject],
+        ]);
+        app(\App\Services\Curriculum\Draft\ProposalStore::class)->stage($this->fixture($id), auth()->user());
+        $url = '/curricula/'.$id.'/approval';
+
+        // Turned on, the old rule applies: blank components block the submission.
+        config(['curriculum.require_program_components' => true]);
+        $this->postJson($url, ['action' => 'submit', 'confirmed' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors(['programObjectives.title', 'programObjectives.items', 'programObjectives.sections']);
+
+        // The default (off): the same draft is submitted.
+        config(['curriculum.require_program_components' => false]);
+        $this->post($url, ['action' => 'submit', 'confirmed' => true])->assertRedirect()->assertSessionHasNoErrors();
+        $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $id)->firstOrFail();
+        $this->assertSame('submitted', $proposal->record()['approval_status']);
+    }
+
+    public function test_program_components_are_not_required_by_default(): void
+    {
+        $this->assertFalse(config('curriculum.require_program_components'));
+    }
+
+    public function test_a_saved_proposal_with_an_unchecked_outcome_cannot_be_submitted_when_components_are_required(): void
+    {
+        config(['curriculum.require_program_components' => true]);
         $outcomes = $this->outcomes();
         $outcomes['ite_disciplines'][0]['peo_ids'] = [];
         $id = $this->record('unlinked-outcome', [
@@ -350,6 +384,8 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_outcome_only_revision_preserves_approved_history_and_requires_complete_groups_to_submit(): void
     {
+        // Complete groups are required only while Program components are required (off by default).
+        config(['curriculum.require_program_components' => true]);
         $this->withCredentials();
         $id = $this->record('outcome-revision', [
             'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],

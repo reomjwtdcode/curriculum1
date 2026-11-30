@@ -16,16 +16,16 @@ test('elective placeholders retain separate parts and require slot entry type', 
     }
 });
 
-test('PATHFIT accepts one to four digits while retaining the existing prefix lock', () => {
+test('PATHFIT accepts one to seven characters while retaining the existing prefix lock', () => {
     assert.equal(courseCodeError('PATHFIT 1'), '');
     assert.equal(courseCodeError('PATHFit 2', 'PATHFit 1'), '');
     assert.equal(combineCourseCode('PATHFit', '2', 'PATHFit 1'), 'PATHFit 2');
     for (const code of ['PATHFIT 12', 'PATHFIT 123', 'PATHFIT 1100']) assert.equal(courseCodeError(code), '');
-    for (const code of ['PATHFIT 12345', 'PATHFIT 1.5', 'PATHFIT -1']) assert.ok(courseCodeError(code));
+    for (const code of ['PATHFIT 12345678', 'PATHFIT 1.5', 'PATHFIT -1']) assert.ok(courseCodeError(code));
     assert.match(courseCodeError('MATH 1100', 'PATHFIT 1'), /locked/);
 });
 
-test('NSTP accepts one to four digits while retaining the existing prefix and suffix locks', () => {
+test('NSTP accepts one to seven characters while retaining the existing prefix lock', () => {
     assert.equal(courseCodeError('NSTP 1'), '');
     assert.equal(courseCodeError('NSTP 1100'), '');
     assert.equal(courseCodeError('NSTP 0010'), '');
@@ -35,44 +35,54 @@ test('NSTP accepts one to four digits while retaining the existing prefix and su
     assert.equal(courseCodeError('Nstp 1100', 'Nstp 1'), '');
     assert.equal(courseCodeError('Nstp 2', 'Nstp 1100'), '');
     assert.equal(courseCodeError('Nstp 1101B', 'Nstp 1100B'), '');
-    assert.match(courseCodeError('Nstp 1101C', 'Nstp 1100B'), /locked/);
+    assert.equal(courseCodeError('Nstp 1101C', 'Nstp 1100B'), '');
     assert.equal(combineCourseCode('Nstp', '2', 'Nstp 1'), 'Nstp 2');
     assert.equal(combineCourseCode('Nstp', '1100', 'Nstp 1'), 'Nstp 1100');
-    for (const code of ['NSTP 12345', 'NSTP 1.5', 'NSTP -1']) assert.ok(courseCodeError(code));
+    for (const code of ['NSTP 12345678', 'NSTP 1.5', 'NSTP -1']) assert.ok(courseCodeError(code));
     assert.match(courseCodeError('MATH 1100', 'NSTP 1'), /locked/);
 });
 
 test('editor separates prefix and number and combines them for the checklist', () => {
     assert.deepEqual(splitCourseCode('COMSCI 1100'), {prefix: 'COMSCI', number: '1100', suffix: ''});
     assert.equal(combineCourseCode('COMSCI', '1200', 'COMSCI 1100'), 'COMSCI 1200');
-    assert.equal(combineCourseCode('FTECH', '4401', 'FTECH 4400B'), 'FTECH 4401B');
+    assert.deepEqual(splitCourseCode('FTECH 4400B'), {prefix: 'FTECH', number: '4400B', suffix: ''});
+    assert.deepEqual(splitCourseCode('BAFIL 4400 A'), {prefix: 'BAFIL', number: '4400', suffix: ' A'});
+    assert.equal(combineCourseCode('FTECH', '4401B', 'FTECH 4400B'), 'FTECH 4401B');
+    assert.equal(combineCourseCode('FTECH', '4401', 'FTECH 4400B'), 'FTECH 4401');
+    assert.equal(combineCourseCode('BAFIL', '4401', 'BAFIL 4400 A'), 'BAFIL 4401 A');
+    assert.equal(combineCourseCode('COMSCI', '1100A'), 'COMSCI 1100A');
     assert.equal(combineCourseCode('IT', '001', 'IT001'), 'IT001');
     assert.equal(combineCourseCode('MATH', '1100'), 'MATH 1100');
 });
 
 test('identity validation flags prefix/suffix changes, malformed numbers, and missing parts', () => {
-    for (const number of ['12345', '123456']) {
+    for (const number of ['12345678', '1100ABCD']) {
         assert.equal(courseCodeError(`COMM ${number}`), CATALOG_NUMBER_ERROR);
         assert.equal(courseCodeError(`COMM ${number}`, 'COMM 1100'), CATALOG_NUMBER_ERROR);
     }
     assert.equal(courseCodeError('COMM 0010'), '');
     assert.equal(courseCodeError('COMSCI 1200', 'COMSCI 1100'), '');
     assert.match(courseCodeError('MATH 1100', 'COMSCI 1100'), /locked/);
-    assert.match(courseCodeError('FTECH 4400C', 'FTECH 4400B'), /locked/);
+    assert.equal(courseCodeError('FTECH 4400C', 'FTECH 4400B'), '');
+    assert.match(courseCodeError('BAFIL 4400 B', 'BAFIL 4400 A'), /locked/);
     for (const code of ['', 'MATH', '1100', 'MATH 1.5', 'MATH -1']) assert.ok(courseCodeError(code));
     assert.equal(courseCodeError('NSTP I', 'NSTP I'), '');
     assert.ok(courseCodeError('NSTP II', 'NSTP I'));
     assert.equal(combineCourseCode('NSTP', '1', 'NSTP I'), 'NSTP I');
 });
 
-test('all prefixes support one to four digits, including three-digit graduate codes and leading zeros', () => {
+test('all prefixes support one to seven letters or digits starting with a digit, including leading zeros', () => {
     for (const prefix of ['GEELC', 'COMM', 'MS', 'NSTP', 'PATHFIT']) {
-        for (const number of ['1', '12', '123', '1234', '0', '00', '001', '0010']) {
+        for (const number of ['1', '12', '123', '1234', '0', '00', '001', '0010', '12345', '1234567', '1100A', '4398AB', '1A2']) {
             const code = `${prefix} ${number}`;
             assert.equal(courseCodeError(code), '');
             assert.equal(courseCodeError(code, `${prefix} 1100`), '');
             assert.equal(combineCourseCode(prefix, number), code);
         }
-        assert.equal(courseCodeError(`${prefix} 12345`), CATALOG_NUMBER_ERROR);
+        assert.equal(courseCodeError(`${prefix} 12345678`), CATALOG_NUMBER_ERROR);
     }
+});
+
+test('the catalog number error names the new rule', () => {
+    assert.equal(CATALOG_NUMBER_ERROR, 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.');
 });

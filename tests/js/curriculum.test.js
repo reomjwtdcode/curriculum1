@@ -248,14 +248,14 @@ test('unit inputs reject decimals, text, signs, three digits, and values above t
 });
 
 test('manual row totals accept only integers through twelve and support clearing', () => {
-    let row = updateRow(blankRow(), 'lecture_units', '3', true);
+    let row = updateRow(blankRow(), 'lecture_units', '3');
     assert.equal(row.units, '');
-    row = updateRow(row, 'laboratory_units', '1', true);
+    row = updateRow(row, 'laboratory_units', '1');
     assert.equal(row.units, '4');
     assert.equal(checklistSummary([row]).units, 4);
-    row = updateRow(row, 'lecture_units', '', true);
+    row = updateRow(row, 'lecture_units', '');
     assert.equal(row.units, '');
-    row = updateRow(row, 'laboratory_units', '', true);
+    row = updateRow(row, 'laboratory_units', '');
     assert.equal(row.units, '');
     for (const [lecture, laboratory, expected] of [
         ['0', '', ''], ['', '2', ''], [' 2.5 ', '-', ''], [null, '-', ''],
@@ -264,16 +264,23 @@ test('manual row totals accept only integers through twelve and support clearing
     ]) {
         assert.equal(calculatedUnits({lecture_units: lecture, laboratory_units: laboratory}), expected);
     }
-    // PDF source totals remain independent until explicitly reviewed/edited.
-    assert.equal(updateRow({lecture_units: '2', units: '2.5'}, 'laboratory_units', '').units, '2.5');
+});
+
+test('editing lecture or laboratory units recalculates an extracted PDF total too', () => {
+    // NSTP-style row: the PDF printed no lab units and no total.
+    const extracted = {lecture_units: '3', laboratory_units: '', units: null, title: 'National Service Training'};
+    assert.equal(updateRow(extracted, 'laboratory_units', '0').units, '3');
+    assert.equal(updateRow({lecture_units: '2', laboratory_units: '1', units: '3'}, 'lecture_units', '3').units, '4');
+    // Editing any other field leaves the printed total as it is, even when it is not lecture + laboratory.
+    assert.equal(updateRow({lecture_units: '3', laboratory_units: '1', units: '3'}, 'title', 'Renamed').units, '3');
 });
 
 test('combined units remain invalid when the calculated total is empty, and clear after correction', () => {
-    let row = updateRow(blankRow(), 'lecture_units', '12', true);
-    row = updateRow(row, 'laboratory_units', '1', true);
+    let row = updateRow(blankRow(), 'lecture_units', '12');
+    row = updateRow(row, 'laboratory_units', '1');
     assert.equal(row.units, '');
     assert.match(unitLimitError(row), /Maximum total is 12 units/);
-    row = updateRow(row, 'laboratory_units', '0', true);
+    row = updateRow(row, 'laboratory_units', '0');
     assert.equal(row.units, '12');
     assert.equal(unitLimitError(row), '');
     assert.match(unitLimitError({...row, laboratory_units: '13'}), /0 to 12/);
@@ -370,7 +377,7 @@ test('totals follow course edits, deletions and elective type changes', () => {
     const option = {...course, entry_type: 'Elective option', units: '12'};
     assert.equal(checklistSummary([course, option]).units, 3);
     assert.equal(checklistSummary([course, option]).options, 1);
-    const edited = updateRow(course, 'lecture_units', '4', true);
+    const edited = updateRow(course, 'lecture_units', '4');
     assert.equal(checklistSummary([edited, option]).units, 4);
     assert.equal(checklistSummary([option]).units, 0);
     assert.equal(checklistSummary([{...edited, entry_type: 'Elective option'}, option]).units, 0);

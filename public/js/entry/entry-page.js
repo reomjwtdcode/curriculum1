@@ -1,7 +1,7 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
-import { splitCourseCode, combineCourseCode, courseCodeError, CATALOG_NUMBER_ERROR } from "./course-code.js";
+import { splitCourseCode, combineCourseCode, courseCodeError, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH } from "./course-code.js";
 import { selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear, notesForSave } from "./editor-sections.js";
@@ -297,10 +297,10 @@ export function initializeEntry() {
     function validateCourseCode(node, row) {
         const numberInput = node.querySelector('[data-code-part="number"]');
         const slot = row.entry_type === 'Elective slot';
-        numberInput.pattern = slot ? '(?:[0-9]+_*|_+)' : '[0-9]{1,4}';
+        numberInput.pattern = slot ? '(?:[0-9]+_*|_+)' : CATALOG_NUMBER_PATTERN;
         numberInput.minLength = 1;
-        numberInput.maxLength = slot ? 12 : 4;
-        numberInput.inputMode = slot ? 'text' : 'numeric';
+        numberInput.maxLength = slot ? 12 : CATALOG_NUMBER_MAX_LENGTH;
+        numberInput.inputMode = 'text';
         node.querySelector('[data-code-number-label]').textContent = slot ? 'Catalog number / placeholder' : 'Catalog number';
         node.querySelector('[data-code-number-hint]').textContent = slot
             ? 'Use the printed number or placeholder, e.g. 4____. Each slot remains a separate entry.'
@@ -655,9 +655,10 @@ export function initializeEntry() {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
             const slot = rows[index].entry_type === 'Elective slot';
-            const numberPattern = slot ? /^[0-9]*_*$/ : /^[0-9]{0,4}$/;
+            // Checked on every keystroke, so an empty box is allowed; the first character must be a digit.
+            const numberPattern = slot ? /^[0-9]*_*$/ : /^(?:[0-9][A-Za-z0-9]*)?$/;
             const valid = input.dataset.codePart === "number"
-                ? numberPattern.test(input.value) && input.value.length <= (slot ? 12 : 4)
+                ? numberPattern.test(input.value) && input.value.length <= (slot ? 12 : CATALOG_NUMBER_MAX_LENGTH)
                 : /^[A-Za-z ]*$/.test(input.value);
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
@@ -699,7 +700,6 @@ export function initializeEntry() {
                 rows[index],
                 input.dataset.rowField,
                 input.value,
-                manual,
             );
             node.querySelector('[data-row-field="units"]').value =
                 rows[index].units ?? "";

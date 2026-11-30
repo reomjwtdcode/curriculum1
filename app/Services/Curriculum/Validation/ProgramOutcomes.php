@@ -204,6 +204,12 @@ class ProgramOutcomes
         return $groups;
     }
 
+    /** The check before submitting or approving: complete components only while config requires them. */
+    public function validateForSubmission(mixed $outcomes, array $objectives): array
+    {
+        return $this->validate($outcomes, (bool) config('curriculum.require_program_components'), $objectives);
+    }
+
     /** Readable field names for outcome validation messages. */
     public function attributes(): array
     {

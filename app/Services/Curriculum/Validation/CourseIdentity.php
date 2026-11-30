@@ -7,6 +7,8 @@ use Illuminate\Validation\ValidationException;
 
 class CourseIdentity
 {
+    public const NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.';
+
     /** Rows for the editor, each with an encrypted token that remembers which saved subject it came from. */
     public function editorRows(string $recordId, array $rows): array
     {
@@ -16,10 +18,13 @@ class CourseIdentity
         ], $rows, array_keys($rows));
     }
 
-    /** Splits a course code into its letters, number and suffix (null if it is not a valid code). */
+    /**
+     * Splits a course code into its letters, number and suffix (null if it is not a valid code). A letter attached to
+     * the number belongs to the number ("4398A"); only letters after a space are a separate, locked suffix ("4400 A").
+     */
     public function split(string $code): ?array
     {
-        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_*|_+)(\s*[A-Za-z]*)$/D', $code, $parts)) {
+        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_+|_+|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/D', $code, $parts)) {
             return null;
         }
 
@@ -65,8 +70,8 @@ class CourseIdentity
                 $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. '
                     .'Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
             }
-            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^[0-9]{1,4}$/D', $parts['number'])) {
-                $errors["rows.$index.code"] = 'The catalog number must contain 1 to 4 digits.';
+            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^[0-9][A-Za-z0-9]{0,6}$/D', $parts['number'])) {
+                $errors["rows.$index.code"] = self::NUMBER_ERROR;
             }
             if (isset($row['row_key'], $originalKeys[$row['row_key']])) {
                 $expected = $originalKeys[$row['row_key']];
@@ -89,10 +94,10 @@ class CourseIdentity
                     $errors["rows.$index.code"] = 'The existing alphabetic prefix and letter suffix are locked. Only the catalog number may change.';
                 }
             } elseif (! $unfinished && $recordId === '' && ! empty($row['code']) && is_string($row['code']) && $this->split($row['code']) === null) {
-                $errors["rows.$index.code"] = 'Enter an alphabetic prefix and a numeric catalog number in separate fields.';
+                $errors["rows.$index.code"] = 'Enter an alphabetic prefix and a catalog number that starts with a digit, in separate fields.';
             } elseif (! $unfinished && $recordId !== '' && $sourceIndex === null && ! isset($errors["rows.$index.code"])
                 && (! is_string($row['code'] ?? null) || $this->split($row['code']) === null)) {
-                $errors["rows.$index.code"] = 'New subjects need an alphabetic prefix and a numeric catalog number.';
+                $errors["rows.$index.code"] = 'New subjects need an alphabetic prefix and a catalog number that starts with a digit.';
             }
         }
         unset($row);

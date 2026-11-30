@@ -31,16 +31,15 @@
                                     data-code-part="number"
                                     class="control mt-2"
                                     type="text"
-                                    inputmode="numeric"
-                                    pattern="[0-9]{1,4}"
+                                    pattern="[0-9][A-Za-z0-9]{0,6}"
                                     minlength="1"
-                                    maxlength="4"
-                                    placeholder="e.g. 1100"
+                                    maxlength="7"
+                                    placeholder="e.g. 1100 or 1100A"
                                 />
                                 <span
                                     data-code-number-hint
                                     class="text-muted mt-1 block text-xs"
-                                    >Enter 1 to 4 digits.</span
+                                    >Enter 1 to 7 letters or digits, starting with a digit.</span
                                 >
                             </label>
                         </div>
@@ -106,6 +105,8 @@
                             @endif
                             @if ($mode === 'manual' && $field === 'units')
                                 <p class="mt-2 text-xs text-muted">Lecture + laboratory units. Maximum total: 12 units.</p>
+                            @elseif ($field === 'units')
+                                <p class="mt-2 text-xs text-muted">Updates to lecture + laboratory when you change either. You can still type the printed total.</p>
                             @endif
                             @if ($field === 'units')
                                 <p data-unit-limit-error class="text-brand-brown mt-2 text-sm font-semibold" role="alert" hidden></p>

@@ -1,5 +1,7 @@
+// Same rule as CourseIdentity::split(): a letter attached to the number belongs to it ("4398A");
+// only letters after a space are a separate, locked suffix ("4400 A").
 export function splitCourseCode(code) {
-    const match = /^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_*|_+)(\s*[A-Za-z]*)$/.exec(code ?? "");
+    const match = /^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_+|_+|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/.exec(code ?? "");
     return match ? {prefix: match[1].trim(), number: match[2], suffix: match[3]} : null;
 }
 
@@ -10,7 +12,11 @@ export function combineCourseCode(prefix, number, original = null) {
     return `${prefix.trim()} ${number}${parts?.suffix ?? ""}`.trim();
 }
 
-export const CATALOG_NUMBER_ERROR = 'The catalog number must contain 1 to 4 digits.';
+export const CATALOG_NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.';
+
+// The catalog number box: 1 to 7 letters or digits, starting with a digit.
+export const CATALOG_NUMBER_PATTERN = '[0-9][A-Za-z0-9]{0,6}';
+export const CATALOG_NUMBER_MAX_LENGTH = 7;
 
 export function courseCodeError(code, original = null, entryType = 'Checklist course') {
     const parts = splitCourseCode(code);
@@ -18,7 +24,7 @@ export function courseCodeError(code, original = null, entryType = 'Checklist co
     if (original !== null && !before) {
         return code === original ? "" : "This source code has an unusual format and must remain unchanged.";
     }
-    if (!parts) return "Enter an alphabetic prefix and a numeric catalog number.";
+    if (!parts) return "Enter an alphabetic prefix and a catalog number that starts with a digit.";
     if (before && (parts.prefix !== before.prefix || parts.suffix !== before.suffix)) {
         return "The existing prefix and letter suffix are locked. Only the catalog number may change.";
     }
@@ -26,7 +32,7 @@ export function courseCodeError(code, original = null, entryType = 'Checklist co
         return entryType === 'Elective slot' && parts.number.length <= 12 && !parts.suffix
             ? '' : 'Placeholder codes are only for elective slots. Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
     }
-    if (!/^[0-9]{1,4}$/.test(parts.number)) {
+    if (!new RegExp(`^${CATALOG_NUMBER_PATTERN}$`).test(parts.number)) {
         return CATALOG_NUMBER_ERROR;
     }
     return "";

@@ -88,7 +88,7 @@ class ProposalStore
             $record['program_objectives'] ?? [],
             complete: true,
         );
-        $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+        $this->programOutcomes->validateForSubmission($record['program_outcomes'] ?? [], $record['program_objectives'] ?? []);
         if (empty($record['reviewed'])) {
             throw ValidationException::withMessages(['approval' => 'Finish and review the saved draft before submitting it.']);
         }

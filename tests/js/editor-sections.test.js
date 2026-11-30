@@ -76,7 +76,7 @@ test('activating a semester closes completed sections and retains incomplete ope
     assert.equal(state.get(groups[2].key), true);
     assert.equal(subjectComplete(subject({units: '', lecture_units: ''})), false);
     assert.equal(subjectComplete(subject({code: 'COMM 11'})), true);
-    assert.equal(subjectComplete(subject({code: 'COMM 12345'})), false);
+    assert.equal(subjectComplete(subject({code: 'COMM 12345678'})), false);
     assert.equal(subjectComplete(subject({code: 'MATH 1100'}), 'COMM 1100'), false);
     assert.equal(subjectComplete(subject()), true);
 });
@@ -115,9 +115,9 @@ test('repeated slots count independently while specialization options never add 
     assert.equal(checklistSummary(rows).units, 6);
     assert.equal(checklistSummary(rows).options, 2);
     assert.equal(groupSubjects(rows, subjectComplete).length, 4);
-    rows[2] = updateRow(rows[2], 'lecture_units', '5', true);
+    rows[2] = updateRow(rows[2], 'lecture_units', '5');
     assert.equal(checklistSummary(rows).units, 6);
-    rows[0] = updateRow(rows[0], 'lecture_units', '4', true);
+    rows[0] = updateRow(rows[0], 'lecture_units', '4');
     assert.equal(checklistSummary(rows).units, 7);
     rows.splice(1, 1);
     assert.equal(checklistSummary(rows).units, 4);

@@ -75,7 +75,7 @@ class ApprovalService
                 }
                 $valid = $status === ApprovalStatus::DRAFT || ($proposal && $status === ApprovalStatus::RETURNED);
                 if ($valid && ! $proposal) {
-                    $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+                    $this->programOutcomes->validateForSubmission($record['program_outcomes'] ?? [], $record['program_objectives'] ?? []);
                     $this->curriculumMap->validate(
                         $record['curriculum_map'] ?? [],
                         $record['subjects'] ?? [],
@@ -101,7 +101,7 @@ class ApprovalService
                     throw ValidationException::withMessages(['ched_noted_on' => 'Enter the date CHED noted the contents.']);
                 }
                 if ($valid && ! $returning && ! $proposal) {
-                    $this->programOutcomes->validate($record['program_outcomes'] ?? [], complete: true, objectives: $record['program_objectives'] ?? []);
+                    $this->programOutcomes->validateForSubmission($record['program_outcomes'] ?? [], $record['program_objectives'] ?? []);
                     $this->curriculumMap->validate(
                         $record['curriculum_map'] ?? [],
                         $record['subjects'] ?? [],
