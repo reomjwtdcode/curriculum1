@@ -421,4 +421,50 @@ class CurriculumImportTest extends TestCase
             $this->assertArrayNotHasKey('_units_in_parentheses', $row);
         }
     }
+
+    public function test_mathematics_checklist_keeps_a_wrapped_mixed_case_elective_code_as_its_own_subject(): void
+    {
+        $path = getenv('MATH_COMPUTER_APPLICATION_REFERENCE_PDF') ?: 'C:/Users/NitroV/Desktop/contents noted the actual one/mga new curriculum na wala pa sa syste/College of Science/Bachelor_of_Science_in_Mathematics_major_in_COMPUTER_APPLICATION_TRACK.pdf';
+        if (! is_file($path)) {
+            $this->markTestSkipped('Set MATH_COMPUTER_APPLICATION_REFERENCE_PDF to the BS Mathematics (Computer Application) checklist.');
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        $rows = collect($result['subjects'])->keyBy('code');
+        $this->assertCount(51, $result['subjects']);
+
+        // "Math Elective" / "3" is a mixed-case code whose number wraps to the next line. Its line prints its own
+        // units, and MATH 3411 above it already has its total, so it is a new subject and not joined to MATH 3411.
+        $fields = fn (string $code) => array_values(array_intersect_key($rows[$code], array_flip([
+            'title', 'lecture_units', 'laboratory_units', 'units', 'prerequisites', 'year_level', 'semester',
+        ])));
+        $this->assertSame(['Abstract Algebra il', '3', '0', 3, 'MATH 2410', 3, 2], $fields('MATH 3411'));
+        $this->assertSame(['This was blank', '3', '0', 3, 'NONE', 3, 2], $fields('Math Elective 3'));
+
+        $messages = array_column($result['review_notes'], 'message');
+        $this->assertSame([], preg_grep('/do not match the printed subtotal/', $messages));
+    }
+
+    public function test_management_accounting_checklist_keeps_a_subject_whose_title_mentions_total(): void
+    {
+        $path = getenv('MANAGEMENT_ACCOUNTING_REFERENCE_PDF') ?: 'C:/Users/NitroV/Desktop/contents noted the actual one/mga new curriculum na wala pa sa syste/College of Business Administration and Accountancy/Bachelor_of_Science_in_Management_Accounting.pdf';
+        if (! is_file($path)) {
+            $this->markTestSkipped('Set MANAGEMENT_ACCOUNTING_REFERENCE_PDF to the BS Management Accounting checklist.');
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        $this->assertCount(56, $result['subjects']);
+
+        // "CBMEC / 2100  Operations Management and Total / Quality Management  3 0 3" is a subject with its own units,
+        // not the semester subtotal. It was dropped, and its 3 units were recorded as a second 2nd Year 1st Sem subtotal.
+        $row = collect($result['subjects'])->firstWhere('code', 'CBMEC 2100');
+        $this->assertNotNull($row);
+        $this->assertSame(
+            ['Operations Management and Total Quality Management', '3', '0', 3, 'STAT 1200', 2, 1],
+            [$row['title'], $row['lecture_units'], $row['laboratory_units'], $row['units'], $row['prerequisites'],
+                $row['year_level'], $row['semester']],
+        );
+        $this->assertSame([23, 23, 20, 23, 21, 21, 21, 9], array_column($result['semester_totals'], 'units'));
+
+        $messages = array_column($result['review_notes'], 'message');
+        $this->assertSame([], preg_grep('/do not match the printed subtotal/', $messages));
+    }
 }

@@ -290,7 +290,11 @@ class ProgramOfStudyExtractor
                 $nextCode = $lines[$lineIndex + 1]['cells']['code'] ?? '';
                 $continuesCode = $current !== null && $line['cells']['units'] === ''
                     && (! preg_match('/[\d_]/u', $current['code']) || str_ends_with(trim($current['code']), '/'));
-                if (! $continuesCode && $this->startsCourse($line, $nextCode)) {
+                // A subject prints one total. A line with its own code and total after a row that already has
+                // its total is a new subject, whatever its code looks like (e.g. "Math Elective" / "3").
+                $ownsTotal = $current !== null && $current['units'] !== null
+                    && trim($line['cells']['code']) !== '' && $line['cells']['units'] !== '';
+                if ($ownsTotal || (! $continuesCode && $this->startsCourse($line, $nextCode))) {
                     $this->finishRow($current, $subjects, $warnings);
                     $current = $this->newRow($electiveMode, $year, $semester, $group, $pageNumber, $layout);
                 }
@@ -611,7 +615,13 @@ class ProgramOfStudyExtractor
             return true;
         }
 
-        return preg_match('/\btotal\b/iu', $line['text'])
+        // A subtotal never prints a subject code, and its label may land in a unit column. A line with a code is a
+        // subject even when its title says "Total" (e.g. "HM 3120 Operations Management and Total Quality Management").
+        $title = trim($line['cells']['title'] ?? '');
+
+        return trim($line['cells']['code'] ?? '') === ''
+            && ($title === '' || preg_match('/^(?:(?:sub|grand|semester)\s*)?total\b/iu', $title))
+            && preg_match('/\btotal\b/iu', $line['text'])
             && $this->number($line['cells']['units']) !== null;
     }
 

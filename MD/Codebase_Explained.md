@@ -696,10 +696,16 @@ for that program, and saves it as a **draft proposal**. Nothing goes to the CAIS
    `ProposalStore::stage`.
 
 The PDF reader is the hardest file in the project (a PDF is text placed at positions on a page, not a table). Leave it
-for last. Three of its rules, from real checklists:
+for last. Five of its rules, from real checklists:
 
 - A code whose number wraps to the next line (`SOCSCI` / `1110`) starts a new subject when it begins with two capitals.
   Lowercase letters after that are allowed, because scanned text layers print `SOCSCi` or `SOCSCl`.
+- A subject prints only one total. A line with its own code and its own total starts a new subject when the subject
+  above already has its total, whatever the code looks like (`Math Elective` / `3`). Without this, the line was joined
+  to the subject above it (`MATH 3411 Math Elective 3`, Lec `3 3`, Lab `0 0`).
+- A semester subtotal line never prints a subject code. A line with a code is a subject even when its title contains
+  "Total" (`HM 3120` / `CBMEC 2100` Operations Management and Total Quality Management). Without this, the subject was
+  dropped and its units were recorded as a second subtotal for that semester.
 - Units in parentheses, such as `(3)`, are read as the number with a review note. They are usually non-credit units
   that the printed semester total leaves out, so the subtotal check accepts a total with or without them.
 - A laboratory-only (or lecture-only) subject may print its empty unit cell as blank or a dash. That cell is read as

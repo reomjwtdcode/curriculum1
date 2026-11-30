@@ -24,6 +24,24 @@ class ChecklistTotalLineTest extends TestCase
         ]));
     }
 
+    public function test_a_subject_line_with_its_own_units_and_total_in_the_title_is_not_a_subtotal(): void
+    {
+        $method = new \ReflectionMethod(ProgramOfStudyExtractor::class, 'isTotalLine');
+        $extractor = new ProgramOfStudyExtractor();
+        // The title wraps after "Total" ("... and Total" / "Quality Management"), and the code may wrap too (CBMEC / 2100).
+        foreach (['HM 3120', 'CBMEC'] as $code) {
+            $this->assertFalse((bool) $method->invoke($extractor, [
+                'text' => $code.' Operations Management and Total 3 0 3 NONE',
+                'cells' => ['code' => $code, 'title' => 'Operations Management and Total', 'units' => '3'],
+            ]), $code);
+        }
+        // A subtotal whose label lands in a unit column, with no code or title, is still a subtotal.
+        $this->assertTrue((bool) $method->invoke($extractor, [
+            'text' => 'Total 23',
+            'cells' => ['code' => '', 'title' => '', 'lecture_units' => 'Total', 'units' => '23'],
+        ]));
+    }
+
     public function test_review_identifies_course_placement_and_source_without_changing_values(): void
     {
         $rows = [[
