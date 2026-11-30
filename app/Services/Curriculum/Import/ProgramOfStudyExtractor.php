@@ -302,18 +302,24 @@ class ProgramOfStudyExtractor
         }
 
         foreach ($totals as $total) {
-            $actual = collect($subjects)
+            $semesterRows = collect($subjects)
                 ->where('entry_type', '!=', 'Elective option')
                 ->where('year_level', $total['year_level'])
-                ->where('semester', $total['semester'])
-                ->sum('units');
-            if ((float) $actual !== (float) $total['units']) {
+                ->where('semester', $total['semester']);
+            // A printed subtotal may leave out units printed in parentheses, e.g. NSTP 1100 (3).
+            $withoutParentheses = $semesterRows->whereNull('_units_in_parentheses')->sum('units');
+            if (! in_array((float) $total['units'], [(float) $semesterRows->sum('units'), (float) $withoutParentheses], true)) {
                 $warnings[] = [
                     'page' => $total['page'],
                     'message' => 'Extracted semester units do not match the printed subtotal. Check for missing rows.',
                 ];
             }
         }
+        $subjects = array_map(function (array $row) {
+            unset($row['_units_in_parentheses']);
+
+            return $row;
+        }, $subjects);
         if ($subjects === []) {
             throw ValidationException::withMessages([
                 'pdf' => 'No checklist rows were recognized. Select the Program of Study pages and use a PDF with selectable table text.',
@@ -338,6 +344,8 @@ class ProgramOfStudyExtractor
     ): array {
         return [
             '_no_lab_column' => $layout['laboratory'] === null,
+            // The first unit value printed in parentheses, e.g. (3); removed before the rows are returned.
+            '_units_in_parentheses' => null,
             'code' => '',
             'title' => '',
             'lecture_units' => $layout['lecture'] === null ? null : '',
@@ -456,7 +464,9 @@ class ProgramOfStudyExtractor
             return true;
         }
 
-        return preg_match('/^[A-Z][A-Z .-]{1,20}$/u', $code)
+        // A code prefix whose number wraps to the next line. OCR text layers can turn a capital I or L
+        // into a lowercase letter (SOCSCi, SOCSCl), so after two capitals lowercase letters are allowed.
+        return preg_match('/^(?:[A-Z][A-Z .-]{1,20}|[A-Z]{2}[A-Za-z .-]{0,19})$/u', $code)
             && ($line['cells']['units'] !== '' || preg_match('/^\d+[A-Za-z0-9_.-]*$/u', trim($nextCode)));
     }
 
@@ -477,12 +487,23 @@ class ProgramOfStudyExtractor
         }
         foreach (['lecture_units', 'laboratory_units'] as $field) {
             if ($cells[$field] !== '') {
-                $row[$field] = $this->append($row[$field], $cells[$field]);
+                $row[$field] = $this->append($row[$field], $this->unwrapParentheses($row, $cells[$field]));
             }
         }
         if ($cells['units'] !== '') {
-            $row['units'] = $this->number($cells['units']);
+            $row['units'] = $this->number($this->unwrapParentheses($row, $cells['units']));
         }
+    }
+
+    /** Returns 3 for units printed as (3) and records the printed notation on the row. */
+    private function unwrapParentheses(array &$row, string $value): string
+    {
+        if (! preg_match('/^\((\d+(?:\.\d+)?)\)$/', trim($value), $match)) {
+            return $value;
+        }
+        $row['_units_in_parentheses'] ??= trim($value);
+
+        return $match[1];
     }
 
     private function finishRow(?array &$row, array &$subjects, array &$warnings): void
@@ -508,6 +529,14 @@ class ProgramOfStudyExtractor
             $warnings[] = [
                 'page' => $row['source_page'],
                 'message' => $row['code'].': fill in missing units or year/semester before saving.',
+            ];
+        }
+        if ($row['_units_in_parentheses'] !== null) {
+            $warnings[] = [
+                'page' => $row['source_page'],
+                'message' => $row['code'].': the PDF prints units in parentheses, such as '.$row['_units_in_parentheses'].'. '
+                    .'Parentheses usually mark non-credit units that the printed semester total leaves out. '
+                    .'The number is captured; verify it before saving. The original notation is kept in the source rows.',
             ];
         }
         $lecture = $this->number($row['lecture_units']);
@@ -581,11 +610,11 @@ class ProgramOfStudyExtractor
 
     private function number(?string $value): int|float|null
     {
-        if ($value === null || ! preg_match('/^(?:\d+(?:\.\d+)?|\[\d+(?:\.\d+)?\])$/', trim($value))) {
+        if ($value === null || ! preg_match('/^(?:\d+(?:\.\d+)?|\[\d+(?:\.\d+)?\]|\(\d+(?:\.\d+)?\))$/', trim($value))) {
             return null;
         }
 
-        $value = trim(trim($value), '[]');
+        $value = trim(trim($value), '[]()');
 
         return str_contains($value, '.') ? (float) $value : (int) $value;
     }

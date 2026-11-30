@@ -210,7 +210,7 @@
                         <summary class="cursor-pointer underline">
                             Help with source values and prerequisites
                         </summary>
-                        <p class="mt-2">Retain spelling as printed. Before saving, correct unit values to whole numbers from 0 to 12, with at most two digits. Decimal values, dashes, and special characters are not accepted as units. Summer / midyear uses semester 3.</p>
+                        <p class="mt-2">Retain spelling as printed. Units printed in parentheses, such as (3), are read as the number and listed in the review notes for checking. Before saving, correct unit values to whole numbers from 0 to 12, with at most two digits. Decimal values, dashes, and special characters are not accepted as units. Summer / midyear uses semester 3.</p>
                         <p class="mt-2 text-sm leading-relaxed text-muted">Prerequisite subjects can be selected from earlier semesters in this checklist. Extracted prerequisite text remains in the specific requirements field for review; keep any standing, consent, or alternative-subject conditions there.</p>
                     </details>
                     <ul

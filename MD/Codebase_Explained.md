@@ -696,7 +696,12 @@ for that program, and saves it as a **draft proposal**. Nothing goes to the CAIS
    `ProposalStore::stage`.
 
 The PDF reader is the hardest file in the project (a PDF is text placed at positions on a page, not a table). Leave it
-for last.
+for last. Two of its rules, from real checklists:
+
+- A code whose number wraps to the next line (`SOCSCI` / `1110`) starts a new subject when it begins with two capitals.
+  Lowercase letters after that are allowed, because scanned text layers print `SOCSCi` or `SOCSCl`.
+- Units in parentheses, such as `(3)`, are read as the number with a review note. They are usually non-credit units
+  that the printed semester total leaves out, so the subtotal check accepts a total with or without them.
 
 ### C. Submit, then approve (or return)
 

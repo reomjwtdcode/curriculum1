@@ -339,4 +339,41 @@ class CurriculumImportTest extends TestCase
         $this->assertSame($result, app(ProgramOfStudyExtractor::class)->extract($path, 1, 5));
         app(ChecklistRows::class)->validate($result['subjects'], $result['pages']);
     }
+
+    public function test_entrepreneurship_checklist_splits_ocr_codes_and_reads_units_in_parentheses(): void
+    {
+        $path = getenv('ENTREPRENEURSHIP_REFERENCE_PDF') ?: 'C:/Users/NitroV/Desktop/contents noted the actual one/mga new curriculum na wala pa sa syste/College of Business Administration and Accountancy/Bachelor_of_Science_in_Entrepreneurship.pdf';
+        if (! is_file($path)) {
+            $this->markTestSkipped('Set ENTREPRENEURSHIP_REFERENCE_PDF to the BS Entrepreneurship checklist.');
+        }
+        $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        $rows = collect($result['subjects'])->keyBy('code');
+        $this->assertCount(46, $result['subjects']);
+
+        // The text layer prints "SOCSCi" (OCR lowercase i) with "1110" on the next line: still its own subject.
+        $this->assertSame(['Understanding the Seif', '3', '0', 3], [$rows['PSYCH 1100']['title'],
+            $rows['PSYCH 1100']['lecture_units'], $rows['PSYCH 1100']['laboratory_units'], $rows['PSYCH 1100']['units']]);
+        $this->assertSame(['Ethics', '3', '0', 3], [$rows['SOCSCi 1110']['title'],
+            $rows['SOCSCi 1110']['lecture_units'], $rows['SOCSCi 1110']['laboratory_units'], $rows['SOCSCi 1110']['units']]);
+
+        // Units printed in parentheses, e.g. (3), are captured as numbers; the source rows keep the notation.
+        $this->assertSame(['3', '0', 3], [$rows['MKTG 1000']['lecture_units'], $rows['MKTG 1000']['laboratory_units'], $rows['MKTG 1000']['units']]);
+        $this->assertSame(['2', '1', 3], [$rows['ACCTG 1000']['lecture_units'], $rows['ACCTG 1000']['laboratory_units'], $rows['ACCTG 1000']['units']]);
+        $this->assertSame(['3', '0', 3], [$rows['NSTP 1100']['lecture_units'], $rows['NSTP 1100']['laboratory_units'], $rows['NSTP 1100']['units']]);
+        $this->assertSame([17, 20, 6, 17, 17, 21, 15, 17, 5], array_column($result['semester_totals'], 'units'));
+        $this->assertTrue(collect($result['source_rows'])->contains(fn ($row) => $row['cells']['lecture_units'] === '(3)'));
+
+        // Printed subtotals leave out units in parentheses (17 without NSTP 1100's (3)), so no mismatch is reported.
+        $messages = array_column($result['review_notes'], 'message');
+        $this->assertSame([], preg_grep('/do not match the printed subtotal/', $messages));
+        foreach (['MKTG 1000', 'ACCTG 1000', 'NSTP 1100'] as $code) {
+            $this->assertCount(1, preg_grep('/^'.preg_quote($code, '/').': the PDF prints units in parentheses/', $messages), $code);
+        }
+        foreach ($result['subjects'] as $row) {
+            $this->assertMatchesRegularExpression('/^\d+$/', $row['lecture_units'], $row['code']);
+            $this->assertMatchesRegularExpression('/^\d+$/', $row['laboratory_units'], $row['code']);
+            $this->assertNotNull($row['units'], $row['code']);
+            $this->assertArrayNotHasKey('_units_in_parentheses', $row);
+        }
+    }
 }
