@@ -104,7 +104,7 @@ class CaisCatalogTest extends TestCase
         $db = DB::connection('catalog_test');
         $db->table('tbl_college')->insert(['college_id' => 11, 'college_name' => 'CA', 'college_desc' => 'College of Agriculture']);
         $db->table('tbl_course')->insert(['course_id' => 123, 'college_id' => 11, 'course_name' => 'BSA', 'course_desc' => 'Bachelor of Science in Agriculture']);
-        $this->artisan('curriculum:plan-program-import')->expectsOutputToContain('46 program entries prepared')->expectsOutputToContain('existing_program_review')->assertExitCode(0);
+        $this->artisan('curriculum:plan-program-import')->expectsOutputToContain('47 program entries prepared')->expectsOutputToContain('existing_program_review')->assertExitCode(0);
         $this->assertSame(1, $db->table('tbl_course')->count());
         $this->assertSame(123, $db->table('tbl_course')->value('course_id'));
     }

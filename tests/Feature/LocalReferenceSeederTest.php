@@ -71,7 +71,7 @@ class LocalReferenceSeederTest extends TestCase
         $this->assertSame($first, $service->run());
         $this->assertSame(9, $db->table('tbl_college')->count());
         $this->assertSame(33, $db->table('tbl_course')->count());
-        $this->assertCount(53, $first['programs']);
+        $this->assertCount(54, $first['programs']);
         $this->assertSame(9, $db->table('tbl_course')->where('course_id', $id)->value('course_status'));
         foreach ($first['programs'] as $mapping) {
             if ($mapping['major_id'] !== null) {

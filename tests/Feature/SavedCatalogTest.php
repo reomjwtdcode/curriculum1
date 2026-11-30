@@ -14,7 +14,7 @@ class SavedCatalogTest extends TestCase
         $catalog = app(CatalogRepository::class)->load();
         $this->assertSame([], $catalog['curricula']);
         $this->assertSame([], $catalog['subjects']);
-        $this->assertCount(53, $catalog['programs']);
+        $this->assertCount(54, $catalog['programs']);
         $this->get('/')->assertOk()->assertDontSee('Test V1')->assertDontSee('Test V2')
             ->assertSee('data-sidebar-toggle', false)->assertSee('aria-controls="college-sidebar"', false)
             ->assertSee('data-sidebar-close', false)->assertSee('data-sidebar-backdrop', false);

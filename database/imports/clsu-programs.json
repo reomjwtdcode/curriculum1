@@ -359,6 +359,14 @@
           "legacy_major_id": null
         },
         {
+          "key": "bachelor-of-secondary-education-social-studies",
+          "name": "Bachelor of Secondary Education - Social Studies",
+          "base_program_name": "Bachelor of Secondary Education",
+          "specialization_name": "Social Studies",
+          "legacy_course_id": null,
+          "legacy_major_id": null
+        },
+        {
           "key": "bachelor-of-elementary-education",
           "name": "Bachelor of Elementary Education",
           "legacy_course_id": null,
