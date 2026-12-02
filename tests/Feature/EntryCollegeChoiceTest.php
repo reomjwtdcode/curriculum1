@@ -26,14 +26,22 @@ class EntryCollegeChoiceTest extends TestCase
         $chair->forceFill(['curriculum_department_key' => 'education:education-policy-and-practice'])->save();
         $this->actingAs($chair);
 
+        // Each step's lock message names that step's work; the script keeps the same ending (data-selection-lock).
         $this->get('/curricula/import')->assertOk()
             ->assertDontSee('id="import-college"', false)
             ->assertSee('<input type="hidden" name="college" value="education" />', false)
-            ->assertSee('Select a program before extracting the checklist.');
+            ->assertSee('data-selection-lock="extracting the checklist"', false)
+            ->assertSee('Select a program before extracting the checklist.')
+            ->assertSee('Select a program before entering program components.')
+            ->assertSee('Select a program before preparing the map.')
+            ->assertDontSee('Select a college');
         $this->get('/curricula/create')->assertOk()
             ->assertDontSee('id="manual-college"', false)
             ->assertSee('<input type="hidden" name="college" value="education" />', false)
-            ->assertSee('Select a program in Curriculum details before building the checklist.');
+            ->assertSee('Select a program before building the checklist.')
+            ->assertSee('Select a program before entering program components.')
+            ->assertSee('Select a program before preparing the map.')
+            ->assertDontSee('in Curriculum details before');
     }
 
     public function test_a_chair_with_programs_in_several_colleges_still_chooses_the_college(): void
@@ -41,9 +49,11 @@ class EntryCollegeChoiceTest extends TestCase
         // The base test case signs in a chair assigned every program, in every college.
         $this->get('/curricula/import')->assertOk()
             ->assertSee('id="import-college"', false)
-            ->assertDontSee('<input type="hidden" name="college"', false);
+            ->assertDontSee('<input type="hidden" name="college"', false)
+            ->assertSee('Select a college and program before extracting the checklist.');
         $this->get('/curricula/create')->assertOk()
             ->assertSee('id="manual-college"', false)
-            ->assertDontSee('<input type="hidden" name="college"', false);
+            ->assertDontSee('<input type="hidden" name="college"', false)
+            ->assertSee('Select a college and program before building the checklist.');
     }
 }

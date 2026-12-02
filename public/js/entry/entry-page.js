@@ -382,9 +382,11 @@ export function initializeEntry() {
     function extracted() {
         return !root.querySelector("[data-review-panel]")?.hidden;
     }
-    function selectionLockMessage() {
+    // What step 1 is for, in the lock messages: Import reads the PDF, Manual entry builds the checklist by hand.
+    const entryPurpose = manual ? 'building the checklist' : 'extracting the checklist';
+    function selectionLockMessage(purpose = entryPurpose) {
         return selectionMessage({revision, college: college?.value, program: program.value,
-            major: major.value, loading: loadingMajors, ready: majorsReady, programs: collegePrograms});
+            major: major.value, loading: loadingMajors, ready: majorsReady, programs: collegePrograms, purpose});
     }
     function syncSelection() {
         const message = selectionLockMessage();
@@ -392,8 +394,9 @@ export function initializeEntry() {
             fieldset.disabled = busy || Boolean(message);
             fieldset.inert = Boolean(message);
         });
+        // Each note keeps its own step's ending (data-selection-lock="preparing the map"), as printed by the page.
         root.querySelectorAll('[data-selection-lock]').forEach(note => {
-            note.textContent = message;
+            note.textContent = message ? selectionLockMessage(note.dataset.selectionLock || entryPurpose) : '';
             note.hidden = !message;
         });
         // The selection message, not fieldset.disabled: the fieldsets are also disabled while saving.

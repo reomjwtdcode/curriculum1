@@ -27,7 +27,7 @@
         <h2 id="import-program-heading" class="text-cobra-green text-lg font-semibold">
             1. Choose the program and document
         </h2>
-        <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program before extracting the checklist.' : 'Select a college and program before extracting the checklist.' }}</p>
+        <p data-selection-lock="extracting the checklist" role="status" class="mt-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program' : 'Select a college and program' }} before extracting the checklist.</p>
         <fieldset data-source-fields class="mt-5 grid gap-5 sm:grid-cols-2">
             @if ($fixedCollege)
                 <input type="hidden" name="college" value="{{ $fixedCollege['id'] }}" />

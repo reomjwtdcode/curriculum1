@@ -48,6 +48,33 @@ class NoVersionYetFilterTest extends TestCase
         $this->get('/')->assertOk()->assertSeeText(self::LABEL);
     }
 
+    /** Dec 2: a proposal reads "On approval" on every catalog tab, as in the Curricula tab's Version column. */
+    public function test_subject_lines_of_a_proposal_say_on_approval(): void
+    {
+        $this->get('/?view=catalog&scope=all')->assertOk()
+            ->assertSeeText('On approval')
+            ->assertSeeText('Unversioned'); // The legacy record, which is not a proposal.
+        $this->get('/?view=catalog&scope=proposals')->assertOk()
+            ->assertSeeText('On approval')
+            ->assertDontSeeText('Unversioned');
+    }
+
+    public function test_subject_history_says_on_approval_for_a_proposal(): void
+    {
+        $this->get('/?view=catalog&history='.rawurlencode('code:it 101'))->assertOk()
+            ->assertSee('2024 · On approval')
+            ->assertSee('2024 · Unversioned')
+            ->assertSee('2024 · Version 1');
+    }
+
+    public function test_compare_says_on_approval_for_a_proposal(): void
+    {
+        $this->get('/?view=compare&left=proposal-draft&right=approved-v1')->assertOk()
+            ->assertSee('proposal-draft · 2024 · On approval')
+            ->assertDontSee('proposal-draft · 2024 · Unversioned')
+            ->assertSee('legacy-unversioned · 2024 · Unversioned');
+    }
+
     public function test_approved_only_viewers_are_not_offered_the_choice(): void
     {
         $viewer = User::factory()->create();

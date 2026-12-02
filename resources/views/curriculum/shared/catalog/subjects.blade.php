@@ -62,7 +62,7 @@
                             <td class="whitespace-nowrap">
                                 <p class="font-medium">{{ ($subject['effective_year'] ?? null) ?: 'Not set' }}</p>
                                 <p class="mt-1 text-xs text-muted">
-                                    {{ $subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version'] }}
+                                    {{ ($subject['is_proposal'] ?? false) ? 'On approval' : ($subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version']) }}
                                     @if ($subject['is_latest'])
                                         <span class="text-cobra-green ml-1"
                                             >· Latest</span

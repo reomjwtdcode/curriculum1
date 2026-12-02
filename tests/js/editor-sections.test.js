@@ -27,6 +27,21 @@ test('before a program is chosen the lock message asks only for the program', ()
     assert.doesNotMatch(message, /college/);
 });
 
+test('each lock message names what its own step is for', () => {
+    const selection = {revision: false, college: '', program: '', major: '', loading: false, ready: true,
+        programs: [{id: 'biology', college_id: 'science'}]};
+    // No step name such as "Curriculum details": the Import page has no step called that.
+    assert.equal(selectionMessage(selection), 'Select a college and program before building the checklist.');
+    assert.equal(selectionMessage({...selection, purpose: 'extracting the checklist'}),
+        'Select a college and program before extracting the checklist.');
+    assert.equal(selectionMessage({...selection, college: 'science', purpose: 'preparing the map'}),
+        'Select a program before preparing the map.');
+    assert.equal(selectionMessage({...selection, college: 'agriculture', program: 'biology', purpose: 'entering program components'}),
+        'Select a program from this college before entering program components.');
+    assert.equal(selectionMessage({...selection, college: 'science', program: 'biology', ready: false, purpose: 'extracting the checklist'}),
+        'Majors and tracks could not be loaded. Retry before extracting the checklist.');
+});
+
 const draftPrograms =[{id: 'biology', college_id: 'science'}, {id: 'agriculture', college_id: 'agriculture'}];
 
 test('a reopened draft selects its program\'s college when the chair chooses the college', () => {

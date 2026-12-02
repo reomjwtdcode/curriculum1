@@ -1,7 +1,7 @@
 <section class="panel mt-5 p-5 sm:p-7" aria-labelledby="outcomes-heading" data-outcome-editor data-step="2">
     <h2 id="outcomes-heading" class="text-cobra-green text-lg font-semibold">2. Program components</h2>
     <p class="mt-3 max-w-3xl text-sm text-muted">Define the objectives and outcome statements first, then complete their relationship tables. These are saved and approved with the checklist.</p>
-    <p data-selection-lock role="status" class="mt-3 text-sm text-brand-brown">Select a college and program before entering program components.</p>
+    <p data-selection-lock="entering program components" role="status" class="mt-3 text-sm text-brand-brown">{{ ($fixedCollege ?? null) ? 'Select a program' : 'Select a college and program' }} before entering program components.</p>
     <div class="entry-preview-layout">
     <fieldset data-entry-controls disabled class="min-w-0">
         <section class="mt-6" aria-labelledby="peo-heading">

@@ -55,7 +55,7 @@ class NativeCurriculumTest extends TestCase
     {
         $this->get('/curricula/create')->assertOk()
             ->assertSee('data-entry-controls disabled', false)
-            ->assertSee('Select a college and program in Curriculum details');
+            ->assertSee('Select a college and program before building the checklist.');
         foreach ([['program' => '', 'major' => '', 'error' => 'program'],
             ['program' => self::BIOLOGY, 'major' => '__choose__', 'error' => 'major'],
             ['program' => self::BSIT, 'major' => self::BOTANY, 'error' => 'major']] as $selection) {

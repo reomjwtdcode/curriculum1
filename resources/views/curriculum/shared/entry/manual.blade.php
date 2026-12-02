@@ -152,7 +152,7 @@
                 >
                     3. Subjects by year and semester
                 </h2>
-                <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program in Curriculum details before building the checklist.' : 'Select a college and program in Curriculum details before building the checklist.' }}</p>
+                <p data-selection-lock="building the checklist" role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program' : 'Select a college and program' }} before building the checklist.</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 @isset ($revision)
                     <p class="mt-3 text-sm text-muted">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>

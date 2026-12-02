@@ -3,6 +3,12 @@
         Compare two curricula
     </h2>
     <p class="mt-2 text-sm leading-relaxed text-muted">Compare versions within an effective year, across effective years, or across programs.</p>
+    @php
+        // A proposal has no version until final approval: "On approval", as in the Curricula tab's Version column.
+        $versionLabel = fn (array $item): string => ($item['is_proposal'] ?? false)
+            ? 'On approval'
+            : ($item['version'] === null ? 'Unversioned' : 'V'.$item['version']);
+    @endphp
     <div class="mt-5 grid gap-5 md:grid-cols-2">
         @foreach (['left' => 'Reference curriculum', 'right' => 'Comparison curriculum'] as $side => $label)
             @if (auth()->user()->can('curricula.view-all'))
@@ -11,7 +17,7 @@
                         ->reject(fn ($item) => $side === 'right' && $item['id'] === $left)
                         ->map(fn ($item) => [
                             'id' => $item['id'],
-                            'name' => $programName.' · '.$item['label'].' · '.($item['effective_year'] ?? 'Year not mapped').' · '.($item['version'] === null ? 'Unversioned' : 'V'.$item['version']),
+                            'name' => $programName.' · '.$item['label'].' · '.($item['effective_year'] ?? 'Year not mapped').' · '.$versionLabel($item),
                         ]))->values()->all();
                 @endphp
                 <x-ui.forms.searchable-select
@@ -47,7 +53,7 @@
                                         value="{{ $item['id'] }}"
                                         @selected ($item['id'] === ($side === 'left' ? $left : $right))
                                     >
-                                        {{ $item['label'] }} · {{ $item['effective_year'] ?? 'Year not mapped' }} · {{ $item['version'] === null ? 'Unversioned' : 'V'.$item['version'] }}
+                                        {{ $item['label'] }} · {{ $item['effective_year'] ?? 'Year not mapped' }} · {{ $versionLabel($item) }}
                                     </option>
                                 @endforeach
                             </optgroup>
@@ -199,7 +205,7 @@
                     >
                         @foreach (['left' => 'Reference', 'right' => 'Comparison'] as $side => $label)
                             <div class="min-w-0 p-5">
-                                <p class="context-label mb-3">{{ $label }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['effective_year'] ?? 'Year not mapped' }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['version'] === null ? 'Unversioned' : 'V'.($side === 'left' ? $leftCurriculum : $rightCurriculum)['version'] }}</p>
+                                <p class="context-label mb-3">{{ $label }} · {{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['effective_year'] ?? 'Year not mapped' }} · {{ $versionLabel($side === 'left' ? $leftCurriculum : $rightCurriculum) }}</p>
                                 @if (isset(($side === 'left' ? $leftCurriculum : $rightCurriculum)['testing']))
                                     <p class="text-brand-brown mb-3 text-xs font-semibold">{{ ($side === 'left' ? $leftCurriculum : $rightCurriculum)['label'] }}</p>
                                 @endif

@@ -54,7 +54,7 @@
                                 @if (isset($subject['provenance']))
                                     <p class="text-brand-brown mt-1 text-xs font-semibold">{{ $subject['provenance'] }}</p>
                                 @endif
-                                <p class="mt-1 text-xs text-muted">{{ $subject['effective_year'] ?? 'Year not mapped' }} · {{ $subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version'] }}</p>
+                                <p class="mt-1 text-xs text-muted">{{ $subject['effective_year'] ?? 'Year not mapped' }} · {{ ($subject['is_proposal'] ?? false) ? 'On approval' : ($subject['version'] === null ? 'Unversioned' : 'Version '.$subject['version']) }}</p>
                                 <button
                                     type="button"
                                     data-action="openCurriculum"
