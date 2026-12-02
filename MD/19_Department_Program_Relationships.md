@@ -103,6 +103,7 @@ Which departments own or support each program, how that shows in the catalog, an
 
 1. The Super Admin opens Manage access, picks a user, role Department Chair, college, then department, and saves.
 2. The chair signs in and sees only the department's programs in the entry dropdowns, the catalog and Approval Status.
+   Import and manual entry start at Program: the department's college is filled in, with no College choice (Dec 2, 2026).
 3. When the inventory gains a program for that department, the chair sees it without being reassigned.
 
 ## Deployment note

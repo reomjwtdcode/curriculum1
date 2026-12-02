@@ -164,7 +164,8 @@ class CurriculumDownloadTest extends TestCase
         $this->record(['version' => 1]);
         foreach ([Roles::CHAIR, Roles::OAD_ADMIN, Roles::OLOI_APPROVER, Roles::SUPER_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
-            $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('download>Download Program of Study (PDF)', false);
+            $html = $this->get('/?curriculum='.$this->id)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/<a class="button-download" href="[^"]+" download>\s*<svg[^>]*>.*?<\/svg>\s*Download Program of Study \(PDF\)\s*<\/a>/s', $html);
             $response = $this->get('/curricula/'.$this->id.'/download')->assertOk()
                 ->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringContainsString('attachment;', $response->headers->get('Content-Disposition'));

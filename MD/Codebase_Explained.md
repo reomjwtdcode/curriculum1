@@ -690,7 +690,8 @@ for that program, and saves it as a **draft proposal**. Nothing goes to the CAIS
 
 1. `GET /curricula/import` → `EntryController::import` → screen `curriculum/chair/entry/import.blade.php`.
 2. Uploading posts to `POST /curricula/extract` → `EntryController::extract` → `EntryService::extract` →
-   `ImportStore::preview`. That checks the filename (`Validation/Filename`), rejects duplicate PDFs, reads the PDF
+   `ImportStore::preview`. That checks the filename (`Validation/Filename`: it must name the chosen program and major;
+   with **No major / track**, a filename that names one of the program's majors is refused), rejects duplicate PDFs, reads the PDF
    (`Import/ProgramOfStudyExtractor`) and keeps the PDF privately. The Chair corrects the rows, then saves with
    `POST /curricula/imports` → `EntryController::storeImport` → `EntryService::saveImport` → `ImportStore::save` →
    `ProposalStore::stage`.
@@ -921,6 +922,7 @@ Rules of the project (from `CLAUDE.md` and `MD/guidelines/`):
 | Catalog filters | `Data/Curriculum/CatalogPageQuery`, `Validation/CatalogQueryValidator`, `Catalog/CatalogExplorer`, `public/js/catalog/catalog-state.js` |
 | Editor behaviour | `public/js/entry/entry-page.js` (and the helpers next to it) |
 | Editor steps and the Save / Back / Next bar | `public/js/entry/stepper.js`, `entry/partials/stepper-nav.blade.php`, `stepper-footer.blade.php` |
+| Effective year choices (entry dropdown and save rule) | `Validation/EffectiveYear`; `PageFactory` passes its list to both entry forms |
 | Course code, units, row rules | `Validation/ChecklistRows`, `ChecklistUnits`, `CourseIdentity`, plus the matching `public/js/entry/` helper (`course-code.js`, `checklist.js`) |
 | PEOs and outcomes | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
 | Live preview beside the editors | `Import/EntryPreview`, `Shared/EntryPreviewController`, `public/js/entry/live-preview.js`, `MD/24_Program_Outcomes.md` ("Live preview") |
@@ -949,7 +951,7 @@ Rules of the project (from `CLAUDE.md` and `MD/guidelines/`):
 | Every page sends you to Change password | Expected while you have a temporary password | `EnsurePasswordChanged`, `users.must_change_password` |
 | Signed out on your next click | Your password was changed or reset elsewhere, or the account was deactivated | `OwnLoginSession`, `CurriculumAuthenticated`, `storage/logs/auth-*.log` |
 | Wrong program or major choices | `Reference/ProgramManifest` (`entryOptions`) | `database/imports/clsu-programs.json`; the editor loads majors from `GET /curricula/majors` |
-| PDF filename rejected | `Validation/Filename` | The selected program and major |
+| PDF filename rejected | `Validation/Filename` | The selected program and major (with No major / track, a filename naming a major is refused) |
 | PDF rows wrong | `Import/ProgramOfStudyExtractor` | The PDF's real layout |
 | Save fails | The error in the reply, then the log | `EntryService` → `ImportStore` → `ProposalStore` |
 | Approval fails | The validation message | `ApprovalService::transition`, then `Publisher` |

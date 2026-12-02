@@ -62,8 +62,8 @@ class ChedSubmissionDownloadTest extends TestCase
     {
         foreach ([Roles::OLOI_APPROVER, Roles::OAD_ADMIN, Roles::CHAIR, Roles::SUPER_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
-            $this->get('/?curriculum='.$this->id.'&scope=all')->assertOk()
-                ->assertSee('download>Download for CHED submission (PDF)', false);
+            $html = $this->get('/?curriculum='.$this->id.'&scope=all')->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/<a class="button-download" href="[^"]+" download>\s*<svg[^>]*>.*?<\/svg>\s*Download for CHED submission \(PDF\)\s*<\/a>/s', $html);
             $response = $this->get($this->url())->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringContainsString('attachment;', $response->headers->get('Content-Disposition'));
             $this->assertStringContainsString(

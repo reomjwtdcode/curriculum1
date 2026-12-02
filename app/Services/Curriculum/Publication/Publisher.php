@@ -15,6 +15,7 @@ use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Reference\ProgramMappings;
 use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\CurriculumId;
+use App\Services\Curriculum\Validation\EffectiveYear;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -27,6 +28,7 @@ class Publisher
         private readonly ChecklistRows $checklistRows,
         private readonly ProgramManifest $manifest,
         private readonly ProgramMappings $programMappings,
+        private readonly EffectiveYear $effectiveYears,
     ) {
     }
 
@@ -38,7 +40,7 @@ class Publisher
         Validator::make($record, [
             'id' => ['required', 'string', 'regex:'.CurriculumId::REGEX], 'program_id' => ['required', 'string'],
             'label' => ['required', 'string', 'max:180'], 'version' => ['required', 'integer', 'min:1'],
-            'effective_year' => ['nullable', 'string', 'max:32'],
+            'effective_year' => $this->effectiveYears->rules(),
             'subjects' => ['present', 'array', $unfinished ? 'min:0' : 'min:1', 'max:500'], 'source' => ['required', 'array'],
         ])->validate();
         $recordId = $record['id'];

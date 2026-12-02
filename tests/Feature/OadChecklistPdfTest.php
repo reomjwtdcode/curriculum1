@@ -52,7 +52,8 @@ class OadChecklistPdfTest extends TestCase
     {
         foreach ([Roles::CHAIR, Roles::OAD_ADMIN, Roles::OLOI_APPROVER, Roles::SUPER_ADMIN] as $role) {
             auth()->user()->syncRoles([$role]);
-            $this->get('/?curriculum='.$this->id)->assertOk()->assertSee('download>Download OAD Checklist (PDF)', false);
+            $html = $this->get('/?curriculum='.$this->id)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/<a class="button-download" href="[^"]+" download>\s*<svg[^>]*>.*?<\/svg>\s*Download OAD Checklist \(PDF\)\s*<\/a>/s', $html);
             $response = $this->get('/curricula/'.$this->id.'/download/oad-checklist')->assertOk()
                 ->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringContainsString(

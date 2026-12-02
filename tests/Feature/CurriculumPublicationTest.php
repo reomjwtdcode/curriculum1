@@ -582,7 +582,7 @@ class CurriculumPublicationTest extends TestCase
         $id = 'manual-'.hash('sha256', $seed);
         $record = array_replace([
             'id' => $id, 'program_id' => self::PROGRAM, 'label' => 'Reviewed curriculum', 'approval_status' => 'approved',
-            'version' => 1, 'effective_year' => '2024', 'source' => ['kind' => 'manual', 'pdf_path' => null, 'reference' => null],
+            'version' => 1, 'effective_year' => '2024-2025', 'source' => ['kind' => 'manual', 'pdf_path' => null, 'reference' => null],
             'program_outcomes' => $this->outcomes(),
             'program_objectives' => $this->objectives(),
             'subjects' => [[
@@ -673,7 +673,7 @@ class CurriculumPublicationTest extends TestCase
         $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
         $this->withCookie(config('session.cookie'), session()->getId());
         $body = ['draftToken' => $page->viewData('draftToken'), 'title' => 'Proposed edit',
-            'effectiveYear' => '2024', 'rows' => $page->viewData('revision')['subjects'], 'reviewed' => true];
+            'effectiveYear' => '2024-2025', 'rows' => $page->viewData('revision')['subjects'], 'reviewed' => true];
         $proposalId = $this->postJson('/curricula/'.$id.'/revisions', $body)->assertOk()->json('data.id');
         $this->assertNotSame($id, $proposalId);
         $proposal = \App\Models\Cais\CurriculumProposal::where('record_id', $proposalId)->firstOrFail();
@@ -1066,7 +1066,7 @@ class CurriculumPublicationTest extends TestCase
         $row['laboratory_units'] = '0';
         $id = $this->postJson('/curricula/manual', [
             'draftToken' => $page->viewData('draftToken'), 'program' => self::PROGRAM,
-            'major' => '', 'title' => 'CHED stage', 'effectiveYear' => '2024',
+            'major' => '', 'title' => 'CHED stage', 'effectiveYear' => '2024-2025',
             'sourceReference' => '', 'rows' => [$row], 'reviewed' => true,
             'programOutcomes' => $this->outcomes(),
             'programObjectives' => $this->objectives(),
@@ -1269,7 +1269,7 @@ class CurriculumPublicationTest extends TestCase
         // Built after the mock: services receive their helpers (here the PDF reader) when they are created.
         $store = app(\App\Services\Curriculum\Import\ImportStore::class);
         $pdf = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('Bachelor_of_Science_in_Agriculture.pdf', '%PDF-1.4 same-content');
-        $metadata = ['program' => self::PROGRAM, 'title' => 'Repeat PDF', 'effectiveYear' => '2024'];
+        $metadata = ['program' => self::PROGRAM, 'title' => 'Repeat PDF', 'effectiveYear' => '2024-2025'];
         $first = $store->preview($pdf(), $metadata, 'owner');
         $old = $store->save($first['token'], 'owner', $first['subjects']);
         $approved = ['approval_status' => 'approved', 'version' => 1, 'is_proposal' => false];
@@ -1355,7 +1355,7 @@ class CurriculumPublicationTest extends TestCase
         $rows[] = [...$rows[0], 'code' => 'NEW 1102', 'source_page' => null];
         $newId = app(\App\Services\Curriculum\Revision\RevisionService::class)->save(
             $id,
-            new \App\Data\Curriculum\ChecklistSubmission($token, $owner, $rows, ['title' => $record['label'], 'effectiveYear' => '2024'])
+            new \App\Data\Curriculum\ChecklistSubmission($token, $owner, $rows, ['title' => $record['label'], 'effectiveYear' => '2024-2025'])
         );
         $revision = \App\Models\Cais\CurriculumProposal::where('record_id', $newId)->firstOrFail()->record();
         $this->assertSame($record['source'], $revision['source']);

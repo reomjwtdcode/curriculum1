@@ -227,12 +227,12 @@ class CurriculumManualEntryTest extends TestCase
         $second = $store->saveManual(
             (string) Str::uuid(),
             'owner',
-            $this->metadata(['program' => self::AGRICULTURE, 'effectiveYear' => '2026']),
+            $this->metadata(['program' => self::AGRICULTURE, 'effectiveYear' => '2026-2027']),
             [$this->row(['title' => 'Original  Tittle'])]
         );
         $explorer = app(CatalogExplorer::class);
         $data = $explorer->decorate(app(CatalogRepository::class)->load());
-        $filtered = $explorer->filterSubjects($data['subjects'], ['program' => self::AGRICULTURE, 'effectiveYear' => '2026']);
+        $filtered = $explorer->filterSubjects($data['subjects'], ['program' => self::AGRICULTURE, 'effectiveYear' => '2026-2027']);
         $this->assertCount(1, $filtered);
         $this->assertSame($second, $filtered[0]['curriculum_id']);
         $left = collect($data['subjects'])->where('curriculum_id', $first)->values()->all();

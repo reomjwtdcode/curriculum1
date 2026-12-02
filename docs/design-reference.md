@@ -73,7 +73,11 @@ header → **Review and approval** (the next step for every role) → **Admin to
 source notes and review checks → program components → curriculum map → semesters → elective options.
 
 - **Header actions by importance:** Edit curriculum (primary), Compare, Change log, then the two downloads with the OAD
-  status line under them. "Active curriculum for this program" is a filled green badge beside the status and version
+  status line under them. Since December 2, 2026 the actions after Edit are tinted, each with an icon: Compare and
+  Change log use soft green (`.button-view`), and the downloads (including Download for CHED submission) use soft gold
+  with a darker gold icon (`.button-download`). The colors are the `--color-view-*` and `--color-download-*` tokens in
+  `app.css`. Edit curriculum stays the only solid green button. Brighter CLSU yellow and solid fills were tried first
+  and judged too vibrant. "Active curriculum for this program" is a filled green badge beside the status and version
   badges, not loose text between panels.
 - **Admin tools panel:** OAD details, Set or reset version number, and Delete curriculum moved out of the header card
   into one panel with an h3 heading; each tool is still its own disclosure.

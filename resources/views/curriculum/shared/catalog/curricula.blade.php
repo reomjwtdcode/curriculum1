@@ -47,7 +47,7 @@
                         >
                     </div>
                 </div>
-                {{-- Actions by importance: Edit (the main action), then Compare and Change log, then the downloads. --}}
+                {{-- Actions by importance: Edit (the main action), then Compare and Change log (soft green), then the downloads (soft gold). --}}
                 <div class="flex flex-wrap items-center gap-2">
                     @if ($selectedCurriculum['imported'] ?? false)
                         @can ('edit-curriculum', [$selectedCurriculum])
@@ -64,24 +64,36 @@
                         type="button"
                         data-action="compareCurriculum"
                         data-value="{{ $selectedCurriculum['id'] }}"
-                        class="button-secondary gap-2"
+                        class="button-view"
                     >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4" /></svg>
                         Compare
                     </button>
                     @can('view-change-log', [$selectedCurriculum])
-                        <a class="button-secondary" href="{{ route('curricula.change-log', $selectedCurriculum['id']) }}">Change log</a>
+                        <a class="button-view" href="{{ route('curricula.change-log', $selectedCurriculum['id']) }}">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8M3 3v5h5M12 7v5l3 2" /></svg>
+                            Change log
+                        </a>
                     @endcan
                     @can('download-curriculum', [$selectedCurriculum])
-                        <a class="button-secondary" href="{{ route('curricula.download.program-of-study', $selectedCurriculum['id']) }}" download>Download Program of Study (PDF)</a>
-                        <a class="button-secondary" href="{{ route('curricula.download.oad-checklist', $selectedCurriculum['id']) }}" download>Download OAD Checklist (PDF)</a>
+                        <a class="button-download" href="{{ route('curricula.download.program-of-study', $selectedCurriculum['id']) }}" download>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6" /></svg>
+                            Download Program of Study (PDF)
+                        </a>
+                        <a class="button-download" href="{{ route('curricula.download.oad-checklist', $selectedCurriculum['id']) }}" download>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6" /></svg>
+                            Download OAD Checklist (PDF)
+                        </a>
                         <div class="basis-full">
                             @include ('curriculum.shared.catalog.partials.oad-status', ['record' => $selectedCurriculum])
                         </div>
                     @endcan
                     {{-- Waiting for CHED: the Program of Study sent to CHED (the Contents Noted checklist). --}}
                     @can('download-ched-submission', [$selectedCurriculum])
-                        <a class="button-secondary" href="{{ route('curricula.download.ched-submission', $selectedCurriculum['id']) }}" download>Download for CHED submission (PDF)</a>
+                        <a class="button-download" href="{{ route('curricula.download.ched-submission', $selectedCurriculum['id']) }}" download>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6" /></svg>
+                            Download for CHED submission (PDF)
+                        </a>
                         @if (empty($selectedCurriculum['oad_details']['bor_resolution']))
                             <p class="basis-full text-sm text-muted">BOR Resolution No. not entered yet by OAD. It prints as a blank.</p>
                         @endif
@@ -368,7 +380,12 @@
         @endif
         <p class="catalog-card-footer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>
-            {{ $scope === 'active' ? 'Explicitly selected active curriculum per program.' : ($scope === 'latest' ? 'Latest version within each effective year.' : 'Showing current and earlier versions.') }}
+            {{ match ($scope) {
+                'active' => 'Explicitly selected active curriculum per program.',
+                'latest' => 'Latest version within each effective year.',
+                'proposals' => 'Curricula without a version yet; each gets one when OLOI approves it.',
+                default => 'Showing current and earlier versions.',
+            } }}
         </p>
     @else
         <div class="catalog-empty">

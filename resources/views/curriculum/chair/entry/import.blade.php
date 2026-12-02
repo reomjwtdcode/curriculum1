@@ -27,17 +27,21 @@
         <h2 id="import-program-heading" class="text-cobra-green text-lg font-semibold">
             1. Choose the program and document
         </h2>
-        <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">Select a college and program before extracting the checklist.</p>
+        <p data-selection-lock role="status" class="mt-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program before extracting the checklist.' : 'Select a college and program before extracting the checklist.' }}</p>
         <fieldset data-source-fields class="mt-5 grid gap-5 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-                <x-ui.forms.searchable-select
-                    id="import-college"
-                    label="College (required)"
-                    model="college"
-                    :options="$collegeOptions"
-                    placeholder="Choose a college"
-                />
-            </div>
+            @if ($fixedCollege)
+                <input type="hidden" name="college" value="{{ $fixedCollege['id'] }}" />
+            @else
+                <div class="sm:col-span-2">
+                    <x-ui.forms.searchable-select
+                        id="import-college"
+                        label="College (required)"
+                        model="college"
+                        :options="$collegeOptions"
+                        placeholder="Choose a college"
+                    />
+                </div>
+            @endif
             @include ('curriculum.shared.entry.partials.program-major-fields', ['selectorPrefix' => 'import'])
             <div>
                 <label for="import-title" class="field-label"
@@ -58,14 +62,17 @@
                 <label for="import-year" class="field-label"
                     >Effective year (optional)</label
                 >
-                <input
+                <select
                     id="import-year"
                     name="effectiveYear"
                     class="control"
-                    maxlength="40"
-                    placeholder="Enter only if confirmed"
                     aria-describedby="year-help effectiveYear-error"
-                />
+                >
+                    <option value="">Not confirmed</option>
+                    @foreach ($effectiveYearOptions as $year)
+                        <option value="{{ $year }}">{{ $year }}</option>
+                    @endforeach
+                </select>
                 <p id="year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. The document date is not automatically its effective year.</p>
                 <x-ui.forms.field-error field="effectiveYear" />
             </div>
@@ -86,7 +93,7 @@
                 <div
                     class="mt-3 rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm"
                 >
-                    <p id="pdf-naming-help"><strong>Before uploading:</strong> Include the full selected program name in the filename. If you select a major, also include “major in” and its name. Capitalization does not matter; spaces, underscores and hyphens are interchangeable. You may add a year or revision label.</p>
+                    <p id="pdf-naming-help"><strong>Before uploading:</strong> Include the full selected program name in the filename. If you select a major, also include “major in” and its name. If you select No major / track, the filename must not name one of the program’s majors. Capitalization does not matter; spaces, underscores and hyphens are interchangeable. You may add a year or revision label.</p>
                     <p id="pdf-name-example" data-filename-example class="text-cobra-green mt-2 font-semibold break-words" role="status">Select a program to see its filename example.</p>
                     <p class="mt-2 text-xs text-muted">A matching filename does not verify the document’s contents. Review the extracted checklist before saving.</p>
                 </div>

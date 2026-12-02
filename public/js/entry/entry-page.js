@@ -2,7 +2,7 @@ import { request, feedback, loading, initializeNavigationLoading, clearErrors, s
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
 import { splitCourseCode, combineCourseCode, courseCodeError, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH } from "./course-code.js";
-import { selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
+import { restoredCollege, selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear, notesForSave } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
@@ -51,6 +51,8 @@ export function initializeEntry() {
     const template = root.querySelector("[data-row-template]");
     const program = root.querySelector('[name="program"]');
     const college = root.querySelector('[name="college"]');
+    // A chair whose programs are all in one college gets it as a hidden field instead of a dropdown.
+    const collegePicker = college?.closest('[data-searchable-select]') ?? null;
     const collegePrograms = JSON.parse(root.dataset.collegePrograms || "[]");
     const major = root.querySelector('[name="major"]');
     const reviewed = root.querySelector('[name="reviewed"]');
@@ -1037,8 +1039,8 @@ export function initializeEntry() {
     if (root.dataset.workingDraft) {
         const saved = JSON.parse(root.dataset.workingDraft);
         if (college) {
-            college.value = collegePrograms.find(choice => choice.id === saved.program)?.college_id ?? '';
-            refreshSelect(college.closest('[data-searchable-select]'));
+            college.value = restoredCollege({fixed: !collegePicker, current: college.value, program: saved.program, programs: collegePrograms});
+            if (collegePicker) refreshSelect(collegePicker);
         }
         rows = saved.rows.map(preparePrerequisites);
         for (const field of ["program", "title", "effectiveYear", "sourceReference"]) {

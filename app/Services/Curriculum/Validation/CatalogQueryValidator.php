@@ -76,7 +76,7 @@ class CatalogQueryValidator
 
         return [
             'tab' => ['required', 'string', Rule::in(['curricula', 'catalog', 'compare'])],
-            'scope' => ['required', 'string', Rule::in(['latest', 'all', 'active'])],
+            'scope' => ['required', 'string', Rule::in(['latest', 'all', 'active', 'proposals'])],
             'status' => ['string', Rule::in(['', ...array_keys(ApprovalStatus::LABELS)])],
             'sort' => ['required', 'string', Rule::in(array_keys(ListService::SORTS))],
             'college' => ['string', Rule::in(['', ...array_column($catalog['colleges'], 'id')])],

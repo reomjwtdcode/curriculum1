@@ -69,15 +69,19 @@
                             />
                         </div>
                     @else
-                        <div class="sm:col-span-2">
-                            <x-ui.forms.searchable-select
-                                id="manual-college"
-                                label="College (required)"
-                                model="college"
-                                :options="$collegeOptions"
-                                placeholder="Choose a college"
-                            />
-                        </div>
+                        @if ($fixedCollege)
+                            <input type="hidden" name="college" value="{{ $fixedCollege['id'] }}" />
+                        @else
+                            <div class="sm:col-span-2">
+                                <x-ui.forms.searchable-select
+                                    id="manual-college"
+                                    label="College (required)"
+                                    model="college"
+                                    :options="$collegeOptions"
+                                    placeholder="Choose a college"
+                                />
+                            </div>
+                        @endif
                         @include ('curriculum.shared.entry.partials.program-major-fields', ['selectorPrefix' => 'manual'])
                     @endisset
                     <div>
@@ -100,16 +104,18 @@
                         <label for="manual-year" class="field-label"
                             >Effective year (optional)</label
                         >
-                        <input
+                        <select
                             id="manual-year"
                             name="effectiveYear"
-                            value="{{ $revision['effective_year'] ?? '' }}"
                             class="control"
-                            maxlength="40"
-                            placeholder="Enter only if confirmed"
                             aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
                             aria-describedby="manual-year-help effectiveYear-error"
-                        />
+                        >
+                            <option value="">Not confirmed</option>
+                            @foreach ($effectiveYearOptions as $year)
+                                <option value="{{ $year }}" @selected (($revision['effective_year'] ?? '') === $year)>{{ $year }}</option>
+                            @endforeach
+                        </select>
                         <p id="manual-year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. Do not use the document date as an assumed effective year.</p>
                         <x-ui.forms.field-error field="effectiveYear" />
                     </div>
@@ -146,7 +152,7 @@
                 >
                     3. Subjects by year and semester
                 </h2>
-                <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">Select a college and program in Curriculum details before building the checklist.</p>
+                <p data-selection-lock role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program in Curriculum details before building the checklist.' : 'Select a college and program in Curriculum details before building the checklist.' }}</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 @isset ($revision)
                     <p class="mt-3 text-sm text-muted">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>

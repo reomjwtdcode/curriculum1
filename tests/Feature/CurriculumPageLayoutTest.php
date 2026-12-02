@@ -58,8 +58,24 @@ class CurriculumPageLayoutTest extends TestCase
         auth()->user()->givePermissionTo('curricula.revise-approved');
         $html = $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['Edit curriculum', 'Compare', '>Change log<', 'Download Program of Study (PDF)', 'Download OAD Checklist (PDF)']);
+        $this->assertInOrder($html, ['Edit curriculum', 'Compare', 'Change log', 'Download Program of Study (PDF)', 'Download OAD Checklist (PDF)']);
         $this->assertStringNotContainsString('admin-tools-heading', $html);
+    }
+
+    /** Header colors (Dec 2, 2026): soft green for Compare and Change log, soft gold for downloads, each with an icon. */
+    public function test_view_actions_are_soft_green_and_downloads_are_soft_gold_with_icons(): void
+    {
+        $id = $this->publishApproved([$this->bsitRow()]);
+        $html = $this->get('/?curriculum='.$id.'&scope=all')->assertOk()->getContent();
+        $start = strpos($html, 'id="curriculum-detail-title"');
+        $header = substr($html, $start, strpos($html, '</section>', $start) - $start);
+
+        $this->assertMatchesRegularExpression('/data-action="compareCurriculum"[^>]*class="button-view"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*Compare\s*<\/button>/s', $header);
+        $this->assertMatchesRegularExpression('/<a class="button-view" href="[^"]+">\s*<svg[^>]*>.*?<\/svg>\s*Change log\s*<\/a>/s', $header);
+        foreach (['Download Program of Study (PDF)', 'Download OAD Checklist (PDF)'] as $label) {
+            $this->assertMatchesRegularExpression('/<a class="button-download" href="[^"]+" download>\s*<svg[^>]*>.*?<\/svg>\s*'.preg_quote($label, '/').'\s*<\/a>/s', $header);
+        }
+        $this->assertStringNotContainsString('button-secondary', $header);
     }
 
     public function test_headings_follow_the_page_outline(): void

@@ -70,6 +70,8 @@ class CatalogExplorer
             $subject['program_name'] = $programs->get($subject['program_id'])['name'] ?? 'Unassigned program';
             $subject['department_name'] = $departments->get($subject['department_id'])['name'] ?? 'Unassigned department';
             $subject['is_active'] = $curricula->get($subject['curriculum_id'])['is_active'] ?? false;
+            // For the Versions filter's "No version yet": the curriculum is an open proposal ("On approval").
+            $subject['is_proposal'] = (bool) ($curricula->get($subject['curriculum_id'])['is_proposal'] ?? false);
             foreach (CatalogComparison::FIELDS as $field => $label) {
                 $value = $subject[$field] ?? null;
                 $subject['display_fields'][$field] = match ($value) {
@@ -160,6 +162,9 @@ class CatalogExplorer
                 continue;
             }
             if (($filters['scope'] ?? 'all') === 'active' && ! ($subject['is_active'] ?? false)) {
+                continue;
+            }
+            if (($filters['scope'] ?? 'all') === 'proposals' && ! ($subject['is_proposal'] ?? false)) {
                 continue;
             }
             if (($filters['prefix'] ?? '') !== '' && self::prefix($subject['code']) !== $filters['prefix']) {

@@ -14,6 +14,7 @@ use App\Services\Curriculum\Validation\ChecklistRows;
 use App\Services\Curriculum\Validation\ChecklistUnits;
 use App\Services\Curriculum\Validation\CourseIdentity;
 use App\Services\Curriculum\Validation\CurriculumMap;
+use App\Services\Curriculum\Validation\EffectiveYear;
 use App\Services\Curriculum\Validation\Filename;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Http\UploadedFile;
@@ -40,6 +41,7 @@ class ImportStore
         private readonly CurriculumMap $curriculumMap,
         private readonly ProposalStore $proposalStore,
         private readonly SemesterComments $semesterComments,
+        private readonly EffectiveYear $effectiveYears,
     ) {
     }
 
@@ -51,7 +53,7 @@ class ImportStore
         return [
             'program' => ['required', 'string', Rule::in(array_column($programs, 'id'))],
             'title' => ['required', 'string', 'max:180'],
-            'effectiveYear' => ['nullable', 'string', 'max:40'],
+            'effectiveYear' => $this->effectiveYears->rules(),
             'startPage' => ['nullable', 'required_with:endPage', 'integer', 'min:1', 'max:150'],
             'endPage' => ['nullable', 'required_with:startPage', 'integer', 'gte:startPage', 'max:150'],
         ];
@@ -69,8 +71,11 @@ class ImportStore
         if (strtolower($pdf->getClientOriginalExtension()) !== 'pdf') {
             throw ValidationException::withMessages(['pdf' => 'Choose a file with the .pdf extension.']);
         }
-        $program = collect($this->programManifest->reference()['programs'])->firstWhere('id', $metadata['program']);
-        $this->filename->validate($pdf->getClientOriginalName(), $program);
+        $programs = collect($this->programManifest->reference()['programs']);
+        $program = $programs->firstWhere('id', $metadata['program']);
+        // The program's majors: with No major / track chosen, a file named for one of them is refused.
+        $majors = $programs->where('base_program_id', $program['base_program_id'])->whereNotNull('major_name')->values()->all();
+        $this->filename->validate($pdf->getClientOriginalName(), $program, $majors);
         $hash = hash_file('sha256', $pdf->getRealPath());
         foreach ($this->snapshots->all() as $active) {
             $record = $active->record();

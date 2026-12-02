@@ -4,7 +4,7 @@ import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, 
 import {reviewWarnings, courseLocation} from '../../public/js/entry/review.js';
 import {checklistSummary, updateRow} from '../../public/js/entry/checklist.js';
 import {revealDisclosure} from '../../public/js/shared/disclosures.js';
-import {selectionMessage, UNSELECTED_MAJOR} from '../../public/js/entry/program-selection.js';
+import {restoredCollege, selectionMessage, UNSELECTED_MAJOR} from '../../public/js/entry/program-selection.js';
 
 test('builder stays locked until college, program and applicable track choice are resolved', () => {
     const selection = {revision: false, college: 'science', program: 'biology', major: 'botany',
@@ -18,6 +18,25 @@ test('builder stays locked until college, program and applicable track choice ar
     assert.match(selectionMessage({...selection, major: UNSELECTED_MAJOR}), /Choose a major/);
     assert.equal(selectionMessage({...selection, major: ''}), ''); // Explicit no major, or program has no majors.
     assert.equal(selectionMessage({...selection, revision: true, college: undefined}), '');
+});
+
+test('before a program is chosen the lock message asks only for the program', () => {
+    const message = selectionMessage({revision: false, college: 'education', program: '', major: '',
+        loading: false, ready: true, programs: [{id: 'secondary-education', college_id: 'education'}]});
+    assert.match(message, /^Select a program before building the checklist\.$/);
+    assert.doesNotMatch(message, /college/);
+});
+
+const draftPrograms =[{id: 'biology', college_id: 'science'}, {id: 'agriculture', college_id: 'agriculture'}];
+
+test('a reopened draft selects its program\'s college when the chair chooses the college', () => {
+    assert.equal(restoredCollege({fixed: false, current: '', program: 'agriculture', programs: draftPrograms}), 'agriculture');
+    assert.equal(restoredCollege({fixed: false, current: 'science', program: 'retired-program', programs: draftPrograms}), '');
+});
+
+test('a reopened draft keeps a one-college chair\'s fixed college, even for a program no longer listed', () => {
+    assert.equal(restoredCollege({fixed: true, current: 'science', program: 'agriculture', programs: draftPrograms}), 'science');
+    assert.equal(restoredCollege({fixed: true, current: 'science', program: 'retired-program', programs: draftPrograms}), 'science');
 });
 
 const subject = (changes = {}) => ({row_key: 'one', code: 'COMM 1100', title: 'Communication',

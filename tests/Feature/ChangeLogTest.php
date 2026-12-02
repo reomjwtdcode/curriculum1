@@ -62,7 +62,7 @@ class ChangeLogTest extends TestCase
         $rows[0] = [...$rows[0], 'lecture_units' => '4', 'units' => '4'];
         $rows[1]['title'] = 'Programming 1 (revised)';
         $this->postJson('/curricula/'.$id.'/revisions', [
-            'draftToken' => $page->viewData('draftToken'), 'title' => 'BSIT 2024', 'effectiveYear' => '2025',
+            'draftToken' => $page->viewData('draftToken'), 'title' => 'BSIT 2024', 'effectiveYear' => '2025-2026',
             'rows' => $rows, 'expectedRevision' => $record['edit_count'], 'reviewed' => true,
         ])->assertOk();
         $edit = $this->lines($id)[0];

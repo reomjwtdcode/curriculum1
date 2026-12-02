@@ -120,7 +120,7 @@ class PublisherRevisionRulesTest extends TestCase
     {
         $record = array_replace([
             'id' => $id, 'program_id' => self::PROGRAM, 'label' => 'Revision rules', 'approval_status' => 'approved',
-            'effective_year' => '2024', 'source' => self::SOURCE, 'subjects' => [],
+            'effective_year' => '2024-2025', 'source' => self::SOURCE, 'subjects' => [],
         ], $changes);
 
         return array_filter($record, fn ($value) => $value !== null);

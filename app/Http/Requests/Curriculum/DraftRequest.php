@@ -6,6 +6,7 @@ use App\Data\Curriculum\WorkingDraftSubmission;
 use App\Services\Curriculum\Approval\SemesterComments;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Validation\CurriculumMap;
+use App\Services\Curriculum\Validation\EffectiveYear;
 use App\Services\Curriculum\Validation\ProgramOutcomes;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,7 +25,7 @@ class DraftRequest extends FormRequest
             ...app(SemesterComments::class)->rules(),
             ...app(ProgramManifest::class)->selectionRules($this->input('program')),
             'id' => ['nullable', 'uuid'], 'title' => ['nullable', 'string', 'max:180'],
-            'effectiveYear' => ['nullable', 'string', 'max:32'],
+            'effectiveYear' => app(EffectiveYear::class)->rules(),
             'sourceReference' => ['nullable', 'string', 'max:255'],
             'rows' => ['present', 'array', 'max:500'],
             'rows.*' => ['array'], 'rows.*.*' => ['nullable'],

@@ -134,6 +134,10 @@
                 @endif
                 <option value="latest">Latest per effective year</option>
                 <option value="all">All versions</option>
+                {{-- Open proposals, whatever their status. Only people who see unapproved curricula can have any. --}}
+                @if (auth()->user()?->canAny(['curricula.view-all', 'curricula.view-assigned', 'curricula.revise-approved']))
+                    <option value="proposals">No version yet (on approval)</option>
+                @endif
             </select>
             <x-ui.forms.field-error field="scope" />
         </div>
