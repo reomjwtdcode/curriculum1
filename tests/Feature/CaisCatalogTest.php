@@ -70,6 +70,7 @@ class CaisCatalogTest extends TestCase
         DB::connection('catalog_test')->table('tbl_subjects')->where('id', 999)->delete();
         $statusMigration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
         $statusMigration->up();
+        (require database_path('migrations/cais/2026_12_06_000001_add_major_to_curriculum_versions.php'))->up();
     }
 
     public function test_empty_database_never_falls_back_to_fictional_records(): void
@@ -107,6 +108,12 @@ class CaisCatalogTest extends TestCase
         $this->artisan('curriculum:plan-program-import')->expectsOutputToContain('47 program entries prepared')->expectsOutputToContain('existing_program_review')->assertExitCode(0);
         $this->assertSame(1, $db->table('tbl_course')->count());
         $this->assertSame(123, $db->table('tbl_course')->value('course_id'));
+    }
+
+    /** The Dec 6 migration (curriculum per major); its index uses the status column. */
+    private function majorMigration(): object
+    {
+        return require database_path('migrations/cais/2026_12_06_000001_add_major_to_curriculum_versions.php');
     }
 
     private function seedVersions(): void
@@ -152,6 +159,34 @@ class CaisCatalogTest extends TestCase
         $db->table('tbl_subjects')->insert(['id' => 20, 'curriculum_id' => 100, 'course_id' => 20, 'code' => 'OTHER 101']);
         $data = app(CaisCatalogReader::class)->load();
         $this->assertSame(['legacy:3:10', 'legacy:100:20'], array_values(array_column(array_filter($data['curricula'], fn ($row) => $row['is_active']), 'id')));
+    }
+
+    public function test_effective_selection_is_scoped_to_each_major(): void
+    {
+        $this->seedVersions(); // Course 10, curricula 1-3 saved without a major; 3 is the Active one.
+        $db = DB::connection('catalog_test');
+        foreach ([4 => [1, '2027'], 5 => [2, '2028']] as $id => [$major, $year]) {
+            $db->table('tbl_curriculum')->insert(['id' => $id, 'code' => 'MAJOR-'.$major, 'approved_date' => '2024-01-01']);
+            $db->table('curriculum_versions')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'major_id' => $major, 'effective_year' => $year, 'version_number' => 1, 'status' => 1]);
+            $db->table('tbl_subjects')->insert(['id' => $id, 'curriculum_id' => $id, 'course_id' => 10, 'code' => 'MAJ 10'.$major]);
+        }
+
+        $data = app(CaisCatalogReader::class)->load();
+
+        $active = array_values(array_column(array_filter($data['curricula'], fn ($row) => $row['is_active']), 'id'));
+        sort($active);
+        $this->assertSame(['legacy:3:10', 'legacy:4:10', 'legacy:5:10'], $active);
+    }
+
+    public function test_missing_major_migration_is_reported(): void
+    {
+        $this->majorMigration()->down();
+
+        $data = app(CaisCatalogReader::class)->load();
+
+        $this->assertSame('unmapped', $data['status']);
+        $this->assertSame([], $data['subjects']);
+        $this->assertStringContainsString('major migration', $data['message']);
     }
 
     public function test_duplicate_revision_numbers_within_a_program_and_year_are_rejected(): void
@@ -202,6 +237,7 @@ class CaisCatalogTest extends TestCase
     public function test_status_migration_retains_previous_selection_and_subject_schedule_records(): void
     {
         $migration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $this->majorMigration()->down(); // Newest first, as a real rollback runs.
         $migration->down();
         DB::table('tbl_course')->insert(['course_id' => 10, 'college_id' => 1, 'course_name' => 'BSIT', 'course_desc' => 'Information Technology']);
         foreach ([1, 2] as $id) {
@@ -212,6 +248,7 @@ class CaisCatalogTest extends TestCase
         DB::table('effective_curricula')->insert(['course_id' => 10, 'curriculum_version_id' => 1]);
         DB::table('tbl_class_schedule')->insert(['schedid' => 'old-offering', 'subject_code' => 1]);
         $migration->up();
+        $this->majorMigration()->up();
         $this->assertFalse(Schema::hasTable('effective_curricula'));
         $this->assertSame(1, DB::table('curriculum_versions')->where('id', 1)->value('status'));
         $this->assertSame(0, DB::table('curriculum_versions')->where('id', 2)->value('status'));
@@ -224,6 +261,7 @@ class CaisCatalogTest extends TestCase
     public function test_missing_status_migration_is_reported_without_using_legacy_selection(): void
     {
         $migration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $this->majorMigration()->down(); // Newest first, as a real rollback runs.
         $migration->down();
         $data = app(CaisCatalogReader::class)->load();
         $this->assertSame('unmapped', $data['status']);
@@ -236,6 +274,7 @@ class CaisCatalogTest extends TestCase
         $this->seedVersions();
         DB::table('curriculum_versions')->where('curriculum_id', 3)->update(['status' => 0]);
         $migration = require database_path('migrations/cais/2026_10_12_000001_replace_effective_curricula_with_version_status.php');
+        $this->majorMigration()->down(); // Newest first, as a real rollback runs.
         $migration->down();
         $this->assertSame(2, DB::table('effective_curricula')->where('course_id', 10)->value('curriculum_version_id'));
         $this->assertFalse(Schema::hasColumn('curriculum_versions', 'status'));

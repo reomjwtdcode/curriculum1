@@ -213,6 +213,7 @@ class CurriculumAccessTest extends TestCase
         \Illuminate\Support\Facades\Schema::create('curriculum_versions', function ($table) {
             $table->id();
             $table->integer('curriculum_id');
+            $table->bigInteger('major_id')->nullable();
             $table->integer('status')->default(0);
             $table->timestamps();
         });

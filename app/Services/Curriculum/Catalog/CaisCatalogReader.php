@@ -43,7 +43,7 @@ class CaisCatalogReader
             $legacyCurricula = Curriculum::query()->get()->keyBy('id');
             $programIndex = collect($programs)->keyBy('id');
             $versions = collect();
-            $effective = collect();
+            $effective = [];
             if ($connection->getSchemaBuilder()->hasTable(config('curriculum.version_table'))) {
                 if (! $connection->getSchemaBuilder()->hasColumn(config('curriculum.version_table'), 'status')) {
                     return [
@@ -51,14 +51,16 @@ class CaisCatalogReader
                         'message' => 'Apply the CAIS version-status migration before database curricula can be displayed.',
                     ];
                 }
+                if (! $connection->getSchemaBuilder()->hasColumn(config('curriculum.version_table'), 'major_id')) {
+                    return [
+                        ...$empty, 'status' => 'unmapped',
+                        'message' => 'Apply the CAIS major migration before database curricula can be displayed.',
+                    ];
+                }
                 $versions = CurriculumVersion::query()->get()->keyBy(fn ($v) => $v->curriculum_id.':'.$v->course_id);
-                // Curriculum IDs determine effectivity, not mapping IDs, years,
+                // Curriculum IDs determine effectivity per program and major, not mapping IDs, years,
                 // revision numbers, or the subset of curricula with subjects.
-                $effective = $connection->table(config('curriculum.version_table').' as versions')
-                    ->join('tbl_curriculum as curricula', 'curricula.id', '=', 'versions.curriculum_id')
-                    ->where('versions.status', 1)
-                    ->select('versions.course_id')->selectRaw('MAX(curricula.id) as curriculum_id')
-                    ->groupBy('versions.course_id')->pluck('curriculum_id', 'course_id');
+                $effective = app(EffectiveCurricula::class)->newestUsable();
             }
 
             $curricula = $subjects = [];
@@ -71,7 +73,8 @@ class CaisCatalogReader
                 $collegeId = (string) ($programIndex->get($programId)['college_id'] ?? $row->college_id ?? 'unassigned');
                 $curriculumId = 'legacy:'.$key;
                 $isActive = $mapping !== null && (int) $mapping->status === 1
-                    && (string) $effective->get($programId) === (string) $row->curriculum_id;
+                    && ($effective[EffectiveCurricula::key((int) $mapping->course_id, $mapping->major_id === null ? null : (int) $mapping->major_id)] ?? null)
+                        === (int) $row->curriculum_id;
                 $curricula[$curriculumId] = [
                     'id' => $curriculumId, 'program_id' => $programId, 'college_id' => $collegeId,
                     'effective_year' => $effectiveYear === null ? null : (string) $effectiveYear,

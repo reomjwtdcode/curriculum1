@@ -64,7 +64,9 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
   - Then the curriculum becomes **usable** in CAIS: its `curriculum_versions.status` is set to `1` in the same save
     (added Dec 6, 2026). This holds for older curricula approved without a proposal too.
   - Then earlier approved versions of that curriculum **stay usable**, so students already on them keep them. CAIS
-    treats the newest usable curriculum of a program as the current one (`docs/curriculum-erd.md`).
+    treats the newest usable curriculum of a program **and major** as the current one (since Dec 6, 2026). Students
+    without a major follow the major the Super Admin chose on "Students without a major" (`docs/curriculum-erd.md`,
+    "Picking a student's curriculum").
 - If a curriculum is Waiting for CHED, For Approval, For Revision or Draft:
   - Then it is not usable (`status` stays `0`). Admin's **Reset to Draft** and **Delete curriculum** set it back to `0`.
 - If someone sends an action that is not allowed from the current status (for example `return-draft` while Waiting

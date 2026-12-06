@@ -1,15 +1,28 @@
 # Curriculum module
 
+## December 6 curriculum per major
+
+The developer's choice (Dec 6, 2026, "pick by major, with a default for undecided students"): CAIS picks the newest
+usable curriculum per program **and major**. `curriculum_versions.major_id` (migration
+`2026_12_06_000001_add_major_to_curriculum_versions.php`, filled from each publication's major) records the major, and
+`Publisher` writes it for new curricula. For programs whose students choose a major later (Biology, BS Math), the
+Super Admin's **Students without a major** page saves, per program, the major whose curriculum undecided students
+follow (`curriculum_undecided_majors`). The rule lives in `App\Services\Curriculum\Catalog\EffectiveCurricula` and,
+as SQL for CAIS, in `docs/curriculum-erd.md` ("Picking a student's curriculum"). BSIT is one curriculum with its
+majors inside and keeps working as before. The CAIS reader marks the newest usable curriculum of each major Active.
+This closes the "Still open" note in the next section.
+
 ## December 6 usable after OLOI and CHED approval
 
 The user's rule (Dec 6, 2026): a curriculum can be used once it is approved by OLOI and by CHED. When OLOI records
 **Approved by OLOI and CHED** (or **Approved by CHED** from Waiting for CHED), `ApprovalService` sets the curriculum's
 `curriculum_versions.status` to `1` in the same transaction, for proposals and for older publications alike. Earlier
 approved versions keep their status, so students already on them can stay; CAIS's current curriculum is still the
-newest usable one per program. Waiting for CHED stays `0`; Reset to Draft and Delete set `0`, as before. The BOR
+newest usable one per program (per program and major since the later Dec 6 change above). Waiting for CHED stays `0`; Reset to Draft and Delete set `0`, as before. The BOR
 Resolution No. is not a condition. This supersedes the older notes below that approval does not activate and that
-activation needs complete BOR/CHED requirements. Still open: CAIS picks per program, not per major, so programs whose
-majors share one course ID (BSBA, BSEd, BTLEd, Biology, Mathematics) can have only one current curriculum.
+activation needs complete BOR/CHED requirements. Still open at the time: CAIS picked per program, not per major, so programs whose
+majors share one course ID (BSBA, BSEd, BTLEd, Biology, Mathematics) could have only one current curriculum (closed by
+"December 6 curriculum per major" above).
 Rules: [Approval stages](../MD/28_Approval_Stages.md).
 
 ## November 30 prefix lock only after approval
@@ -364,7 +377,7 @@ The prioritized implementation checklist is maintained in [Module TODO](../MD/04
 
 This is a Laravel 10 module with Blade, Tailwind, and native JavaScript for integration into CLSU's CAIS. The current scope is curriculum viewing, filtering, subject history, comparison, PDF Program of Study import with review, and manual V1 checklist entry. V2+ revision entry and OLOI approval workflows remain future work. Authentication and permissions will come from the host application once its integration contract is known. The import ability guards both entry routes and currently permits local/testing environments; deployment must supply the actual CAIS permission.
 
-An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. On October 12, the user confirmed replacing `effective_curricula`: the effective curriculum is the highest `tbl_curriculum.id` per program among mappings whose `curriculum_versions.status` is `1`. Status `0` is inactive; an inactive newest record is skipped, and no eligible mappings means no effective curriculum. Status belongs on versions. This is implemented in the prepared reader and the follow-up migration applied locally; see [the ERD](curriculum-erd.md) and `MD/05_ERD_Review.md`. Latest-per-effective-year browsing remains separate from this effective-curriculum rule, while the subject catalog defaults to all versions. Approval date is not treated as effective year.
+An effective year identifies a curriculum's adoption period. Each effective year can have several revisions. The highest version number identifies the latest revision within a program and effective year. On October 12, the user confirmed replacing `effective_curricula`: the effective curriculum is the highest `tbl_curriculum.id` per program among mappings whose `curriculum_versions.status` is `1`. Status `0` is inactive; an inactive newest record is skipped, and no eligible mappings means no effective curriculum. Status belongs on versions. This is implemented in the prepared reader and the follow-up migration applied locally; see [the ERD](curriculum-erd.md) and `MD/05_ERD_Review.md`. Since Dec 6, 2026 the rule is applied per program **and major** (see "December 6 curriculum per major" at the top). Latest-per-effective-year browsing remains separate from this effective-curriculum rule, while the subject catalog defaults to all versions. Approval date is not treated as effective year.
 
 The user's complete reference inventory is in `database/imports/clsu-programs.json`: 9 colleges, 39 departments, and 43 program entries including named majors/tracks. Names and original keys are retained as supplied. On October 12, the user confirmed separate Program and Major/Track selectors for curriculum entry: explicit reference metadata groups the inventory into 31 base-program choices with dependent specializations. This confirms local entry grouping; authoritative CAIS program/major representation and IDs, along with department ownership, remain pending. See `MD/07_Program_Major_Selection.md`.
 

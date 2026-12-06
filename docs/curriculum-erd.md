@@ -184,6 +184,12 @@ For the legacy schema review and candidate joins, see `MD/03_CAIS_Database_Map.m
 
 The project lead's permission to use `tbl_subjects` was relayed on October 11, 2026. On October 12, the user confirmed: select the highest `tbl_curriculum.id` **per program**, considering only mappings with `curriculum_versions.status = 1`. Status `0` is inactive. The user also confirmed that status belongs on versions, correcting its location in the supplied SVG. New mappings default to `0` so eligibility is explicit; existing selections are migrated to status `1` before their table is removed.
 
+**Dec 6, 2026: per program and major.** The developer chose to pick per program **and major**:
+`curriculum_versions.major_id` (migration `2026_12_06_000001_add_major_to_curriculum_versions.php`) records each
+curriculum's major, and `curriculum_undecided_majors` names, per program, the major whose curriculum students without
+a major follow. See "Picking a student's curriculum" below and
+`docs/superpowers/specs/2026-12-06-curriculum-per-major-design.md`.
+
 [Open the zoomable module ERD](diagrams/curriculum-module-erd.html) or [open/download the SVG](diagrams/curriculum-module-erd.svg).
 
 ![CAIS with the curriculum module in crow's foot notation](diagrams/curriculum-module-erd.svg)
@@ -248,6 +254,14 @@ erDiagram
         varchar effective_year
         int version_number
         tinyint status "Unsigned; 1 eligible, 0 inactive; default 0"
+        bigint major_id "Nullable; the publication's major (Dec 6, 2026)"
+    }
+
+    curriculum_undecided_majors {
+        bigint id PK
+        bigint course_id "Unique; one row per program"
+        bigint major_id "The major students without a major follow"
+        varchar set_by "The Super Admin's user ID"
     }
 ```
 
@@ -260,9 +274,47 @@ erDiagram
 - The college-to-program join uses existing `tbl_course.college_id`. Its `o|` parent end accounts for missing/unmatched references allowed by the schema; this is not a new business rule.
 - PK: primary key. FK: foreign key.
 
-One program can have many version mappings. Every mapping belongs to exactly one program and one curriculum record. A curriculum can contain many subject rows; a subject's curriculum link can remain null until mapped. The effective curriculum is the largest curriculum ID among that program's status-1 mappings. Multiple versions may be eligible, but only the largest curriculum ID is effective. An inactive newest record is skipped in favor of the next eligible ID. If none is eligible, the program has no effective curriculum. Inactive and older records remain available in All versions, history, and comparison.
+One program can have many version mappings. Every mapping belongs to exactly one program and one curriculum record. A curriculum can contain many subject rows; a subject's curriculum link can remain null until mapped. The effective curriculum is chosen per program and major (since Dec 6, 2026): the largest curriculum ID among the status-1 mappings of the student's program and major; otherwise one saved without a major; otherwise, for a student with no major yet, the major the Super Admin chose (see "Picking a student's curriculum" below). Multiple versions may be eligible, but only the largest curriculum ID of a group is effective. An inactive newest record is skipped in favor of the next eligible ID. If none is eligible, the student gets no curriculum. Inactive and older records remain available in All versions, history, and comparison.
 
-Selection uses curriculum IDs, not version-mapping IDs, effective-year labels, or revision numbers. It includes mapped curricula with no subjects, so missing subjects on the selected curriculum do not silently reactivate an older populated curriculum. Existing offering queries still need host integration; this change does not rewrite schedules. Major-specific policy remains pending.
+Selection uses curriculum IDs, not version-mapping IDs, effective-year labels, or revision numbers. It includes mapped curricula with no subjects, so missing subjects on the selected curriculum do not silently reactivate an older populated curriculum. Existing offering queries still need host integration; this change does not rewrite schedules. Since Dec 6, 2026 the selection is per program **and major** (next section); before that, major-specific policy was pending.
+
+## Picking a student's curriculum (for CAIS, Dec 6, 2026)
+
+"Newest usable" is the highest `tbl_curriculum.id` among a group's `curriculum_versions` rows with `status = 1`.
+For a student in program P with major M (M may be empty):
+
+1. M is set and P has a usable curriculum for M: the newest of those.
+2. Otherwise, P has a usable curriculum saved without a major (programs without majors, or one curriculum with the
+   majors inside, like BSIT): the newest of those.
+3. Otherwise, M is empty and the Super Admin chose a major for P's undecided students ("Students without a major"
+   page): that major's newest usable curriculum.
+4. Otherwise: no curriculum. A student with a declared major never gets another major's curriculum.
+
+Bind two values to the two `?`, in this order: the student's `tbl_profile.course_id`, then `tbl_profile.major_id`
+(NULL when the student has no major yet). Each value is bound once, so the query runs with Laravel's default MySQL
+settings (native prepares; a named placeholder used twice fails there with SQLSTATE[HY093]), for example
+`DB::selectOne($sql, [$courseId, $majorId])`. Students already on an earlier version stay on it; this query picks
+the curriculum for students who are not yet on one.
+
+```sql
+SELECT COALESCE(
+    -- 1. The student's own major (no match when the student has no major: NULL = NULL is not true).
+    (SELECT MAX(c.id) FROM curriculum_versions v JOIN tbl_curriculum c ON c.id = v.curriculum_id
+      WHERE v.course_id = s.course_id AND v.status = 1 AND v.major_id = s.major_id),
+    -- 2. A curriculum saved without a major (programs without majors, or one curriculum with majors inside, like BSIT).
+    (SELECT MAX(c.id) FROM curriculum_versions v JOIN tbl_curriculum c ON c.id = v.curriculum_id
+      WHERE v.course_id = s.course_id AND v.status = 1 AND v.major_id IS NULL),
+    -- 3. No major yet: the major the Super Admin chose for undecided students.
+    (SELECT MAX(c.id) FROM curriculum_versions v JOIN tbl_curriculum c ON c.id = v.curriculum_id
+       JOIN curriculum_undecided_majors u ON u.course_id = v.course_id AND u.major_id = v.major_id
+      WHERE v.course_id = s.course_id AND v.status = 1 AND s.major_id IS NULL)
+) AS curriculum_id -- NULL: no curriculum (step 4).
+FROM (SELECT ? AS course_id, ? AS major_id) s;
+```
+
+The module's `App\Services\Curriculum\Catalog\EffectiveCurricula::forStudent()` follows the same rule and is tested
+(`tests/Feature/EffectiveCurriculaTest.php`). The SVG diagram above predates these two additions; re-render it with
+`scripts/docs/render-curriculum-erd.mjs` when the diagram is next updated.
 
 ## Constraints not expressed by individual field labels
 
@@ -270,6 +322,8 @@ Selection uses curriculum IDs, not version-mapping IDs, effective-year labels, o
 - `curriculum_versions`: unique `(course_id, effective_year, version_number)`.
 - `curriculum_versions`: unique `(course_id, id)` is retained for compatibility with rollback to the previous composite selection FK.
 - `curriculum_versions`: index `(course_id, status, curriculum_id)` supports eligible-curriculum selection.
+- `curriculum_versions`: index `(course_id, major_id, status, curriculum_id)` supports the per-major selection (Dec 6, 2026).
+- `curriculum_undecided_majors`: unique `course_id`. No foreign keys to `tbl_major` (MyISAM; legacy major IDs are not guaranteed unique); the Super Admin page checks that the major belongs to the program and has a curriculum.
 
 In this implementation, a new revision of the same program needs its own `tbl_curriculum` record and subject rows. The old rows retain their IDs for history and scheduling references. `tbl_curriculum` is therefore not a single parent record shared by all revisions of a program.
 

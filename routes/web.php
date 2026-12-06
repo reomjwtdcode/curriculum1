@@ -18,6 +18,7 @@ use App\Http\Controllers\Curriculum\Shared\RevisionController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccessController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccountController;
 use App\Http\Controllers\Curriculum\SuperAdmin\RemovalController;
+use App\Http\Controllers\Curriculum\SuperAdmin\UndecidedMajorController;
 use App\Http\Controllers\Curriculum\SuperAdmin\VersionController;
 use App\Http\Middleware\CurriculumAuthenticated;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -69,6 +70,13 @@ Route::middleware([CurriculumAuthenticated::class, OwnLoginSession::class, Ensur
                     Route::put('/access/{user}/password', [AccountController::class, 'password'])->name('access.password');
                     Route::put('/access/{user}/status', [AccountController::class, 'status'])->name('access.status');
                 });
+            });
+
+            // Super Admin: the major each program's students without a major follow (EffectiveCurricula, step 3).
+            Route::middleware('can:curricula.manage-version')->group(function () {
+                Route::get('/undecided-majors', [UndecidedMajorController::class, 'index'])->name('undecided-majors');
+                Route::put('/undecided-majors/{course}', [UndecidedMajorController::class, 'update'])
+                    ->whereNumber('course')->middleware('throttle:curriculum-save')->name('undecided-majors.update');
             });
 
             // Admin tools on one curriculum: review management and OAD details (OAD Admin), version and removal

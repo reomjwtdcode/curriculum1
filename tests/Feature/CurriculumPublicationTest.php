@@ -575,6 +575,7 @@ class CurriculumPublicationTest extends TestCase
         // The final approval saves the date CHED noted the contents with the OAD details.
         (require database_path('migrations/cais/2026_11_17_000002_create_curriculum_oad_details.php'))->up();
         (require database_path('migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php'))->up();
+        (require database_path('migrations/cais/2026_12_06_000001_add_major_to_curriculum_versions.php'))->up();
     }
 
     private function record(string $seed = 'one', array $changes = []): string
@@ -1179,6 +1180,20 @@ class CurriculumPublicationTest extends TestCase
         $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(1, $this->usableFlag($id));
+    }
+
+    public function test_publishing_a_major_curriculum_saves_its_major_on_the_version_row(): void
+    {
+        DB::table('tbl_major')->insert(['major_id' => 77, 'course_id' => 10]);
+        config(['curriculum_publication.programs.bachelor-of-science-in-biology-microbiology' => ['course_id' => 10, 'major_id' => 77]]);
+        $majorRecord = $this->record('major-version', ['program_id' => 'bachelor-of-science-in-biology-microbiology']);
+        $noMajorRecord = $this->record('no-major-version');
+
+        $withMajor = app(Publisher::class)->publish($this->fixture($majorRecord));
+        $withoutMajor = app(Publisher::class)->publish($this->fixture($noMajorRecord));
+
+        $this->assertSame(77, (int) CurriculumVersion::where('curriculum_id', $withMajor)->value('major_id'));
+        $this->assertNull(CurriculumVersion::where('curriculum_id', $withoutMajor)->value('major_id'));
     }
 
     public function test_approving_a_new_version_keeps_the_earlier_version_usable(): void

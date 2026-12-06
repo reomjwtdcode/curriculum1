@@ -14,7 +14,7 @@ Each user has one module role (roles from other CAIS modules are kept).
 
 | Role | Was | Can do |
 |---|---|---|
-| **Super Admin** | new | Everything the OAD Admin and the OLOI Approver can do, plus: Manage access (gives every user their role, and chairs their department), sets which department owns a requested program, sets version numbers, deletes curricula. Does **not** create, edit or submit curricula (that is the Chair's work). |
+| **Super Admin** | new | Everything the OAD Admin and the OLOI Approver can do, plus: Manage access (gives every user their role, and chairs their department), sets which department owns a requested program, sets version numbers, deletes curricula, and picks the major that students without a major follow ("Students without a major", `manage-version`, since Dec 6, 2026; `MD/26_Admin_Curriculum_Management.md`). Does **not** create, edit or submit curricula (that is the Chair's work). |
 | **OAD Admin** | `ADMIN` | Views every curriculum; enters the BOR Resolution No. and form code (OAD details); deletes remarks and resets a curriculum to Draft; downloads every PDF; change log. |
 | **OLOI Approver** | `OLOI` | Views every curriculum; the four OLOI decisions and both returns; records CHED's decision with the CHED date; reviews program requests; the Curriculum approvals queue; downloads every PDF; change log. |
 | **OLOI Viewer** | new | Views every curriculum, its remarks and approval history, the change log page and program requests. **No** downloads, **no** decisions, **no** approvals queue. |
@@ -86,5 +86,8 @@ roles to users who already exist (from the CAIS sign-in, or the local sample use
 - `app/Services/Curriculum/Access/AccessManager.php`: assigning roles; the Super Admin self-protection.
 - `database/migrations/2026_11_25_000001_rename_curriculum_roles.php`, `app/Console/Commands/MakeCurriculumSuperAdmin.php`.
 - `resources/views/curriculum/super-admin/access/index.blade.php`, `public/js/access/access-page.js`: Manage access.
+- `app/Http/Controllers/Curriculum/SuperAdmin/UndecidedMajorController.php`, `app/Services/Curriculum/Catalog/UndecidedMajors.php`,
+  `resources/views/curriculum/super-admin/undecided-majors/index.blade.php`: Students without a major (Dec 6, 2026).
 - `database/seeders/LocalCurriculumUserSeeder.php`, `app/Http/Controllers/Curriculum/Shared/LocalRolePreviewController.php`.
-- Tests: `tests/Feature/RoleSplitTest.php`, `tests/Feature/CurriculumAccessTest.php`, `tests/js/access.test.js`.
+- Tests: `tests/Feature/RoleSplitTest.php`, `tests/Feature/CurriculumAccessTest.php`, `tests/js/access.test.js`,
+  `tests/Feature/UndecidedMajorsTest.php`.

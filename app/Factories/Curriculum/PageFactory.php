@@ -11,6 +11,7 @@ use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Approval\ApprovalListService;
 use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Approval\SemesterComments;
+use App\Services\Curriculum\Catalog\UndecidedMajors;
 use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Revision\RevisionService;
@@ -29,6 +30,7 @@ class PageFactory
         private readonly CourseIdentity $courseIdentity,
         private readonly SemesterComments $semesterComments,
         private readonly EffectiveYear $effectiveYears,
+        private readonly UndecidedMajors $undecidedMajors,
     ) {
     }
 
@@ -68,6 +70,14 @@ class PageFactory
             'programs' => $reference['programs'],
             // Add user, Reset password and Deactivate appear only with the module's own login (MD/32).
             'ownLogin' => (bool) config('curriculum_access.own_login'),
+        ]);
+    }
+
+    /** The Super Admin's "Students without a major" page (UndecidedMajors). */
+    public function undecidedMajors(): PageData
+    {
+        return new PageData('curriculum.super-admin.undecided-majors.index', [
+            'programs' => $this->undecidedMajors->programs(),
         ]);
     }
 

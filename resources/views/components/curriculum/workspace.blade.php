@@ -9,6 +9,7 @@
         ['key' => 'approvals', 'label' => 'Curriculum approvals', 'url' => route('curricula.approvals'), 'icon' => 'M9 4H5v17h14V4h-4M9 3h6v4H9zM8 14l3 3 5-6', 'visible' => $user?->can('curricula.approve')],
         ['key' => 'tracking', 'label' => 'Approval status', 'url' => route('curricula.approval-status'), 'icon' => 'M12 8v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', 'visible' => $user?->can('curricula.view-assigned')],
         ['key' => 'programs', 'label' => 'Program requests', 'url' => route('curricula.programs'), 'icon' => 'M3 5h7l2 2h9v13H3V5Zm4 7h10M7 16h6', 'visible' => $user?->canAny(['curricula.create', 'curricula.approve', 'curricula.view-all', 'curricula.manage-access'])],
+        ['key' => 'undecided-majors', 'label' => 'Students without a major', 'url' => route('curricula.undecided-majors'), 'icon' => 'M12 3 2 8l10 5 10-5-10-5Zm-6 7.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M12 13v8', 'visible' => $user?->can('curricula.manage-version')],
         ['key' => 'access', 'label' => 'Manage access', 'url' => route('curricula.access'), 'icon' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m16-13a4 4 0 0 1 0 8m4 5v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', 'visible' => $user?->can('curricula.manage-access')],
     ];
 @endphp

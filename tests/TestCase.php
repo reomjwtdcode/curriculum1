@@ -166,6 +166,7 @@ abstract class TestCase extends BaseTestCase
         (require database_path('migrations/cais/2026_11_18_000002_create_curriculum_semester_comments.php'))->up();
         // 2026_11_24_000001 (record_hash to varchar(200)) is skipped: SQLite cannot ->change() and ignores varchar length.
         (require database_path('migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php'))->up();
+        (require database_path('migrations/cais/2026_12_06_000001_add_major_to_curriculum_versions.php'))->up();
         config(['database.default' => $default]);
     }
 
