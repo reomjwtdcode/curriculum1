@@ -18,7 +18,7 @@ outside the system and records CHED's decision here.
 | `submitted` | For Approval | Sent to OLOI, waiting for OLOI's decision. | No |
 | `awaiting_ched` | Waiting for CHED | Approved by OLOI and sent to CHED. Still a proposal; no version number yet. | No |
 | `returned` | For Revision | Returned by OLOI with remarks and a reason. | Yes |
-| `approved` | Approved | Approved by OLOI and CHED. The official version. | Only as a new proposal |
+| `approved` | Approved | Approved by OLOI and CHED. The official version, usable in CAIS (since Dec 6, 2026). | Only as a new proposal |
 
 Program requests keep their own four statuses (no CHED stage).
 
@@ -61,6 +61,12 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
     details, not in the snapshot, and printed on the Final Version (added Nov 24, 2026).
   - Then the proposal becomes the next official version (V1, V2, …), is copied into the CAIS tables, and the
     Program of Study (Final Version) and OAD Checklist can be downloaded (`MD/23_Approved_PDF_Downloads.md`).
+  - Then the curriculum becomes **usable** in CAIS: its `curriculum_versions.status` is set to `1` in the same save
+    (added Dec 6, 2026). This holds for older curricula approved without a proposal too.
+  - Then earlier approved versions of that curriculum **stay usable**, so students already on them keep them. CAIS
+    treats the newest usable curriculum of a program as the current one (`docs/curriculum-erd.md`).
+- If a curriculum is Waiting for CHED, For Approval, For Revision or Draft:
+  - Then it is not usable (`status` stays `0`). Admin's **Reset to Draft** and **Delete curriculum** set it back to `0`.
 - If someone sends an action that is not allowed from the current status (for example `return-draft` while Waiting
   for CHED, or the old plain `return`):
   - Then 422, and nothing changes.

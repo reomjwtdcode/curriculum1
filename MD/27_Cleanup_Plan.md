@@ -866,6 +866,57 @@ Done as five separate parts, each followed by the full suite (260 passed, 2 skip
   `PlanProgramImport` became an equivalent `match (true)`. 281 lines between 121 and 160 characters remain
   (PSR-12's soft limit; wrap them when the code is next touched).
 
+## Local data cleanup ✅ DONE (Dec 6, 2026; developer's local database only)
+Approved by the developer on Dec 6. Backup first: `storage/app/backups/2026-12-06-before-cleanup/` (MySQL dump of the
+eight curriculum tables, a copy of `curriculum-access.sqlite`, and a zip of `curriculum-imports/records` and `sources`).
+Done with one-off scripts (not committed), each database pass in one transaction after a dry run.
+
+**Deleted**
+- 13 CAIS curricula with no module record (`tbl_curriculum` ids 1–13, Oct 19–20, left by the old `curriculum:publish`
+  tests; duplicates such as Agriculture ×4 and BSIT ×3), with their version and subject rows.
+- All 18 withdrawn (removed) curricula, fully: 15 publications and 3 proposals, their 15 CAIS curricula, 65 change-log
+  lines and 1 semester note. Also the 2 official proposal rows that had become two of those publications (BSIT).
+  - Mostly tests and wrong uploads ("FOODTECH TEST W ELECTIVES", "BSAC-/BABA-Marketing Mngt", a "BSFT_2024" under
+    Fashion Designing), plus Agribusiness, Hospitality, Biology–Botany, Textile and Fashion Technology.
+  - 5 of them were earlier versions of the live BSIT and Food Tech curricula. Accepted side effects: 19 lines left
+    those two change logs, and the editor no longer locks subject codes based on those withdrawn versions
+    (`RevisionService::approvedSubjects()` finds no approved parent).
+- The test program request "Bachelor of Science in Test Test Test".
+- 11 PDFs used only by withdrawn curricula and the 50 JSON backups in `curriculum-imports/records/` (from before Nov 16).
+- Totals: 28 CAIS curricula (53 before, 25 after) and 1,519 subject rows.
+
+**Result:** 25 publications, each with exactly one CAIS curriculum (1,333 subject rows); no withdrawn records, no
+orphan rows, no broken links. The catalog still shows the same 41 curricula. Nothing else in the local CAIS copy
+points at subjects (schedules, grades and loads are empty).
+
+**Switched on** (same day, with the "usable after OLOI and CHED approval" change, MD/28): the 4 approved curricula
+(BSA, BSMA, BS Entrepreneurship V2, BSIT V2) now have `curriculum_versions.status = 1`. Curricula approved before
+that change cannot be approved again, so any other database holding them needs the same one-time update:
+```sql
+UPDATE curriculum_versions SET status = 1, updated_at = NOW()
+WHERE curriculum_id IN (SELECT curriculum_id FROM curriculum_publications
+                        WHERE removed_at IS NULL AND status = 'approved');
+```
+
+**October curricula fixed in place** (same day, approved by the developer). Backup first:
+`storage/app/backups/2026-12-06-before-unit-fix/` (same three parts as above). One transaction, after a dry run:
+- 14 of the 19 October "_2024" curricula held unit cells today's import refuses. The PDFs' own text layer prints
+  them (re-reading the PDFs gives the same values). Fixed, without changing any subject's total:
+  - 213 empty-cell marks (`<>`, `-`) became 0 where the other cell equals the total;
+  - 11 cells in brackets, such as `(3)`, became the number (BSBA bridging subjects, Chemistry Correlation 1–2);
+  - 19 rows with both cells empty (elective slots, Thesis, Practicum, DVM Integrated Course Review) became
+    lecture = total, laboratory 0 (the PDF gives no split; CAIS stores only the total);
+  - 2 typos: Fisheries PATHFit 3 lecture 3 → 2 (total 2), DVM VMICR 2200 laboratory 4 → 1 (total 4);
+  - 13 junk titles (`<>`, `____`) became "Statistics/Track/GE Elective N" and "Free Elective N", also in
+    `tbl_subjects.description`.
+- 20 old-format names (`BSCHEM_2024`, `BSIT__2024`, …) became "Updated Curriculum of BACHELOR OF … [Major in …]",
+  also in `tbl_curriculum.code`. Names already close to that format were left as they are (developer's call).
+- Each curriculum got one "Edits saved" change-log line by "Data cleanup (Dec 6, 2026)".
+- Result: all 41 live curricula pass today's unit rules; status, versions and the 4 usable curricula are unchanged.
+
+**Not changed, for a later decision:** BS Civil Engineering has no curriculum. 16 rows in newer imports (BTLEd HE and
+AFA, BPEd, BSABE, BSEd Math) print a total that differs from lecture + laboratory.
+
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)
 - Prerequisite force-drop

@@ -199,7 +199,7 @@ class CurriculumAccessTest extends TestCase
         $this->assertSame(0, $chair->curriculumPrograms()->count());
     }
 
-    public function test_approval_is_a_locked_state_transition_and_does_not_activate(): void
+    public function test_approval_is_a_locked_state_transition_and_ched_approval_makes_the_curriculum_usable(): void
     {
         config(['curriculum.connection' => 'access_test']);
         \Illuminate\Support\Facades\Schema::create('tbl_course', function ($table) {
@@ -210,6 +210,13 @@ class CurriculumAccessTest extends TestCase
             $table->date('approved_date')->nullable();
             $table->timestamps();
         });
+        \Illuminate\Support\Facades\Schema::create('curriculum_versions', function ($table) {
+            $table->id();
+            $table->integer('curriculum_id');
+            $table->integer('status')->default(0);
+            $table->timestamps();
+        });
+        $usable = fn (int $curriculumId) => (int) DB::table('curriculum_versions')->where('curriculum_id', $curriculumId)->value('status');
         \Illuminate\Support\Facades\Schema::create('curriculum_publications', function ($table) {
             $table->id();
             $table->string('record_id')->unique();
@@ -232,6 +239,7 @@ class CurriculumAccessTest extends TestCase
         $program = 'bachelor-of-science-in-agriculture';
         app(AccessManager::class)->assign($admin, $chair, Roles::CHAIR, [$program]);
         $curriculum = \App\Models\Cais\Curriculum::create([]);
+        DB::table('curriculum_versions')->insert(['curriculum_id' => $curriculum->id]);
         $id = 'manual-'.hash('sha256', 'approval');
         $peoId = '11111111-1111-4111-8111-111111111111';
         \Illuminate\Support\Facades\DB::table('tbl_course')->insert(['course_id' => 10]);
@@ -276,6 +284,7 @@ class CurriculumAccessTest extends TestCase
         $parentId = $id;
         $id = 'manual-'.hash('sha256', 'saved-corrections');
         $curriculum = \App\Models\Cais\Curriculum::create([]);
+        DB::table('curriculum_versions')->insert(['curriculum_id' => $curriculum->id]);
         $record = $parent->record();
         $record['approval_status'] = 'draft';
         $record['revision_of'] = $parentId;
@@ -295,6 +304,9 @@ class CurriculumAccessTest extends TestCase
         $this->assertSame('returned', $parent->fresh()->record()['approval_status']);
         $this->assertSame('Corrections checked. Approved.', $publication->fresh()->record()['approval_remarks']);
         $this->assertNotNull($curriculum->fresh()->approved_date);
+        // Approved by OLOI and CHED = usable in CAIS; the returned version is not.
+        $this->assertSame(1, $usable($curriculum->id));
+        $this->assertSame(0, $usable($parent->curriculum_id));
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $this->postJson($url, ['confirmed' => true, 'action' => 'return-ched', 'remarks' => 'Too late'])->assertUnprocessable();
         $this->actingAs($chair)->get('/curricula/approval-status')->assertOk()

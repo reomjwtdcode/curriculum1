@@ -88,9 +88,10 @@ them are in [28_Approval_Stages.md](28_Approval_Stages.md).
 
 Two things that often confuse people:
 
-- **Approved is not the same as active.** Approval creates an official version, but marks it "not in use"
-  (`curriculum_versions.status = 0`). Choosing which version a program actually *uses* (status `1`) is a separate
-  decision that this app does not make yet.
+- **Approved means usable (since Dec 6, 2026).** When OLOI records approval by OLOI and CHED, the version becomes
+  usable in CAIS (`curriculum_versions.status = 1`). Earlier approved versions stay usable, so students already on them
+  keep them; CAIS treats the highest `tbl_curriculum.id` with status 1 per program as the current one. Waiting for CHED
+  is not usable, and Reset to Draft and Delete set the status back to 0.
 - **Removing does not delete.** "Remove" fills in a `removed_at` date and hides the curriculum. The rows stay in the
   database, so nothing is lost.
 
@@ -119,7 +120,7 @@ Most of the code is named after these words. Learn the first table; look up the 
 |---|---|---|
 | **Official version** | A version that counts when numbering ("what is the latest?"): approved, or approved and later reset to draft by Admin (it keeps its number). | `ApprovalStatus::isOfficialVersion()`, `CurriculumPublication::officialVersions()` |
 | **Return reason** | Why OLOI sent a curriculum back: `draft_corrections` or `ched_corrections`. | `ApprovalStatus::RETURN_REASONS` |
-| **Active** | The version a program actually uses (`curriculum_versions.status = 1`). Not set by this app yet. | table `curriculum_versions` |
+| **Active** | A version CAIS may use (`curriculum_versions.status = 1`). Set when OLOI records approval by OLOI and CHED (`ApprovalService`, since Dec 6, 2026); earlier versions stay active. Reset to Draft and Delete set it back to `0`. | table `curriculum_versions` |
 | **Removed** | Hidden, but kept. To ask only for visible rows, add `->notRemoved()` to a query. | column `removed_at`; `Models/Cais/Concerns/CanBeRemoved` |
 | **Subject row types** | Each row's `entry_type` is **Checklist course** (a normal subject), **Elective slot** (a placeholder like `ITELEC 4___`) or **Elective option** (one of the choices for a slot; does not count toward unit totals). | inside `subjects` |
 | **Working draft** | A half-finished **new typed-in** entry form saved with **Save unfinished draft**, so the Chair can continue later. Not a proposal yet. (From a PDF import or a revision, the same button saves an unfinished *proposal* instead.) | table `curriculum_working_drafts`, class `Models/Curriculum/WorkingDraft` |
@@ -747,6 +748,8 @@ laboratory units (or the reverse) is normal and gets no warning.
 4. **Only on `approve`** (approved by OLOI and CHED): it gives the record the next version number and calls
    `Publication/Publisher::publish`. That checks the version numbering (`Publisher::checkRevision`) and creates the
    `tbl_curriculum`, `curriculum_versions` (status 0) and `tbl_subjects` rows, plus the `curriculum_publications` row.
+   An older publication (already in CAIS) skips `publish()`; its `tbl_curriculum.approved_date` is stamped instead.
+   Either way, `ApprovalService` then sets that curriculum's `curriculum_versions.status` to 1 in the same transaction.
 5. Where OLOI finds submitted curricula: `GET /curricula/approvals` → `Oloi/ApprovalQueueController::index` →
    `Approval/ApprovalListService::listing` → `curriculum/oloi/approval/index.blade.php`. Chairs follow theirs at
    `/curricula/approval-status` (`Chair/ApprovalStatusController`).

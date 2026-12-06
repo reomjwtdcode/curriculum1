@@ -737,7 +737,7 @@ class CurriculumPublicationTest extends TestCase
         $official = CurriculumPublication::where('record_id', $proposalId)->firstOrFail();
         $this->assertSame(2, $official->record()['version']);
         $this->assertSame([1, 2], CurriculumVersion::orderBy('id')->pluck('version_number')->all());
-        $this->assertSame(0, CurriculumVersion::where('curriculum_id', $official->curriculum_id)->value('status'));
+        $this->assertSame(1, CurriculumVersion::where('curriculum_id', $official->curriculum_id)->value('status'));
         $this->assertSame($original, CurriculumPublication::where('record_id', $id)->first()->toArray());
         $this->assertNotSame($original['subject_ids'], $official->subject_ids);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
@@ -910,6 +910,7 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame('submitted', \App\Models\Cais\CurriculumProposal::first()->record()['approval_status']);
         $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertRedirect();
         $this->assertSame(1, CurriculumVersion::first()->version_number);
+        $this->assertSame(1, CurriculumVersion::first()->status);
         $this->assertSame('%PDF-1.4 original-source', Storage::disk('local')->get('curriculum-imports/sources/'.$id.'.pdf'));
         $official = CurriculumPublication::first()->record();
         $this->assertSame('Completed PDF subject', $official['subjects'][0]['title']);
@@ -1049,9 +1050,10 @@ class CurriculumPublicationTest extends TestCase
         $this->assertSame(1, CurriculumVersion::first()->version_number);
         $this->assertSame('Database save', Curriculum::first()->code);
         $this->assertSame('GEELC 1', Subject::where('curriculum_id', Curriculum::first()->id)->value('code'));
-        $this->assertSame(0, CurriculumVersion::first()->status);
+        $this->assertSame(1, CurriculumVersion::first()->status);
         $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
         $this->postJson('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
+        $this->assertSame(1, CurriculumVersion::first()->status);
         $this->assertSame(1, Curriculum::count());
     }
 
@@ -1139,6 +1141,83 @@ class CurriculumPublicationTest extends TestCase
         $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
         $this->assertSame(['submitted', 'approved'], array_column($official['approval_history'], 'to'));
         $this->assertSame(1, $official['version']);
+    }
+
+    /** CAIS's usable flag (curriculum_versions.status) of a record's CAIS curriculum. */
+    private function usableFlag(string $recordId): int
+    {
+        $curriculumId = CurriculumPublication::where('record_id', $recordId)->value('curriculum_id');
+
+        return (int) CurriculumVersion::where('curriculum_id', $curriculumId)->value('status');
+    }
+
+    public function test_ched_approval_makes_a_proposal_usable_and_waiting_for_ched_does_not(): void
+    {
+        $id = $this->submittedProposal();
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($this->userWithRole('OLOI Approver'))
+            ->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(0, CurriculumVersion::where('status', 1)->count());
+
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->usableFlag($id));
+    }
+
+    public function test_ched_approval_makes_an_older_publication_usable(): void
+    {
+        $this->withCredentials();
+        $id = $this->record('older-usable', ['approval_status' => 'draft']);
+        app(Publisher::class)->publish($this->fixture($id), retainRemoved: true);
+        $this->assertSame(0, $this->usableFlag($id));
+        $url = '/curricula/'.$id.'/approval';
+        $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->actingAs($this->userWithRole('OLOI Approver'))
+            ->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(0, $this->usableFlag($id));
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->usableFlag($id));
+    }
+
+    public function test_approving_a_new_version_keeps_the_earlier_version_usable(): void
+    {
+        $this->withCredentials();
+        $oloi = $this->userWithRole('OLOI Approver');
+        $editor = $this->userWithRole('Department Chair');
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.revise-approved', 'web'));
+        $editor->givePermissionTo(\App\Models\Permission::findOrCreate('curricula.view-approved', 'web'));
+        $id = $this->record('earlier-stays-usable', [
+            'approval_status' => 'draft', 'college_id' => 'agriculture', 'review_notes' => [], 'semester_totals' => [],
+            'subjects' => [[
+                'code' => 'TEST 1100', 'title' => 'Original', 'units' => '3',
+                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
+                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
+                'elective_group' => '', 'source_page' => null,
+            ]],
+        ]);
+        app(Publisher::class)->publish($this->fixture($id), retainRemoved: true);
+        $this->post('/curricula/'.$id.'/approval', ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
+        $this->actingAs($oloi)->post('/curricula/'.$id.'/approval', [
+            'confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->usableFlag($id));
+
+        $page = $this->actingAs($editor)->get('/curricula/'.$id.'/edit')->assertOk();
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $proposalId = $this->postJson('/curricula/'.$id.'/revisions', [
+            'draftToken' => $page->viewData('draftToken'), 'title' => 'Second version',
+            'effectiveYear' => '2024-2025', 'rows' => $page->viewData('revision')['subjects'], 'reviewed' => true,
+        ])->assertOk()->json('data.id');
+        $url = '/curricula/'.$proposalId.'/approval';
+        $this->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($oloi)->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-21'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertSame(2, CurriculumPublication::where('record_id', $proposalId)->firstOrFail()->record()['version']);
+        $this->assertSame(1, $this->usableFlag($proposalId));
+        $this->assertSame(1, $this->usableFlag($id));
     }
 
     public function test_ched_approval_needs_the_date_ched_noted_the_contents(): void

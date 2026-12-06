@@ -4,6 +4,7 @@ namespace App\Services\Curriculum\Approval;
 
 use App\Models\Cais\CurriculumProposal;
 use App\Models\Cais\CurriculumPublication;
+use App\Models\Cais\CurriculumVersion;
 use App\Models\Cais\OadDetail;
 use App\Models\Cais\Program;
 use App\Models\User;
@@ -139,24 +140,27 @@ class ApprovalService
                 $record['version'] = $version + 1;
                 $record['is_proposal'] = false;
                 $record['approved_proposal'] = true;
-                $this->publisher->publish($record);
+                $curriculumId = $this->publisher->publish($record);
                 $publication->official_record_id = $id;
                 $publication->open_series_id = null;
             } elseif ($next === ApprovalStatus::APPROVED) {
                 $publication->curriculum()->update(['approved_date' => now()->toDateString()]);
+                $curriculumId = $publication->curriculum_id;
             }
             $publication->source_record = $record;
             $publication->save();
             if ($next === ApprovalStatus::APPROVED) {
                 // Printed on the Final Version; Admin can correct it later (OadDetailsService).
                 OadDetail::updateOrCreate(['record_id' => $id], ['ched_noted_on' => $chedNotedOn, 'updated_by' => (string) $actor->getKey()]);
+                // Approved by OLOI and CHED = usable in CAIS. Earlier versions keep their status, so students
+                // already on them can stay (Dec 6, 2026). Reset to Draft and Delete set it back to 0.
+                CurriculumVersion::where('curriculum_id', $curriculumId)->update(['status' => 1]);
             }
             $this->changeLog->add($publication, $actor, $reason !== null ? ChangeLog::RETURN : $action, array_filter([
                 'from' => $status, 'to' => $next, 'reason' => $reason,
                 'with_remarks' => $record['approval_remarks'] !== null ?: null,
                 'ched_noted_on' => $next === ApprovalStatus::APPROVED ? $chedNotedOn : null,
             ], fn ($value) => $value !== null));
-            // Approval does not set the effective/active status. That policy is unconfirmed.
         });
     }
 }

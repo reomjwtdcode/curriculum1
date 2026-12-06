@@ -1,5 +1,17 @@
 # Curriculum module
 
+## December 6 usable after OLOI and CHED approval
+
+The user's rule (Dec 6, 2026): a curriculum can be used once it is approved by OLOI and by CHED. When OLOI records
+**Approved by OLOI and CHED** (or **Approved by CHED** from Waiting for CHED), `ApprovalService` sets the curriculum's
+`curriculum_versions.status` to `1` in the same transaction, for proposals and for older publications alike. Earlier
+approved versions keep their status, so students already on them can stay; CAIS's current curriculum is still the
+newest usable one per program. Waiting for CHED stays `0`; Reset to Draft and Delete set `0`, as before. The BOR
+Resolution No. is not a condition. This supersedes the older notes below that approval does not activate and that
+activation needs complete BOR/CHED requirements. Still open: CAIS picks per program, not per major, so programs whose
+majors share one course ID (BSBA, BSEd, BTLEd, Biology, Mathematics) can have only one current curriculum.
+Rules: [Approval stages](../MD/28_Approval_Stages.md).
+
 ## November 30 prefix lock only after approval
 
 An alphabetic prefix is locked only once its subject is in an approved version. Before that (the PDF review and drafts that were never approved, including their later edits) the Chair can correct a prefix misread from a PDF, such as `ENTREF` to `ENTREP`. In a proposal based on an approved curriculum, the subjects from the approved version keep their prefix; subjects added in the proposal stay editable. `RevisionService::prefixLockedIndexes()` lists the locked rows; the editor (`data-locked-prefixes`) and the save (`CourseIdentity::validate`, `lockedIndexes`) use the same list. Codes with an unusual format are still kept as printed. The catalog number box no longer shows a standing hint: its rule appears only as an error when the number is wrong (elective slots keep their placeholder hint).

@@ -71,7 +71,7 @@ OLOI Approver and Department Chairs have it; the **OLOI Viewer** does not and do
 - **OLOI Approver downloads every PDF** since Nov 25, 2026. Before, OLOI downloaded only the version for CHED (the
   rule of Nov 17 and Nov 24, 2026). The OLOI Viewer sees the curricula and the change log page but no download button.
 - Older approved versions stay downloadable, including while a new revision proposal is pending.
-- Approval and activation are separate; downloading does not depend on activation.
+- Downloading does not depend on activation (`curriculum_versions.status`, set at final approval since Dec 6, 2026).
 
 ## Conditions (If / Then)
 
