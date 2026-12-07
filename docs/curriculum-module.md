@@ -1,5 +1,20 @@
 # Curriculum module
 
+## December 7 effective year: type both years
+
+The user's request (Dec 7, 2026): the Effective year dropdown had no way to add a school year outside its list
+(2024-2025 up to two years ahead), so an older curriculum, such as one from 2018-2019, could not be entered. The user
+chose typing (over a calendar-style year grid), no lower or upper limit, and two boxes where both years are typed
+(a first version filled in the second year by itself; the user found that unintuitive). Both entry forms now show
+`[ first year ] – [ second year ]`. The boxes keep digits only, four each; pasting text with two years, such as
+`SY 2018-2019`, fills both. A hidden `effectiveYear` field carries the saved value (`2018-2019`), so saves send the
+same field as before. The server accepts blank or two four-digit years where the second is later than the first
+(`2024-2026` is fine; `2024-2024` and `2027-2026` are refused with "The second year must be later than the first,
+e.g. 2024 and 2025."). One box blank or a short year is refused with "Enter both years as four digits, e.g. 2024
+and 2025."; it is never saved as blank. The order message also shows while typing, once both years are complete.
+Files: `Validation/EffectiveYear`, `entry/partials/effective-year.blade.php`, `public/js/entry/effective-year.js`.
+Design: `docs/superpowers/specs/2026-12-07-effective-year-typed-design.md`.
+
 ## December 7 slot codes with digits after the underscores
 
 The user's request (Dec 7, 2026): Civil Engineering prints its PCS elective slots as `CENGR 44_1` to `CENGR 44_4`, so
@@ -472,7 +487,7 @@ The migrations are kept under a dedicated path so this operation does not run La
 
 ### PDF curriculum uploads
 
-The user authorized PDF imports on October 8, 2026, with **every new upload starting at version 1**. The explorer's **Import curriculum** link opens `/curricula/import`: choose a base program and its listed major/track (resolving to one of the original 43 entries), name the curriculum, optionally choose a confirmed effective year, and upload a PDF. The extractor finds the Program of Study section or accepts an explicit PDF page range. Users review and correct rows, including elective slots/options, before saving. Changing program or major invalidates an extracted preview.
+The user authorized PDF imports on October 8, 2026, with **every new upload starting at version 1**. The explorer's **Import curriculum** link opens `/curricula/import`: choose a base program and its listed major/track (resolving to one of the original 43 entries), name the curriculum, optionally type a confirmed effective year, and upload a PDF. The extractor finds the Program of Study section or accepts an explicit PDF page range. Users review and correct rows, including elective slots/options, before saving. Elective options printed under a major or specialization heading get that heading as their elective group, exactly as printed: a `MAJOR IN …` line (BSIT) or a numbered line such as `1. Construction and Management Engineering (CME)` (BSCE), when the next line reads "Professional electives". Changing program or major invalidates an extracted preview.
 
 The full PDF is retained under private `storage/app/curriculum-imports/sources/`. Since November 16, 2026 the original extraction, reviewed rows, and source pages/checksum are saved straight to a draft row in `curriculum_proposals` (its version number is assigned on OLOI approval); no `records/*.json` file is written. Older JSON files stay in `curriculum-imports/records/` as a backup and still reserve their IDs. If saving the row fails, the PDF copied by that save is deleted; a PDF that was already in `sources/` is never deleted. Saved records join the same catalog through `SavedCurricula`; existing BSIT fixtures and official CAIS tables are preserved. Exact duplicate PDF bytes for the same program are rejected. Another document creates another independent curriculum at V1, not V2 and not an overwrite. Such independent curricula remain visible under the latest filter even when the program/year matches.
 
@@ -480,9 +495,9 @@ This private storage workflow deliberately precedes CAIS publication: manifest p
 
 ### Manual curriculum entry
 
-On October 12, the user authorized manual entry before adding support for further PDF formats. **Manual Entry** opens `/curricula/create`. Users choose a base program and its listed major/track, name the curriculum, optionally choose a confirmed effective year and enter a source reference, and copy checklist courses, elective slots, and elective options into the shared row editor. Semester and overall totals exclude elective options. Review confirmation is required and cleared after edits; changing program or major preserves entered rows and changing program resets its previous major. Saved records retain local base-program/major metadata, which is shown on curriculum cards and details. Original inventory identities remain in use for catalog filters/history/comparison; no CAIS IDs are inferred.
+On October 12, the user authorized manual entry before adding support for further PDF formats. **Manual Entry** opens `/curricula/create`. Users choose a base program and its listed major/track, name the curriculum, optionally type a confirmed effective year and enter a source reference, and copy checklist courses, elective slots, and elective options into the shared row editor. Semester and overall totals exclude elective options. Review confirmation is required and cleared after edits; changing program or major preserves entered rows and changing program resets its previous major. Saved records retain local base-program/major metadata, which is shown on curriculum cards and details. Original inventory identities remain in use for catalog filters/history/comparison; no CAIS IDs are inferred.
 
-Effective year is a dropdown on both entry forms (since December 2, 2026; it was free text before). The choices are **Not confirmed** (saved as blank) and the school years from 2024-2025 to at least 2035-2036. The list always reaches two school years past the current year. Manual and PDF saves, working drafts, revisions and publication accept only those values (`Validation/EffectiveYear`). Saved records held only blank or 2024-2025 when this changed, so no record needed converting.
+Effective year on both entry forms is two boxes where the user types both years (since December 7, 2026; a dropdown of 2024-2025 to 2035-2036 from December 2, free text before that). Blank means **Not confirmed**. Manual and PDF saves, working drafts, revisions and publication accept blank or two four-digit years where the second is later than the first (`Validation/EffectiveYear`). The saved format, such as `2018-2019`, did not change, so no record needed converting.
 
 Each new manual form saves a distinct series as a draft row in `curriculum_proposals` (since November 16, 2026; earlier saves were JSON files in `storage/app/curriculum-imports/records/`, kept as a backup) and opens in the same catalog for filtering, history, and comparison. Retrying one form does not duplicate or overwrite it. Records carry manual provenance, null PDF/checksum/extraction/page fields, and no invented printed totals. No PDF attachment is required or retained by this workflow. Unsaved forms are not autosaved. CAIS publication remains pending under the same integration requirements as PDF imports. See `MD/06_Manual_Curriculum_Entry.md` for validation, access, and persistence details.
 

@@ -222,7 +222,10 @@ class ProgramOfStudyExtractor
 
                     continue;
                 }
-                if (preg_match('/^MAJOR IN\b/iu', $joined)
+                // A major or specialization heading names the group printed under it: "MAJOR IN …" (BSIT)
+                // or a numbered heading such as "1. Construction and Management Engineering (CME)" (BSCE).
+                if ($line['cells']['units'] === ''
+                    && preg_match('/^(?:MAJOR IN\b|\d+\.\h+\S)/iu', $joined)
                     && preg_match('/^professional\s+electives\b/iu', $lines[$lineIndex + 1]['text'] ?? '')) {
                     $this->finishRow($current, $subjects, $warnings);
                     $electiveMode = true;

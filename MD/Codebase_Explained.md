@@ -928,7 +928,7 @@ Rules of the project (from `CLAUDE.md` and `MD/guidelines/`):
 | Catalog filters | `Data/Curriculum/CatalogPageQuery`, `Validation/CatalogQueryValidator`, `Catalog/CatalogExplorer`, `public/js/catalog/catalog-state.js` |
 | Editor behaviour | `public/js/entry/entry-page.js` (and the helpers next to it) |
 | Editor steps and the Save / Back / Next bar | `public/js/entry/stepper.js`, `entry/partials/stepper-nav.blade.php`, `stepper-footer.blade.php` |
-| Effective year choices (entry dropdown and save rule) | `Validation/EffectiveYear`; `PageFactory` passes its list to both entry forms |
+| Effective year box and save rule | `Validation/EffectiveYear`, `entry/partials/effective-year.blade.php`, `public/js/entry/effective-year.js` |
 | Course code, units, row rules | `Validation/ChecklistRows`, `ChecklistUnits`, `CourseIdentity`, plus the matching `public/js/entry/` helper (`course-code.js`, `checklist.js`) |
 | PEOs and outcomes | `Validation/ProgramOutcomes`, `public/js/entry/program-outcomes.js`, `MD/24_Program_Outcomes.md` |
 | Live preview beside the editors | `Import/EntryPreview`, `Shared/EntryPreviewController`, `public/js/entry/live-preview.js`, `MD/24_Program_Outcomes.md` ("Live preview") |

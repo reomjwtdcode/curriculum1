@@ -2,28 +2,28 @@
 
 namespace App\Services\Curriculum\Validation;
 
-use Illuminate\Validation\Rule;
+use Closure;
 
 /**
- * The school years a curriculum's effective year can be: 2024-2025 up to at least 2035-2036, and always two
- * school years past the current year. Blank means not confirmed. Used by the entry forms' dropdown and every save.
+ * A curriculum's effective year: two four-digit years typed in two boxes, saved as "2024-2025". Any years are
+ * allowed as long as the second is later than the first (2024-2026 is fine; 2024-2024 and 2027-2026 are not)
+ * (Dec 7, 2026). Blank means not confirmed. Used by every save; public/js/entry/effective-year.js has the same rule.
  */
 class EffectiveYear
 {
-    private const FIRST_START_YEAR = 2024;
-    private const MINIMUM_LAST_START_YEAR = 2035;
+    public const FORMAT_MESSAGE = 'Enter both years as four digits, e.g. 2024 and 2025.';
 
-    /** @return list<string> e.g. ['2024-2025', '2025-2026', …], oldest first. */
-    public function options(): array
-    {
-        $last = max(self::MINIMUM_LAST_START_YEAR, now()->year + 2);
+    public const ORDER_MESSAGE = 'The second year must be later than the first, e.g. 2024 and 2025.';
 
-        return array_map(fn (int $year) => $year.'-'.($year + 1), range(self::FIRST_START_YEAR, $last));
-    }
-
-    /** Blank, or one of the listed school years. */
+    /** Blank, or a school year such as 2024-2025. */
     public function rules(): array
     {
-        return ['nullable', 'string', Rule::in($this->options())];
+        return ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail) {
+            if (! is_string($value) || ! preg_match('/^(\d{4})-(\d{4})$/D', $value, $years)) {
+                $fail(self::FORMAT_MESSAGE);
+            } elseif ((int) $years[2] <= (int) $years[1]) {
+                $fail(self::ORDER_MESSAGE);
+            }
+        }];
     }
 }

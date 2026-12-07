@@ -10,6 +10,7 @@ import { initializeProgramOutcomes } from "./program-outcomes.js";
 import { initializeCurriculumMap } from "./curriculum-map.js";
 import { mountLivePreview } from "./live-preview.js";
 import { createUnsavedChanges, guardUnsavedChanges } from "./unsaved-changes.js";
+import { mountEffectiveYear } from "./effective-year.js";
 import { mountStepper, stepForErrors, importLockReason } from "./stepper.js";
 import { sourceControls, CHANGE_SOURCE_CONFIRMATION } from "./import-source.js";
 import { confirmAction } from "../shared/confirmation-dialog.js";
@@ -60,6 +61,7 @@ export function initializeEntry() {
     // Warns before leaving with unsaved changes; started once the page has finished setting itself up.
     const changes = createUnsavedChanges();
     guardUnsavedChanges(root, changes);
+    const effectiveYear = mountEffectiveYear(root);
     let mapEditor;
     let componentsPreview;
     let mapPreview;
@@ -730,7 +732,8 @@ export function initializeEntry() {
             )
                 refreshPrerequisites();
         } else if (
-            input.name &&
+            // The effective-year boxes have no name: their hidden field is what is saved.
+            (input.name || input.closest("[data-effective-year]")) &&
             input.name !== "reviewed" &&
             input.name !== "_token"
         ) {
@@ -1044,9 +1047,10 @@ export function initializeEntry() {
             if (collegePicker) refreshSelect(collegePicker);
         }
         rows = saved.rows.map(preparePrerequisites);
-        for (const field of ["program", "title", "effectiveYear", "sourceReference"]) {
+        for (const field of ["program", "title", "sourceReference"]) {
             root.querySelector(`[name="${field}"]`).value = saved[field] ?? "";
         }
+        effectiveYear?.set(saved.effectiveYear ?? "");
         refreshSelect(program.closest("[data-searchable-select]"));
         void loadMajors().then(() => {
             major.value = saved.major ?? "";

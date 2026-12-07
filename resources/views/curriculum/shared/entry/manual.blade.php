@@ -100,25 +100,12 @@
                         />
                         <x-ui.forms.field-error field="title" />
                     </div>
-                    <div>
-                        <label for="manual-year" class="field-label"
-                            >Effective year (optional)</label
-                        >
-                        <select
-                            id="manual-year"
-                            name="effectiveYear"
-                            class="control"
-                            aria-invalid="{{ $errors->has('effectiveYear') ? 'true' : 'false' }}"
-                            aria-describedby="manual-year-help effectiveYear-error"
-                        >
-                            <option value="">Not confirmed</option>
-                            @foreach ($effectiveYearOptions as $year)
-                                <option value="{{ $year }}" @selected (($revision['effective_year'] ?? '') === $year)>{{ $year }}</option>
-                            @endforeach
-                        </select>
-                        <p id="manual-year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. Do not use the document date as an assumed effective year.</p>
-                        <x-ui.forms.field-error field="effectiveYear" />
-                    </div>
+                    @include ('curriculum.shared.entry.partials.effective-year', [
+                        'id' => 'manual-year',
+                        'helpId' => 'manual-year-help',
+                        'help' => 'Leave blank if unconfirmed. Do not use the document date as an assumed effective year.',
+                        'value' => $revision['effective_year'] ?? '',
+                    ])
                     <div>
                         <label for="manual-reference" class="field-label"
                             >Source document name or reference (optional)</label

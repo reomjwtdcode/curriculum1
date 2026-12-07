@@ -58,24 +58,12 @@
                 />
                 <x-ui.forms.field-error field="title" />
             </div>
-            <div>
-                <label for="import-year" class="field-label"
-                    >Effective year (optional)</label
-                >
-                <select
-                    id="import-year"
-                    name="effectiveYear"
-                    class="control"
-                    aria-describedby="year-help effectiveYear-error"
-                >
-                    <option value="">Not confirmed</option>
-                    @foreach ($effectiveYearOptions as $year)
-                        <option value="{{ $year }}">{{ $year }}</option>
-                    @endforeach
-                </select>
-                <p id="year-help" class="mt-2 text-xs text-muted">Leave blank if unconfirmed. The document date is not automatically its effective year.</p>
-                <x-ui.forms.field-error field="effectiveYear" />
-            </div>
+            @include ('curriculum.shared.entry.partials.effective-year', [
+                'id' => 'import-year',
+                'helpId' => 'year-help',
+                'help' => 'Leave blank if unconfirmed. The document date is not automatically its effective year.',
+                'value' => '',
+            ])
             <div>
                 <label for="curriculum-pdf" class="field-label"
                     >Curriculum PDF (required)</label

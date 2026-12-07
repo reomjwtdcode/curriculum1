@@ -76,6 +76,44 @@ class CurriculumImportTest extends TestCase
         app(ChecklistRows::class)->validate($result['subjects'], $result['pages']);
     }
 
+    public function test_numbered_specialization_headings_name_separate_elective_groups(): void
+    {
+        // The Civil Engineering checklist prints "1. Construction and Management Engineering (CME)"
+        // above "Professional electives", where BSIT prints "MAJOR IN …".
+        $header = '<tr><td style="width:16%">Catalog</td><td style="width:36%">Descriptive Title</td><td style="width:8%">Lec</td>'
+            .'<td style="width:8%">Lab</td><td style="width:10%">Total</td><td style="width:22%">Prerequisite</td></tr>';
+        $table = fn (array $rows) => '<table style="width:100%">'.$header.collect($rows)
+            ->map(fn ($cells) => '<tr><td>'.implode('</td><td>', $cells).'</td></tr>')->implode('').'</table>';
+        $dompdf = new \Dompdf\Dompdf();
+        $dompdf->loadHtml('<p>Program of Study</p><p>Fourth Year</p><p>First Semester</p>'
+            .$table([['CENGR 4101', 'Civil Engineering Law', '2', '0', '2', 'None'], ['CENGR 44_1', 'PCS 1', '3', '0', '3', 'None']])
+            .'<p>1. Construction and Management Engineering (CME)</p><p>Professional electives</p>'
+            .$table([['CENGR 4411', 'PCS 1 Construction Cost Engineering', '3', '0', '3', 'CENGR 3150'],
+                ['CENGR 4412', 'PCS 2 Construction Safety', '3', '0', '3', 'CENGR 3150']])
+            .'<p>2. Transportation Engineering (TRE)</p><p>Professional electives</p>'
+            .$table([['CENGR 4421', 'PCS 1 Transportation Systems', '3', '0', '3', 'CENGR 3121'],
+                ['CENGR 4422', 'PCS 2 Geometric Design', '3', '0', '3', 'CENGR 3121']]));
+        $dompdf->render();
+        $path = tempnam(sys_get_temp_dir(), 'pos');
+        file_put_contents($path, $dompdf->output());
+
+        try {
+            $result = app(ProgramOfStudyExtractor::class)->extract($path, null, null);
+        } finally {
+            unlink($path);
+        }
+        $options = collect($result['subjects'])->where('entry_type', 'Elective option');
+        $this->assertSame([
+            'CENGR 4411' => '1. Construction and Management Engineering (CME)',
+            'CENGR 4412' => '1. Construction and Management Engineering (CME)',
+            'CENGR 4421' => '2. Transportation Engineering (TRE)',
+            'CENGR 4422' => '2. Transportation Engineering (TRE)',
+        ], $options->pluck('elective_group', 'code')->all());
+        $this->assertSame([null], $options->pluck('year_level')->merge($options->pluck('semester'))->unique()->values()->all());
+        $this->assertSame(['CENGR 4101', 'CENGR 44_1'], collect($result['subjects'])
+            ->where('entry_type', '!=', 'Elective option')->pluck('code')->values()->all());
+    }
+
     public function test_laboratory_only_subject_with_blank_or_dash_lecture_cell_imports_as_zero(): void
     {
         $rows = collect([

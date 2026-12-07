@@ -16,7 +16,6 @@ use App\Services\Curriculum\Import\ManualDraftIdentity;
 use App\Services\Curriculum\Reference\ProgramManifest;
 use App\Services\Curriculum\Revision\RevisionService;
 use App\Services\Curriculum\Validation\CourseIdentity;
-use App\Services\Curriculum\Validation\EffectiveYear;
 
 class PageFactory
 {
@@ -29,7 +28,6 @@ class PageFactory
         private readonly RevisionService $revisions,
         private readonly CourseIdentity $courseIdentity,
         private readonly SemesterComments $semesterComments,
-        private readonly EffectiveYear $effectiveYears,
         private readonly UndecidedMajors $undecidedMajors,
     ) {
     }
@@ -117,7 +115,6 @@ class PageFactory
             ...$this->collegeOptions(),
             ...$this->manifest->entryOptions(),
             'program' => '',
-            'effectiveYearOptions' => $this->effectiveYears->options(),
             'draftToken' => $this->identity->create($owner),
             'mode' => 'manual',
         ]);
@@ -130,7 +127,6 @@ class PageFactory
             ...$this->collegeOptions(),
             ...$this->manifest->entryOptions(),
             'program' => '',
-            'effectiveYearOptions' => $this->effectiveYears->options(),
             'draftToken' => '',
             'mode' => 'pdf',
         ]);

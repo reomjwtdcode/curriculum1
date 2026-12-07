@@ -160,6 +160,12 @@ export function showErrors(root, error) {
         if (input?.type === "hidden" && input.dataset.rowField === "code") {
             input = input.closest("[data-row]")?.querySelector('[data-code-part="number"]') ?? input;
         }
+        if (input?.type === "hidden" && input.closest("[data-effective-year]")) {
+            // Both year boxes are marked; the cursor goes to the first.
+            const boxes = input.closest("[data-effective-year]").querySelectorAll("[data-effective-year-first], [data-effective-year-second]");
+            boxes.forEach((box) => box.setAttribute("aria-invalid", "true"));
+            input = boxes[0] ?? input;
+        }
         if (input) {
             input.setAttribute("aria-invalid", "true");
             revealDisclosure(input);
