@@ -198,7 +198,7 @@ class CourseIdentityTest extends TestCase
             [[...$rows[1], 'code' => 'MATH 1100'], 'rows.0.code', 'locked'],
             [[...$rows[0], 'code' => 'ENTREP'], 'rows.0.code', 'catalog number'],
             [[...$rows[0], 'code' => 'ENTREP 11.5'], 'rows.0.code', 'catalog number'],
-            [[...$rows[2], 'code' => 'PATHFIT II'], 'rows.0.code', 'locked'],
+            [[...$rows[2], 'code' => 'PATHFIT II'], 'rows.0.code', 'unusual format'],
         ] as [$row, $field, $message]) {
             try {
                 $service->validate([$row], $original, 'draft', lockedIndexes: [1]);
@@ -217,5 +217,33 @@ class CourseIdentityTest extends TestCase
         $this->assertSame('NSTP I', $service->validate([$row], $original, 'one')[0]['code']);
         $this->expectException(ValidationException::class);
         $service->validate([['code' => 'MATH']]);
+    }
+
+    public function test_unusual_source_codes_can_be_replaced_by_a_valid_code_even_in_an_approved_version(): void
+    {
+        $service = app(CourseIdentity::class);
+        // Misread from PDFs: a stray space in "CENGR 44_4", OCR damage in "ENSCI 1100".
+        $original = [
+            ['code' => 'CENGR 44 _4', 'title' => 'PCS 4', 'entry_type' => 'Elective slot'],
+            ['code' => 'EN 5CI 1100', 'title' => 'Science, Technology, and Society', 'entry_type' => 'Checklist course'],
+        ];
+        $rows = $service->editorRows('unusual', $original);
+        // No lockedIndexes: every source row is locked, as in a proposal based on an approved curriculum.
+        $this->assertSame(['CENGR 44 _4', 'EN 5CI 1100'], array_column($service->validate($rows, $original, 'unusual'), 'code'));
+        $saved = $service->validate([[...$rows[0], 'code' => 'CENGR 44_4'], [...$rows[1], 'code' => 'ENSCI 1100']], $original, 'unusual');
+        $this->assertSame(['CENGR 44_4', 'ENSCI 1100'], array_column($saved, 'code'));
+        foreach ([
+            [[...$rows[0], 'code' => 'CENGR 44 _5'], 'unusual format'],
+            [[...$rows[1], 'code' => 'ENSCI'], 'unusual format'],
+            [[...$rows[1], 'code' => 'ENSCI 12345678'], 'catalog number'],
+            [[...$rows[1], 'code' => 'ENSCI 44_1'], 'only for elective slots'],
+        ] as [$row, $message]) {
+            try {
+                $service->validate([$row], $original, 'unusual');
+                $this->fail('An invalid replacement was accepted: '.$row['code']);
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString($message, $exception->errors()['rows.0.code'][0]);
+            }
+        }
     }
 }

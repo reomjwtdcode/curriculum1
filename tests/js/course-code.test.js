@@ -95,10 +95,26 @@ test('identity validation flags prefix/suffix changes, malformed numbers, and mi
     for (const code of ['', 'MATH', '1100', 'MATH 1.5', 'MATH -1']) assert.ok(courseCodeError(code));
     assert.equal(courseCodeError('NSTP I', 'NSTP I'), '');
     assert.ok(courseCodeError('NSTP II', 'NSTP I'));
-    assert.equal(combineCourseCode('NSTP', '1', 'NSTP I'), 'NSTP I');
+    assert.equal(combineCourseCode('NSTP', '1', 'NSTP I'), 'NSTP 1');
 });
 
-test('a prefix not yet approved can be corrected, but unusual source codes stay as printed', () => {
+test('an unusual source code is kept as printed or replaced by a valid code, even when locked', () => {
+    // The boxes start empty for an unusual code: left empty they keep it, typed they replace it.
+    assert.equal(combineCourseCode('', '', 'CENGR 44 _4'), 'CENGR 44 _4');
+    assert.equal(combineCourseCode('CENGR', '44_4', 'CENGR 44 _4'), 'CENGR 44_4');
+    assert.equal(combineCourseCode('ENSCI', '1100', 'EN 5CI 1100'), 'ENSCI 1100');
+    for (const locked of [true, false]) {
+        assert.equal(courseCodeError('CENGR 44 _4', 'CENGR 44 _4', 'Elective slot', locked), '');
+        assert.equal(courseCodeError('CENGR 44_4', 'CENGR 44 _4', 'Elective slot', locked), '');
+        assert.equal(courseCodeError('ENSCI 1100', 'EN 5CI 1100', 'Checklist course', locked), '');
+        assert.match(courseCodeError('CENGR 44 _5', 'CENGR 44 _4', 'Elective slot', locked), /unusual format/);
+        assert.match(courseCodeError('ENSCI', 'EN 5CI 1100', 'Checklist course', locked), /unusual format/);
+        assert.equal(courseCodeError('ENSCI 12345678', 'EN 5CI 1100', 'Checklist course', locked), CATALOG_NUMBER_ERROR);
+        assert.match(courseCodeError('ENSCI 44_1', 'EN 5CI 1100', 'Checklist course', locked), /only for elective slots/);
+    }
+});
+
+test('a prefix not yet approved can be corrected, and an unusual source code changes only to a valid code', () => {
     assert.equal(courseCodeError('ENTREP 1105', 'ENTREF 1105', 'Checklist course', false), '');
     assert.equal(courseCodeError('BAFIL 4401 B', 'BAFIL 4400 A', 'Checklist course', false), '');
     assert.equal(courseCodeError('ENTREP', 'ENTREF 1105', 'Checklist course', false), 'Enter an alphabetic prefix and a catalog number that starts with a digit.');

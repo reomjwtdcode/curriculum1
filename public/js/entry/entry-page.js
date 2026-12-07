@@ -522,19 +522,20 @@ export function initializeEntry() {
             });
             const parts = splitCourseCode(row.code);
             const original = sourceCodes.get(row.row_key) ?? null;
-            const preserved = original !== null && !splitCourseCode(original);
-            const locked = lockedKeys.has(row.row_key);
+            // An unusual code (e.g. "CENGR 44 _4") has no readable prefix to lock. Its boxes start empty and stay
+            // editable: left empty they keep the printed code, typed they replace it with a valid one.
+            const unusual = original !== null && !splitCourseCode(original);
+            const locked = lockedKeys.has(row.row_key) && !unusual;
             const prefix = details.querySelector('[data-code-part="prefix"]');
             const number = details.querySelector('[data-code-part="number"]');
-            prefix.value = parts?.prefix ?? row.code ?? "";
+            prefix.value = unusual && row.code === original ? "" : parts?.prefix ?? row.code ?? "";
             number.value = parts?.number ?? "";
-            prefix.readOnly = locked || preserved;
-            prefix.classList.toggle("bg-stone-100", locked || preserved);
-            number.readOnly = preserved;
+            prefix.readOnly = locked;
+            prefix.classList.toggle("bg-stone-100", locked);
             prefix.dataset.previous = prefix.value;
             number.dataset.previous = number.value;
-            details.querySelector("[data-code-format-note]").textContent = preserved
-                ? "Source code has an unusual format. It is preserved unchanged for review."
+            details.querySelector("[data-code-format-note]").textContent = unusual
+                ? `Printed code: ${original}. It has an unusual format and is kept as printed while both boxes are empty. To correct it, type the prefix and catalog number.`
                 : locked ? `Approved subject: prefix locked. Only the number is editable.${parts?.suffix ? ` Letter suffix ${parts.suffix.trim()} is also fixed.` : ""}`
                 : "Enter the prefix and number separately. They appear together in the checklist.";
             const source = extractedValues.get(row.row_key);

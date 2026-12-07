@@ -6,14 +6,18 @@ export function splitCourseCode(code) {
     return match ? {prefix: match[1].trim(), number: match[2], suffix: match[3]} : null;
 }
 
+// An unusual original code starts with both boxes empty: left empty they keep it as printed, typed they replace it.
 export function combineCourseCode(prefix, number, original = null) {
     const parts = original === null ? null : splitCourseCode(original);
-    if (original !== null && !parts) return original;
+    if (original !== null && !parts && !prefix.trim() && !number) return original;
     if (parts && prefix === parts.prefix && number === parts.number) return original;
     return `${prefix.trim()} ${number}${parts?.suffix ?? ""}`.trim();
 }
 
 export const CATALOG_NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.';
+
+// Same text as CourseIdentity::UNUSUAL_CODE_ERROR.
+export const UNUSUAL_CODE_ERROR = 'This source code has an unusual format. Keep it as printed, or replace it with an alphabetic prefix and a catalog number.';
 
 // The catalog number box: 1 to 7 letters or digits, starting with a digit.
 export const CATALOG_NUMBER_PATTERN = '[0-9][A-Za-z0-9]{0,6}';
@@ -31,12 +35,14 @@ export function catalogNumberCanBeTyped(value, slot) {
 }
 
 // `original` is the saved (or extracted) code. `locked` keeps its prefix and spaced suffix: true for subjects already
-// in an approved version (CourseIdentity::validate checks the same). An unusual original code is always kept as printed.
+// in an approved version (CourseIdentity::validate checks the same). An unusual original code has no readable prefix
+// to lock: it is kept as printed, or replaced by a valid code that is then checked like a new one.
 export function courseCodeError(code, original = null, entryType = 'Checklist course', locked = original !== null) {
     const parts = splitCourseCode(code);
     const before = original === null ? null : splitCourseCode(original);
     if (original !== null && !before) {
-        return code === original ? "" : "This source code has an unusual format and must remain unchanged.";
+        if (code === original) return "";
+        if (!parts) return UNUSUAL_CODE_ERROR;
     }
     if (!parts) return "Enter an alphabetic prefix and a catalog number that starts with a digit.";
     if (locked && before && (parts.prefix !== before.prefix || parts.suffix !== before.suffix)) {

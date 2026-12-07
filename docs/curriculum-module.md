@@ -1,5 +1,20 @@
 # Curriculum module
 
+## December 7 unusual source codes can be corrected
+
+The user's request (Dec 7, 2026): the Civil Engineering slot `CENGR 44 _4` (the PDF prints it over two lines, and the
+import joins them with a space) could not be fixed, because a saved or imported code that does not split into a prefix
+and a catalog number was always kept as printed. Such a code can now be replaced by a valid code. In the subject
+editor both boxes start empty and the note shows the printed code: left empty, the code stays as printed; typed, the
+prefix and catalog number replace it. Another unusual code is still refused with "This source code has an unusual
+format. Keep it as printed, or replace it with an alphabetic prefix and a catalog number." The replacement is checked
+like a new subject (catalog number rules, placeholders only for elective slots). An unusual code has no readable
+prefix to lock, so this holds in a proposal based on an approved curriculum too; once the corrected version is
+approved, its prefix is locked like any other. `CourseIdentity::validate()` and `courseCodeError()` /
+`combineCourseCode()` in `public/js/entry/course-code.js` share the rule. No saved code changed. On Dec 7 the saved
+records held 9 such codes, e.g. `CENGR 44 _4`, `EN 5CI 1100` and `SOCSC 1 2115`. The import still joins
+`CENGR 44` and `_4` with a space.
+
 ## December 7 effective year: type both years
 
 The user's request (Dec 7, 2026): the Effective year dropdown had no way to add a school year outside its list
@@ -53,7 +68,7 @@ Rules: [Approval stages](../MD/28_Approval_Stages.md).
 
 ## November 30 prefix lock only after approval
 
-An alphabetic prefix is locked only once its subject is in an approved version. Before that (the PDF review and drafts that were never approved, including their later edits) the Chair can correct a prefix misread from a PDF, such as `ENTREF` to `ENTREP`. In a proposal based on an approved curriculum, the subjects from the approved version keep their prefix; subjects added in the proposal stay editable. `RevisionService::prefixLockedIndexes()` lists the locked rows; the editor (`data-locked-prefixes`) and the save (`CourseIdentity::validate`, `lockedIndexes`) use the same list. Codes with an unusual format are still kept as printed. The catalog number box no longer shows a standing hint: its rule appears only as an error when the number is wrong (elective slots keep their placeholder hint).
+An alphabetic prefix is locked only once its subject is in an approved version. Before that (the PDF review and drafts that were never approved, including their later edits) the Chair can correct a prefix misread from a PDF, such as `ENTREF` to `ENTREP`. In a proposal based on an approved curriculum, the subjects from the approved version keep their prefix; subjects added in the proposal stay editable. `RevisionService::prefixLockedIndexes()` lists the locked rows; the editor (`data-locked-prefixes`) and the save (`CourseIdentity::validate`, `lockedIndexes`) use the same list. Codes with an unusual format are still kept as printed (changed December 7: they can now be replaced by a valid code, see "December 7 unusual source codes can be corrected"). The catalog number box no longer shows a standing hint: its rule appears only as an error when the number is wrong (elective slots keep their placeholder hint).
 
 ## November 25 module login
 

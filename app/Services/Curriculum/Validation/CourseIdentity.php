@@ -9,6 +9,9 @@ class CourseIdentity
 {
     public const NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.';
 
+    /** Same text as UNUSUAL_CODE_ERROR in public/js/entry/course-code.js. */
+    public const UNUSUAL_CODE_ERROR = 'This source code has an unusual format. Keep it as printed, or replace it with an alphabetic prefix and a catalog number.';
+
     /** Rows for the editor, each with an encrypted token that remembers which saved subject it came from. */
     public function editorRows(string $recordId, array $rows): array
     {
@@ -39,7 +42,7 @@ class CourseIdentity
      * $lockedIndexes lists the source rows whose alphabetic prefix and spaced suffix are locked (subjects already in
      * an approved version, see RevisionService::prefixLockedIndexes); null locks every source row. Other source rows
      * may change their whole code, as long as it is still a prefix and a catalog number. A source code with an
-     * unusual format is always kept as printed.
+     * unusual format (e.g. "CENGR 44 _4") is kept as printed unless it is replaced by a valid code, locked or not.
      */
     public function validate(
         mixed $rows,
@@ -104,9 +107,14 @@ class CourseIdentity
                 $after = $row['code'] ?? '';
                 $afterParts = is_string($after) ? $this->split($after) : null;
                 $locked = $lockedIndexes === null || in_array($sourceIndex, $lockedIndexes, true);
-                if ($beforeParts === null ? $after !== $before : ($afterParts === null
-                    || ($locked && ($beforeParts['prefix'] !== $afterParts['prefix'] || $beforeParts['suffix'] !== $afterParts['suffix'])))) {
-                    $errors["rows.$index.code"] = $locked || $beforeParts === null
+                if ($beforeParts === null) {
+                    // An unusual code has no readable prefix to lock: it stays as printed or becomes a valid code.
+                    if ($after !== $before && $afterParts === null) {
+                        $errors["rows.$index.code"] = self::UNUSUAL_CODE_ERROR;
+                    }
+                } elseif ($afterParts === null
+                    || ($locked && ($beforeParts['prefix'] !== $afterParts['prefix'] || $beforeParts['suffix'] !== $afterParts['suffix']))) {
+                    $errors["rows.$index.code"] = $locked
                         ? 'The existing alphabetic prefix and letter suffix are locked. Only the catalog number may change.'
                         : 'Enter an alphabetic prefix and a catalog number that starts with a digit.';
                 }
