@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, remainingSemesters, semesterNoteKey, notesForSave} from '../../public/js/entry/editor-sections.js';
+import {EditorSections, groupSubjects, sectionState, subjectComplete, nextYear, remainingSemesters, semesterNoteKey, notesForSave, subjectCells, groupCountText, firstRowErrorField} from '../../public/js/entry/editor-sections.js';
 import {reviewWarnings, courseLocation} from '../../public/js/entry/review.js';
 import {checklistSummary, updateRow} from '../../public/js/entry/checklist.js';
 import {revealDisclosure} from '../../public/js/shared/disclosures.js';
@@ -178,4 +178,35 @@ test('semester notes are keyed by year and semester and sent trimmed, without em
         {'1-1': 'Units follow CMO No. 25.'});
     assert.deepEqual(notesForSave(undefined), {});
     assert.deepEqual(notesForSave([]), {}, 'An empty PHP array arrives as [].');
+});
+
+test('table cells show the subject as entered, with dashes for blank units and prerequisites', () => {
+    const rows = [subject({row_key: 'pre', code: 'MATH 1100'})];
+    assert.deepEqual(subjectCells(subject({prerequisite_subjects: ['pre'], prerequisite_text: '', laboratory_units: '0'}), rows),
+        {code: 'COMM 1100', title: 'Communication', lecture_units: '3', laboratory_units: '0', units: '3', prerequisites: 'MATH 1100', slot: false});
+    assert.deepEqual(subjectCells(subject({code: '  ', title: '', lecture_units: '', laboratory_units: null, units: undefined,
+        prerequisite_subjects: [], prerequisite_text: '', entry_type: 'Elective slot'}), rows),
+        {code: null, title: null, lecture_units: '—', laboratory_units: '—', units: '—', prerequisites: '—', slot: true});
+});
+
+test('semester headers count subjects and unfinished ones with a middle dot', () => {
+    assert.equal(groupCountText({yearKey: 'year:1', entries: [{}, {}], incomplete: 1}), '2 subjects · 1 unfinished');
+    assert.equal(groupCountText({yearKey: 'year:1', entries: [{}], incomplete: 0}), '1 subjects');
+    assert.equal(groupCountText({yearKey: 'options', entries: [{}, {}], incomplete: 0}), '2 elective options');
+});
+
+test('a refused save points at the error on the earliest subject', () => {
+    assert.equal(firstRowErrorField({'title': ['x'], 'rows.4.code': ['x'], 'rows.2.units': ['x'], 'rows.2.title': ['y']}), 'rows.2.units');
+    assert.equal(firstRowErrorField({'rows.10.code': ['x'], 'rows.9.code': ['x']}), 'rows.9.code');
+    assert.equal(firstRowErrorField({'title': ['x']}), null);
+    assert.equal(firstRowErrorField(undefined), null);
+});
+
+test('revealing a field opens its cards but never shows a hidden step: the stepper chooses the step', () => {
+    const step = {tagName: 'SECTION', hidden: true, dataset: {step: '3'}, parentElement: null};
+    const semester = {tagName: 'DETAILS', open: false, hidden: true, dataset: {}, parentElement: step};
+    revealDisclosure({tagName: 'INPUT', dataset: {}, parentElement: semester});
+    assert.equal(step.hidden, true);
+    assert.equal(semester.open, true);
+    assert.equal(semester.hidden, false);
 });

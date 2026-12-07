@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-/** Semesters sit two to a row on wide screens, so the inline subject editor sizes its fields to its card, not the screen. */
+/** The pop-up subject editor sizes its fields to its own width (@container), not the screen's. */
 class EntrySubjectEditorLayoutTest extends TestCase
 {
     protected function setUp(): void

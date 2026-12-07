@@ -1,6 +1,9 @@
 import {semesterLabel, unitLimitError} from './checklist.js';
 import {courseCodeError} from './course-code.js';
 import {revealDisclosure} from '../shared/disclosures.js';
+import {prerequisiteText} from './prerequisites.js';
+
+const BLANK = '—';
 
 export function subjectComplete(row, original = null, locked = original !== null) {
     return Boolean(row.title?.trim()) && !courseCodeError(row.code, original, row.entry_type, locked) && !unitLimitError(row)
@@ -59,14 +62,55 @@ function summary(label, info) {
     return {heading, meta};
 }
 
+/** A semester or elective group's header count, e.g. "10 subjects · 2 unfinished". */
+export function groupCountText(group) {
+    return `${group.entries.length} ${group.yearKey === 'options' ? 'elective options' : 'subjects'}`
+        + (group.incomplete > 0 ? ` · ${group.incomplete} unfinished` : '');
+}
+
+/** What a subject's table row shows, as entered: code and title are null when blank; other blanks are a dash. */
+export function subjectCells(row, rows) {
+    const text = value => (String(value ?? '').trim() ? value : null);
+    const unit = value => (value === null || value === undefined || value === '' ? BLANK : String(value));
+    return {
+        code: text(row.code),
+        title: text(row.title),
+        lecture_units: unit(row.lecture_units),
+        laboratory_units: unit(row.laboratory_units),
+        units: unit(row.units),
+        prerequisites: prerequisiteText(row, rows) || BLANK,
+        slot: row.entry_type === 'Elective slot',
+    };
+}
+
+/** The error key of the earliest subject a refused save names (e.g. "rows.2.units"), or null. */
+export function firstRowErrorField(errors) {
+    let first = null;
+    let firstIndex = Infinity;
+    for (const field of Object.keys(errors ?? {})) {
+        const match = /^rows\.(\d+)\./.exec(field);
+        if (match && Number(match[1]) < firstIndex) {
+            first = field;
+            firstIndex = Number(match[1]);
+        }
+    }
+    return first;
+}
+
+function note(text, className) {
+    const line = document.createElement('span');
+    line.className = className;
+    line.textContent = text;
+    return line;
+}
+
 function updateGroupInfo(meta, group, footer) {
     const option = group.yearKey === 'options';
     const units = group.entries.reduce((total, {row}) => total + (unitLimitError(row) ? 0 : Number(row.units)), 0);
     meta.className = 'ml-auto text-xs font-normal text-muted';
     const count = document.createElement('span');
     count.className = 'text-xs text-muted';
-    count.textContent = `${group.entries.length} ${option ? 'elective options' : 'subjects'}`
-        + (group.incomplete ? ` ? ${group.incomplete} unfinished` : '');
+    count.textContent = groupCountText(group);
     const total = document.createElement('span');
     total.className = 'semester-total';
     const value = document.createElement('strong');
@@ -199,15 +243,14 @@ export class EditorSections {
                 const count = yearGroups.reduce((total, item) => total + item.entries.length, 0);
                 year.append(summary(group.yearKey === 'options' ? 'Elective options' : `Year ${group.year || '?'}`, `${count} subjects`).heading);
                 const body = document.createElement('div');
-                // Semesters two to a row on wide screens (every mode); subject fields adapt to the card (@container).
-                body.className = 'grid items-start gap-4 p-4 lg:grid-cols-2';
+                // One semester per row: each shows the checklist table, which needs the full width.
+                body.className = 'grid items-start gap-4 p-4';
                 if (group.yearKey !== 'options' && Number(group.year) >= 1 && Number(group.year) <= 6) {
                     body.append(this.semesterPicker(Number(group.year)));
                 }
                 if (group.yearKey === 'options') {
                     const actions = document.createElement('div');
                     actions.dataset.electiveActions = '';
-                    actions.className = 'lg:col-span-2';
                     const add = document.createElement('button');
                     add.type = 'button';
                     add.className = 'button-primary';
@@ -233,9 +276,16 @@ export class EditorSections {
             updateGroupInfo(meta, group, footer);
             section.append(heading);
             this.labels.set(group.key, {meta, footer});
+            if (group.entries.length) {
+                // The table sits flush in the card, as on the read-only checklist. Each subject's form fields wait,
+                // out of sight, in the holder until Edit moves them into the pop-up editor.
+                const holder = document.createElement('div');
+                holder.dataset.rowHolder = '';
+                for (const {row} of group.entries) holder.append(fragments.get(row.row_key));
+                section.append(this.subjectTable(group.entries, rows), holder);
+            }
             const body = document.createElement('div');
             body.className = 'space-y-3 p-4';
-            for (const {row} of group.entries) body.append(fragments.get(row.row_key));
             if (!group.entries.length) {
                 const empty = document.createElement('p');
                 empty.className = 'py-3 text-sm text-muted';
@@ -288,10 +338,86 @@ export class EditorSections {
         this.initialized ||= rows.length > 0;
     }
 
+    /** A semester's subjects as the read-only checklist table, plus an Edit button per row. */
+    subjectTable(entries, rows) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'overflow-x-auto';
+        const table = document.createElement('table');
+        table.className = 'catalog-table checklist-table checklist-table-editor';
+        const columns = document.createElement('colgroup');
+        for (const className of ['checklist-code-column', '', 'checklist-unit-column', 'checklist-unit-column',
+            'checklist-unit-column', 'checklist-prerequisite-column', 'checklist-edit-column']) {
+            const column = document.createElement('col');
+            if (className) column.className = className;
+            columns.append(column);
+        }
+        const head = document.createElement('thead');
+        const headings = document.createElement('tr');
+        for (const [label, className] of [['Catalog code', ''], ['Descriptive title', ''], ['Lecture units', 'checklist-units'],
+            ['Laboratory units', 'checklist-units'], ['Total units', 'checklist-units'], ['Prerequisites', '']]) {
+            const heading = document.createElement('th');
+            heading.scope = 'col';
+            if (className) heading.className = className;
+            heading.textContent = label;
+            headings.append(heading);
+        }
+        const editHeading = document.createElement('th');
+        editHeading.scope = 'col';
+        const editLabel = document.createElement('span');
+        editLabel.className = 'sr-only';
+        editLabel.textContent = 'Edit';
+        editHeading.append(editLabel);
+        headings.append(editHeading);
+        head.append(headings);
+        const body = document.createElement('tbody');
+        for (const {row, index} of entries) {
+            const cells = subjectCells(row, rows);
+            const line = document.createElement('tr');
+            line.dataset.subjectRow = '';
+            line.dataset.index = String(index);
+            const code = document.createElement('td');
+            code.className = cells.code === null ? 'text-muted' : 'text-cobra-green font-semibold';
+            code.textContent = cells.code ?? 'No code';
+            const title = document.createElement('td');
+            const titleText = document.createElement('span');
+            titleText.className = cells.title === null ? 'text-muted' : 'whitespace-pre-wrap';
+            titleText.textContent = cells.title ?? 'No title';
+            title.append(titleText);
+            if (cells.slot) title.append(note('Elective slot', 'text-muted mt-1 block text-xs'));
+            if (!this.isComplete(row)) title.append(note('Unfinished', 'text-brand-brown mt-1 block text-xs font-semibold'));
+            line.append(code, title);
+            for (const field of ['lecture_units', 'laboratory_units', 'units']) {
+                const unit = document.createElement('td');
+                unit.className = 'checklist-units';
+                unit.textContent = cells[field];
+                line.append(unit);
+            }
+            const prerequisites = document.createElement('td');
+            const prerequisiteValue = document.createElement('span');
+            prerequisiteValue.className = 'whitespace-pre-wrap';
+            prerequisiteValue.textContent = cells.prerequisites;
+            prerequisites.append(prerequisiteValue);
+            const action = document.createElement('td');
+            action.className = 'checklist-edit-cell';
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'button-secondary px-3 py-1';
+            edit.dataset.editSubject = String(index);
+            edit.textContent = 'Edit';
+            edit.setAttribute('aria-label', `Edit ${cells.code ?? cells.title ?? 'new subject'}`);
+            action.append(edit);
+            line.append(prerequisites, action);
+            body.append(line);
+        }
+        table.append(columns, head, body);
+        wrapper.append(table);
+        return wrapper;
+    }
+
     semesterPicker(year) {
         const wrapper = document.createElement('div');
         wrapper.dataset.semesterPicker = '';
-        wrapper.className = 'semester-picker lg:col-span-2';
+        wrapper.className = 'semester-picker';
         const available = remainingSemesters(this.layout, year);
         if (!available.length) {
             const note = document.createElement('p');
@@ -340,7 +466,7 @@ export class EditorSections {
         const sections = [...this.list.querySelectorAll('[data-editor-group], [data-editor-year]')];
         if (term && !this.searchState) this.searchState = new Map(sections.map(node => [node.dataset.editorGroup ?? node.dataset.editorYear, node.open]));
         for (const section of sections) {
-            section.hidden = Boolean(term) && ![...section.querySelectorAll('[data-row]')].some(node => !node.hidden);
+            section.hidden = Boolean(term) && ![...section.querySelectorAll('[data-subject-row]')].some(node => !node.hidden);
             if (term && !section.hidden) section.open = true;
             if (!term && this.searchState) section.open = this.searchState.get(section.dataset.editorGroup ?? section.dataset.editorYear) ?? section.open;
         }

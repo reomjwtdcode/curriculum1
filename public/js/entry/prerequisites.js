@@ -12,6 +12,19 @@ export function preparePrerequisites(row) {
     };
 }
 
+/**
+ * The prerequisite text the saved checklist will show: chosen codes, then "; " and the free text
+ * (the same rule as ChecklistPrerequisites::resolve). '' when there is nothing to show.
+ */
+export function prerequisiteText(row, rows) {
+    const codes = (row.prerequisite_subjects ?? [])
+        .map((key) => rows.find((subject) => subject.row_key === key)?.code)
+        .filter((code) => String(code ?? "").trim());
+    const text = row.prerequisite_text ?? "";
+    if (!codes.length) return text;
+    return codes.join(", ") + (text !== "" ? `; ${text}` : "");
+}
+
 function placement(row) {
     const year = Number(row.year_level);
     const semester = Number(row.semester);

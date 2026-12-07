@@ -4,7 +4,7 @@ import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, u
 import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH, SLOT_NUMBER_PATTERN, SLOT_NUMBER_MAX_LENGTH } from "./course-code.js";
 import { restoredCollege, selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
-import { EditorSections, subjectComplete, nextYear, notesForSave } from "./editor-sections.js";
+import { EditorSections, subjectComplete, nextYear, notesForSave, firstRowErrorField } from "./editor-sections.js";
 import { revealDisclosure } from "../shared/disclosures.js";
 import { initializeProgramOutcomes } from "./program-outcomes.js";
 import { initializeCurriculumMap } from "./curriculum-map.js";
@@ -28,8 +28,7 @@ export function initializeEntry() {
         const index = Number(field.split('.')[1]);
         const search = root.querySelector('[data-editor-search]');
         if (search) { search.value = ''; filterEditor(); }
-        if (revision) openSubject(index);
-        else sections.reveal(index);
+        if (!subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         if (!node) return;
         stepper?.showFor(node);
@@ -160,7 +159,16 @@ export function initializeEntry() {
             setBusy(false);
             showStepWithErrors(error);
             showErrors(root, error);
+            locateFirstRowError(error);
         }
+    }
+
+    // A subject's fields live in the pop-up editor, so a refused save opens it on the earliest subject with an error,
+    // unless an earlier step has an error too: that step is shown instead, and its error list can locate the subject.
+    function locateFirstRowError(error) {
+        if (stepForErrors(Object.keys(error.errors ?? {})) !== 3) return;
+        const field = firstRowErrorField(error.errors);
+        if (field) root.dispatchEvent(new CustomEvent('locate-course-error', { detail: { field } }));
     }
 
     // A rejected save opens the earliest step with an error before the errors are shown and focused.
@@ -177,39 +185,38 @@ export function initializeEntry() {
         return values;
     }
 
-    let subjectDialog = null;
+    // Every mode edits a subject in this pop-up; the semester tables only show the subjects.
     let subjectEdit = null;
-    if (revision) {
-        rowList.className = "mt-5 space-y-4";
-        subjectDialog = document.createElement("dialog");
-        subjectDialog.className = "subject-dialog";
-        subjectDialog.setAttribute("aria-labelledby", "subject-dialog-title");
-        subjectDialog.innerHTML = `
-            <div class="flex items-center justify-between gap-4 border-b border-stone-200 p-5">
-                <h2 id="subject-dialog-title" class="text-lg font-semibold text-ink">Edit subject</h2>
-                <button type="button" data-subject-cancel class="button-secondary" aria-label="Close subject editor">Close</button>
-            </div>
-            <div data-subject-body class="p-5"></div>
-            <div class="flex flex-wrap items-center justify-end gap-3 border-t border-stone-200 p-5">
-                <p class="mr-auto text-xs text-muted">Apply here, then save the draft proposal.</p>
-                <button type="button" data-subject-cancel class="button-secondary">Cancel</button>
-                <button type="button" data-subject-apply class="button-primary">Apply changes</button>
-            </div>`;
-        root.append(subjectDialog);
-        subjectDialog.addEventListener("cancel", (event) => {
-            event.preventDefault();
-            closeSubject(false);
-        });
-        subjectDialog.addEventListener("click", (event) => {
-            if (event.target.closest("[data-subject-cancel]")) closeSubject(false);
-            if (event.target.closest("[data-subject-apply]")) closeSubject(true);
-        });
-    }
+    const subjectDialog = document.createElement("dialog");
+    rowList.className = "mt-5 space-y-4";
+    subjectDialog.className = "subject-dialog";
+    subjectDialog.setAttribute("aria-labelledby", "subject-dialog-title");
+    subjectDialog.innerHTML = `
+        <div class="flex items-center justify-between gap-4 border-b border-stone-200 p-5">
+            <h2 id="subject-dialog-title" class="text-lg font-semibold text-ink">Edit subject</h2>
+            <button type="button" data-subject-cancel class="button-secondary" aria-label="Close subject editor">Close</button>
+        </div>
+        <div data-subject-body class="p-5"></div>
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-stone-200 p-5">
+            <p class="mr-auto text-xs text-muted">Apply here, then save the draft proposal.</p>
+            <button type="button" data-subject-cancel class="button-secondary">Cancel</button>
+            <button type="button" data-subject-apply class="button-primary">Apply changes</button>
+        </div>`;
+    root.append(subjectDialog);
+    subjectDialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeSubject(false);
+    });
+    subjectDialog.addEventListener("click", (event) => {
+        if (event.target.closest("[data-subject-cancel]")) closeSubject(false);
+        if (event.target.closest("[data-subject-apply]")) closeSubject(true);
+    });
     function openSubject(index, isNew = false) {
-        if (!subjectDialog || subjectEdit) return;
-        const node = rowList.querySelector(`[data-index="${index}"]`);
+        if (subjectEdit) return;
+        const node = rowList.querySelector(`[data-row][data-index="${index}"]`);
         if (!node) return;
         sections.reveal(index);
+        stepper?.showFor(node);
         subjectEdit = { index, isNew, snapshot: structuredClone(rows) };
         node.hidden = false;
         node.open = true;
@@ -226,6 +233,7 @@ export function initializeEntry() {
             subjectDialog.querySelector('[data-row-field="laboratory_units"]')?.focus();
             return;
         }
+        const placement = apply ? rows[index] : snapshot[index];
         if (!apply) {
             rows = snapshot;
             if (isNew) rows.splice(index, 1);
@@ -234,10 +242,13 @@ export function initializeEntry() {
         subjectDialog.close();
         subjectDialog.querySelector("[data-subject-body]").replaceChildren();
         renderRows(apply ? index : null);
-        sections.reveal(index);
-        const summary = rowList.querySelector(`[data-index="${index}"] summary`);
-        if (summary) summary.focus();
-        else (rowList.querySelector('[data-editor-group][open] [data-add-row]')
+        if (!(isNew && !apply)) sections.reveal(index);
+        // A new subject returns to its semester's + Add subject, ready for the next one; an edited one to its Edit.
+        const addAgain = isNew && placement?.year_level && placement?.semester
+            ? rowList.querySelector(`[data-add-row]:not([data-entry-type])[data-year="${placement.year_level}"][data-semester="${placement.semester}"]`)
+            : null;
+        const edit = isNew && !apply ? null : rowList.querySelector(`[data-edit-subject="${index}"]`);
+        (addAgain ?? edit ?? rowList.querySelector('[data-editor-group][open] [data-add-row]')
             ?? root.querySelector('[data-add-year]'))?.focus();
     }
 
@@ -260,7 +271,7 @@ export function initializeEntry() {
             descriptions.add(warning.id);
             input.setAttribute("aria-describedby", [...descriptions].join(" "));
         }
-        if (subjectDialog?.contains(node)) {
+        if (subjectDialog.contains(node)) {
             subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(message || codeError(row));
         }
         return !message;
@@ -270,7 +281,7 @@ export function initializeEntry() {
         const index = rows.findIndex((row) => unitLimitError(row));
         if (index === -1) return true;
         sections.reveal(index);
-        if (revision && !subjectEdit) openSubject(index);
+        if (!subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         if (node) {
             stepper?.showFor(node);
@@ -293,6 +304,19 @@ export function initializeEntry() {
         if (event.target.matches('[data-row-field="lecture_units"], [data-row-field="laboratory_units"], [data-row-field="units"]')) {
             event.preventDefault();
             queueMicrotask(validateAllUnitFields);
+            return;
+        }
+        // Any other subject field (e.g. Import's PDF page) waits out of sight until Edit: open its pop-up, then
+        // let the browser show its message there.
+        const waiting = event.target.closest("[data-row-holder] [data-row]");
+        if (waiting) {
+            event.preventDefault();
+            const field = event.target;
+            queueMicrotask(() => {
+                if (!subjectEdit) openSubject(Number(waiting.dataset.index));
+                // Only the opened subject's field: reporting one still out of sight would fire invalid again.
+                if (subjectDialog.contains(field)) field.reportValidity();
+            });
         }
     }, true);
 
@@ -325,7 +349,7 @@ export function initializeEntry() {
             input.setAttribute("aria-describedby", `${error.id} rows.${node.dataset.index}.code-error`);
             input.setAttribute("aria-invalid", error.textContent ? "true" : "false");
         }
-        if (subjectDialog?.contains(node)) {
+        if (subjectDialog.contains(node)) {
             subjectDialog.querySelector("[data-subject-apply]").disabled = Boolean(error.textContent || unitLimitError(row));
         }
         return !error.textContent;
@@ -335,7 +359,7 @@ export function initializeEntry() {
         const index = rows.findIndex((row) => codeError(row));
         if (index < 0) return true;
         sections.reveal(index);
-        if (revision && !subjectEdit) openSubject(index);
+        if (!subjectEdit) openSubject(index);
         const node = root.querySelector(`[data-row][data-index="${index}"]`);
         stepper?.showFor(node);
         node.hidden = false;
@@ -458,49 +482,22 @@ export function initializeEntry() {
         sections.refresh();
         renderReviewWarnings(root.querySelector('[data-review-warnings]'), rows);
     }
-    function renderRowSummary(node, row, index) {
+    // Elective group and Major / Specialization show only where they apply.
+    function syncRowFields(node, row) {
         const electiveGroup = node.querySelector('[data-row-field="elective_group"]');
         if (electiveGroup) electiveGroup.parentElement.hidden = row.entry_type === 'Checklist course' && !row.elective_group;
         const specialization = node.querySelector('[data-row-field="specialization"]');
         if (specialization) specialization.parentElement.hidden = row.entry_type !== 'Elective option' && !row.specialization;
-
-        const target = node.querySelector("[data-row-summary]");
-        target.className = "grid grid-cols-1 items-center gap-3 rounded-lg cursor-pointer text-sm text-cobra-green sm:grid-cols-[minmax(0,1fr)_auto] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobra-green";
-        target.replaceChildren();
-        const identity = document.createElement('span');
-        identity.className = 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1';
-        const actions = document.createElement('span');
-        actions.className = 'flex items-center justify-end gap-3';
-        let unitsLabel = `${row.units ?? ""} units`;
-        if (row.entry_type === "Elective option") unitsLabel += " / Not counted";
-        if (row.entry_type === "Elective slot") unitsLabel += " / Elective slot";
-
-        for (const [value, className, container] of [
-            [row.code || "New subject", "min-w-0 break-words font-semibold", identity],
-            [row.title || "Enter a descriptive title", "min-w-0 flex-1 basis-48 break-words", identity],
-            [unitsLabel, "shrink-0 whitespace-nowrap text-muted", actions],
-            ["Edit", "button-secondary shrink-0 px-3 py-1", actions],
-        ]) {
-            const span = document.createElement("span");
-            span.className = className;
-            span.textContent = value;
-            container.append(span);
-        }
-        target.append(identity, actions);
     }
     function renderRows(openIndex = null, placement = null) {
         mapEditor?.refresh();
-        const open = new Set([...rowList.querySelectorAll("[data-row]")]
-            .filter(node => node.open).map(node => node.dataset.rowKey));
         const fragments = new Map();
         rows.forEach((row, index) => {
             const fragment = template.content.cloneNode(true);
             const details = fragment.querySelector("[data-row]");
             details.dataset.index = index;
             details.dataset.rowKey = row.row_key;
-            details.open = !revision && (openIndex !== null ? openIndex === index
-                : (open.has(row.row_key) || (!sections.initialized && index === 0 && !row.code)));
-            renderRowSummary(details, row, index);
+            syncRowFields(details, row);
             fragment.querySelectorAll("[data-row-field]").forEach((input) => {
                 const field = input.dataset.rowField;
                 input.name = `rows.${index}.${field}`;
@@ -571,7 +568,7 @@ export function initializeEntry() {
         if (!search) return;
         const term = search.value.trim().toLocaleLowerCase();
         let visible = 0;
-        rowList.querySelectorAll("[data-row]").forEach((node) => {
+        rowList.querySelectorAll("[data-subject-row]").forEach((node) => {
             const row = rows[Number(node.dataset.index)];
             node.hidden = !`${row.code} ${row.title}`.toLocaleLowerCase().includes(term);
             if (!node.hidden) visible++;
@@ -689,7 +686,7 @@ export function initializeEntry() {
             node.querySelector('[data-row-field="code"]').value = rows[index].code;
             validateCourseCode(node, rows[index]);
             resetReview();
-            renderRowSummary(node, rows[index], index);
+            syncRowFields(node, rows[index]);
             refreshPrerequisites();
             renderTotals();
             return;
@@ -720,7 +717,7 @@ export function initializeEntry() {
             validateUnitLimit(node, rows[index]);
             validateCourseCode(node, rows[index]);
             resetReview();
-            renderRowSummary(node, rows[index], index);
+            syncRowFields(node, rows[index]);
             renderTotals();
             if (
                 [
@@ -769,19 +766,11 @@ export function initializeEntry() {
                 input.dataset.rowField,
                 input.value,
             );
-            renderRowSummary(node, rows[index], index);
+            syncRowFields(node, rows[index]);
             validateCourseCode(node, rows[index]);
             resetReview();
             renderTotals();
             refreshPrerequisites();
-        }
-        if (input.matches('[data-row-field="year_level"], [data-row-field="semester"], [data-row-field="elective_group"], [data-row-field="specialization"], [data-row-field="entry_type"]')) {
-            if (!subjectEdit) {
-                const index = Number(input.closest("[data-row]").dataset.index);
-                const field = input.dataset.rowField;
-                renderRows(index);
-                rowList.querySelector(`[data-row][data-index="${index}"] [data-row-field="${field}"]`)?.focus();
-            }
         }
         if (college && input === college) {
             program.replaceChildren(new Option("Choose a program", ""));
@@ -830,7 +819,7 @@ export function initializeEntry() {
         }
     });
     root.addEventListener("click", (event) => {
-        if (selectionLockMessage() && event.target.closest('[data-add-year], [data-add-semester], [data-add-row], [data-add-option], [data-row-summary], [data-remove-row]')) {
+        if (selectionLockMessage() && event.target.closest('[data-add-year], [data-add-semester], [data-add-row], [data-add-option], [data-edit-subject], [data-remove-row]')) {
             event.preventDefault();
             return;
         }
@@ -859,13 +848,10 @@ export function initializeEntry() {
             add?.scrollIntoView({block: 'center', behavior: 'auto'});
             return;
         }
-        const subjectSummary = event.target.closest("[data-row-summary]");
-        if (!revision && subjectSummary && !subjectSummary.closest("[data-row]").open) {
-            rowList.querySelectorAll("[data-row]").forEach(node => { node.open = false; });
-        }
-        if (revision && subjectSummary && !subjectDialog.contains(subjectSummary)) {
-            event.preventDefault();
-            openSubject(Number(subjectSummary.closest("[data-row]").dataset.index));
+        const edit = event.target.closest("[data-edit-subject]");
+        if (edit) {
+            if (busy) return;
+            openSubject(Number(edit.dataset.editSubject));
             return;
         }
         const prerequisite = event.target.closest("[data-remove-prerequisite]");
@@ -905,12 +891,7 @@ export function initializeEntry() {
             if (search) search.value = "";
             resetReview();
             renderRows(rows.length - 1);
-            if (revision) openSubject(rows.length - 1, true);
-            else {
-                const input = rowList.querySelector(`[data-row][data-index="${rows.length - 1}"] [data-code-part="prefix"]`);
-                input?.focus();
-                input?.scrollIntoView({block: "center", behavior: "auto"});
-            }
+            openSubject(rows.length - 1, true);
         }
         const remove = event.target.closest("[data-remove-row]");
         if (
@@ -1023,6 +1004,7 @@ export function initializeEntry() {
             if (search) { search.value = ""; filterEditor(); }
             showStepWithErrors(error);
             showErrors(root, error);
+            locateFirstRowError(error);
         }
     });
     // One step at a time (docs/superpowers/specs/2026-11-19-entry-stepper-design.md). Mounted after the

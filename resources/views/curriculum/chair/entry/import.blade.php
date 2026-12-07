@@ -178,7 +178,7 @@
                     ></div>
                     <p class="mt-3 text-sm leading-relaxed text-muted">Review the subjects by semester against your PDF. Choose Edit to correct a subject before saving. Nothing is confirmed until you review and save below.</p>
                     @include ('curriculum.shared.entry.partials.subject-toolbar')
-                    <p class="mt-3 text-sm text-muted">Open a year and semester to review its subjects. Change Year level and Semester in a subject editor to move it.</p>
+                    <p class="mt-3 text-sm text-muted">Open a year and semester to review its subjects. To correct or move a subject, press Edit.</p>
                     <div class="mt-4 flex flex-wrap items-center gap-3">
                         <div class="flex-1">
                             <label for="editor-search" class="field-label"

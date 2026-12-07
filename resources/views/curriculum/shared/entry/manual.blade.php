@@ -142,11 +142,11 @@
                 <p data-selection-lock="building the checklist" role="status" class="mt-4 rounded-lg border border-clsu-gold/40 bg-clsu-yellow/10 p-4 text-sm text-brand-brown">{{ $fixedCollege ? 'Select a program' : 'Select a college and program' }} before building the checklist.</p>
                 <fieldset data-entry-controls disabled class="min-w-0">
                 @isset ($revision)
-                    <p class="mt-3 text-sm text-muted">Choose a subject from its semester card to open the editor. Apply your changes, then save the draft proposal.</p>
+                    <p class="mt-3 text-sm text-muted">Press Edit on a subject to change it. Apply your changes, then save the draft proposal.</p>
                 @else
                     <p class="mt-3 text-sm text-muted">Start with Year 1 below. Add subjects inside its semester, then use Add semester or Add year to continue.</p>
                 @endisset
-                <p class="mt-2 text-sm text-muted">Open a year and semester to review its subjects. Completed sections collapse when you move elsewhere. To move a subject, change Year level and Semester in its editor.</p>
+                <p class="mt-2 text-sm text-muted">Open a year and semester to see its subjects. Completed sections collapse when you move elsewhere. To move a subject, press Edit and change its Year level and Semester.</p>
                 @include ('curriculum.shared.entry.partials.subject-toolbar')
                 <div class="mt-4 flex flex-wrap items-center gap-3">
                     <div class="flex-1">

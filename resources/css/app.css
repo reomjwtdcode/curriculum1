@@ -507,6 +507,13 @@ html:has([data-stepper-ready]) { scroll-padding-bottom: 6rem; }
     .checklist-code-column { width: 13%; }
     .checklist-unit-column { width: 9%; }
     .checklist-prerequisite-column { width: 18%; }
+    /* Subject editor only: the Edit column stays at the right edge while a narrow screen scrolls the table. */
+    .checklist-edit-column { width: 6.5rem; }
+    .checklist-table-editor .checklist-edit-cell { position: sticky; right: 0; background: white; }
+    .checklist-table-editor thead th:last-child { position: sticky; right: 0; background: var(--color-table-head); }
+    /* Each subject's form fields wait here until Edit moves them into the pop-up. CSS, not the hidden attribute:
+       revealDisclosure() clears hidden when showing a field's error, and the fields must never open in the page. */
+    [data-row-holder] { display: none; }
     .checklist-table :is(th, td) {
         padding: 0.875rem 1rem;
         font-size: 0.875rem;

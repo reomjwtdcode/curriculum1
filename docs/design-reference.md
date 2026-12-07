@@ -1,5 +1,16 @@
 # CLSU design reference
 
+## December 7 checklist table in the subject editor
+
+In the Subjects step of Manual entry, Import and Edit draft, each semester card shows its subjects in the read-only
+checklist table (`catalog-table checklist-table`, the same column widths), flush in the card, plus a 6.5rem Edit
+column (`checklist-edit-column`) with a secondary **Edit** button per row. The Edit header is screen-reader only. The
+Edit cell and its header are sticky at the right edge, so on narrow screens the table scrolls sideways (64rem minimum)
+while Edit stays reachable. A blank code or title shows a muted "No code" / "No title"; elective slots keep the small
+"Elective slot" line, and an unfinished subject shows a brown "Unfinished" line under its title. Semesters take one
+full row each. Subject fields appear only in the pop-up editor (`.subject-dialog`), which keeps the container-query
+field layout. This replaces the two-to-a-row semesters (November 19) and the course-row summary with its Edit chip.
+
 ## November 26 sign-in pages
 
 The Sign in (`/login`) and Change password (`/account/password`) pages share one frame,
@@ -58,7 +69,7 @@ The Curricula tab's records table shows 20 curricula per page. The numbered pagi
 
 The entry pages show one step at a time, so there is less on screen. The existing `.entry-steps` strip is now the step bar: five equal buttons, with numbers only on phones and numbers plus names from 48rem. The current step has the soft green background and a CLSU-yellow number. Locked steps are faded and can't be clicked. Each step ends with **Save unfinished draft** on the left and **Back / Next** on the right (`.entry-step-footer`). Step 5 keeps the review checkbox and the submit button. Every step sits the same distance under the step bar. A locked Next has a short brown note under it saying what is missing. The Save / Back / Next bar is pinned to the bottom of the screen on every screen size while the step is longer than the screen, with the page background, a thin top border and an upward shadow; on a short step it sits right under the content, and since November 22 the line and shadow show only while it floats. On phones its button reads "Save draft", so the bar stays one row. From 40rem up, the step bar is also pinned, under the workspace bar. The subject toolbar, the live preview and jump targets move down to sit below it. Back / Next scroll to the top of the new step only when that top is out of view.
 
-In the Subjects step, a year's semesters sit two to a row from 1024px wide on Manual entry and Import, matching Edit draft. Mid Year/Summer goes on the next row, and **+ Add semester** spans the full width below. The inline subject editor lays out its fields by its own card's width, using Tailwind container queries (`@container`): one per row in a narrow card, two from 28rem, three from 48rem.
+(Superseded on December 7, 2026: semesters take one full row each, as a checklist table; see above.) In the Subjects step, a year's semesters sit two to a row from 1024px wide on Manual entry and Import, matching Edit draft. Mid Year/Summer goes on the next row, and **+ Add semester** spans the full width below. The inline subject editor lays out its fields by its own card's width, using Tailwind container queries (`@container`): one per row in a narrow card, two from 28rem, three from 48rem.
 
 The live preview beside Program components and the Curriculum map now takes half the row instead of 40%. Editor pages (no fixed sidebar) can grow to 120rem instead of 90rem. The preview pane scrolls only vertically, so wide tables have one sideways scrollbar, inside the table.
 
@@ -129,7 +140,7 @@ The Program Educational Objectives editor includes an optional Section number fi
 
 Semester Add subject / Add elective slot actions share a wrapping flex group with a 12px gap and the existing primary/secondary button styles. Both controls stay in normal document flow; the former single-button sticky/shadow override is removed. At narrow viewports the buttons occupy separate full-width rows; larger layouts retain natural button widths and wrap when a semester panel is narrow. The group remains below the course rows, above semester totals.
 
-The course row's Edit affordance uses the shared secondary-control appearance rather than underlined link text. Identity and units/Edit form two aligned groups; at narrow viewports the action group sits beneath the course identity. The enclosing native summary remains the single mouse/keyboard action, retaining the existing disclosure or revision-dialog behavior; no nested button is added. Unit labels stay unbroken, titles can wrap, and the summary has an explicit CLSU focus outline. Existing add/edit handlers and checklist data are unchanged.
+(Superseded on December 7, 2026: subjects are table rows with an Edit button that opens the pop-up; see above.) The course row's Edit affordance uses the shared secondary-control appearance rather than underlined link text. Identity and units/Edit form two aligned groups; at narrow viewports the action group sits beneath the course identity. The enclosing native summary remains the single mouse/keyboard action, retaining the existing disclosure or revision-dialog behavior; no nested button is added. Unit labels stay unbroken, titles can wrap, and the summary has an explicit CLSU focus outline. Existing add/edit handlers and checklist data are unchanged.
 
 ## Program outcomes entry and review
 
