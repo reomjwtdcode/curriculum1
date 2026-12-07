@@ -1,7 +1,7 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
-import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH, SLOT_NUMBER_PATTERN, SLOT_NUMBER_MAX_LENGTH } from "./course-code.js";
+import { splitCourseCode, splitTypedPrefix, catalogNumberField, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH, SLOT_NUMBER_PATTERN, SLOT_NUMBER_MAX_LENGTH } from "./course-code.js";
 import { restoredCollege, selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear, notesForSave, firstRowErrorField } from "./editor-sections.js";
@@ -335,11 +335,10 @@ export function initializeEntry() {
         numberInput.minLength = 1;
         numberInput.maxLength = slot ? SLOT_NUMBER_MAX_LENGTH : CATALOG_NUMBER_MAX_LENGTH;
         numberInput.inputMode = 'text';
-        node.querySelector('[data-code-number-label]').textContent = slot ? 'Catalog number / placeholder' : 'Catalog number';
-        // Only elective slots get a standing hint; a wrong catalog number shows its rule as an error below.
-        const hint = node.querySelector('[data-code-number-hint]');
-        hint.textContent = slot ? 'Use the printed number or placeholder, e.g. 4____ or 44_1. Each slot remains a separate entry.' : '';
-        hint.hidden = !slot;
+        // No standing hint: a wrong catalog number shows its rule as an error below.
+        const field = catalogNumberField(slot);
+        node.querySelector('[data-code-number-label]').textContent = field.label;
+        numberInput.placeholder = field.placeholder;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
         error.textContent = codeError(row);
@@ -668,14 +667,27 @@ export function initializeEntry() {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
             const slot = rows[index].entry_type === 'Elective slot';
+            // A whole code typed or pasted into the prefix box ("CENGR 44_4") is split: its number moves to the
+            // number box, which then gets the focus so typing carries on there. The number box rule still applies.
+            const whole = input.dataset.codePart === "prefix" && !input.readOnly ? splitTypedPrefix(input.value) : null;
+            if (whole && catalogNumberCanBeTyped(whole.number, slot)) {
+                const numberInput = node.querySelector('[data-code-part="number"]');
+                input.value = whole.prefix;
+                numberInput.value = whole.number;
+                numberInput.dataset.previous = whole.number;
+                numberInput.focus();
+                numberInput.setSelectionRange(whole.number.length, whole.number.length);
+            }
             const valid = input.dataset.codePart === "number"
                 ? catalogNumberCanBeTyped(input.value, slot)
                 : /^[A-Za-z ]*$/.test(input.value);
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
+                const numberRule = slot ? "Use up to 12 digits and underscores for a slot placeholder, e.g. 4____ or 44_1." : CATALOG_NUMBER_ERROR;
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
-                    : input.dataset.codePart === "number" ? (slot ? "Use up to 12 digits and underscores for a slot placeholder, e.g. 4____ or 44_1." : CATALOG_NUMBER_ERROR) : "Use letters and spaces only for the prefix.";
+                    : input.dataset.codePart === "number" || whole ? numberRule
+                    : "Type the prefix here and the catalog number in the next box, or type the whole code, e.g. CENGR 44_4.";
                 error.hidden = false;
                 return;
             }

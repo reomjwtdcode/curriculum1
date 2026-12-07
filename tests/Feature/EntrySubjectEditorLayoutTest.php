@@ -24,4 +24,17 @@ class EntrySubjectEditorLayoutTest extends TestCase
             $this->assertStringNotContainsString('mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3', $html, $page);
         }
     }
+
+    public function test_prefix_and_catalog_number_boxes_line_up_without_a_standing_hint(): void
+    {
+        foreach (['/curricula/create', '/curricula/import'] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+
+            // Both boxes sit on the same line, whatever their labels; no hint text pushes one of them down.
+            $this->assertStringContainsString('<div class="grid grid-cols-2 items-end gap-3">', $html, $page);
+            $this->assertStringNotContainsString('data-code-number-hint', $html, $page);
+            $this->assertStringNotContainsString('Use the printed number or placeholder', $html, $page);
+            $this->assertStringContainsString('placeholder="e.g. 1100"', $html, $page);
+        }
+    }
 }

@@ -6,6 +6,14 @@ export function splitCourseCode(code) {
     return match ? {prefix: match[1].trim(), number: match[2], suffix: match[3]} : null;
 }
 
+// The prefix box also takes a whole code, typed or pasted, underscores included ("CENGR 44_4", "ITELEC ____"):
+// the letters stay and the number moves to the number box. Typed one key at a time, it splits at the first digit
+// or underscore. Null for letters only, or for a value that is not a prefix and a number ("CENGR 44 _4").
+export function splitTypedPrefix(value) {
+    const parts = splitCourseCode(value);
+    return parts && !parts.suffix ? {prefix: parts.prefix, number: parts.number} : null;
+}
+
 // An unusual original code starts with both boxes empty: left empty they keep it as printed, typed they replace it.
 export function combineCourseCode(prefix, number, original = null) {
     const parts = original === null ? null : splitCourseCode(original);
@@ -22,6 +30,12 @@ export const UNUSUAL_CODE_ERROR = 'This source code has an unusual format. Keep 
 // The catalog number box: 1 to 7 letters or digits, starting with a digit.
 export const CATALOG_NUMBER_PATTERN = '[0-9][A-Za-z0-9]{0,6}';
 export const CATALOG_NUMBER_MAX_LENGTH = 7;
+
+// The catalog number box: one short label for every subject, so the box lines up with the prefix box, and an example
+// short enough to fit inside it. The full rule shows as an error only when the number is wrong.
+export function catalogNumberField(slot) {
+    return {label: 'Catalog number', placeholder: slot ? 'e.g. 44_1' : 'e.g. 1100'};
+}
 
 // An elective slot's number box: the printed number or a placeholder, e.g. 1100, 4____ or 44_1.
 export const SLOT_NUMBER_PATTERN = '[0-9]*_*[0-9]*';

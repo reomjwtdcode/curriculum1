@@ -12,7 +12,7 @@
                     @if ($field === 'prerequisites')
                         @include ('curriculum.shared.entry.partials.prerequisite-fields')
                     @elseif ($field === 'code')
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-2 items-end gap-3">
                             <label class="field-label"
                                 >Alphabetic prefix
                                 <input
@@ -34,13 +34,8 @@
                                     pattern="[0-9][A-Za-z0-9]{0,6}"
                                     minlength="1"
                                     maxlength="7"
-                                    placeholder="e.g. 1100 or 1100A"
+                                    placeholder="e.g. 1100"
                                 />
-                                <span
-                                    data-code-number-hint
-                                    class="text-muted mt-1 block text-xs"
-                                    hidden
-                                ></span>
                             </label>
                         </div>
                         <input type="hidden" data-row-field="code" />

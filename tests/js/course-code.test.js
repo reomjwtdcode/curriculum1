@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {splitCourseCode, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR} from '../../public/js/entry/course-code.js';
+import {splitCourseCode, splitTypedPrefix, catalogNumberField, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR} from '../../public/js/entry/course-code.js';
+
+test('the catalog number box has one short label and an example that fits the box', () => {
+    assert.deepEqual(catalogNumberField(true), {label: 'Catalog number', placeholder: 'e.g. 44_1'});
+    assert.deepEqual(catalogNumberField(false), {label: 'Catalog number', placeholder: 'e.g. 1100'});
+});
+
+test('the prefix box takes a whole code, underscores included, and hands its number to the number box', () => {
+    assert.deepEqual(splitTypedPrefix('CENGR 44_4'), {prefix: 'CENGR', number: '44_4'});
+    assert.deepEqual(splitTypedPrefix('ITELEC 4____'), {prefix: 'ITELEC', number: '4____'});
+    assert.deepEqual(splitTypedPrefix('ITELEC ____'), {prefix: 'ITELEC', number: '____'});
+    assert.deepEqual(splitTypedPrefix('ENSCI 1100'), {prefix: 'ENSCI', number: '1100'});
+    assert.deepEqual(splitTypedPrefix('SOC SCI 1100'), {prefix: 'SOC SCI', number: '1100'});
+    // Typed one key at a time, the code splits at its first digit or underscore.
+    assert.deepEqual(splitTypedPrefix('CENGR 4'), {prefix: 'CENGR', number: '4'});
+    assert.deepEqual(splitTypedPrefix('CENGR _'), {prefix: 'CENGR', number: '_'});
+    // Letters only stay in the prefix box; a code that is not a prefix and a number is not split.
+    for (const value of ['', 'CENGR', 'CENGR ', 'SOC SCI', '44_4', 'CENGR 44 _4', 'CENGR 4_5_6', 'BAFIL 4400 A']) {
+        assert.equal(splitTypedPrefix(value), null, value);
+    }
+});
 
 test('elective placeholders retain separate parts and require slot entry type', () => {
     assert.deepEqual(splitCourseCode('ITELEC 4____'), {prefix: 'ITELEC', number: '4____', suffix: ''});

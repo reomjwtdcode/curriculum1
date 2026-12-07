@@ -37,6 +37,21 @@ approved, its prefix is locked like any other. `CourseIdentity::validate()` and 
 records held 9 such codes, e.g. `CENGR 44 _4`, `EN 5CI 1100` and `SOCSC 1 2115`. The import still joins
 `CENGR 44` and `_4` with a space.
 
+Later the same day the user found the prefix box refused a whole code typed into it (letters and spaces only), and
+asked that it accept one, underscores included. The prefix box now takes a whole code, typed or pasted: once its
+value is a prefix and a number (`CENGR 44_4`, `ITELEC ____`, `ENSCI 1100`), the number moves to the catalog number
+box and the cursor follows, so typing carries on there (typed key by key, it splits at the first digit or underscore).
+The number box rule still applies: underscores only for elective slots. `splitTypedPrefix()` in
+`public/js/entry/course-code.js` does the split. A value that is neither letters nor a whole code is refused with
+"Type the prefix here and the catalog number in the next box, or type the whole code, e.g. CENGR 44_4."
+
+The user then asked to remove the hint under an elective slot's number box ("Use the printed number or placeholder,
+e.g. 4____ or 44_1. Each slot remains a separate entry.") and to make the two boxes symmetrical. The hint is gone; the
+slot rule still shows as an error when the number is wrong. The number box is labelled "Catalog number" for every
+subject (no longer "Catalog number / placeholder", which wrapped to two lines), the two boxes are bottom-aligned
+(`items-end`), and the example inside the box is short enough to fit: `e.g. 44_1` for a slot, `e.g. 1100` otherwise
+(`catalogNumberField()` in `course-code.js`).
+
 ## December 7 effective year: type both years
 
 The user's request (Dec 7, 2026): the Effective year dropdown had no way to add a school year outside its list
@@ -90,7 +105,7 @@ Rules: [Approval stages](../MD/28_Approval_Stages.md).
 
 ## November 30 prefix lock only after approval
 
-An alphabetic prefix is locked only once its subject is in an approved version. Before that (the PDF review and drafts that were never approved, including their later edits) the Chair can correct a prefix misread from a PDF, such as `ENTREF` to `ENTREP`. In a proposal based on an approved curriculum, the subjects from the approved version keep their prefix; subjects added in the proposal stay editable. `RevisionService::prefixLockedIndexes()` lists the locked rows; the editor (`data-locked-prefixes`) and the save (`CourseIdentity::validate`, `lockedIndexes`) use the same list. Codes with an unusual format are still kept as printed (changed December 7: they can now be replaced by a valid code, see "December 7 unusual source codes can be corrected"). The catalog number box no longer shows a standing hint: its rule appears only as an error when the number is wrong (elective slots keep their placeholder hint).
+An alphabetic prefix is locked only once its subject is in an approved version. Before that (the PDF review and drafts that were never approved, including their later edits) the Chair can correct a prefix misread from a PDF, such as `ENTREF` to `ENTREP`. In a proposal based on an approved curriculum, the subjects from the approved version keep their prefix; subjects added in the proposal stay editable. `RevisionService::prefixLockedIndexes()` lists the locked rows; the editor (`data-locked-prefixes`) and the save (`CourseIdentity::validate`, `lockedIndexes`) use the same list. Codes with an unusual format are still kept as printed (changed December 7: they can now be replaced by a valid code, see "December 7 unusual source codes can be corrected"). The catalog number box no longer shows a standing hint: its rule appears only as an error when the number is wrong (elective slots kept their placeholder hint until December 7, when the user had it removed).
 
 ## November 25 module login
 

@@ -928,6 +928,25 @@ CHED noted on **August 9, 2024** for all (the developer's date).
 **Not changed, for a later decision:** BS Civil Engineering has no curriculum. 16 rows in newer imports (BTLEd HE and
 AFA, BPEd, BSABE, BSEd Math) print a total that differs from lecture + laboratory.
 
+## BS Management Accounting fixed in place ✅ DONE (Dec 7, 2026; developer's local database only)
+Approved by the developer on Dec 7. Backup first: `storage/app/backups/2026-12-07-before-bsma-fix/` (same three parts
+as Dec 6). One-off script (not committed), one transaction, after a dry run. The curriculum stays approved Version 1.
+- Cause: it was imported on Nov 30, before two PDF reader fixes (`9242f22`, `2c9dccb`). Re-reading its PDF today gives
+  the rows below. No other saved curriculum has either error.
+- Y1S1: the merged row "FINMA 2100 SOCsCI 1105 / Financial Management The Contemporary World" became two rows,
+  `FINMA 2100` Financial Management (same row key) and `SOCSCI 1105` The Contemporary World (3 units, no prerequisite;
+  the PDF's `SOCsCI` written as the usual `SOCSCI`).
+- Y2S1: the dropped `CBMEC 2100` Operations Management and Total Quality Management (3 units, prerequisite STAT 1200)
+  was added after `ACCTG 1100`, as printed. The fake 3-unit Y2S1 total it had left was removed.
+- The 3 "Extracted semester units do not match the printed subtotal" notes (pages 1–2) were removed: Y1S1 (23) and
+  Y2S1 (20) now match the PDF. The `extraction` copy (the raw Nov 30 reading) is unchanged.
+- Same changes in the publication's record and in CAIS: `tbl_subjects` 2654 renamed, 3901 and 3902 added, and the
+  publication's `subject_ids` updated (56 rows, in record order).
+- One "Edits saved" change-log line by "Data cleanup (Dec 7, 2026)": added SOCSCI 1105 and CBMEC 2100, changed
+  FINMA 2100 (catalog code, title).
+- Not changed: Y4S2 adds up to 8 against a printed 9, from the Chair's own Nov 30 edit of `ACCTG 4398` units.
+- The cloud test server is unchanged.
+
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees)
 - Prerequisite force-drop
