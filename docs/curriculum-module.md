@@ -1,5 +1,16 @@
 # Curriculum module
 
+## December 7 slot codes with digits after the underscores
+
+The user's request (Dec 7, 2026): Civil Engineering prints its PCS elective slots as `CENGR 44_1` to `CENGR 44_4`, so
+these codes must be allowed. An elective slot's number is now digits, one run of underscores, then digits, up to
+12 characters in all (`4____`, `____`, `44_1`). Letters after the underscores (`44_A`), a second run of underscores
+(`4_5_6`) and a spaced letter suffix are still refused. These codes are still for elective slots only, and the PDF
+import already marks a code with an underscore as an elective slot. `CourseIdentity::split()` and `splitCourseCode()`
+in `public/js/entry/course-code.js` share the rule. `catalogNumberCanBeTyped()` is the check that runs on each
+keystroke in the number box. Imported `CENGR 44_1` rows are now split into prefix and number and can be edited,
+where before they were kept as an unusual format. No saved code changed: none had digits after the underscores.
+
 ## December 6 curriculum per major
 
 The developer's choice (Dec 6, 2026, "pick by major, with a default for undecided students"): CAIS picks the newest
@@ -214,7 +225,7 @@ The user confirmed the OLOI proposal approval fix and PATHFIT entry work in the 
 
 The manual, PDF-review and revision editors now offer **Add elective slot** within semesters, **Add elective option**, plus **Add option to this group** inside each option group. The latter preserves the explicitly entered elective group and specialization. Options are marked **Not counted** in row summaries; semester slots remain counted. No automatic slot-to-option relationship or student choice policy is inferred. Separate major curricula retain their existing program identities.
 
-Elective slots accept placeholder codes such as `ITELEC 4____` in separate prefix and number/placeholder fields. The placeholder part accepts up to 12 digits and trailing underscores, and requires at least one underscore to use the exception. Ordinary numeric catalogue numbers now accept 1–4 digits for all prefixes. Placeholder codes cannot be changed to regular courses or elective options without a valid course number. Existing prefix/suffix locks remain enforced on the server. Repeated placeholder codes retain distinct row identities, titles and placements; they are not merged.
+Elective slots accept placeholder codes such as `ITELEC 4____` in separate prefix and number/placeholder fields. The placeholder part accepts up to 12 digits and underscores, and requires at least one underscore to use the exception (digits after the underscores, as in `CENGR 44_1`, since December 7). Ordinary numeric catalogue numbers now accept 1–4 digits for all prefixes. Placeholder codes cannot be changed to regular courses or elective options without a valid course number. Existing prefix/suffix locks remain enforced on the server. Repeated placeholder codes retain distinct row identities, titles and placements; they are not merged.
 
 The editor's expandable **Review checks** identifies missing details, invalid units, lecture/laboratory totals that disagree with the entered total, and recognizable prerequisite codes absent from the checklist. Each observation names the course and year/semester (or elective group), includes a PDF page when available, and offers **Locate course** to reveal the affected row even with a search or collapsed sections. Checks refresh locally as courses change. Missing prerequisite references are advisory because external requirements may be intentional; this is not a parser for every free-text prerequisite format.
 

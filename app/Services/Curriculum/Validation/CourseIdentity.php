@@ -21,10 +21,12 @@ class CourseIdentity
     /**
      * Splits a course code into its letters, number and suffix (null if it is not a valid code). A letter attached to
      * the number belongs to the number ("4398A"); only letters after a space are a separate, locked suffix ("4400 A").
+     * An elective slot's placeholder number has one run of underscores, with digits before and/or after it
+     * ("4____", "44_1"). Same rule as splitCourseCode() in public/js/entry/course-code.js.
      */
     public function split(string $code): ?array
     {
-        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_+|_+|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/D', $code, $parts)) {
+        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]*_+[0-9]*|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/D', $code, $parts)) {
             return null;
         }
 
@@ -80,7 +82,7 @@ class CourseIdentity
             if ($placeholder && (($row['entry_type'] ?? '') !== 'Elective slot'
                 || strlen($parts['number']) > 12 || $parts['suffix'] !== '')) {
                 $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. '
-                    .'Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
+                    .'Use up to 12 digits and underscores, such as ITELEC 4____ or CENGR 44_1.';
             }
             if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^[0-9][A-Za-z0-9]{0,6}$/D', $parts['number'])) {
                 $errors["rows.$index.code"] = self::NUMBER_ERROR;

@@ -1,7 +1,8 @@
 // Same rule as CourseIdentity::split(): a letter attached to the number belongs to it ("4398A");
-// only letters after a space are a separate, locked suffix ("4400 A").
+// only letters after a space are a separate, locked suffix ("4400 A"). An elective slot's placeholder number has
+// one run of underscores, with digits before and/or after it ("4____", "44_1").
 export function splitCourseCode(code) {
-    const match = /^([A-Za-z][A-Za-z ]*?)\s*([0-9]+_+|_+|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/.exec(code ?? "");
+    const match = /^([A-Za-z][A-Za-z ]*?)\s*([0-9]*_+[0-9]*|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/.exec(code ?? "");
     return match ? {prefix: match[1].trim(), number: match[2], suffix: match[3]} : null;
 }
 
@@ -18,6 +19,17 @@ export const CATALOG_NUMBER_ERROR = 'The catalog number must be 1 to 7 letters o
 export const CATALOG_NUMBER_PATTERN = '[0-9][A-Za-z0-9]{0,6}';
 export const CATALOG_NUMBER_MAX_LENGTH = 7;
 
+// An elective slot's number box: the printed number or a placeholder, e.g. 1100, 4____ or 44_1.
+export const SLOT_NUMBER_PATTERN = '[0-9]*_*[0-9]*';
+export const SLOT_NUMBER_MAX_LENGTH = 12;
+
+// Checked on every keystroke, so a number still being typed passes: an empty box, or "44_" before its last digit.
+export function catalogNumberCanBeTyped(value, slot) {
+    return slot
+        ? new RegExp(`^${SLOT_NUMBER_PATTERN}$`).test(value) && value.length <= SLOT_NUMBER_MAX_LENGTH
+        : /^(?:[0-9][A-Za-z0-9]*)?$/.test(value) && value.length <= CATALOG_NUMBER_MAX_LENGTH;
+}
+
 // `original` is the saved (or extracted) code. `locked` keeps its prefix and spaced suffix: true for subjects already
 // in an approved version (CourseIdentity::validate checks the same). An unusual original code is always kept as printed.
 export function courseCodeError(code, original = null, entryType = 'Checklist course', locked = original !== null) {
@@ -31,8 +43,8 @@ export function courseCodeError(code, original = null, entryType = 'Checklist co
         return "The existing prefix and letter suffix are locked. Only the catalog number may change.";
     }
     if (parts.number.includes('_')) {
-        return entryType === 'Elective slot' && parts.number.length <= 12 && !parts.suffix
-            ? '' : 'Placeholder codes are only for elective slots. Use up to 12 digits and trailing underscores, such as ITELEC 4____.';
+        return entryType === 'Elective slot' && parts.number.length <= SLOT_NUMBER_MAX_LENGTH && !parts.suffix
+            ? '' : 'Placeholder codes are only for elective slots. Use up to 12 digits and underscores, such as ITELEC 4____ or CENGR 44_1.';
     }
     if (!new RegExp(`^${CATALOG_NUMBER_PATTERN}$`).test(parts.number)) {
         return CATALOG_NUMBER_ERROR;

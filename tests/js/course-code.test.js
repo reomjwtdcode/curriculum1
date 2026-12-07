@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {splitCourseCode, combineCourseCode, courseCodeError, CATALOG_NUMBER_ERROR} from '../../public/js/entry/course-code.js';
+import {splitCourseCode, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR} from '../../public/js/entry/course-code.js';
 
 test('elective placeholders retain separate parts and require slot entry type', () => {
     assert.deepEqual(splitCourseCode('ITELEC 4____'), {prefix: 'ITELEC', number: '4____', suffix: ''});
@@ -11,9 +11,36 @@ test('elective placeholders retain separate parts and require slot entry type', 
         assert.match(courseCodeError('ITELEC 4____', 'ITELEC 4____', type), /only for elective slots/);
     }
     assert.match(courseCodeError('MATH 4____', 'ITELEC 4____', 'Elective slot'), /locked/);
-    for (const code of ['ITELEC 4_5', 'ITELEC 4____________', 'ITELEC 4____B']) {
+    for (const code of ['ITELEC 4____________', 'ITELEC 4____B']) {
         assert.ok(courseCodeError(code, null, 'Elective slot'));
     }
+});
+
+test('elective slots accept digits after the underscores, as in CENGR 44_1', () => {
+    assert.deepEqual(splitCourseCode('CENGR 44_1'), {prefix: 'CENGR', number: '44_1', suffix: ''});
+    assert.equal(combineCourseCode('CENGR', '44_1'), 'CENGR 44_1');
+    for (const code of ['CENGR 44_1', 'CENGR 44_4', 'ITELEC 4_5']) {
+        assert.equal(courseCodeError(code, null, 'Elective slot'), '', code);
+    }
+    // Read from a PDF, the number can still be corrected.
+    assert.equal(courseCodeError('CENGR 44_2', 'CENGR 44_1', 'Elective slot', false), '');
+    for (const type of ['Checklist course', 'Elective option']) {
+        assert.match(courseCodeError('CENGR 44_1', null, type), /only for elective slots/);
+    }
+    for (const code of ['CENGR 44_A', 'CENGR 44_1 B', 'CENGR 44_1234567890', 'CENGR 4_5_6']) {
+        assert.ok(courseCodeError(code, null, 'Elective slot'), code);
+    }
+});
+
+test('the number box lets each character of a slot code like 44_1 be typed', () => {
+    for (const value of ['', '4', '44', '44_', '44_1', '4____', '____']) {
+        assert.equal(catalogNumberCanBeTyped(value, true), true, value);
+    }
+    for (const value of ['44_A', '4_5_', '4_5_6', '_'.repeat(13)]) {
+        assert.equal(catalogNumberCanBeTyped(value, true), false, value);
+    }
+    assert.equal(catalogNumberCanBeTyped('44_1', false), false);
+    assert.equal(catalogNumberCanBeTyped('1100A', false), true);
 });
 
 test('PATHFIT accepts one to seven characters while retaining the existing prefix lock', () => {

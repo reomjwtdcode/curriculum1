@@ -1,7 +1,7 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
-import { splitCourseCode, combineCourseCode, courseCodeError, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH } from "./course-code.js";
+import { splitCourseCode, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH, SLOT_NUMBER_PATTERN, SLOT_NUMBER_MAX_LENGTH } from "./course-code.js";
 import { restoredCollege, selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear, notesForSave } from "./editor-sections.js";
@@ -305,14 +305,14 @@ export function initializeEntry() {
     function validateCourseCode(node, row) {
         const numberInput = node.querySelector('[data-code-part="number"]');
         const slot = row.entry_type === 'Elective slot';
-        numberInput.pattern = slot ? '(?:[0-9]+_*|_+)' : CATALOG_NUMBER_PATTERN;
+        numberInput.pattern = slot ? SLOT_NUMBER_PATTERN : CATALOG_NUMBER_PATTERN;
         numberInput.minLength = 1;
-        numberInput.maxLength = slot ? 12 : CATALOG_NUMBER_MAX_LENGTH;
+        numberInput.maxLength = slot ? SLOT_NUMBER_MAX_LENGTH : CATALOG_NUMBER_MAX_LENGTH;
         numberInput.inputMode = 'text';
         node.querySelector('[data-code-number-label]').textContent = slot ? 'Catalog number / placeholder' : 'Catalog number';
         // Only elective slots get a standing hint; a wrong catalog number shows its rule as an error below.
         const hint = node.querySelector('[data-code-number-hint]');
-        hint.textContent = slot ? 'Use the printed number or placeholder, e.g. 4____. Each slot remains a separate entry.' : '';
+        hint.textContent = slot ? 'Use the printed number or placeholder, e.g. 4____ or 44_1. Each slot remains a separate entry.' : '';
         hint.hidden = !slot;
         const error = node.querySelector("[data-code-error]");
         error.id = `row-${node.dataset.index}-code-format`;
@@ -668,16 +668,14 @@ export function initializeEntry() {
             const node = input.closest("[data-row]");
             const index = Number(node.dataset.index);
             const slot = rows[index].entry_type === 'Elective slot';
-            // Checked on every keystroke, so an empty box is allowed; the first character must be a digit.
-            const numberPattern = slot ? /^[0-9]*_*$/ : /^(?:[0-9][A-Za-z0-9]*)?$/;
             const valid = input.dataset.codePart === "number"
-                ? numberPattern.test(input.value) && input.value.length <= (slot ? 12 : CATALOG_NUMBER_MAX_LENGTH)
+                ? catalogNumberCanBeTyped(input.value, slot)
                 : /^[A-Za-z ]*$/.test(input.value);
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
-                    : input.dataset.codePart === "number" ? (slot ? "Use up to 12 digits and trailing underscores for a slot placeholder." : CATALOG_NUMBER_ERROR) : "Use letters and spaces only for the prefix.";
+                    : input.dataset.codePart === "number" ? (slot ? "Use up to 12 digits and underscores for a slot placeholder, e.g. 4____ or 44_1." : CATALOG_NUMBER_ERROR) : "Use letters and spaces only for the prefix.";
                 error.hidden = false;
                 return;
             }

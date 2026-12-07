@@ -32,6 +32,37 @@ class CourseIdentityTest extends TestCase
         $service->validate([[...$rows[0], 'code' => 'MATH 4____']], $original, 'slots');
     }
 
+    public function test_elective_slots_accept_digits_after_the_underscores_as_in_cengr_44_1(): void
+    {
+        $service = app(CourseIdentity::class);
+        $slots = [
+            ['code' => 'CENGR 44_1', 'title' => 'PCS 1', 'entry_type' => 'Elective slot'],
+            ['code' => 'CENGR 44_4', 'title' => 'PCS 4', 'entry_type' => 'Elective slot'],
+        ];
+        $this->assertSame(['prefix' => 'CENGR', 'number' => '44_1', 'suffix' => ''], $service->split('CENGR 44_1'));
+        $this->assertSame($slots, $service->validate($slots));
+        // Read from a PDF, the number can still be corrected; the prefix stays locked once approved.
+        $rows = $service->editorRows('cengr', $slots);
+        $this->assertSame('CENGR 44_2', $service->validate([[...$rows[0], 'code' => 'CENGR 44_2']], $slots, 'cengr', lockedIndexes: [])[0]['code']);
+        foreach ([
+            [[...$slots[0], 'entry_type' => 'Checklist course'], 'only for elective slots'],
+            [[...$slots[0], 'entry_type' => 'Elective option'], 'only for elective slots'],
+            [[...$slots[0], 'code' => 'CENGR 44_A'], 'only for elective slots'],
+            [[...$slots[0], 'code' => 'CENGR 44_1 B'], 'only for elective slots'],
+            [[...$slots[0], 'code' => 'CENGR 44_1234567890'], 'only for elective slots'],
+            [[...$slots[0], 'code' => 'CENGR 4_5_6'], 'alphabetic prefix'],
+        ] as [$row, $message]) {
+            try {
+                $service->validate([$row]);
+                $this->fail('An invalid slot code was accepted: '.$row['code'].' ('.$row['entry_type'].')');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString($message, $exception->errors()['rows.0.code'][0]);
+            }
+        }
+        $this->expectException(ValidationException::class);
+        $service->validate([[...$rows[0], 'code' => 'MATH 44_1']], $slots, 'cengr');
+    }
+
     public function test_pathfit_accepts_one_to_seven_characters_without_unlocking_prefixes(): void
     {
         $service = app(CourseIdentity::class);
