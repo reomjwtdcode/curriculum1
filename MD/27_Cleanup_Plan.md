@@ -914,6 +914,17 @@ WHERE curriculum_id IN (SELECT curriculum_id FROM curriculum_publications
 - Each curriculum got one "Edits saved" change-log line by "Data cleanup (Dec 6, 2026)".
 - Result: all 41 live curricula pass today's unit rules; status, versions and the 4 usable curricula are unchanged.
 
+**All Draft curricula approved (local only)** (same day, approved by the developer, for testing the LMS pull). Backup
+first: `storage/app/backups/2026-12-06-before-approve-all/`. A one-off script ran each through `ApprovalService` (the
+same checks, change-log lines and CAIS copy as the buttons): submitted by the local Department Chair (given every
+program for the run, then put back to its IT department), approved "by OLOI and CHED" by the local OLOI Approver, with
+CHED noted on **August 9, 2024** for all (the developer's date).
+- 35 approved, 0 failed: 19 imported curricula and 16 proposals (now official versions, copied into CAIS with their
+  majors). Not approved: the old Draft v1 of BSIT and of Entrepreneurship, whose v2 was already approved.
+- Result: 39 of 41 live curricula are Approved and usable (`curriculum_versions.status = 1`); 17 version rows carry
+  a major. "Students without a major" lists Biology, BSBA, BS Math, BSEd and BTLEd, none chosen yet.
+- The cloud test server is unchanged (it also lacks the Dec 6 major migration).
+
 **Not changed, for a later decision:** BS Civil Engineering has no curriculum. 16 rows in newer imports (BTLEd HE and
 AFA, BPEd, BSABE, BSEd Math) print a total that differs from lecture + laboratory.
 
