@@ -469,50 +469,6 @@ class CurriculumPublicationTest extends TestCase
         }
     }
 
-    public function test_approved_program_accepts_a_no_major_no_electives_curriculum_and_requires_separate_review(): void
-    {
-        $chair = auth()->user();
-        $oloi = \App\Models\User::factory()->create();
-        $oloi->assignRole('OLOI Approver');
-        Schema::table('tbl_course', function (Blueprint $table) {
-            $table->string('course_name')->nullable();
-            $table->string('course_desc')->nullable();
-        });
-        DB::table('tbl_course')->where('course_id', 10)->update([
-            'course_name' => 'BSAS', 'course_desc' => 'Bachelor of Science in Agricultural Systems',
-        ]);
-        config(['curriculum_publication.colleges' => ['agriculture' => 1]]);
-        $this->post('/curricula/programs', ['college' => 'agriculture', 'name' => 'Bachelor of Science in Agricultural Systems'])->assertRedirect();
-        $program = \App\Models\Curriculum\RequestedProgram::firstOrFail();
-        $url = '/curricula/programs/'.$program->id.'/review';
-        $this->post($url, ['action' => 'submit', 'confirmed' => true, 'revision' => 1])->assertRedirect();
-        $this->actingAs($oloi)->post($url, ['action' => 'approve', 'confirmed' => true, 'revision' => 1, 'course_id' => 10])->assertRedirect();
-        $this->assertSame(0, Curriculum::count());
-        $this->actingAs($chair)->withCredentials();
-        $page = $this->get('/curricula/create')->assertOk();
-        $this->withCookie(config('session.cookie'), session()->getId());
-        $body = [
-            'draftToken' => $page->viewData('draftToken'), 'program' => $program->programKey(), 'major' => '',
-            'title' => 'New program checklist', 'effectiveYear' => '', 'sourceReference' => '', 'reviewed' => true,
-            'programOutcomes' => $this->outcomes(),
-            'programObjectives' => $this->objectives(),
-            'rows' => [['code' => 'AGRI 1100', 'title' => 'Agricultural Systems', 'units' => '3',
-                'lecture_units' => '3', 'laboratory_units' => '0', 'prerequisites' => 'None',
-                'year_level' => 1, 'semester' => 1, 'entry_type' => 'Checklist course',
-                'elective_group' => '', 'source_page' => null]],
-        ];
-        $id = $this->postJson('/curricula/manual', $body)->assertOk()->json('data.id');
-        $this->assertSame(0, Curriculum::count());
-        $this->get('/?curriculum='.$id)->assertOk()->assertSee('New program checklist');
-        $this->postJson('/curricula/'.$id.'/approval', ['action' => 'submit', 'confirmed' => true])->assertRedirect();
-        $this->actingAs($oloi)->postJson('/curricula/'.$id.'/approval', ['action' => 'approve', 'ched_noted_on' => '2026-11-20', 'confirmed' => true])->assertRedirect();
-        $this->assertSame(1, Curriculum::count());
-        $this->assertSame(1, CurriculumVersion::first()->version_number);
-        $this->assertNull(CurriculumPublication::first()->major_id);
-        $this->assertSame('AGRI 1100', Subject::where('curriculum_id', Curriculum::first()->id)->value('code'));
-        $this->assertSame(900, DB::table('tbl_class_schedule')->value('subject_code'));
-    }
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -1312,7 +1268,7 @@ class CurriculumPublicationTest extends TestCase
         $url = '/curricula/'.$id.'/approval';
         $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'return-draft'])
             ->assertUnprocessable()->assertJsonValidationErrors('remarks');
-        // The old single "return" is no longer a curriculum action (program requests still use it).
+        // The old single "return" is no longer an action.
         $this->postJson($url, ['confirmed' => true, 'action' => 'return', 'remarks' => 'Old button.'])
             ->assertUnprocessable()->assertJsonValidationErrors('action');
 

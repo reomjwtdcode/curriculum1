@@ -22,9 +22,6 @@ try {
     } else if (screen === "approval") {
         const { initializeApprovalPage } = await import(`${moduleBase}/approval/approval-page.js`);
         initializeApprovalPage();
-    } else if (screen === "programs") {
-        const { initializePrograms } = await import(`${moduleBase}/programs/program-page.js`);
-        initializePrograms();
     } else if (screen === "access") {
         const { initializeAccess } = await import(`${moduleBase}/access/access-page.js`);
         initializeAccess();

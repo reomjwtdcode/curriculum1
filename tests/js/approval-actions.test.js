@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeApprovalActions} from '../../public/js/approval/approval-actions.js';
 
-// chedDate: undefined = the form has no CHED date field (program requests); a string = the field's value.
+// chedDate: undefined = the form has no CHED date field; a string = the field's value.
 function fixture(action, {chedDate} = {}) {
     const handlers = {};
     const windowHandlers = {};
@@ -12,8 +12,8 @@ function fixture(action, {chedDate} = {}) {
     const chedField = chedDate === undefined ? null
         : {value: chedDate, focus() { this.focused = true; }, setAttribute(name, value) { this[name] = value; }};
     const chedError = {hidden: true, textContent: ''};
-    // Curricula: approve-oloi, approve, return-draft, return-ched. Program requests: approve, return.
-    const buttons = (action === 'submit' ? ['submit'] : ['approve-oloi', 'approve', 'return-draft', 'return-ched', 'return'])
+    // OLOI's buttons: approve-oloi, approve, return-draft, return-ched.
+    const buttons = (action === 'submit' ? ['submit'] : ['approve-oloi', 'approve', 'return-draft', 'return-ched'])
         .map(value => ({name: action === 'submit' ? '' : 'action', value: action === 'submit' ? '' : value,
             disabled: false, dataset: {}, textContent: value, isConnected: true,
             focus() { this.focused = true; }}));
@@ -82,13 +82,11 @@ test('centered confirmation cancels safely and submits the selected action once 
     const originalFormElement = globalThis.HTMLFormElement;
     try {
         const cases = [
-            ['submit', false, /submit/i], ['approve-oloi', false, /send to CHED/], ['approve', false, /OLOI and CHED/],
-            ['return-draft', false, /draft corrections/], ['return-ched', false, /accordance with CHED/],
-            ['submit', true, /submit program/i], ['approve', true, /approve program/i], ['return', true, /return program/i],
+            ['submit', /submit/i], ['approve-oloi', /send to CHED/], ['approve', /OLOI and CHED/],
+            ['return-draft', /draft corrections/], ['return-ched', /accordance with CHED/],
         ];
-        for (const [action, program, title] of cases) {
+        for (const [action, title] of cases) {
             const state = fixture(action);
-            if (program) state.form.dataset.programRequest = 'true';
             const before = JSON.stringify(state.form.dataset);
             const cancelled = state.submit();
             assert.equal(state.dialog.open, true);
@@ -96,7 +94,6 @@ test('centered confirmation cancels safely and submits the selected action once 
             assert.equal(document.body.style.overflow, 'hidden');
             assert.match(state.fields['[data-confirm-curriculum]'].textContent, /BSFT_2024/);
             assert.match(state.fields['#confirmation-title'].textContent, title);
-            if (program) assert.match(state.fields['#confirmation-title'].textContent, /program/);
             state.click('[data-confirm-cancel]');
             assert.equal(await cancelled, true);
             assert.equal(state.dialog.open, false);
@@ -146,9 +143,8 @@ test('every return requires remarks before opening the confirmation dialog', asy
     const originalWindow = globalThis.window;
     const originalFormElement = globalThis.HTMLFormElement;
     try {
-        for (const action of ['return-draft', 'return-ched', 'return']) {
+        for (const action of ['return-draft', 'return-ched']) {
             const state = fixture(action);
-            if (action === 'return') state.form.dataset.programRequest = 'true';
             state.remarks.value = '';
             assert.equal(await state.submit(), true);
             assert.equal(state.dialog.openCount, 0);
@@ -197,25 +193,6 @@ test('approve without a CHED date shows the error and does not confirm', async (
             other.click('[data-confirm-cancel]');
             await pending;
         }
-    } finally {
-        globalThis.document = originalDocument;
-        globalThis.window = originalWindow;
-        globalThis.HTMLFormElement = originalFormElement;
-    }
-});
-
-test('program request approve has no date field and still confirms', async () => {
-    const originalDocument = globalThis.document;
-    const originalWindow = globalThis.window;
-    const originalFormElement = globalThis.HTMLFormElement;
-    try {
-        const state = fixture('approve');
-        state.form.dataset.programRequest = 'true';
-        const pending = state.submit();
-        assert.equal(state.dialog.openCount, 1);
-        assert.match(state.fields['#confirmation-title'].textContent, /approve program/i);
-        state.click('[data-confirm-cancel]');
-        await pending;
     } finally {
         globalThis.document = originalDocument;
         globalThis.window = originalWindow;

@@ -38,8 +38,8 @@ final class Roles
 
     /** One sentence per role, shown on the Manage access page (role guide and the help line under the role field). */
     public const DESCRIPTIONS = [
-        self::SUPER_ADMIN => 'Manages users and their roles, sets version numbers, deletes curricula and picks the major '
-            .'that students without a major follow. Can also do everything the OAD Admin and the OLOI Approver can.',
+        self::SUPER_ADMIN => 'Manages users and their roles, sets version numbers and deletes curricula. '
+            .'Can also do everything the OAD Admin and the OLOI Approver can.',
         self::OAD_ADMIN => 'Views every curriculum, enters the BOR Resolution No. and form code, manages review remarks '
             .'and downloads the PDFs.',
         self::OLOI_APPROVER => 'Views every curriculum, approves or returns submissions with remarks, records CHED\'s '

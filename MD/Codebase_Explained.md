@@ -42,7 +42,7 @@ Five kinds of users (called **roles**) use it (split on Nov 25, 2026; details in
 | **OLOI Approver** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, with the date CHED noted the contents, because CHED does not use the app. Sees every curriculum and downloads every PDF. |
 | **OLOI Viewer** | Sees every curriculum, its review history and change log. Downloads nothing and decides nothing. |
 | **OAD Admin** (OAD = Office of Admissions) | Resets reviews, enters the details printed on the PDFs (BOR Resolution No. from Waiting for CHED on, the OAD Checklist form code, and corrections to the CHED date), downloads every PDF. |
-| **Super Admin** | Decides who has access (Manage access), fixes version numbers, deletes curricula, picks the major that students without a major follow (Students without a major), and can also do everything the OAD Admin and the OLOI Approver do. Never edits curriculum content. |
+| **Super Admin** | Decides who has access (Manage access), fixes version numbers, deletes curricula, and can also do everything the OAD Admin and the OLOI Approver do. Never edits curriculum content. |
 
 ## 2. The life of a curriculum
 
@@ -90,10 +90,10 @@ Two things that often confuse people:
 
 - **Approved means usable (since Dec 6, 2026).** When OLOI records approval by OLOI and CHED, the version becomes
   usable in CAIS (`curriculum_versions.status = 1`). Earlier approved versions stay usable, so students already on them
-  keep them; CAIS treats the highest `tbl_curriculum.id` with status 1 per program **and major** as the current one
-  (since Dec 6, 2026; `Catalog/EffectiveCurricula`). Students without a major follow the major the Super Admin picked
-  on "Students without a major" (`Catalog/UndecidedMajors`). Waiting for CHED is not usable, and Reset to Draft and
-  Delete set the status back to 0.
+  keep them; the catalog marks the highest `tbl_curriculum.id` with status 1 per program **and major** as the current
+  one (since Dec 6, 2026; `Catalog/EffectiveCurricula`). CAIS picks each student's curriculum itself, from the year in
+  the student's ID number (Dec 8, 2026; `docs/curriculum-erd.md`). Waiting for CHED is not usable, and Reset to Draft
+  and Delete set the status back to 0.
 - **Removing does not delete.** "Remove" fills in a `removed_at` date and hides the curriculum. The rows stay in the
   database, so nothing is lost.
 
@@ -123,11 +123,9 @@ Most of the code is named after these words. Learn the first table; look up the 
 | **Official version** | A version that counts when numbering ("what is the latest?"): approved, or approved and later reset to draft by Admin (it keeps its number). | `ApprovalStatus::isOfficialVersion()`, `CurriculumPublication::officialVersions()` |
 | **Return reason** | Why OLOI sent a curriculum back: `draft_corrections` or `ched_corrections`. | `ApprovalStatus::RETURN_REASONS` |
 | **Active** | A version CAIS may use (`curriculum_versions.status = 1`). Set when OLOI records approval by OLOI and CHED (`ApprovalService`, since Dec 6, 2026); earlier versions stay active. Reset to Draft and Delete set it back to `0`. The current one is the newest active curriculum per program and major (`curriculum_versions.major_id`, `Catalog/EffectiveCurricula`). | table `curriculum_versions` |
-| **Undecided major** | Per program, the major whose curriculum students without a major follow until they choose (Super Admin, "Students without a major"). | table `curriculum_undecided_majors`; `Catalog/UndecidedMajors` |
 | **Removed** | Hidden, but kept. To ask only for visible rows, add `->notRemoved()` to a query. | column `removed_at`; `Models/Cais/Concerns/CanBeRemoved` |
 | **Subject row types** | Each row's `entry_type` is **Checklist course** (a normal subject), **Elective slot** (a placeholder like `ITELEC 4___`) or **Elective option** (one of the choices for a slot; does not count toward unit totals). | inside `subjects` |
 | **Working draft** | A half-finished **new typed-in** entry form saved with **Save unfinished draft**, so the Chair can continue later. Not a proposal yet. (From a PDF import or a revision, the same button saves an unfinished *proposal* instead.) | table `curriculum_working_drafts`, class `Models/Curriculum/WorkingDraft` |
-| **Program request** | A Chair asking for a new program that is not in the manifest yet; OLOI reviews it. Once approved, it belongs to its **owning department** (the requesting chair's, changeable by the Super Admin). | table `curriculum_program_requests`, class `Models/Curriculum/RequestedProgram` |
 | **Mapping** | Which real CAIS program number (`course_id`) and major number (`major_id`) a manifest program belongs to. | `config/curriculum_publication.php`, `Reference/ProgramMappings` |
 | **CAIS host tables** | The university system's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`). This app writes to them **only** when a curriculum is approved. | `Models/Cais/` |
 | **Program of Study** | The CLSU-template PDF of the semester tables, in two versions: **For Submission to CHED** (the Contents Noted checklist, Waiting for CHED, with the Chair's semester comments in NOTE rows) and the **Final Version** (approved, with the date CHED noted the contents). | `Export/ProgramOfStudyPdf`, `Export/ProgramOfStudyVersion` |
@@ -432,7 +430,6 @@ if (screen === "explorer") {
 | `explorer` | `catalog/catalog-page.js` (the main page) |
 | `entry` | `entry/entry-page.js` (the editor) |
 | `approval` | `approval/approval-page.js` |
-| `programs` | `programs/program-page.js` |
 | `access` | `access/access-page.js` |
 | `static` | none (read-only pages such as the change log, the login page and Change password) |
 
@@ -497,8 +494,8 @@ The app talks to **two database connections**:
 
 | Connection | What is on it | Migrations folder |
 |---|---|---|
-| The module's own, **SQLite** (`database/curriculum-access.sqlite`; `curriculum_access.connection`) | Users (with the login fields, `MD/32`), roles and permissions, program assignments, working drafts, program requests, majors | `database/migrations/` |
-| **CAIS**, the university system, **MySQL** (database `admissions`; `curriculum.connection`) | Proposals, publications, OAD details, change log, semester comments, **and** the university's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`, `curriculum_versions`), plus `curriculum_undecided_majors` (Dec 6, 2026) | `database/migrations/cais/` |
+| The module's own, **SQLite** (`database/curriculum-access.sqlite`; `curriculum_access.connection`) | Users (with the login fields, `MD/32`), roles and permissions, program assignments, working drafts | `database/migrations/` |
+| **CAIS**, the university system, **MySQL** (database `admissions`; `curriculum.connection`) | Proposals, publications, OAD details, change log, semester comments, **and** the university's own tables (`tbl_curriculum`, `tbl_subjects`, `tbl_course`, `tbl_major`, `curriculum_versions`) | `database/migrations/cais/` |
 
 Models on the CAIS connection extend `CaisModel`, which picks the right connection by itself.
 
@@ -624,10 +621,8 @@ public function canEdit(?User $user, CurriculumRecord|array $record): bool
 ```
 
 **Which programs belong to a Chair?** `AccessScope::assigned()`. A department chair gets every program of their
-department (read live from the manifest), plus approved requested programs their department owns
-(`curriculum_program_requests.department_key`). Other chairs get the list an Admin gave them
-(`curriculum_program_assignments`), plus approved requested programs in those colleges.
-Details: `MD/19_Department_Program_Relationships.md`.
+department (read live from the manifest). Other chairs get the list an Admin gave them
+(`curriculum_program_assignments`). Details: `MD/19_Department_Program_Relationships.md`.
 
 **Policy and Gates** are Laravel's standard ways to ask "is this allowed?". Here they all just forward to
 `AccessScope`, so there is still one rule:
@@ -986,7 +981,7 @@ app/
     Resources/Curriculum/    ModuleResponse: the JSON reply shape
   Models/
     Cais/                    Tables on the CAIS connection (tbl_* host tables, proposals, publications, OAD details, change log)
-    Curriculum/              The module's own tables (assignments, program requests, majors, working drafts)
+    Curriculum/              The module's own tables (assignments, working drafts)
   Policies/                  CurriculumPolicy: forwards to AccessScope
   Providers/                 Start-up settings: Gates, rate limits, pagination (AppServiceProvider); Policy registration (AuthServiceProvider)
   Services/Curriculum/
@@ -999,7 +994,7 @@ app/
     Export/                  The PDFs (Program of Study, OAD Checklist, change log)
     Import/                  Manual entry, PDF import, live preview
     Publication/             Writing an approved curriculum into the CAIS tables (Publisher); OAD details
-    Reference/               Programs, majors, mappings, program requests
+    Reference/               Programs, majors, mappings
     Revision/                Editing approved curricula, version numbers, removal
     Validation/              Shared content rules (rows, units, prerequisites, outcomes, curriculum map, IDs)
   View/Components/           Classes behind some Blade components (Curriculum/Scripts, Ui/Forms/SearchableSelect)

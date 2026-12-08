@@ -21,7 +21,6 @@ class LocalReferenceSeeder
             throw ValidationException::withMessages(['environment' => 'Reference bootstrap is local/testing only.']);
         }
         $reference = $this->manifest->reference();
-        $reference['programs'] = array_values(array_filter($reference['programs'], fn ($entry) => ! isset($entry['program_request_id'])));
         $programs = collect($reference['programs'])->unique('base_program_id');
         $policy = config('curriculum_reference');
         if (! empty($policy['local_type_placeholder'])) {

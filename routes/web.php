@@ -13,12 +13,10 @@ use App\Http\Controllers\Curriculum\Shared\ChangeLogController;
 use App\Http\Controllers\Curriculum\Shared\DraftController;
 use App\Http\Controllers\Curriculum\Shared\EntryPreviewController;
 use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
-use App\Http\Controllers\Curriculum\Shared\ProgramController;
 use App\Http\Controllers\Curriculum\Shared\RevisionController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccessController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccountController;
 use App\Http\Controllers\Curriculum\SuperAdmin\RemovalController;
-use App\Http\Controllers\Curriculum\SuperAdmin\UndecidedMajorController;
 use App\Http\Controllers\Curriculum\SuperAdmin\VersionController;
 use App\Http\Middleware\CurriculumAuthenticated;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -72,13 +70,6 @@ Route::middleware([CurriculumAuthenticated::class, OwnLoginSession::class, Ensur
                 });
             });
 
-            // Super Admin: the major each program's students without a major follow (EffectiveCurricula, step 3).
-            Route::middleware('can:curricula.manage-version')->group(function () {
-                Route::get('/undecided-majors', [UndecidedMajorController::class, 'index'])->name('undecided-majors');
-                Route::put('/undecided-majors/{course}', [UndecidedMajorController::class, 'update'])
-                    ->whereNumber('course')->middleware('throttle:curriculum-save')->name('undecided-majors.update');
-            });
-
             // Admin tools on one curriculum: review management and OAD details (OAD Admin), version and removal
             // (Super Admin only).
             Route::middleware('throttle:curriculum-save')->group(function () {
@@ -105,29 +96,13 @@ Route::middleware([CurriculumAuthenticated::class, OwnLoginSession::class, Ensur
             // Change log of a curriculum (who may see it is checked per record in AccessScope::canViewChangeLog).
             Route::get('/{curriculum}/change-log', [ChangeLogController::class, 'index'])->name('change-log');
 
-            // Program requests: list, view and review.
-            Route::get('/programs', [ProgramController::class, 'index'])->name('programs');
-            Route::get('/programs/{program}', [ProgramController::class, 'show'])->whereUuid('program')->name('programs.show');
-            Route::post('/programs/{program}/review', [ProgramController::class, 'transition'])
-                ->whereUuid('program')->middleware('throttle:curriculum-save')->name('programs.review');
-            // The Super Admin sets which department owns a requested program (its chairs get the program).
-            Route::put('/programs/{program}/department', [ProgramController::class, 'department'])
-                ->whereUuid('program')->middleware(['can:curricula.manage-access', 'throttle:curriculum-save'])
-                ->name('programs.department');
-
             // Approval: the OLOI Approver's queue, the Chair's status page, and the submit/approve/return buttons.
             Route::get('/approvals', [ApprovalQueueController::class, 'index'])->middleware('can:curricula.approve')->name('approvals');
             Route::get('/approval-status', [ApprovalStatusController::class, 'index'])->middleware('can:curricula.view-assigned')->name('approval-status');
             Route::post('/{curriculum}/approval', [ApprovalActionController::class, 'store'])->middleware('throttle:curriculum-save')->name('approval');
 
-            // Creating and editing curricula and program requests.
+            // Creating and editing curricula.
             Route::middleware('can:import-curricula')->group(function () {
-                Route::get('/programs/create', [ProgramController::class, 'show'])->middleware('can:curricula.create')->name('programs.create');
-                Route::post('/programs', [ProgramController::class, 'save'])
-                    ->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('programs.store');
-                Route::put('/programs/{program}', [ProgramController::class, 'save'])
-                    ->whereUuid('program')->middleware(['can:curricula.create', 'throttle:curriculum-save'])->name('programs.update');
-
                 // Unfinished drafts.
                 Route::get('/drafts', [DraftController::class, 'index'])->middleware('can:manage-curriculum-drafts')->name('drafts');
                 Route::post('/drafts', [DraftController::class, 'store'])

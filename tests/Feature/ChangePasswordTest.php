@@ -22,7 +22,7 @@ class ChangePasswordTest extends TestCase
     {
         $user = $this->account(Roles::OAD_ADMIN, attributes: ['must_change_password' => true]);
         $this->actingAs($user)->get('/')->assertRedirect('/account/password');
-        $this->getJson('/curricula/programs')->assertForbidden()
+        $this->getJson('/')->assertForbidden()
             ->assertJsonFragment(['message' => 'Choose your own password to continue.']);
         $this->get('/account/password')->assertOk()->assertSeeText('Choose your own password to continue.');
         $this->put('/account/password', ['current_password' => 'correct-horse-9', 'password' => 'my-own-pass-1',
@@ -63,7 +63,7 @@ class ChangePasswordTest extends TestCase
         $user = $this->account(Roles::OAD_ADMIN);
         $oldHash = $user->password;
         $user->forceFill(['password' => Hash::make('changed-elsewhere-1')])->save();
-        $this->actingAs($user)->withSession(['password_hash_web' => $oldHash])->getJson('/curricula/programs')
+        $this->actingAs($user)->withSession(['password_hash_web' => $oldHash])->getJson('/')
             ->assertUnauthorized()->assertJsonFragment(['message' => 'Sign in to access the curriculum module.']);
     }
 

@@ -12,8 +12,6 @@ namespace App\Services\Curriculum\Approval;
  *                                return-draft or return-ched → returned (remarks required, reason kept)
  *   - OLOI, from awaiting_ched:  approve → approved;  return-ched → returned
  *   (ApprovalService::DECISIONS holds these moves.)
- *
- * Program requests use only draft, submitted, returned and approved, with a plain approve/return.
  */
 final class ApprovalStatus
 {

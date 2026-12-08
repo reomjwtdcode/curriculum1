@@ -122,7 +122,7 @@ class Publisher
                 'approved_date' => ApprovalStatus::of($record) === ApprovalStatus::APPROVED ? now()->toDateString() : null,
             ]);
             CurriculumVersion::query()->create([
-                // The major lets CAIS pick the newest usable curriculum per program and major (EffectiveCurricula).
+                // CAIS picks a student's curriculum by program, major and effective year (docs/curriculum-erd.md).
                 'curriculum_id' => $curriculum->id, 'course_id' => $plan->courseId, 'major_id' => $plan->majorId,
                 'effective_year' => $record['effective_year'] ?? null, 'version_number' => $record['version'], 'status' => 0,
             ]);

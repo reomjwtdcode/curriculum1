@@ -2,7 +2,6 @@
 
 namespace App\Services\Curriculum\Reference;
 
-use App\Models\Curriculum\RequestedProgram;
 use App\Services\Curriculum\Access\AccessScope;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Validator;
@@ -136,7 +135,7 @@ class ProgramManifest
         ];
     }
 
-    /** Every program and major from the manifest and approved program requests. */
+    /** Every program and major from the manifest. */
     public function inventoryPrograms(): array
     {
         return $this->inventoryReference()['programs'];
@@ -154,29 +153,8 @@ class ProgramManifest
                 $ids[] = $entry['base_program_id'];
             }
         }
-        array_push($reference['programs'], ...$this->requestedProgramEntries());
 
         return $reference;
-    }
-
-    /**
-     * Program-list entries of approved program requests, ordered by name. Each entry's `departments` holds its owning
-     * department (role `primary`), or nothing when none is set or the department is not in the inventory.
-     */
-    public function requestedProgramEntries(): array
-    {
-        $model = new RequestedProgram();
-        if (! $model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())) {
-            return [];
-        }
-        $departments = collect($this->inventoryReference()['departments'])->keyBy('id');
-        $entries = [];
-        foreach ($model->newQuery()->with('majors')->approved()->orderBy('name')->get() as $program) {
-            $department = $departments->get($program->department_key ?? '');
-            array_push($entries, ...$program->referenceEntries($department ? [[...$department, 'role' => 'primary']] : []));
-        }
-
-        return $entries;
     }
 
     /** Program/major choices for the entry dropdowns: a chair sees only their assigned programs. */

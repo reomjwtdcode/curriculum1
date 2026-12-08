@@ -2,17 +2,6 @@ import { loading, feedback } from "../shared/http.js";
 import { confirmAction, cancelConfirmation } from '../shared/confirmation-dialog.js';
 
 function confirmationMessage(form, action) {
-    if (form.dataset.programRequest === 'true') {
-        const options = {
-            submit: {title: 'Submit program to OLOI?', label: 'Submit program',
-                message: 'Send the saved program details for review. Editing will be locked while it is For Approval.'},
-            approve: {title: 'Approve program?', label: 'Approve program',
-                message: 'Make this program available for curriculum entry using the confirmed CAIS mapping. Each curriculum will need its own review.'},
-            return: {title: 'Return program for corrections?', label: 'Return for corrections',
-                message: 'Share your remarks with the Chair. Saved corrections are required before resubmission.'},
-        }[action];
-        return options ? {...options, action, curriculum: form.dataset.curriculumLabel} : null;
-    }
     // OLOI's actions match ApprovalService::DECISIONS. CHED is not a user: OLOI records CHED's decision.
     const returnMessage = 'Your remarks will be shared with the Department Chair. They must save corrections before submitting again.';
     const options = {
@@ -55,7 +44,7 @@ export function initializeApprovalActions() {
             ? event.submitter.value : form.querySelector('input[name="action"]')?.value;
         const remarks = form.querySelector('[name="remarks"]');
         const error = form.querySelector("[data-approval-remarks-error]");
-        // "return" is a program request; "return-draft" and "return-ched" are curricula. All need remarks.
+        // Both returns ("return-draft" and "return-ched") need remarks.
         if (action?.startsWith("return") && !remarks.value.trim()) {
             event.preventDefault();
             error.textContent = "Enter remarks explaining the corrections needed before returning this curriculum.";
@@ -64,7 +53,7 @@ export function initializeApprovalActions() {
             remarks.focus();
             return;
         }
-        // Recording CHED's approval needs the date CHED noted the contents. Program requests have no such field.
+        // Recording CHED's approval needs the date CHED noted the contents (a form without the field skips this).
         const chedDate = form.querySelector('[name="ched_noted_on"]');
         if (action === "approve" && chedDate && !chedDate.value) {
             const chedError = form.querySelector("[data-approval-ched-error]");

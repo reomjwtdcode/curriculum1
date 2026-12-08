@@ -3,14 +3,12 @@
 namespace Tests\Feature;
 
 use App\Data\Curriculum\CurriculumRecord;
-use App\Models\Curriculum\RequestedProgram;
 use App\Models\User;
 use App\Services\Curriculum\Access\AccessManager;
 use App\Services\Curriculum\Access\AccessScope;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Import\ImportStore;
 use App\Services\Curriculum\Reference\ProgramManifest;
-use App\Services\Curriculum\Reference\ProgramRequestService;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -62,30 +60,6 @@ class CurriculumChairScopeTest extends TestCase
         $this->get('/curricula/approval-status?status=')->assertOk()->assertSee($id);
         $this->get('/curricula/approval-status?status=submitted')->assertOk()->assertSee($id);
         $this->assertContains(self::NEW_PROGRAM, app(AccessScope::class)->programKeys($this->chair));
-    }
-
-    public function test_department_chair_sees_their_own_program_request_and_its_curricula(): void
-    {
-        $requestedProgram = RequestedProgram::create([
-            'id' => (string) Str::uuid(), 'user_id' => $this->chair->id, 'college_key' => 'agriculture',
-            'name' => 'Bachelor of Science in Scope Test Requested Program', 'identity_hash' => hash('sha256', 'scope-test-request'),
-            'status' => 'approved', 'edit_count' => 1, 'history' => [], 'course_id' => 1001, 'mapping_database' => ':memory:',
-        ]);
-        // The request belongs to the requesting chair's department (answered Nov 23, 2026).
-        $requestedProgram->forceFill(['department_key' => self::DEPARTMENT])->save();
-        $this->actingAs($this->chair);
-        $scope = app(AccessScope::class);
-        $requests = app(ProgramRequestService::class);
-
-        // The chair can still open the program request they created (scope = their department's college).
-        $this->assertSame(['agriculture'], $requests->colleges($this->chair));
-        $this->assertTrue($requests->canView($this->chair, $requestedProgram));
-        $this->get('/curricula/programs/'.$requestedProgram->id)->assertOk();
-
-        $this->assertTrue($scope->assigned($this->chair, $requestedProgram->programKey()));
-        $this->assertTrue($scope->canCreate($this->chair, $requestedProgram->programKey()));
-        // The catalog rule and the Approval Status list must agree.
-        $this->assertContains($requestedProgram->programKey(), $scope->programKeys($this->chair));
     }
 
     public function test_department_chair_explorer_has_no_college_or_department_filters(): void

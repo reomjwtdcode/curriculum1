@@ -651,9 +651,6 @@ html:has([data-stepper-ready]) { scroll-padding-bottom: 6rem; }
     .request-record { display: grid; overflow: hidden; }
     .request-record-content { min-width: 0; padding: 1.5rem; }
     .request-record-content h2 { font-size: 1.125rem; line-height: 1.5; overflow-wrap: anywhere; }
-    .program-request-metadata { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-workspace-line); font-size: 0.875rem; }
-    .program-request-metadata dt { color: var(--color-muted); font-size: 0.75rem; }
-    .program-request-metadata dd { margin-top: 0.25rem; color: var(--color-ink); overflow-wrap: anywhere; }
     .approval-history { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--color-workspace-line); }
     .approval-history summary { padding-block: 0.5rem; }
     .request-record-action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem; padding: 1.5rem; border-top: 1px solid var(--color-workspace-line); background: var(--color-workspace-soft); }

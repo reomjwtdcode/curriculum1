@@ -9,8 +9,8 @@ web
 ## Users
 
 - Department Chairs prepare curricula for their assigned programs, review imported checklists, save drafts, submit proposals and respond to OLOI's remarks.
-- OLOI Approvers review proposed programs and curricula, request corrections with remarks, and approve submissions. OLOI Viewers see every curriculum and its history but do not download or decide.
-- The OAD Admin enters the details printed on the PDFs and manages review remarks. The Super Admin manages users and their roles, version numbers, deletion and the major that students without a major follow, and can also do everything the OAD Admin and OLOI Approver can (roles since Nov 25, 2026: `MD/31_Roles_and_Permissions.md`).
+- OLOI Approvers review curricula, request corrections with remarks, and approve submissions. OLOI Viewers see every curriculum and its history but do not download or decide.
+- The OAD Admin enters the details printed on the PDFs and manages review remarks. The Super Admin manages users and their roles, version numbers and deletion, and can also do everything the OAD Admin and OLOI Approver can (roles since Nov 25, 2026: `MD/31_Roles_and_Permissions.md`).
 - Neither admin role edits curriculum content or creates revisions. Both see every catalog curriculum. The OAD Admin resets approval/review status to Draft and deletes remarks; the Super Admin also sets or resets version numbers, deletes curricula and manages access.
 
 ## Product Purpose

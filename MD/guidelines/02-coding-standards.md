@@ -80,7 +80,7 @@ Optimize only after finding a real bottleneck. Prefer, in order: better queries,
 | CAIS host tables / keys | `tbl_` + existing CAIS name; keep the host's key names | `tbl_subjects`, `tbl_curriculum` |
 | Foreign keys / booleans in DB | `{singular}_id` / `is_` prefix | `course_id`, `is_active` |
 | Pivot tables | alphabetical singular | `program_user` |
-| Models / controllers / services / requests | PascalCase + suffix | `RequestedProgram`, `CatalogController`, `ImportStore`, `EntryRequest` |
+| Models / controllers / services / requests | PascalCase + suffix | `CurriculumProposal`, `CatalogController`, `ImportStore`, `EntryRequest` |
 | Migrations | snake_case, descriptive | `add_status_to_users_table` |
 | Web routes / route names | kebab-case / dot.notation | `/curricula/approval-status`, `curricula.approval-status` |
 | Blade views and new partials | kebab-case, page partials in a nearby `partials/` | `partials/edit-modal.blade.php` |

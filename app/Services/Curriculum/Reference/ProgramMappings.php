@@ -2,7 +2,6 @@
 
 namespace App\Services\Curriculum\Reference;
 
-use App\Models\Curriculum\RequestedProgram;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -38,20 +37,6 @@ class ProgramMappings
     /** The CAIS course_id/major_id mapped to a manifest program entry, if any. */
     public function program(array $entry): ?array
     {
-        if (isset($entry['program_request_id'])) {
-            $requestedProgram = RequestedProgram::approved()->find($entry['program_request_id']);
-            if (! $requestedProgram || $requestedProgram->mapping_database !== DB::connection(config('curriculum.connection'))->getDatabaseName()) {
-                return null;
-            }
-
-            $major = $entry['major_name'] === null ? null
-                : $requestedProgram->majors()->whereKey($entry['program_major_id'] ?? '')->first();
-            if ($entry['major_name'] !== null && (! $major || $major->entry_key !== $entry['id'])) {
-                return null;
-            }
-
-            return ['course_id' => $requestedProgram->course_id, 'major_id' => $major?->major_id];
-        }
         $mappings = array_replace($this->local()['programs'] ?? [], config('curriculum_publication.programs', []));
         if (isset($mappings[$entry['id']])) {
             return $mappings[$entry['id']];

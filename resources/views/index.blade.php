@@ -9,18 +9,15 @@
         'curriculum.chair.approval-status.index' => ['tracking', 'Approval status'],
         'curriculum.oloi.approval.index' => ['approvals', 'Curriculum approvals'],
         'curriculum.super-admin.access.index' => ['access', 'Curriculum access'],
-        'curriculum.super-admin.undecided-majors.index' => ['undecided-majors', 'Students without a major'],
         'curriculum.shared.change-log.index' => ['catalog', 'Change log'],
-        default => ['programs', 'Program requests'],
+        default => ['catalog', 'Curriculum explorer'],
     };
 
     // Select one browser entry point. Keep page-specific behavior in public/js/.
     $browserModule = 'explorer';
-    if (str_starts_with($screen, 'curriculum.shared.programs.')) {
-        $browserModule = 'programs';
-    } elseif ($screen === 'curriculum.super-admin.access.index') {
+    if ($screen === 'curriculum.super-admin.access.index') {
         $browserModule = 'access';
-    } elseif (in_array($screen, ['curriculum.shared.change-log.index', 'curriculum.shared.account.login', 'curriculum.shared.account.password', 'curriculum.super-admin.undecided-majors.index'], true)) {
+    } elseif (in_array($screen, ['curriculum.shared.change-log.index', 'curriculum.shared.account.login', 'curriculum.shared.account.password'], true)) {
         $browserModule = 'static'; // A read-only page: only the shared sidebar script.
     } elseif (in_array($screen, ['curriculum.chair.approval-status.index', 'curriculum.oloi.approval.index'], true)) {
         $browserModule = 'approval';

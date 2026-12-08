@@ -19,7 +19,7 @@ class WorkspaceFocusTest extends TestCase
     public function test_other_pages_keep_the_fixed_sidebar(): void
     {
         $focused = [];
-        foreach (['/curricula/drafts', '/curricula/approval-status', '/curricula/programs'] as $url) {
+        foreach (['/curricula/drafts', '/curricula/approval-status'] as $url) {
             if (str_contains($this->get($url)->assertOk()->getContent(), 'data-workspace-focus')) {
                 $focused[] = $url;
             }

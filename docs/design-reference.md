@@ -45,7 +45,7 @@ It is on every page that uses the shared workspace. From 48rem it is one line up
 on hover. Checked in a browser on Nov 24 at 1440px (Chair and Admin) and 375px (Chair): the bar stays 64px tall
 and nothing scrolls sideways. Test: `tests/Feature/WorkspaceScopeLabelTest.php`.
 
-## November 23 owning department panel
+## November 23 owning department panel (removed December 8, 2026, with program requests)
 
 A program request page has an **Owning department** panel (a `panel`, between the program details and the review
 actions). Admin sees a select of the request's college's departments ("Choose a department") and **Save department**.
@@ -162,7 +162,7 @@ Read-only semester and elective checklist tables share fixed column proportions:
 
 Drafts reuse the shared request heading, yellow underline and authorized saved-proposal count. Saved proposals use the common white-content/pale-green-action record layout. For users permitted to revise approved curricula, an empty proposal list now explains how to begin and links to approved curricula. A supporting panel explains preservation of the approved version. It stacks below the main empty-state content on smaller screens. Creation permissions and the Chair's existing unfinished-progress section remain intact.
 
-## Program requests alignment
+## Program requests alignment (removed December 8, 2026, with program requests)
 
 Program requests reuses the approval listing's open heading, yellow accent, scoped result count and responsive content/action split through shared `request-list-*` and `request-record*` styles. The count comes from the authorized paginator, including all pages. Requester and updated date are separated into labelled metadata, while status and Open request occupy the pale-green action area. New program remains permission-controlled. No request transitions, data, pagination or access rules changed.
 
@@ -189,7 +189,7 @@ The user requested softer gradients and more visible CLSU yellow. Primary button
 
 The user requested a whole-module restyle inspired by the supplied Donezo dashboard and confirmed a persistent shared sidebar across the catalog, entry, drafts and review. The implementation uses a pale sage workspace, rounded white work panels, compact system typography and controlled green gradients while retaining the supplied CLSU palette and existing logo. This section supersedes earlier visual layout notes where they differ; earlier workflow and source-preservation commitments still apply.
 
-`resources/views/components/curriculum/workspace.blade.php` provides the common navigation rail, account bar, current-page state and skip link. It is used directly by the catalog and through `resources/views/index.blade.php` by entry, drafts, approval/status, program requests and access screens. Navigation visibility continues to use existing permissions; revision editors select Revision drafts/Drafts as their current destination. The local role-preview screen remains outside the task workspace.
+`resources/views/components/curriculum/workspace.blade.php` provides the common navigation rail, account bar, current-page state and skip link. It is used directly by the catalog and through `resources/views/index.blade.php` by entry, drafts, approval/status and access screens (program requests until December 8, 2026). Navigation visibility continues to use existing permissions; revision editors select Revision drafts/Drafts as their current destination. The local role-preview screen remains outside the task workspace.
 
 At 1024px and above, the rail occupies 248px, sits 16px from the viewport edge and has its own scrolling area. Narrower screens use the existing modal drawer with focus containment, Escape/backdrop dismissal, background inertness, scroll locking and focus restoration. Catalog college filters remain separate from page links. Catalog summaries show only the currently authorized catalog scope; they are contextual counts, not a new analytics or reporting workflow.
 

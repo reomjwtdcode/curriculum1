@@ -27,10 +27,10 @@ class LoginTest extends TestCase
     public function test_signing_in_regenerates_the_session_and_returns_to_the_intended_page(): void
     {
         $user = $this->account(Roles::OAD_ADMIN);
-        $this->get('/curricula/programs');
+        $this->get('/curricula/approval-status');
         $before = session()->getId();
         $this->post('/login', ['email' => ' '.strtoupper($user->email).' ', 'password' => 'correct-horse-9'])
-            ->assertRedirect('/curricula/programs');
+            ->assertRedirect('/curricula/approval-status');
         $this->assertAuthenticatedAs($user);
         $this->assertNotSame($before, session()->getId());
         $this->assertStringContainsString('sign-in', $this->authLog());

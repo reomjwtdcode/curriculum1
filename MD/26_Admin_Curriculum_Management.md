@@ -37,26 +37,12 @@ Admin**, who can also do everything the OAD Admin can. Where this page says "Adm
   - Then it starts on All versions with all statuses. Removed records and replaced legacy drafts stay archived. Open proposals are visible but have no official version until approved; incomplete working drafts stay in their owner's workspace.
 - The filter panel shows College → Program department → Program, then Status, Effective year, Versions and Sort, with no "More filters" disclosure; mobile keeps the same order. Subject browsing keeps its separate Subject department meaning.
 
-### Students without a major (Super Admin, since Dec 6, 2026)
+### Students without a major (removed Dec 8, 2026)
 
-- CAIS picks the newest usable curriculum per program **and major** (`docs/curriculum-erd.md`, "Picking a
-  student's curriculum"). In programs whose students choose a major later (Biology, BS Math), first- and
-  second-year students have no major yet.
-- If the Super Admin opens **Students without a major** (sidebar; `curricula.manage-version`):
-  - Then the page lists each program whose curricula (publications not removed, open proposals) cover two or more
-    majors, with a choice of those majors or "None: students without a major get no curriculum", and a line saying
-    what such students get today (for example "Zoology, Version 1", or "Nothing usable yet").
-  - Then a program with a saved choice stays on the list even after its curricula drop below two majors, and the
-    saved major stays selected, marked "(no curriculum now)" when it has no live curriculum, so the choice can
-    always be seen and cleared with "None".
-- If the Super Admin saves a major:
-  - Then it must belong to that program and have a curriculum, or the page says "Choose one of this program's
-    majors." and nothing is saved. A program not on the list gives "This program has no curricula for more than one
-    major."
-  - Then `curriculum_undecided_majors` holds that major for the program, with the Super Admin's user ID. Choosing
-    "None" deletes the row.
-- Code: `UndecidedMajorController`, `UndecidedMajors`, `EffectiveCurricula` (the rule), route names
-  `curricula.undecided-majors` and `curricula.undecided-majors.update`.
+- The Super Admin's **Students without a major** page (Dec 6, 2026) was removed on Dec 8, 2026, with its table
+  `curriculum_undecided_majors`. CAIS picks each student's curriculum itself, from the year in the student's ID
+  number; a student without a major has major `null` in CAIS (`docs/curriculum-erd.md`, "Picking a student's
+  curriculum").
 
 ### Set or reset a version number
 
@@ -108,5 +94,3 @@ Admin**, who can also do everything the OAD Admin can. Where this page says "Adm
 1. Admin opens a curriculum from the catalog.
 2. **Set or reset version number**, **Delete curriculum**, or under *Review and approval* **Reset to Draft** / **Delete remark** — each with a confirmation.
 3. The service checks permission, locks the program, rechecks the current state (stale forms are rejected), applies the change, and returns to the same catalog view with a success or error message.
-4. Separately (Super Admin): **Students without a major** → pick the major per program → Save → the page shows what
-   undecided students now get.

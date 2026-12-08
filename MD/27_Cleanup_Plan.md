@@ -947,7 +947,41 @@ as Dec 6). One-off script (not committed), one transaction, after a dry run. The
 - Not changed: Y4S2 adds up to 8 against a printed 9, from the Chair's own Nov 30 edit of `ACCTG 4398` units.
 - The cloud test server is unchanged.
 
+## Program requests and Students without a major removed ✅ DONE (Dec 8, 2026; migrations applied to the developer's local databases)
+Asked for by the developer on Dec 8 (`docs/superpowers/specs/2026-12-08-remove-program-requests-and-undecided-majors-design.md`).
+- Why: CAIS picks each student's curriculum itself, from the year in the student's ID number (24-xxxx gets the
+  newest curriculum of their program and major whose effective year starts no later than 2024; no major = `null`).
+  So the module no longer decides it. Program requests are not needed for now: a developer adds a new program to
+  `database/imports/clsu-programs.json`.
+- What went: the "Program requests" menu item and pages (`/curricula/programs`, 7 routes), the "+ New program" form,
+  OLOI's submit/approve/return of a request, the Super Admin's department picker, and the way an approved request
+  joined the program list, the access rules (`AccessScope`) and the CAIS mapping. Also the Super Admin's "Students
+  without a major" page (2 routes), `EffectiveCurricula::forStudent()` and its SQL for CAIS in
+  `docs/curriculum-erd.md`. `EffectiveCurricula::newestUsable()` stays: the catalog marks the current curriculum
+  with it.
+- A curriculum or assignment saved under a requested program is left alone: the curriculum still shows in the
+  catalog (under "Unassigned program"), and the assignment is not offered. For a Chair without a department, such
+  an assignment still opens curricula saved under that exact key; saving the user on Manage access removes it.
+- New migrations drop the three tables with their rows; their `down()` brings the tables back empty:
+  - `database/migrations/2026_12_08_000001_drop_curriculum_program_requests.php` (module database:
+    `curriculum_program_majors`, `curriculum_program_requests`).
+  - `database/migrations/cais/2026_12_08_000001_drop_curriculum_undecided_majors.php` (CAIS database).
+- How to run them (after a backup to `storage/app/backups/2026-12-08-before-removal/`), first with `--pretend`:
+  `& "C:\Users\NitroV\.config\herd\bin\php84\php.exe" artisan migrate --pretend --database=curriculum_access --path=database/migrations/2026_12_08_000001_drop_curriculum_program_requests.php`
+  and `& "C:\Users\NitroV\.config\herd\bin\php84\php.exe" artisan migrate --pretend --database=cais_migrations --path=database/migrations/cais/2026_12_08_000001_drop_curriculum_undecided_majors.php`,
+  then the same two commands without `--pretend`. Each `--path` names one file, so the module database's other
+  pending migrations (password resets, failed jobs, access tokens) are not run.
+- Applied locally on Dec 8, 2026, approved by the developer. Backup first: `storage/app/backups/2026-12-08-before-removal/`
+  (`curriculum-access.sqlite`, a checked copy that still holds the one test request; `admissions-curriculum_undecided_majors.sql`,
+  the table's layout, 0 rows). The preview showed only the three drops. Removed: 1 program request (the test
+  "Bachelor of Science in Data science", submitted), 0 program majors, 0 undecided-major choices.
+  `curriculum_versions.major_id` stays. Catalog, approvals, Manage access, drafts and approval status load afterwards.
+- The cloud test server needs them too, after its other pending migrations (it also lacks the Dec 6 major
+  migration).
+- Tests: `tests/Feature/RemovedFeaturesTest.php`, `tests/Feature/RemovedFeatureTablesMigrationTest.php`.
+
 ## Later (new features, not cleanup)
-- Assign a student's curriculum from their ID number (override for shifters/transferees)
+- Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):
+  whether this module or CAIS does this; the developer will confirm.
 - Prerequisite force-drop
 - Transferee subject crediting with department approval

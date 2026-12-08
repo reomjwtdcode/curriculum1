@@ -8,7 +8,7 @@ class CurriculumScriptsTest extends TestCase
 {
     public function test_chair_workspaces_share_scoped_navigation_and_a_single_mobile_menu(): void
     {
-        foreach (['/curricula/create', '/curricula/import', '/curricula/drafts', '/curricula/approval-status', '/curricula/programs'] as $url) {
+        foreach (['/curricula/create', '/curricula/import', '/curricula/drafts', '/curricula/approval-status'] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
             $this->assertSame(1, substr_count($html, 'data-sidebar-toggle'));
             $this->assertSame(1, substr_count($html, 'data-workspace>'));

@@ -39,10 +39,6 @@ abstract class TestCase extends BaseTestCase
             '2026_11_25_000001_rename_curriculum_roles.php',
             '2026_10_21_000002_create_curriculum_program_assignments.php',
             '2026_10_21_000003_create_curriculum_working_drafts.php',
-            '2026_10_21_000005_create_curriculum_program_requests.php',
-            '2026_10_21_000006_create_curriculum_program_majors.php',
-            '2026_10_22_000001_add_program_checklist_structure.php',
-            '2026_11_23_000001_add_department_to_program_requests.php',
         ] as $file) {
             (require database_path('migrations/'.$file))->up();
         }
@@ -54,7 +50,7 @@ abstract class TestCase extends BaseTestCase
         }
         $this->actingAs($user);
         config(['database.default' => $default]);
-        // Needs the role fixture: the manifest also reads approved program requests.
+        // Needs the role fixture.
         $this->mapProgramsToFictionalTestIds();
     }
 
@@ -167,6 +163,7 @@ abstract class TestCase extends BaseTestCase
         // 2026_11_24_000001 (record_hash to varchar(200)) is skipped: SQLite cannot ->change() and ignores varchar length.
         (require database_path('migrations/cais/2026_11_24_000002_let_oad_details_belong_to_proposals.php'))->up();
         (require database_path('migrations/cais/2026_12_06_000001_add_major_to_curriculum_versions.php'))->up();
+        (require database_path('migrations/cais/2026_12_08_000001_drop_curriculum_undecided_majors.php'))->up();
         config(['database.default' => $default]);
     }
 
