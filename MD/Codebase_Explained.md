@@ -1025,7 +1025,7 @@ tests/                       Feature/, Unit/, js/, Fixtures/ (section 10)
 | `curriculum.php` | The CAIS database connection, and `temporary_removal_enabled` (the Remove button) |
 | `curriculum_access.php` | Which connection holds users, roles and assignments, and the module's own login switch |
 | `curriculum_imports.php` | PDF limits (150 pages, 2,048 KB) |
-| `curriculum_publication.php` | `enabled` (may approval write to the CAIS tables?) and the program → `course_id`/`major_id` mappings |
+| `curriculum_publication.php` | `enabled` (may approval write to the CAIS tables?) and the college and program → `course_id`/`major_id` mappings (all 9 colleges and 54 programs since Dec 9, 2026; saving, importing and approving need them) |
 | `curriculum_reference.php` | Local reference data rules (temporary values, not confirmed CAIS meanings) |
 
 After changing `.env`, a cached config can still hold old values. **Never run `php artisan cache:clear`** without
@@ -1060,7 +1060,7 @@ This module will be merged into the university's CAIS system. These parts still 
 | Signed-in user | `CurriculumAuthenticated`, `Models/User`, `config/auth.php` | How CAIS supplies the logged-in user (until then, the module's own login can stand in: `MD/32`) |
 | Roles and permissions | `AppServiceProvider`, `AccessScope`, `CurriculumPolicy`, `Roles`, `config/curriculum_access.php` | The real CAIS role/permission names |
 | Database connections | `config/database.php`, `config/curriculum.php` | The target connections and schema |
-| College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | The official IDs, including majors |
+| College/program/major IDs | `config/curriculum_publication.php`, `ProgramMappings` | Filled in on Dec 9, 2026 from the module's `admissions` copy (MD/27); check them against the real CAIS database before going live |
 | Stored PDFs | `ImportStore`, `config/filesystems.php` | Where PDFs live and how long they are kept |
 | What CAIS reads after approval | `Publisher`, `Models/Cais/`, `database/migrations/cais/` | The host's scheduling/checklist queries; old subject IDs must never be reused |
 | Host layout | `index.blade.php`, the workspace component, `View/Components/Curriculum/Scripts` | The mount path and shared layout |

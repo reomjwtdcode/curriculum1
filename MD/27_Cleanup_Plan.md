@@ -998,7 +998,7 @@ of the eight curriculum tables and the copy's PDF). One-off script (not committe
   `curriculum-imports/sources/import-4be8e946….pdf`. Nothing kept referred to it.
 - The cloud test server is unchanged.
 
-## Local accounts work like the server ✅ DONE (Dec 9, 2026; developer's computer only)
+## Local accounts work like the server ✅ DONE (Dec 9, 2026; developer's computer, then the cloud test server's login)
 Asked for by the developer on Dec 9: "fix our shit locally first", so a developer's computer signs in the way the
 server will. Spec: `docs/superpowers/specs/2026-12-09-local-accounts-like-server-design.md`.
 - Removed: the local role switcher (`/local/roles`, its controller, page, seeder and the preview bar). An old bookmark
@@ -1014,11 +1014,51 @@ server will. Spec: `docs/superpowers/specs/2026-12-09-local-accounts-like-server
   Chairs, `chair.<college>@curriculum.local.invalid`: 14 accounts.
 - Checked by signing in over HTTP: the Super Admin opens Manage access; the Education Chair sees Secondary Education
   but not Civil Engineering and gets 403 on Manage access; the Civil Engineering Chair the other way round.
-- The cloud test server is unchanged. Next there: the same `CURRICULUM_AUTH_*` lines with a server MySQL user, the
-  migrations on its new database, then `curriculum:make-super-admin` and `curriculum:set-password` (no test accounts,
-  and never a copy of the local `curriculum` database).
+- Cloud test server, the same evening. The developer ran each command over SSH as the site user `clsu-curriculum`
+  (git refuses to work in the site's folder as another user):
+  - `git pull`, then a CloudPanel database `curriculum` with its own user;
+  - in `.env` (copy kept as `.env.backup`): the `CURRICULUM_AUTH_*` lines, and the duplicate
+    `CURRICULUM_OWN_LOGIN=false` and the role-preview lines removed; then `config:clear`;
+  - `migrate --database=curriculum_access` after a preview: 15 migrations, account tables only, nothing in `admissions`;
+  - `db:seed --class=CurriculumRoleSeeder`; the developer's own account (made in tinker), then
+    `curriculum:make-super-admin` and `curriculum:set-password`.
+  Sign-in works there as Super Admin; the Dec 4 error is gone. No test accounts there.
+- Then the server's curricula and saving: see the next section.
 - Tests: `tests/Feature/AccountDatabaseConfigTest.php`, `MakeTestAccountsCommandTest.php`, `LoginTest.php`,
   `CurriculumAccessTest.php`.
+
+## Cloud test server matches the local curricula ✅ DONE (Dec 9, 2026; cloud test server)
+Asked for by the developer on Dec 9: the server still had the curricula from before the local cleanups (drafts that
+are approved locally, and copies deleted locally). Its `admissions` is a copy of CAIS's structure with no real CAIS
+data, so the developer chose to replace the module's curricula there with the local ones. Each command was run by
+the developer over SSH as `clsu-curriculum`.
+- Checked first, read-only: all 53 server curricula belonged to the module; `tbl_subjects` held only module rows
+  (2,852, none of CAIS's own); no schedule, section list or faculty load used them; `tbl_college`, `tbl_department`,
+  `tbl_course` and `tbl_major` matched the local ones exactly (same fingerprints).
+- Backup first: `~/backups/admissions-2026-12-09-before-copy.sql.gz` on the server (whole `admissions`).
+- The Dec 6 and Dec 8 CAIS migrations, after a preview (`--database=cais_migrations --path=database/migrations/cais`).
+- The copy: two files made locally in `storage/app/backups/2026-12-09-server-copy/` and uploaded with `scp`
+  (checksums compared). One SQL file, one transaction: deletes the module's rows (`tbl_subjects` rows with a
+  `curriculum_id`, their `tbl_curriculum` rows, the six `curriculum_*` tables) and inserts the local ones with the
+  same IDs. Test-loaded first into a throwaway local database holding old rows and a fake CAIS row (removed after).
+  The 40 PDFs the curricula use went into `storage/app/curriculum-imports/sources/`; the old folder was kept as
+  `sources-old-2026-12-09`.
+- Result, counted on the server: 43 curricula, 2,373 subject rows, 43 publications, 24 proposals, 208 change-log
+  lines, 43 OAD details rows, 4 semester comments, all as on the developer's computer. The catalog shows 41 curricula
+  and Civil Engineering is Approved.
+- Saving switched on: `CAIS_DB_CONNECTION=cais_migrations` in the server's `.env` (a zero-row update confirmed the
+  connection can write).
+- Side effect, accepted: change-log lines keep the local names of who did what ("Local preview: OLOI Approver",
+  "Data cleanup (Dec 6, 2026)"); those accounts do not exist on the server.
+- Program IDs (same day, asked for by the developer): saving, importing and approving need each program's CAIS IDs,
+  and the server had none (the developer's computer read them from the local-only
+  `storage/app/imports/local-reference-mappings.json`). Since the server's college, program and major tables are
+  identical, those IDs went into `config/curriculum_publication.php`: 9 colleges and 54 programs and majors, each
+  checked to exist (major under its program) with no two entries sharing one. Test:
+  `tests/Feature/ProgramMappingConfigTest.php`. They must be checked against the real CAIS database before going
+  live. On the server: `git pull`, then `CURRICULUM_PUBLICATION_ENABLED=true`.
+- Leftovers on the server that can go once it has been used for a while: `~/backups/curricula-*`,
+  `storage/app/curriculum-imports/sources-old-2026-12-09`, `.env.backup`.
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):

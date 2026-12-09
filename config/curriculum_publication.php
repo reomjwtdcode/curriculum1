@@ -1,12 +1,81 @@
 <?php
 
 return [
+    // Developer's computer only: also read storage/app/imports/local-reference-mappings.json (the settings below win).
     'local_mappings' => env('CURRICULUM_LOCAL_MAPPINGS', false),
     // Enable only after reviewing the target CAIS database and applying its migrations.
     'enabled' => env('CURRICULUM_PUBLICATION_ENABLED', false),
-    // Inventory college key => confirmed tbl_college.college_id, used in program review.
-    'colleges' => [],
-    // Exact manifest entry key => ['course_id' => confirmed integer, 'major_id' => integer or null].
+    // The CAIS IDs below were checked on Dec 9, 2026 against the module's admissions copy: the developer's computer and
+    // the cloud test server have identical tbl_college, tbl_course and tbl_major (MD/27). Every program and major
+    // exists there and no two entries share one. Check them against the real CAIS database before going live.
+    // Inventory college key => tbl_college.college_id, used in program review.
+    'colleges' => [
+        'agriculture' => 1,
+        'arts-social-sciences' => 2,
+        'business-accountancy' => 3,
+        'education' => 4,
+        'engineering' => 5,
+        'fisheries' => 6,
+        'home-science-industry' => 7,
+        'veterinary-science-medicine' => 8,
+        'science' => 9,
+    ],
+    // Exact manifest entry key => ['course_id' => tbl_course.course_id, 'major_id' => tbl_major.major_id or null].
     // Populate from authoritative CAIS records; never guess identifiers from names.
-    'programs' => [],
+    'programs' => [
+        'bachelor-of-science-in-agriculture' => ['course_id' => 1, 'major_id' => null],
+        'bachelor-of-science-in-agribusiness' => ['course_id' => 33, 'major_id' => null],
+        'bachelor-of-science-in-development-communication' => ['course_id' => 2, 'major_id' => null],
+        'bachelor-of-science-in-psychology' => ['course_id' => 3, 'major_id' => null],
+        'bachelor-of-arts-in-literature' => ['course_id' => 4, 'major_id' => null],
+        'bachelor-of-arts-in-social-sciences' => ['course_id' => 5, 'major_id' => null],
+        'bachelor-of-arts-in-filipino' => ['course_id' => 6, 'major_id' => null],
+        'bachelor-of-arts-in-international-studies-global-sustainable-development' => ['course_id' => 7, 'major_id' => 1],
+        'bachelor-of-science-in-accountancy' => ['course_id' => 8, 'major_id' => null],
+        'bachelor-of-science-in-business-administration-marketing-mngt' => ['course_id' => 9, 'major_id' => 2],
+        'bachelor-of-science-in-business-administration-business-economics' => ['course_id' => 9, 'major_id' => 3],
+        'bachelor-of-science-in-business-administration-human-resource-mngt' => ['course_id' => 9, 'major_id' => 4],
+        'bachelor-of-science-in-entrepreneurship' => ['course_id' => 10, 'major_id' => null],
+        'bachelor-of-science-in-management-accounting' => ['course_id' => 11, 'major_id' => null],
+        'bachelor-of-physical-education' => ['course_id' => 12, 'major_id' => null],
+        'bachelor-of-secondary-education-math' => ['course_id' => 13, 'major_id' => 5],
+        'bachelor-of-secondary-education-filipino' => ['course_id' => 13, 'major_id' => 6],
+        'bachelor-of-secondary-education-values-education' => ['course_id' => 13, 'major_id' => 7],
+        'bachelor-of-secondary-education-english' => ['course_id' => 13, 'major_id' => 8],
+        'bachelor-of-secondary-education-science' => ['course_id' => 13, 'major_id' => 9],
+        'bachelor-of-secondary-education-social-studies' => ['course_id' => 13, 'major_id' => 21],
+        'bachelor-of-elementary-education' => ['course_id' => 14, 'major_id' => null],
+        'bachelor-of-culture-and-arts-education' => ['course_id' => 15, 'major_id' => null],
+        'bachelor-of-early-childhood-education' => ['course_id' => 16, 'major_id' => null],
+        'bachelor-of-technology-and-livelihood-education-he' => ['course_id' => 17, 'major_id' => 10],
+        'bachelor-of-technology-and-livelihood-education-ia' => ['course_id' => 17, 'major_id' => 11],
+        'bachelor-of-technology-and-livelihood-education-afa' => ['course_id' => 17, 'major_id' => 12],
+        'bachelor-of-science-in-agricultural-and-biosystems-engineering' => ['course_id' => 18, 'major_id' => null],
+        'bachelor-of-science-in-civil-engineering' => ['course_id' => 19, 'major_id' => null],
+        'bachelor-of-science-in-information-technology' => ['course_id' => 20, 'major_id' => null],
+        'bachelor-of-science-in-fisheries' => ['course_id' => 21, 'major_id' => null],
+        'bachelor-of-science-in-food-technology' => ['course_id' => 22, 'major_id' => null],
+        'bachelor-of-science-in-hospitality-management' => ['course_id' => 23, 'major_id' => null],
+        'bachelor-of-science-in-tourism-management' => ['course_id' => 24, 'major_id' => null],
+        'bachelor-of-science-in-textile-and-fashion-technology-major-in-fashion-designing' => ['course_id' => 32, 'major_id' => 19],
+        'bachelor-of-science-in-textile-and-fashion-technology-major-in-fashion-merchandising' => ['course_id' => 32, 'major_id' => 20],
+        'doctor-of-veterinary-medicine' => ['course_id' => 25, 'major_id' => null],
+        'bachelor-of-science-in-chemistry' => ['course_id' => 26, 'major_id' => null],
+        'bachelor-of-science-in-meteorology' => ['course_id' => 27, 'major_id' => null],
+        'bachelor-of-science-in-biology-biotechnology' => ['course_id' => 28, 'major_id' => 13],
+        'bachelor-of-science-in-biology-zoology' => ['course_id' => 28, 'major_id' => 14],
+        'bachelor-of-science-in-biology-botany' => ['course_id' => 28, 'major_id' => 15],
+        'bachelor-of-science-in-biology-microbiology' => ['course_id' => 28, 'major_id' => 16],
+        'bachelor-of-science-in-mathematics-computer-application-track' => ['course_id' => 29, 'major_id' => 17],
+        'bachelor-of-science-in-mathematics-biomathematics' => ['course_id' => 29, 'major_id' => 18],
+        'bachelor-of-science-in-statistics' => ['course_id' => 30, 'major_id' => null],
+        'bachelor-of-science-in-environmental-science' => ['course_id' => 31, 'major_id' => null],
+        'bachelor-of-arts-in-international-studies' => ['course_id' => 7, 'major_id' => null],
+        'bachelor-of-science-in-business-administration' => ['course_id' => 9, 'major_id' => null],
+        'bachelor-of-secondary-education' => ['course_id' => 13, 'major_id' => null],
+        'bachelor-of-technology-and-livelihood-education' => ['course_id' => 17, 'major_id' => null],
+        'bachelor-of-science-in-textile-and-fashion-technology' => ['course_id' => 32, 'major_id' => null],
+        'bachelor-of-science-in-biology' => ['course_id' => 28, 'major_id' => null],
+        'bachelor-of-science-in-mathematics' => ['course_id' => 29, 'major_id' => null],
+    ],
 ];
