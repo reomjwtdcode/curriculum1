@@ -107,22 +107,11 @@ class LoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_the_sample_role_link_shows_only_locally(): void
+    public function test_the_login_page_never_offers_sample_roles(): void
     {
-        $this->get('/login')->assertOk()->assertDontSeeText('Sign in as a sample role');
+        // The role switcher was removed on Dec 9, 2026; also on a developer's computer everyone signs in (MD/32).
         $this->app->instance('env', 'local');
-        config(['curriculum_access.local_preview' => true]);
-        $this->get('/login')->assertOk()->assertSeeText('Sign in as a sample role')->assertSee(route('curricula.preview'));
-    }
-
-    public function test_the_role_preview_bar_is_hidden_while_the_login_is_on(): void
-    {
-        $this->app->instance('env', 'local');
-        config(['curriculum_access.local_preview' => true]);
-        $this->actingAs($this->account(Roles::SUPER_ADMIN))->get('/')->assertOk()
-            ->assertDontSeeText('Local role preview')->assertDontSeeText('Switch test role');
-        config(['curriculum_access.own_login' => false]);
-        $this->get('/')->assertOk()->assertSeeText('Local role preview')->assertSeeText('Switch test role');
+        $this->get('/login')->assertOk()->assertDontSeeText('Sign in as a sample role')->assertDontSee('/local/roles');
     }
 
     public function test_with_the_switch_off_everything_behaves_as_before(): void
@@ -134,25 +123,9 @@ class LoginTest extends TestCase
         // The deactivated flag is ignored: CAIS decides who signs in.
         $this->actingAs($this->account(Roles::OAD_ADMIN, attributes: ['deactivated_at' => now()]))->get('/')->assertOk();
         Auth::logout();
+        // Also on a developer's computer: no sample-role page to send them to.
         $this->app->instance('env', 'local');
-        config(['curriculum_access.local_preview' => true]);
-        $this->get('/')->assertRedirect('/local/roles');
-    }
-
-    public function test_switching_sample_roles_keeps_working_with_the_login_on(): void
-    {
-        $this->app->instance('env', 'local');
-        config(['curriculum_access.local_preview' => true]);
-        // "local" turns Laravel's CSRF check back on; the real form sends a token.
-        $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class);
-        foreach (['super-admin' => Roles::SUPER_ADMIN, 'admin' => Roles::OAD_ADMIN] as $key => $role) {
-            $this->account($role, attributes: ['email' => $key.'@curriculum.local.invalid']);
-        }
-        $this->post('/local/roles', ['role' => 'super-admin'])->assertRedirect('/');
-        $this->get('/')->assertOk();
-        $this->post('/local/roles', ['role' => 'admin'])->assertRedirect('/');
-        $this->get('/')->assertOk(); // Not signed out by the previous sample user's session fingerprint.
-        $this->assertAuthenticatedAs(\App\Models\User::where('email', 'admin@curriculum.local.invalid')->first());
+        $this->get('/')->assertUnauthorized();
     }
 
     public function test_a_signed_in_user_opening_the_login_page_goes_to_the_catalog(): void

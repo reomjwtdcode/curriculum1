@@ -38,12 +38,4 @@
         <button class="button-primary w-full" type="submit">Sign in</button>
     </form>
     <p class="sign-in-card-foot">Forgot your password? Ask the Super Admin to reset it.</p>
-    @if ($showSampleRoles)
-        <x-slot:after>
-            <p class="sign-in-dev-note">
-                Local development only:
-                <a class="text-link underline" href="{{ route('curricula.preview') }}">Sign in as a sample role</a>
-            </p>
-        </x-slot:after>
-    @endif
 </x-curriculum.sign-in-frame>

@@ -19,7 +19,6 @@ class CurriculumAccessTest extends TestCase
         config([
             'database.connections.access_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
             'database.default' => 'access_test', 'curriculum_access.connection' => 'access_test',
-            'curriculum_access.local_preview' => false,
         ]);
         DB::purge('access_test');
         foreach ([
@@ -93,9 +92,10 @@ class CurriculumAccessTest extends TestCase
         $this->get('/curricula/approval-status')->assertForbidden();
     }
 
-    public function test_preview_is_unavailable_outside_local_even_if_flag_is_enabled(): void
+    public function test_the_role_switcher_is_gone(): void
     {
-        config(['curriculum_access.local_preview' => true]);
+        // Removed on Dec 9, 2026 (MD/32), also on a developer's computer.
+        $this->app->instance('env', 'local');
         $this->get('/local/roles')->assertNotFound();
         $this->post('/local/roles', ['role' => 'admin'])->assertNotFound();
     }

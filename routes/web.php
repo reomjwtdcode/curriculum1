@@ -12,7 +12,6 @@ use App\Http\Controllers\Curriculum\Shared\CatalogController;
 use App\Http\Controllers\Curriculum\Shared\ChangeLogController;
 use App\Http\Controllers\Curriculum\Shared\DraftController;
 use App\Http\Controllers\Curriculum\Shared\EntryPreviewController;
-use App\Http\Controllers\Curriculum\Shared\LocalRolePreviewController;
 use App\Http\Controllers\Curriculum\Shared\RevisionController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccessController;
 use App\Http\Controllers\Curriculum\SuperAdmin\AccountController;
@@ -27,15 +26,10 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | Curriculum module routes.
-| - Every route below the role preview needs a signed-in user who may use the module (can:access-curricula).
+| - Every module page needs a signed-in user who may use the module (can:access-curricula).
 | - Each route keeps ONE coarse guard (can:…); record-level checks happen in the services through AccessScope.
 | - Every {curriculum} parameter must be a curriculum record ID (manual-… or import-…).
 */
-
-// Local development only: sign in as a sample user of each role (Super Admin, OAD Admin, OLOI Approver, OLOI
-// Viewer, Department Chair).
-Route::get('/local/roles', [LocalRolePreviewController::class, 'index'])->name('curricula.preview');
-Route::post('/local/roles', [LocalRolePreviewController::class, 'store'])->middleware('throttle:30,1')->name('curricula.preview.store');
 
 // The module's own login (MD/32). Every route here answers 404 while CURRICULUM_OWN_LOGIN is off.
 Route::middleware(OwnLoginOnly::class)->group(function () {

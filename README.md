@@ -26,4 +26,4 @@ php artisan view:cache
 
 Use a PHP executable compatible with the installed Composer dependencies. This workstation's checks use PHP 8.4 from Herd; the application manifest still targets Laravel 10. Do not change the framework version as part of host integration.
 
-CAIS database and authentication setup require confirmed host values. See the developer guide before enabling publication, applying migrations, or changing mappings. Local role preview is development-only.
+CAIS database and authentication setup require confirmed host values. See the developer guide before enabling publication, applying migrations, or changing mappings. On a developer's computer, test accounts come from `php artisan curriculum:make-test-accounts` (MD/32).

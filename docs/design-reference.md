@@ -19,8 +19,8 @@ the sidebar's deep green gradient with a 3px CLSU-gold bottom edge, and holds th
 **CAIS** and "Curriculum Management". The body holds the Cobra-green title, an optional description, the page's alerts
 and form, and a footer line above a thin rule (the "Forgot your password?" note, or Back to the module / Sign out).
 Labels, fields (48px) and the full-width button are a step larger than workspace forms, since this is the first
-screen people see. Under the card: on the login page the "Local development only" sample-role link in its own dashed
-box (`.sign-in-dev-note`, the `after` slot), then "Central Luzon State University" in small muted text. Below 30rem
+screen people see. Under the card: "Central Luzon State University" in small muted text (the dashed "Local
+development only" sample-role box was removed with the role switcher on Dec 9, 2026). Below 30rem
 the card fills the width and sits near the top so the phone keyboard doesn't cover it. Only existing colour, radius
 and shadow tokens are used.
 
@@ -170,7 +170,7 @@ Program requests reuses the approval listing's open heading, yellow accent, scop
 
 The shared approval/status page adopts the open heading and short yellow underline. Its existing filtered result count is emphasized in a pale-yellow badge; it is not an unfiltered backlog metric. Filters use a pale-green toolbar with branded native dropdowns. Record content and history occupy a white area, with status and the existing review/view action grouped on a pale-green surface. At 1280px the action area becomes a 256px right column; below that it stacks beneath the content. Original status labels, remarks, counts, links and permission checks remain intact.
 
-## Test-role dropdown
+## Test-role dropdown (removed December 9, 2026, with the role switcher; `branded-select` stays in use)
 
 The local role-preview select opts into `branded-select`: a rounded white option menu, 44px option targets, pale green selected state with the native checkmark, and Green Cobra hover/keyboard focus. It uses CSS `appearance: base-select` as progressive enhancement; unsupported browsers keep the native select. Selection, keyboard handling and form submission remain browser-owned. This is scoped to the test-role control and does not change the searchable catalog lists.
 

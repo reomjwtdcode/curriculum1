@@ -925,7 +925,8 @@ CHED noted on **August 9, 2024** for all (the developer's date).
   a major. "Students without a major" lists Biology, BSBA, BS Math, BSEd and BTLEd, none chosen yet.
 - The cloud test server is unchanged (it also lacks the Dec 6 major migration).
 
-**Not changed, for a later decision:** BS Civil Engineering has no curriculum. 16 rows in newer imports (BTLEd HE and
+**Not changed, for a later decision:** BS Civil Engineering has no curriculum (imported Dec 7; see "Earlier Civil
+Engineering copy deleted" below). 16 rows in newer imports (BTLEd HE and
 AFA, BPEd, BSABE, BSEd Math) print a total that differs from lecture + laboratory.
 
 ## BS Management Accounting fixed in place ✅ DONE (Dec 7, 2026; developer's local database only)
@@ -979,6 +980,45 @@ Asked for by the developer on Dec 8 (`docs/superpowers/specs/2026-12-08-remove-p
 - The cloud test server needs them too, after its other pending migrations (it also lacks the Dec 6 major
   migration).
 - Tests: `tests/Feature/RemovedFeaturesTest.php`, `tests/Feature/RemovedFeatureTablesMigrationTest.php`.
+
+## Earlier Civil Engineering copy deleted ✅ DONE (Dec 9, 2026; developer's local database only)
+Asked for by the developer on Dec 9. Backup first: `storage/app/backups/2026-12-09-before-civil-copy-delete/` (MySQL dump
+of the eight curriculum tables and the copy's PDF). One-off script (not committed), one transaction, after a dry run.
+- The copy: "Updated Curriculum of BACHELOR OF SCIENCE IN CIVIL ENGINEERING" (series `import-d17256a8…`), imported and
+  approved on Dec 7, then removed in the app the same day when the Chair re-imported it. It was hidden from the catalog
+  but its rows stayed.
+- Deleted: CAIS curriculum 78 with its version row and 82 subject rows, publication 78, proposals 35 (the record that
+  became publication 78) and 36 (its removed draft revision), 1 OAD details row, 7 change-log lines, and its PDF
+  `curriculum-imports/sources/import-d17256a8….pdf`. Nothing kept referred to it.
+- Result: the approved "Updated Curriculum of Bachelor of Science in Civil Engineering" (CAIS curriculum 79, Version 1,
+  usable) is the program's only curriculum. The catalog still shows 41 curricula; its page and change log load.
+- Then (same day, also asked for by the developer) the older Dec 7 draft: proposal 34, removed in the app and never
+  approved (its own series, no CAIS rows). Backup first: `storage/app/backups/2026-12-09-before-civil-draft-delete/`
+  (same two parts). Deleted after a dry run: the proposal, its 2 change-log lines and its PDF
+  `curriculum-imports/sources/import-4be8e946….pdf`. Nothing kept referred to it.
+- The cloud test server is unchanged.
+
+## Local accounts work like the server ✅ DONE (Dec 9, 2026; developer's computer only)
+Asked for by the developer on Dec 9: "fix our shit locally first", so a developer's computer signs in the way the
+server will. Spec: `docs/superpowers/specs/2026-12-09-local-accounts-like-server-design.md`.
+- Removed: the local role switcher (`/local/roles`, its controller, page, seeder and the preview bar). An old bookmark
+  gives 404; with the module's login off and nobody signed in, every page gives 401, also locally.
+- Accounts moved from the SQLite file into their own MySQL database `curriculum` (settings `CURRICULUM_AUTH_DB_*`,
+  MD/32). Backup first: `storage/app/backups/2026-12-09-before-accounts-to-mysql/` (the SQLite file, its row counts,
+  and the `.env` before the change). The tables were made by the migrations, after a preview, on the new database
+  only. One-off copy script (not committed), one transaction, same IDs. Copied and counted on both sides: 5 users,
+  5 roles, 15 permissions, 23 role permissions, 5 role links, 1 Chair program row, 0 drafts. The SQLite file is left
+  as it was (unused now; delete it once the MySQL accounts have been used for a while).
+- Test accounts: `curriculum:make-test-accounts` (MD/32), `APP_ENV=local` only, password in the local `.env`. It
+  refreshed the 5 accounts (same IDs, new names "Test: …", the test password) and added 9 college-wide Department
+  Chairs, `chair.<college>@curriculum.local.invalid`: 14 accounts.
+- Checked by signing in over HTTP: the Super Admin opens Manage access; the Education Chair sees Secondary Education
+  but not Civil Engineering and gets 403 on Manage access; the Civil Engineering Chair the other way round.
+- The cloud test server is unchanged. Next there: the same `CURRICULUM_AUTH_*` lines with a server MySQL user, the
+  migrations on its new database, then `curriculum:make-super-admin` and `curriculum:set-password` (no test accounts,
+  and never a copy of the local `curriculum` database).
+- Tests: `tests/Feature/AccountDatabaseConfigTest.php`, `MakeTestAccountsCommandTest.php`, `LoginTest.php`,
+  `CurriculumAccessTest.php`.
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):

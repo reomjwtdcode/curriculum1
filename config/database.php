@@ -51,7 +51,21 @@ return [
     */
 
     'connections' => [
-        'curriculum_access' => [
+        // The module's accounts (MD/32): their own MySQL database when CURRICULUM_AUTH_DB_DRIVER=mysql, never the
+        // DB_* or CAIS_DB_* settings; otherwise the SQLite file. Used when CURRICULUM_AUTH_CONNECTION=curriculum_access.
+        'curriculum_access' => env('CURRICULUM_AUTH_DB_DRIVER') === 'mysql' ? [
+            'driver' => 'mysql',
+            'host' => env('CURRICULUM_AUTH_DB_HOST', '127.0.0.1'),
+            'port' => env('CURRICULUM_AUTH_DB_PORT', '3306'),
+            'database' => env('CURRICULUM_AUTH_DB_DATABASE', 'curriculum'),
+            'username' => env('CURRICULUM_AUTH_DB_USERNAME', 'root'),
+            'password' => env('CURRICULUM_AUTH_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+            'engine' => null,
+        ] : [
             'driver' => 'sqlite',
             'database' => database_path('curriculum-access.sqlite'),
             'prefix' => '',

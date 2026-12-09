@@ -215,7 +215,7 @@ The shared workspace and controls now follow the user-supplied actual CAIS porta
 
 ## November 2 role-based controller and view organization
 
-Curriculum controllers are grouped under `Admin`, `Chair`, `Oloi` and `Shared`, with corresponding lowercase Blade view folders. Admin owns access management; Chair owns initial entry/import and approval tracking; OLOI owns the approval queue. Catalog, draft/revision workflows, removal and submission/review transitions remain shared (program requests were shared too, until their removal on December 8, 2026). The manual editor is shared with Admin revision editing, and the two role-specific approval pages reuse a single shared listing. Local role preview remains shared and local-only.
+Curriculum controllers are grouped under `Admin`, `Chair`, `Oloi` and `Shared`, with corresponding lowercase Blade view folders. Admin owns access management; Chair owns initial entry/import and approval tracking; OLOI owns the approval queue. Catalog, draft/revision workflows, removal and submission/review transitions remain shared (program requests were shared too, until their removal on December 8, 2026). The manual editor is shared with Admin revision editing, and the two role-specific approval pages reuse a single shared listing. (The local role preview was removed on December 9, 2026.)
 
 Page factories, Blade includes, shell navigation/module selection and route controller references use the new paths. Existing URLs, route names, Gates, service checks, import route-group boundaries, storage, and browser module identifiers are preserved. Requests, services and models remain organized by responsibility rather than duplicated per role. See [the codebase guide](../MD/Codebase_Explained.md) for folder responsibilities.
 

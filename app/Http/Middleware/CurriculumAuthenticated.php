@@ -17,9 +17,6 @@ class CurriculumAuthenticated
             return $this->ownLogin($request, $next);
         }
         if (! $request->user()) {
-            if (app()->environment('local') && config('curriculum_access.local_preview') && ! $request->expectsJson()) {
-                return redirect()->route('curricula.preview');
-            }
             abort(401, 'Sign in through CAIS to access the curriculum module.');
         }
 

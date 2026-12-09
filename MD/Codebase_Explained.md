@@ -182,8 +182,8 @@ door checks (signed in, allowed to use the module, allowed to create curricula).
 Middleware runs **before** the controller and can stop the request. This module uses:
 
 - `CurriculumAuthenticated` — are you signed in? With the module's own login on (`CURRICULUM_OWN_LOGIN=true`,
-  `MD/32`): if not, the login page (JSON calls: 401), and a deactivated account is signed out. With it off: 401 (or,
-  on a local computer, the role-preview page).
+  `MD/32`): if not, the login page (JSON calls: 401), and a deactivated account is signed out. With it off: 401,
+  also on a local computer (the role-preview page was removed on Dec 9, 2026).
 - `OwnLoginSession` — own login only: a session whose password was changed or reset elsewhere is signed out.
 - `EnsurePasswordChanged` — own login only: someone still using a temporary password is sent to Change password.
 - `OwnLoginOnly` — on the login, logout and password routes and the Super Admin's account tools: 404 while the own
@@ -970,7 +970,7 @@ follow the controller method into the service → read the error.
 ```text
 app/
   Console/Commands/          PlanProgramImport, PruneCurriculumImportDrafts, MakeCurriculumSuperAdmin,
-                             SetCurriculumPassword
+                             SetCurriculumPassword, MakeCurriculumTestAccounts
   Data/Curriculum/           DTOs: small typed boxes that carry values between classes (CurriculumRecord, ChecklistSubmission, PageData, …)
   Factories/Curriculum/      Page factories: gather everything a screen needs
   Http/
@@ -1023,7 +1023,7 @@ tests/                       Feature/, Unit/, js/, Fixtures/ (section 10)
 | File | What it controls |
 |---|---|
 | `curriculum.php` | The CAIS database connection, and `temporary_removal_enabled` (the Remove button) |
-| `curriculum_access.php` | The connection for users, roles and assignments, and the local role preview (`/local/roles`, only on a local computer) |
+| `curriculum_access.php` | Which connection holds users, roles and assignments, and the module's own login switch |
 | `curriculum_imports.php` | PDF limits (150 pages, 2,048 KB) |
 | `curriculum_publication.php` | `enabled` (may approval write to the CAIS tables?) and the program → `course_id`/`major_id` mappings |
 | `curriculum_reference.php` | Local reference data rules (temporary values, not confirmed CAIS meanings) |
@@ -1031,10 +1031,10 @@ tests/                       Feature/, Unit/, js/, Fixtures/ (section 10)
 After changing `.env`, a cached config can still hold old values. **Never run `php artisan cache:clear`** without
 asking: the cache holds PDF import previews.
 
-**Local role preview.** On your own computer, `/local/roles` lets you sign in as a sample user of each role (MD/31)
-(`Shared/LocalRolePreviewController`). It only works with `APP_ENV=local` and `CURRICULUM_LOCAL_ROLE_PREVIEW=true`.
-With the module's own login on (`CURRICULUM_OWN_LOGIN=true`, MD/32), guests go to `/login` instead, its
-local-only link "Sign in as a sample role" leads to `/local/roles`, and the role preview bar at the top is hidden.
+**Signing in on your own computer.** The same as on a server: with the module's own login on
+(`CURRICULUM_OWN_LOGIN=true`, MD/32), guests go to `/login`. The old local role switcher (`/local/roles`) was removed
+on Dec 9, 2026; test accounts come from `curriculum:make-test-accounts` (MD/32). The accounts live in their own
+database (`curriculum_access`, MD/32 "Where accounts are stored").
 
 **Rate limits:** PDF extraction 5 per minute, saves 30 per minute, live preview 120 per minute (all in
 `AppServiceProvider`, counted per signed-in user, with the IP only as a fallback, because many Chairs share one campus
@@ -1048,7 +1048,8 @@ on the real database.**
 
 **Commands:** `PlanProgramImport` (preview program mapping work), `PruneCurriculumImportDrafts` (delete expired PDF
 previews; never touches saved curricula), `curriculum:make-super-admin <email>` (the first Super Admin, MD/31),
-`curriculum:set-password <email>` (a temporary password for the module's own login, asked without echo, MD/32).
+`curriculum:set-password <email>` (a temporary password for the module's own login, asked without echo, MD/32),
+`curriculum:make-test-accounts` (the test accounts on a developer's computer only, MD/32).
 
 ## 16. Not finished yet (CAIS integration)
 

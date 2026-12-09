@@ -1,12 +1,11 @@
 {{--
     Frame for the stand-alone account pages (Sign in, Change password): one centered card
     with a deep green CLSU brand header. The page's alerts, form and card footer go in the
-    default slot; anything that belongs under the card (the local sample-role link) goes in `after`.
+    default slot.
 --}}
 @props ([
     'title',
     'description' => null,
-    'after' => null,
 ])
 <main class="sign-in">
     <div class="sign-in-card">
@@ -32,7 +31,6 @@
             {{ $slot }}
         </div>
     </div>
-    {{ $after }}
     {{-- The logo's alt text already names the university for screen readers. --}}
     <p class="sign-in-university" aria-hidden="true">Central Luzon State University</p>
 </main>

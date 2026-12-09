@@ -26,7 +26,6 @@ abstract class TestCase extends BaseTestCase
             'database.connections.role_fixture' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true],
             'database.default' => 'role_fixture',
             'curriculum_access.connection' => 'role_fixture',
-            'curriculum_access.local_preview' => false,
             // Not from the developer's .env: tests of the module's own login turn it on (Tests\Concerns\OwnLogin).
             'curriculum_access.own_login' => false,
         ]);

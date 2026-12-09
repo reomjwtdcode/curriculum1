@@ -70,13 +70,13 @@ On the real database, each of steps 2 to 4 waits for the user's OK.
 
 **Accounts:** with the module's own login switched on (`CURRICULUM_OWN_LOGIN=true`), the Super Admin also creates
 accounts, resets passwords and deactivates accounts from Manage access (MD/32). With it off, the Super Admin gives
-roles to users who already exist (from the CAIS sign-in, or the local sample users).
+roles to users who already exist (from the CAIS sign-in).
 
-## Local role preview
+## Test accounts (developer's computer)
 
-`/local/roles` (local only) offers one sample user per role: `super-admin`, `admin` (OAD Admin), `chair`, `oloi`
-(OLOI Approver), `oloi-viewer`, all `@curriculum.local.invalid`. Create them with
-`php artisan db:seed --class=LocalCurriculumUserSeeder`.
+The local role switcher (`/local/roles` and its sample users' seeder) was removed on Dec 9, 2026. On a developer's
+computer everyone signs in like on a server, with test accounts made by `curriculum:make-test-accounts` (MD/32):
+one account per role and one college-wide Department Chair per college.
 
 ## Files
 
@@ -86,6 +86,5 @@ roles to users who already exist (from the CAIS sign-in, or the local sample use
 - `app/Services/Curriculum/Access/AccessManager.php`: assigning roles; the Super Admin self-protection.
 - `database/migrations/2026_11_25_000001_rename_curriculum_roles.php`, `app/Console/Commands/MakeCurriculumSuperAdmin.php`.
 - `resources/views/curriculum/super-admin/access/index.blade.php`, `public/js/access/access-page.js`: Manage access.
-- `database/seeders/LocalCurriculumUserSeeder.php`, `app/Http/Controllers/Curriculum/Shared/LocalRolePreviewController.php`.
 - Tests: `tests/Feature/RoleSplitTest.php`, `tests/Feature/CurriculumAccessTest.php`, `tests/js/access.test.js`,
   `tests/Feature/RemovedFeaturesTest.php` (program requests and "Students without a major" stay removed, Dec 8, 2026).

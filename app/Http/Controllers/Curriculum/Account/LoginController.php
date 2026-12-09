@@ -15,11 +15,7 @@ class LoginController extends Controller
 {
     public function create(): View
     {
-        return view('index', [
-            'screen' => 'curriculum.shared.account.login',
-            // The developer's shortcut to the sample users (/local/roles), on their own computer only.
-            'showSampleRoles' => app()->environment('local') && config('curriculum_access.local_preview'),
-        ]);
+        return view('index', ['screen' => 'curriculum.shared.account.login']);
     }
 
     public function store(LoginRequest $request, AuthLog $log): RedirectResponse

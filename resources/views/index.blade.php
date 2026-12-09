@@ -1,6 +1,6 @@
 @php
     // Pages without the workspace sidebar: the catalog draws its own; the sign-in pages stand alone (MD/32).
-    $standalonePages = ['curriculum.shared.access.role-preview', 'curriculum.shared.account.login', 'curriculum.shared.account.password'];
+    $standalonePages = ['curriculum.shared.account.login', 'curriculum.shared.account.password'];
     $useWorkspace = ! in_array($screen, ['curriculum.shared.catalog.index', ...$standalonePages], true);
     $workspacePage = match ($screen) {
         'curriculum.shared.entry.manual' => [isset($revision) ? 'drafts' : 'manual', isset($revision) ? 'Edit draft proposal' : 'Manual entry'],
@@ -41,28 +41,6 @@
     data-curriculum-page="{{ $browserModule }}"
     data-workspace-navigation="{{ $useWorkspace ? 'true' : 'false' }}"
 >
-    {{-- The role preview bar; hidden while the module's own login is on (its login page links to /local/roles, MD/32). --}}
-    @if (app()->environment('local') && config('curriculum_access.local_preview') && ! config('curriculum_access.own_login'))
-        <div
-            class="flex flex-wrap items-center justify-end gap-4 border-b border-stone-200 bg-white px-5 py-2 text-xs text-muted"
-        >
-            <span
-                >Local role preview: {{ auth()->user()?->getRoleNames()->first() ?? auth()->user()?->name ?? 'Not signed in' }}</span
-            >
-            @can ('curricula.manage-access')
-                <a
-                    class="text-cobra-green underline"
-                    href="{{ route('curricula.access') }}"
-                    >Manage access</a
-                >
-            @endcan
-            <a
-                class="text-cobra-green underline"
-                href="{{ route('curricula.preview') }}"
-                >Switch test role</a
-            >
-        </div>
-    @endif
     <div
         id="request-feedback"
         class="border-clsu-gold/40 text-brand-brown sticky top-3 z-50 mx-auto max-w-3xl rounded-xl border bg-white px-5 py-4 text-sm shadow-lg"
