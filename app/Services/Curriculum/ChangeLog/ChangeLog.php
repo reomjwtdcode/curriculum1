@@ -91,14 +91,18 @@ class ChangeLog
     }
 
     /**
-     * Every line of one series, newest first, ready to show (page and PDF).
+     * Every line of one series, newest first, ready to show (page and PDF), except the lines about the records in
+     * $hiddenRecordIds (versions the reader may not open: ChangeLogSheet).
      *
+     * @param list<string> $hiddenRecordIds
      * @return Collection<int, array{at: \Carbon\CarbonInterface, who: string, role: ?string, version: string,
      *                                change: string, details: list<string>}>
      */
-    public function forSeries(string $seriesId): Collection
+    public function forSeries(string $seriesId, array $hiddenRecordIds = []): Collection
     {
-        $entries = ChangeLogEntry::where('series_id', $seriesId)->orderByDesc('occurred_at')->orderByDesc('id')->get();
+        $entries = ChangeLogEntry::where('series_id', $seriesId)
+            ->when($hiddenRecordIds !== [], fn ($query) => $query->whereNotIn('record_id', $hiddenRecordIds))
+            ->orderByDesc('occurred_at')->orderByDesc('id')->get();
         // Lines copied from older history store only the user ID; look those names up once.
         $ids = $entries->whereNull('actor_name')->pluck('actor_id')->filter()->unique()->values();
         $users = $ids->isEmpty() ? collect() : User::with('roles')->whereIn('id', $ids)->get()->keyBy(fn ($user) => (string) $user->getKey());

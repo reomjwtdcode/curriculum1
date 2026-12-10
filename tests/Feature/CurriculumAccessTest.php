@@ -51,11 +51,11 @@ class CurriculumAccessTest extends TestCase
         $program = 'bachelor-of-science-in-agriculture';
         $draft = ['program_id' => $program, 'approval_status' => 'draft'];
         $approved = [...$draft, 'approval_status' => 'approved'];
-        $this->assertTrue($access->canView($admin, $draft));
         $this->assertFalse($access->canEdit($admin, $approved));
-        foreach (['draft', 'submitted', 'returned', 'approved'] as $status) {
+        // Dec 10, 2026: the OAD Admin sees only curricula OLOI approved (StatusVisibilityTest has every role).
+        foreach (['draft' => false, 'submitted' => false, 'returned' => false, 'awaiting_ched' => true, 'approved' => true] as $status => $visible) {
             $record = [...$draft, 'approval_status' => $status];
-            $this->assertTrue($access->canView($admin, $record));
+            $this->assertSame($visible, $access->canView($admin, $record), $status);
             $this->assertFalse($access->canEdit($admin, $record));
         }
         // Nov 25: versions and deletion moved from the OAD Admin to the Super Admin (MD/31).
@@ -68,7 +68,9 @@ class CurriculumAccessTest extends TestCase
         $this->assertFalse($admin->can('import-curricula'));
         $this->assertFalse($admin->can('manage-curriculum-drafts'));
         $this->assertFalse($access->canCreate($admin, $program));
-        $this->assertTrue($access->canView($oloi, $draft));
+        // OLOI sees everything but drafts (Dec 10, 2026).
+        $this->assertFalse($access->canView($oloi, $draft));
+        $this->assertTrue($access->canView($oloi, [...$draft, 'approval_status' => 'returned']));
         $this->assertFalse($access->canEdit($oloi, $draft));
         $this->assertFalse($access->canCreate($chair, $program));
         app(AccessManager::class)->assign($superAdmin, $chair, Roles::CHAIR, [$program]);
@@ -249,7 +251,8 @@ class CurriculumAccessTest extends TestCase
             ], 'program_objectives' => ['items' => [['id' => $peoId, 'description' => 'Professional competence.']]]],
         ]);
         $url = '/curricula/'.$id.'/approval';
-        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
+        // OLOI cannot open a draft at all (Dec 10, 2026), so approving one is refused before any status check.
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertForbidden();
         $this->get('/curricula/approvals')->assertOk()->assertSee('No curricula awaiting approval');
         $beforeSubmit = $publication->fresh()->record();
         $this->actingAs($chair)->postJson($url, ['action' => 'submit'])
@@ -291,7 +294,8 @@ class CurriculumAccessTest extends TestCase
             'record_id' => $id, 'curriculum_id' => $curriculum->id, 'course_id' => 10, 'source_record' => $record,
         ]);
         $url = '/curricula/'.$id.'/approval';
-        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertUnprocessable();
+        // A draft revision: OLOI cannot open it (Dec 10, 2026), so approving it is refused.
+        $this->actingAs($oloi)->postJson($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-11-20'])->assertForbidden();
         $this->actingAs($chair)->post($url, ['confirmed' => true, 'action' => 'submit'])->assertRedirect();
         $this->get('/curricula/approval-status')->assertOk()->assertSee('Check the units.');
         $this->actingAs($oloi)->get('/curricula/approvals')->assertOk()->assertSee('Check the units.');
@@ -313,7 +317,8 @@ class CurriculumAccessTest extends TestCase
         $this->getJson('/curricula/approval-status?sort=unknown')->assertUnprocessable();
         $this->actingAs($oloi)->get('/curricula/approvals?status=approved&sort=name_asc')->assertOk()->assertSee($id);
         $this->get('/curricula/approvals?status=&sort=created_asc')->assertOk()->assertSee($id);
-        $this->get('/curricula/approvals?status=draft')->assertOk()->assertDontSee($id);
+        // OLOI does not see drafts (Dec 10, 2026), so Draft is not a status it may filter by.
+        $this->getJson('/curricula/approvals?status=draft')->assertUnprocessable()->assertJsonValidationErrors('status');
         $other = $this->user(Roles::CHAIR);
         $this->actingAs($other)->get('/curricula/approval-status')->assertOk()->assertDontSee($id);
         $this->get('/curricula/approval-status?status=approved&sort=edited_desc')->assertOk()->assertDontSee($id);

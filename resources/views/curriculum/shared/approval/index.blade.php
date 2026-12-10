@@ -26,6 +26,7 @@
             >
                 <option value="">All permitted statuses</option>
                 @foreach (ApprovalStatus::LABELS as $value => $label)
+                    @continue (! in_array($value, $visibleStatuses, true))
                     <option value="{{ $value }}" @selected ($status === $value)>
                         {{ $label }}
                     </option>

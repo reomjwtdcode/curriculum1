@@ -142,7 +142,13 @@ class AccessScope
 
     public function canView(?User $user, CurriculumRecord|array $record): bool
     {
-        return $this->canViewUsing($user, CurriculumRecord::from($record), null, $this->permissionAnswers($user));
+        return $this->canViewUsing(
+            $user,
+            CurriculumRecord::from($record),
+            null,
+            $this->permissionAnswers($user),
+            $this->statusLimit($user),
+        );
     }
 
     /**
@@ -153,9 +159,10 @@ class AccessScope
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
         $can = $this->permissionAnswers($user);
+        $limit = $this->statusLimit($user);
 
         return fn (CurriculumRecord|array $record): bool
-            => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments, $can);
+            => $this->canViewUsing($user, CurriculumRecord::from($record), $assignments, $can, $limit);
     }
 
     /** canCompare() for many records, with the assignment rows and permissions loaded once (see viewChecker()). */
@@ -163,27 +170,67 @@ class AccessScope
     {
         $assignments = $user ? ProgramAssignment::where('user_id', $user->getKey())->pluck('program_key') : null;
         $can = $this->permissionAnswers($user);
+        $limit = $this->statusLimit($user);
         $isChair = $user?->hasRole(Roles::CHAIR) ?? false;
 
-        return function (CurriculumRecord|array $record) use ($user, $assignments, $can, $isChair): bool {
+        return function (CurriculumRecord|array $record) use ($user, $assignments, $can, $limit, $isChair): bool {
             $record = CurriculumRecord::from($record);
 
-            return $this->canViewUsing($user, $record, $assignments, $can)
+            return $this->canViewUsing($user, $record, $assignments, $can, $limit)
                 && (! $isChair || $this->assignedUsing($user, $this->program($record), $assignments));
         };
     }
 
-    /** @param \Closure(string): bool $can answers "does the user have this permission?" (see permissionAnswers()) */
+    /**
+     * The statuses this user sees, in ApprovalStatus::LABELS order, for status filters and lists. Every status for a
+     * user its roles do not limit (Super Admin, Department Chairs); none without a user.
+     */
+    public function visibleStatuses(?User $user): array
+    {
+        if ($user === null) {
+            return [];
+        }
+        $limit = $this->statusLimit($user);
+
+        return array_values(array_filter(
+            array_keys(ApprovalStatus::LABELS),
+            fn (string $status) => $limit === null || in_array($status, $limit, true),
+        ));
+    }
+
+    /**
+     * The statuses the user's office roles let it see among every department's curricula (Roles::VISIBLE_STATUSES,
+     * the union when it has several), or null when they do not limit it: no listed role, or also an all-departments
+     * role that is not listed (the Super Admin).
+     */
+    private function statusLimit(?User $user): ?array
+    {
+        $roles = $user?->getRoleNames()->all() ?? [];
+        $listed = array_values(array_intersect($roles, array_keys(Roles::VISIBLE_STATUSES)));
+        $unlisted = array_diff(array_intersect($roles, Roles::ALL_DEPARTMENTS), $listed);
+        if ($listed === [] || $unlisted !== []) {
+            return null;
+        }
+
+        return array_values(array_unique(array_merge(...array_map(fn (string $role) => Roles::VISIBLE_STATUSES[$role], $listed))));
+    }
+
+    /**
+     * @param \Closure(string): bool $can answers "does the user have this permission?" (see permissionAnswers())
+     * @param list<string>|null $limit statuses curricula.view-all covers (statusLimit()); null for every status
+     */
     private function canViewUsing(
         ?User $user,
         CurriculumRecord $record,
         ?\Illuminate\Support\Collection $assignments,
         \Closure $can,
+        ?array $limit,
     ): bool {
         if (! $user || $record->removedAt !== null) {
             return false;
         }
-        if ($can('curricula.view-all')) {
+        // Every department, but an office role only in its statuses; otherwise the rules below still apply.
+        if ($can('curricula.view-all') && ($limit === null || in_array($record->status, $limit, true))) {
             return true;
         }
         if ($this->ownsProposal($user, $record) && $can('curricula.revise-approved')) {

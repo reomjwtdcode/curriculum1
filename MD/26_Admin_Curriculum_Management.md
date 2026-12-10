@@ -3,7 +3,8 @@
 What the admins can do with curricula: see everything, set or reset version numbers, delete curricula, reset approval to Draft, delete remarks, and manage access.
 
 **Since Nov 25, 2026 this is split** (`MD/31_Roles_and_Permissions.md`): the **OAD Admin** resets approval to Draft and
-deletes remarks; setting or resetting version numbers, deleting curricula and managing access belong to the **Super
+deletes remarks (**since Dec 10, 2026 only the Super Admin does**, and the OAD Admin sees only Waiting for CHED and
+Approved curricula); setting or resetting version numbers, deleting curricula and managing access belong to the **Super
 Admin**, who can also do everything the OAD Admin can. Where this page says "Admin", read it with that split.
 
 ## Files Used (Source of Truth)
@@ -26,7 +27,7 @@ Admin**, who can also do everything the OAD Admin can. Where this page says "Adm
 ## Key Concepts
 
 - **Direction (Nov 16, 2026):** Admin sees all curricula and statuses, sets/resets version numbers, deletes curricula, manages remarks/status, and keeps access management. Admin **does not** edit curriculum content, create revisions, or use the draft workspace. Department Chair and OLOI permissions are unchanged; no CAIS role mapping is inferred.
-- **Permissions (since Nov 25, 2026, `MD/31_Roles_and_Permissions.md`):** the OAD Admin has `curricula.view-all`, `curricula.manage-review`, `curricula.manage-oad-details` and `curricula.download`; the Super Admin has those plus `curricula.manage-version`, `curricula.remove`, `curricula.manage-access`, `curricula.approve` and `curricula.return`. Before Nov 25 a single Admin role had `view-all`, `manage-version`, `remove`, `manage-review`, `manage-access` and `manage-oad-details` (the last added Nov 17, 2026, for the OAD Checklist; see `MD/23_Approved_PDF_Downloads.md`). Until the seeder runs, pages still open but Admin does not see the OAD details form. After changing roles, run `php artisan db:seed --class=CurriculumRoleSeeder` to update existing roles and clear cached permissions (applied locally on Nov 16, 2026).
+- **Permissions (since Nov 25, 2026, `MD/31_Roles_and_Permissions.md`):** the OAD Admin has `curricula.view-all`, `curricula.manage-oad-details` and `curricula.download` (`curricula.manage-review` until Dec 10, 2026); the Super Admin has those plus `curricula.manage-review`, `curricula.manage-version`, `curricula.remove`, `curricula.manage-access`, `curricula.approve` and `curricula.return`. Before Nov 25 a single Admin role had `view-all`, `manage-version`, `remove`, `manage-review`, `manage-access` and `manage-oad-details` (the last added Nov 17, 2026, for the OAD Checklist; see `MD/23_Approved_PDF_Downloads.md`). Until the seeder runs, pages still open but Admin does not see the OAD details form. After changing roles, run `php artisan db:seed --class=CurriculumRoleSeeder` to update existing roles and clear cached permissions (applied locally on Nov 16, 2026).
 - All three actions use a coarse route guard plus the service's own checks, CSRF-protected forms (with native method spoofing), the shared JSON response for `fetch()` callers, and the program lock for database changes.
 
 ## Conditions (If / Then)

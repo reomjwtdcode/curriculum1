@@ -63,6 +63,7 @@
                         [ApprovalStatus::AWAITING_CHED, ApprovalStatus::LABELS[ApprovalStatus::AWAITING_CHED], $statusCounts[ApprovalStatus::AWAITING_CHED] ?? 0, 'Approved by OLOI, sent to CHED', 'awaiting-ched', 'M4 12h12m-4-4 4 4-4 4M20 5v14'],
                         [ApprovalStatus::SUBMITTED, ApprovalStatus::LABELS[ApprovalStatus::SUBMITTED], $statusCounts[ApprovalStatus::SUBMITTED] ?? 0, 'Submitted for OLOI review', ApprovalStatus::SUBMITTED, 'M12 8v5l3 2m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z'],
                     ] as [$value, $label, $count, $hint, $tone, $icon])
+                        @continue ($value !== '' && ! in_array($value, $visibleStatuses, true))
                         <li>
                             <button
                                 type="button"

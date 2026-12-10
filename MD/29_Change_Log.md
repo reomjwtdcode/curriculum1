@@ -34,7 +34,7 @@ One line per change, for the whole curriculum **series** (every version and prop
 | Approved by OLOI, waiting for CHED | OLOI | "With remarks" when remarks were given |
 | Approved by OLOI and CHED / Approved by CHED (recorded by OLOI) | OLOI | The official version number |
 | Returned by OLOI | OLOI | The reason, and "With remarks" |
-| Status reset to Draft by Admin, OLOI remark deleted by Admin | OAD Admin or Super Admin (the labels still say "Admin") | |
+| Status reset to Draft by Admin, OLOI remark deleted by Admin | Super Admin (also the OAD Admin before Dec 10, 2026; the labels still say "Admin") | |
 | Version number changed | Super Admin | From and to |
 | OAD details changed | OAD Admin or Super Admin, only when a value really changes | Old and new value |
 | Removed from the catalog | Super Admin | One line per removed version |
@@ -69,6 +69,8 @@ because edits saved before then were never recorded and cannot be rebuilt.
 ## Who can see it
 
 - **Every all-departments role** (Super Admin, OAD Admin, OLOI Approver, OLOI Viewer): every curriculum they can view.
+  Since Dec 10, 2026 the OAD Admin and OLOI do not see some statuses (`MD/31`); in a curriculum they can see, the lines
+  about a version they cannot open (for example a newer draft revision) are left out.
 - **Department Chairs:** only curricula of their assigned programs.
 - **Anyone else** (for example a user with only the view-approved permission): no.
 - All of them except the OLOI Viewer can also download the PDF (it needs `curricula.download`:

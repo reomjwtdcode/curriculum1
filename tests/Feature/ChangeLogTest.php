@@ -150,10 +150,13 @@ class ChangeLogTest extends TestCase
     {
         $draft = app(ImportStore::class)->saveManual((string) Str::uuid(), 'owner', ['program' => self::BSIT, 'title' => 'BSIT 2024'], [$this->bsitRow()]);
         $approved = $this->publishApproved([$this->bsitRow()]);
-        foreach ([Roles::OAD_ADMIN, Roles::OLOI_APPROVER, Roles::SUPER_ADMIN] as $role) {
+        // Every all-departments role sees the log of what it may open; OAD and OLOI never open drafts (Dec 10, 2026).
+        foreach ([Roles::OAD_ADMIN => 403, Roles::OLOI_APPROVER => 403, Roles::SUPER_ADMIN => 200] as $role => $draftStatus) {
             $this->actingAs($this->user($role, $role.' user'));
-            $this->get('/curricula/'.$draft.'/change-log')->assertOk();
-            $this->get('/curricula/'.$draft.'/change-log/download')->assertOk();
+            $this->get('/curricula/'.$draft.'/change-log')->assertStatus($draftStatus);
+            $this->get('/curricula/'.$draft.'/change-log/download')->assertStatus($draftStatus);
+            $this->get('/curricula/'.$approved.'/change-log')->assertOk();
+            $this->get('/curricula/'.$approved.'/change-log/download')->assertOk();
         }
 
         // A Chair for another program: not visible at all.

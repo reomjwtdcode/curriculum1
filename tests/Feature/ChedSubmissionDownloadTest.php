@@ -80,7 +80,8 @@ class ChedSubmissionDownloadTest extends TestCase
             auth()->user()->syncRoles([$role]);
             foreach (['draft', 'submitted', 'returned'] as $status) {
                 $this->changeSavedRecord($this->id, ['approval_status' => $status]);
-                $this->get($this->url())->assertForbidden();
+                // OLOI cannot open a draft at all (Dec 10, 2026): not found, like any curriculum it cannot see.
+                $this->get($this->url())->assertStatus($role === Roles::OLOI_APPROVER && $status === 'draft' ? 404 : 403);
                 $this->get('/?curriculum='.$this->id.'&scope=all')->assertDontSee('Download for CHED submission (PDF)');
             }
         }

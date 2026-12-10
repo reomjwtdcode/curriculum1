@@ -40,8 +40,9 @@ class CurriculumPublicationTest extends TestCase
         app(Publisher::class)->publish($this->fixture($second));
         $publication = CurriculumPublication::where('record_id', $first)->firstOrFail();
         $subjects = Subject::all()->toArray();
+        // Review management is the Super Admin's since Dec 10, 2026 (not the OAD Admin's).
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('OAD Admin');
+        $admin->assignRole('Super Admin');
         $this->actingAs($admin)->get('/?curriculum='.$second)->assertOk()->assertSee('Delete remark')->assertSee('Remove approval/status');
         $token = \App\Services\Curriculum\Approval\ReviewManagement::token($publication->record());
         $url = '/curricula/'.$first.'/review-management';
@@ -81,8 +82,9 @@ class CurriculumPublicationTest extends TestCase
 
     public function test_admin_resets_proposal_status_and_deletes_legacy_remarks_without_creating_publications(): void
     {
+        // Review management is the Super Admin's since Dec 10, 2026 (not the OAD Admin's).
         $admin = \App\Models\User::factory()->create();
-        $admin->assignRole('OAD Admin');
+        $admin->assignRole('Super Admin');
         $this->actingAs($admin);
         foreach (['submitted', 'returned'] as $status) {
             $id = 'manual-'.hash('sha256', 'review-'.$status);
@@ -1317,8 +1319,8 @@ class CurriculumPublicationTest extends TestCase
         $this->actingAs($chair)->get('/?curriculum='.$id.'&scope=all')->assertOk()
             ->assertSee('Returned for corrections in accordance with CHED by OLOI.')->assertSee('CHED: add the PE units.');
 
-        // An Admin reset to draft clears the reason too.
-        $admin = $this->userWithRole('OAD Admin');
+        // An Admin reset to draft clears the reason too (the Super Admin's since Dec 10, 2026).
+        $admin = $this->userWithRole('Super Admin');
         $this->actingAs($admin)->postJson('/curricula/'.$id.'/review-management', [
             'action' => 'reset-status', 'confirmed' => true,
             'review_token' => \App\Services\Curriculum\Approval\ReviewManagement::token($record),

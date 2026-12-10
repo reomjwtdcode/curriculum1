@@ -39,10 +39,10 @@ Five kinds of users (called **roles**) use it (split on Nov 25, 2026; details in
 | Role | What they do here |
 |---|---|
 | **Department Chair** | Enters curricula for the programs assigned to them, edits them, submits them for review, downloads their PDFs (the Program of Study for CHED while Waiting for CHED; the Final Version and OAD Checklist once approved). |
-| **OLOI Approver** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, with the date CHED noted the contents, because CHED does not use the app. Sees every curriculum and downloads every PDF. |
-| **OLOI Viewer** | Sees every curriculum, its review history and change log. Downloads nothing and decides nothing. |
-| **OAD Admin** (OAD = Office of Admissions) | Resets reviews, enters the details printed on the PDFs (BOR Resolution No. from Waiting for CHED on, the OAD Checklist form code, and corrections to the CHED date), downloads every PDF. |
-| **Super Admin** | Decides who has access (Manage access), fixes version numbers, deletes curricula, and can also do everything the OAD Admin and the OLOI Approver do. Never edits curriculum content. |
+| **OLOI Approver** | Reviews submitted curricula: approves them or sends them back ("returns" them) with remarks and a reason. Records CHED's decision, with the date CHED noted the contents, because CHED does not use the app. Sees every curriculum except drafts (Dec 10, 2026) and downloads every PDF. |
+| **OLOI Viewer** | Sees every curriculum except drafts, its review history and change log. Downloads nothing and decides nothing. |
+| **OAD Admin** (OAD = Office of Admissions) | Sees only curricula OLOI approved (Waiting for CHED, Approved; Dec 10, 2026). Enters the details printed on the PDFs (BOR Resolution No. from Waiting for CHED on, the OAD Checklist form code, and corrections to the CHED date), downloads every PDF. |
+| **Super Admin** | Decides who has access (Manage access), fixes version numbers, resets reviews (deletes remarks, resets to Draft), deletes curricula, and can also do everything the OAD Admin and the OLOI Approver do. Never edits curriculum content. |
 
 ## 2. The life of a curriculum
 
@@ -563,7 +563,7 @@ A **role** is a bundle of **permissions** (named rights, like `curricula.approve
 ```php
 public const PERMISSIONS = [
     self::SUPER_ADMIN   => ['curricula.view-all', 'curricula.manage-access', 'curricula.manage-version', /* … */],
-    self::OAD_ADMIN     => ['curricula.view-all', 'curricula.manage-review', 'curricula.manage-oad-details', 'curricula.download'],
+    self::OAD_ADMIN     => ['curricula.view-all', 'curricula.manage-oad-details', 'curricula.download'],
     self::OLOI_APPROVER => ['curricula.view-all', 'curricula.approve', 'curricula.return', 'curricula.download'],
     self::OLOI_VIEWER   => ['curricula.view-all'],
     self::CHAIR         => ['curricula.view-assigned', 'curricula.create', 'curricula.edit-draft', 'curricula.submit', 'curricula.download'],
@@ -572,6 +572,11 @@ public const PERMISSIONS = [
 /** Permissions that exist (and are checked) but no role gets by default; they are given to individual users. */
 public const EXTRA_PERMISSIONS = ['curricula.view-approved', 'curricula.revise-approved'];
 ```
+
+`curricula.view-all` means "every department", but **not every status** for every role: `Roles::VISIBLE_STATUSES`
+limits the OAD Admin to Waiting for CHED and Approved, and the OLOI Approver and Viewer to everything but Draft
+(Dec 10, 2026; `MD/31_Roles_and_Permissions.md`). `AccessScope::canView` applies it, and `visibleStatuses($user)` gives
+the list to the status filters.
 
 For example, a Chair can edit drafts but **not** approved curricula, unless that Chair is given the extra permission
 `curricula.revise-approved` (extras go to individual users, not to a whole role; the Access page has no control for

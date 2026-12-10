@@ -25,7 +25,9 @@ class ApprovalListService
     /** The filtered, paginated list for OLOI's queue or the Chair's status page. */
     public function listing(User $user, array $input, string $defaultStatus): array
     {
-        $criteria = $this->validateFilters($input, $defaultStatus);
+        // Only the statuses this user sees can be asked for (OLOI never sees drafts: AccessScope, Dec 10, 2026).
+        $visibleStatuses = $this->accessScope->visibleStatuses($user);
+        $criteria = $this->validateFilters($input, $defaultStatus, $visibleStatuses);
         $status = $criteria['status'] === '' ? null : $criteria['status'];
         $assigned = null;
         if (! $user->can('curricula.view-all')) {
@@ -34,11 +36,14 @@ class ApprovalListService
             $assigned = $this->accessScope->programKeys($user);
         }
         // The database filters by status and assigned programs (WHERE status = ? AND program_key IN (...)).
-        $matches = $this->snapshots->all($status, $assigned);
+        // Then the record rule (AccessScope::canView) drops what this user may not open, e.g. drafts for OLOI.
+        $canView = $this->accessScope->viewChecker($user);
+        $matches = $this->snapshots->all($status, $assigned)->filter(fn ($publication) => $canView($publication->record()));
         // Hiding replaced drafts and collecting older remarks need the other rows of the same
         // programs, so load those only for the programs that appear in the result.
         $related = $status === null ? $matches
-            : $this->snapshots->all(null, $assigned, $matches->pluck('course_id')->unique()->values()->all());
+            : $this->snapshots->all(null, $assigned, $matches->pluck('course_id')->unique()->values()->all())
+                ->filter(fn ($publication) => $canView($publication->record()));
         $activeIds = $this->snapshots->active($related)->pluck('record_id')->flip();
         $permittedRecords = $related->mapWithKeys(fn ($publication) => [
             $publication->record_id => [...$publication->record(), 'id' => $publication->record_id],
@@ -77,17 +82,21 @@ class ApprovalListService
             ['path' => request()->url(), 'query' => ['status' => $criteria['status'], 'sort' => $criteria['sort']]],
         );
 
-        return ['publications' => $publications, 'status' => $criteria['status'], 'sort' => $criteria['sort']];
+        return [
+            'publications' => $publications, 'status' => $criteria['status'], 'sort' => $criteria['sort'],
+            'visibleStatuses' => $visibleStatuses,
+        ];
     }
 
-    private function validateFilters(array $input, string $defaultStatus): array
+    /** @param list<string> $visibleStatuses the statuses the user may filter by (AccessScope::visibleStatuses) */
+    private function validateFilters(array $input, string $defaultStatus, array $visibleStatuses): array
     {
         $criteria = Validator::make([
             'status' => array_key_exists('status', $input) ? ($input['status'] ?? '') : $defaultStatus,
             'sort' => $input['sort'] ?? 'edited_desc',
             'page' => $input['page'] ?? 1,
         ], [
-            'status' => ['nullable', 'string', Rule::in(array_keys(ApprovalStatus::LABELS))],
+            'status' => ['nullable', 'string', Rule::in($visibleStatuses)],
             'sort' => ['required', 'string', Rule::in(array_keys(ListService::SORTS))],
             'page' => ['integer', 'between:1,1000000'],
         ])->validate();

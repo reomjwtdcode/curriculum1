@@ -28,9 +28,8 @@ class RoleSplitTest extends TestCase
                 'curricula.manage-review', 'curricula.manage-version', 'curricula.remove', 'curricula.return',
                 'curricula.view-all',
             ],
-            'OAD Admin' => [
-                'curricula.download', 'curricula.manage-oad-details', 'curricula.manage-review', 'curricula.view-all',
-            ],
+            // Review management left the OAD Admin on Dec 10, 2026.
+            'OAD Admin' => ['curricula.download', 'curricula.manage-oad-details', 'curricula.view-all'],
             'OLOI Approver' => ['curricula.approve', 'curricula.download', 'curricula.return', 'curricula.view-all'],
             'OLOI Viewer' => ['curricula.view-all'],
             'Department Chair' => [

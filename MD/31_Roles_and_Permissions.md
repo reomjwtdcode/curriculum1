@@ -14,10 +14,10 @@ Each user has one module role (roles from other CAIS modules are kept).
 
 | Role | Was | Can do |
 |---|---|---|
-| **Super Admin** | new | Everything the OAD Admin and the OLOI Approver can do, plus: Manage access (gives every user their role, and chairs their department), sets version numbers and deletes curricula. (The "Students without a major" page of Dec 6, 2026 was removed on Dec 8, 2026: CAIS picks each student's curriculum.) Does **not** create, edit or submit curricula (that is the Chair's work). |
-| **OAD Admin** | `ADMIN` | Views every curriculum; enters the BOR Resolution No. and form code (OAD details); deletes remarks and resets a curriculum to Draft; downloads every PDF; change log. |
-| **OLOI Approver** | `OLOI` | Views every curriculum; the four OLOI decisions and both returns; records CHED's decision with the CHED date; the Curriculum approvals queue; downloads every PDF; change log. |
-| **OLOI Viewer** | new | Views every curriculum, its remarks and approval history and the change log page. **No** downloads, **no** decisions, **no** approvals queue. |
+| **Super Admin** | new | Everything the OAD Admin and the OLOI Approver can do, plus: Manage access (gives every user their role, and chairs their department), sets version numbers, deletes remarks and resets a curriculum to Draft (only the Super Admin since Dec 10, 2026), and deletes curricula. Sees every status. (The "Students without a major" page of Dec 6, 2026 was removed on Dec 8, 2026: CAIS picks each student's curriculum.) Does **not** create, edit or submit curricula (that is the Chair's work). |
+| **OAD Admin** | `ADMIN` | Views only the curricula OLOI has approved: **Waiting for CHED** and **Approved** (since Dec 10, 2026); enters the BOR Resolution No. and form code (OAD details) at both; downloads every PDF; change log. No longer deletes remarks or resets to Draft (Dec 10, 2026). |
+| **OLOI Approver** | `OLOI` | Views every curriculum **except drafts** (since Dec 10, 2026; For Revision stays); the four OLOI decisions and both returns; records CHED's decision with the CHED date; the Curriculum approvals queue; downloads every PDF; change log. |
+| **OLOI Viewer** | new | Views every curriculum **except drafts** (since Dec 10, 2026), its remarks and approval history and the change log page. **No** downloads, **no** decisions, **no** approvals queue. |
 | **Department Chair** | same | No change: creates, edits and submits curricula for their department's programs and downloads their PDFs. |
 
 Permissions (`app/Services/Curriculum/Access/Roles.php`):
@@ -25,7 +25,7 @@ Permissions (`app/Services/Curriculum/Access/Roles.php`):
 | Role | Permissions |
 |---|---|
 | Super Admin | `view-all`, `manage-access`, `manage-version`, `remove`, `manage-review`, `manage-oad-details`, `approve`, `return`, `download` |
-| OAD Admin | `view-all`, `manage-review`, `manage-oad-details`, `download` |
+| OAD Admin | `view-all`, `manage-oad-details`, `download` (`manage-review` removed Dec 10, 2026) |
 | OLOI Approver | `view-all`, `approve`, `return`, `download` |
 | OLOI Viewer | `view-all` |
 | Department Chair | `view-assigned`, `create`, `edit-draft`, `submit`, `download` |
@@ -50,7 +50,31 @@ record rules in `AccessScope` (status, and a Chair's own programs).
   - Then 403.
 - The top bar names the role of every all-departments user: "Super Admin · All departments", "OAD Admin · …",
   "OLOI Approver · …", "OLOI Viewer · …".
-- The OAD Admin and the Super Admin see every version in the explorer by default.
+- The OAD Admin and the Super Admin see every version they may open in the explorer by default.
+
+## Which statuses each role sees (Dec 10, 2026)
+
+Asked for by the developer. Design: `docs/superpowers/specs/2026-12-10-status-visibility-by-role-design.md`.
+
+| Role | Sees |
+|---|---|
+| Super Admin | every status |
+| OAD Admin | Waiting for CHED, Approved |
+| OLOI Approver, OLOI Viewer | Approved, Waiting for CHED, For Approval, For Revision (not Draft) |
+| Department Chair | unchanged: every status, for its own programs |
+
+- The list is `Roles::VISIBLE_STATUSES`; `AccessScope::canView` applies it to `curricula.view-all`, so every record
+  check follows (opening a curriculum or its link, compare, downloads, OAD details, the change log page). A curriculum
+  a role cannot see is left out of the catalog, its status counts, "newer version" note and compare options.
+- If the user has a role that is not listed (the Super Admin), nothing is limited. With several listed roles, the user
+  sees what any of them sees.
+- The status filters (catalog and Curriculum approvals) and the catalog's status cards offer only these statuses.
+  `/curricula/approvals?status=draft` is refused for OLOI (validation error).
+- If an approved curriculum is reset to Draft: OLOI and the OAD Admin can no longer open it or its change log.
+- The change log of a curriculum they can see keeps its whole history, but leaves out the lines about a version they
+  cannot open (for example a newer draft revision).
+- Rollout: the new statuses apply as soon as the code is deployed. Removing `manage-review` from the OAD Admin needs
+  `php artisan db:seed --class=CurriculumRoleSeeder` on each accounts database; until then the OAD Admin still has it.
 
 ## Rollout (each environment)
 

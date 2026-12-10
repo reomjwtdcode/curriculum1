@@ -65,6 +65,8 @@ class CatalogPageFactory
         $comparisonCurricula = array_values(array_filter($catalog['curricula'], $canCompare));
         $values = $this->viewData($query, $catalog, $comparisonCurricula);
         $values['ownDepartmentOnly'] = $ownDepartmentOnly;
+        // Status filter and status cards offer only what this user sees (AccessScope, Dec 10, 2026).
+        $values['visibleStatuses'] = $this->access->visibleStatuses(auth()->user());
         $errors = request()->hasSession() ? request()->session()->get('errors', new ViewErrorBag()) : new ViewErrorBag();
         $messages = new MessageBag($errors->getBag('default')->getMessages());
         $messages->merge($query->errors);

@@ -1197,6 +1197,30 @@ times carry no time zone, so every older time would then show 8 hours early. The
   Manila. Full suite: 460 passed, 2 skipped.
 - Docs: MD/23, MD/28, MD/29, `MD/Codebase_Explained.md`, `docs/curriculum-erd.md`.
 
+## Which statuses each office role sees ✅ DONE (Dec 10, 2026; role seeder run locally, not yet on the cloud test server)
+Asked for by the developer. Design `docs/superpowers/specs/2026-12-10-status-visibility-by-role-design.md`, plan
+`docs/superpowers/plans/2026-12-10-status-visibility-by-role.md`; the rules are in `MD/31_Roles_and_Permissions.md`.
+- **OAD Admin** sees only Waiting for CHED and Approved (it still enters the BOR Resolution No. at both).
+  **OLOI Approver** and **OLOI Viewer** see everything but Draft (For Revision stays). Super Admin and Chairs unchanged.
+- **OAD Admin no longer deletes remarks or resets to Draft**: `curricula.manage-review` removed from its role; the
+  Super Admin keeps it.
+- How: `Roles::VISIBLE_STATUSES`, applied by `AccessScope::canView` to `curricula.view-all` (so links, compare,
+  downloads, OAD details and the change log page follow), and `AccessScope::visibleStatuses()` for the catalog status
+  filter and cards and the Curriculum approvals filter. `ApprovalListService` now also drops rows `canView` refuses and
+  rejects a status the user cannot see (it skipped `AccessScope` for all-departments roles before). The change log
+  leaves out lines about a version the reader cannot open.
+- **Tests:** new `tests/Feature/StatusVisibilityTest.php` (6 tests; each failed first). Older tests that encoded the
+  old rules were updated: `CurriculumAccessTest` (OAD/OLOI on drafts; OLOI `?status=draft` is now a validation error),
+  `ChangeLogTest` (draft logs 403 for OAD/OLOI), `ChedSubmissionDownloadTest` (OLOI on a draft: 404, like any
+  curriculum it cannot see), `CurriculumExplorerTest` (cross-program compare as Super Admin: the demo curricula are
+  drafts), `CurriculumPublicationTest` (review management as Super Admin), `RoleSplitTest` (OAD permissions).
+  Full suite: 466 passed, 2 skipped.
+- **Role seeder:** `php artisan db:seed --class=CurriculumRoleSeeder` run on the developer's local `curriculum` accounts
+  database on Dec 10, 2026, with the developer's OK: the OAD Admin lost `curricula.manage-review`; the other four roles
+  and all 14 accounts unchanged. **Still to do on the cloud test server** (after pulling the code, with the developer's
+  OK), so the OAD Admin loses it there too. The status limits work without it.
+- Docs: MD/31, MD/26, MD/29, `MD/Codebase_Explained.md`.
+
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):
   whether this module or CAIS does this; the developer will confirm.
