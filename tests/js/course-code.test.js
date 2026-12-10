@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {splitCourseCode, splitTypedPrefix, catalogNumberField, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR} from '../../public/js/entry/course-code.js';
+import {splitCourseCode, splitTypedPrefix, catalogNumberField, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, ROMAN_NUMBER_PATTERN, SLOT_NUMBER_PATTERN, SLOT_NUMBER_ERROR} from '../../public/js/entry/course-code.js';
 
 test('the catalog number box has one short label and an example that fits the box', () => {
     assert.deepEqual(catalogNumberField(true), {label: 'Catalog number', placeholder: 'e.g. 44_1'});
@@ -114,7 +114,7 @@ test('identity validation flags prefix/suffix changes, malformed numbers, and mi
     assert.match(courseCodeError('BAFIL 4400 B', 'BAFIL 4400 A'), /locked/);
     for (const code of ['', 'MATH', '1100', 'MATH 1.5', 'MATH -1']) assert.ok(courseCodeError(code));
     assert.equal(courseCodeError('NSTP I', 'NSTP I'), '');
-    assert.ok(courseCodeError('NSTP II', 'NSTP I'));
+    assert.equal(courseCodeError('NSTP II', 'NSTP I'), '');
     assert.equal(combineCourseCode('NSTP', '1', 'NSTP I'), 'NSTP 1');
 });
 
@@ -140,7 +140,7 @@ test('a prefix not yet approved can be corrected, and an unusual source code cha
     assert.equal(courseCodeError('ENTREP', 'ENTREF 1105', 'Checklist course', false), 'Enter an alphabetic prefix and a catalog number that starts with a digit.');
     assert.equal(courseCodeError('ENTREP 12345678', 'ENTREF 1105', 'Checklist course', false), CATALOG_NUMBER_ERROR);
     assert.equal(courseCodeError('PATHFIT I', 'PATHFIT I', 'Checklist course', false), '');
-    assert.match(courseCodeError('PATHFIT II', 'PATHFIT I', 'Checklist course', false), /unusual format/);
+    assert.equal(courseCodeError('PATHFIT II', 'PATHFIT I', 'Checklist course', false), '');
     // Without the flag an original code is locked, as before.
     assert.match(courseCodeError('ENTREP 1105', 'ENTREF 1105'), /locked/);
 });
@@ -158,5 +158,48 @@ test('all prefixes support one to seven letters or digits starting with a digit,
 });
 
 test('the catalog number error names the new rule', () => {
-    assert.equal(CATALOG_NUMBER_ERROR, 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.');
+    assert.equal(CATALOG_NUMBER_ERROR, 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A, or a roman numeral in capitals, e.g. I or II.');
+});
+
+test('a capital roman numeral is a catalog number, as in NSTP I', () => {
+    assert.deepEqual(splitCourseCode('NSTP I'), {prefix: 'NSTP', number: 'I', suffix: ''});
+    assert.deepEqual(splitCourseCode('Nstp XXXVIII'), {prefix: 'Nstp', number: 'XXXVIII', suffix: ''});
+    for (const code of ['NSTPI', 'CIVIL', 'NSTP i', 'NSTP IIII', 'NSTP VV', 'NSTP XL', 'NSTP IL', 'NSTP IA', 'NSTP I A']) {
+        assert.equal(splitCourseCode(code), null, code);
+        assert.ok(courseCodeError(code), code);
+    }
+    assert.equal(courseCodeError('NSTP III'), '');
+    assert.equal(courseCodeError('NSTP 1100', 'NSTP I'), '');
+    assert.match(courseCodeError('MATH I', 'NSTP I'), /locked/);
+    assert.equal(combineCourseCode('NSTP', 'II', 'NSTP I'), 'NSTP II');
+    // Typed in the prefix box, a numeral stays there (a prefix may have several words) and the code still validates.
+    assert.equal(splitTypedPrefix('NSTP I'), null);
+    assert.equal(splitTypedPrefix('GE ELEC IV'), null);
+    assert.equal(courseCodeError(combineCourseCode('NSTP I', '')), '');
+    for (const value of ['', 'I', 'II', 'III', 'IV', 'V', 'IX', 'X', 'XIV', 'XXXVIII', '1100A']) {
+        assert.equal(catalogNumberCanBeTyped(value, false), true, value);
+    }
+    for (const value of ['i', 'IIII', 'VV', 'XL', 'IA', 'I1', 'XXXVIIII']) {
+        assert.equal(catalogNumberCanBeTyped(value, false), false, value);
+    }
+    assert.equal(catalogNumberCanBeTyped('I', true), true);
+    const box = new RegExp(`^(?:${CATALOG_NUMBER_PATTERN})$`, 'v');
+    assert.ok(box.test('XXXVIII') && box.test('1100A') && !box.test('XL') && !box.test(''));
+    assert.equal(ROMAN_NUMBER_PATTERN, '(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})');
+});
+
+test('an elective slot number box takes every number the check accepts, as in GE ELEC II or 4400A', () => {
+    // The browser checks the box with this pattern before Save: a number the check accepts but the box refuses
+    // would block Save without a message.
+    const slotBox = new RegExp(`^(?:${SLOT_NUMBER_PATTERN})$`, 'v');
+    for (const number of ['I', 'IV', 'XXXVIII', '1100', '4400A', '4____', '44_1', '____']) {
+        assert.equal(courseCodeError(`GE ELEC ${number}`, null, 'Elective slot'), '', number);
+        assert.ok(slotBox.test(number), number);
+        assert.equal(catalogNumberCanBeTyped(number, true), true, number);
+    }
+    for (const number of ['i', 'XL', 'IIII', 'IA', '44_A']) {
+        assert.equal(slotBox.test(number), false, number);
+        assert.equal(catalogNumberCanBeTyped(number, true), false, number);
+    }
+    assert.equal(SLOT_NUMBER_ERROR, 'Use up to 12 digits and underscores for a slot placeholder, e.g. 4____ or 44_1, or a catalog number, e.g. 1100, 4400A or I.');
 });

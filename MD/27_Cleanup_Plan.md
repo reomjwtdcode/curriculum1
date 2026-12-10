@@ -1060,6 +1060,57 @@ the developer over SSH as `clsu-curriculum`.
 - Leftovers on the server that can go once it has been used for a while: `~/backups/curricula-*`,
   `storage/app/curriculum-imports/sources-old-2026-12-09`, `.env.backup`.
 
+## OCR-misread subject codes fixed in place ✅ DONE (Dec 10, 2026; developer's local database only)
+Asked for and approved by the developer on Dec 10, after seeing "EN 5CI 1100" under the catalog prefix "EN". Backup
+first: `storage/app/backups/2026-12-10-before-code-fix/` (MySQL dump of the eight curriculum tables; no files change).
+One-off script (not committed), one transaction, after a dry run. All 13 curricula stay approved Version 1.
+- Cause: the PDFs' text layer misreads letters and digits (5 for S, 0 for O, l or ! for I, 8 for B), so the catalog's
+  prefix (the letters before the first digit) was wrong. Each correct code is the one the same curriculum, or most
+  other curricula, use for that subject.
+- 22 codes in 13 curricula:
+  - `EN 5CI 1100` (BS Math Computer Application), `ENS 5CI 1100` (BS Math Biomathematics), `EMSC! 1100` (BSABE)
+    → `ENSCI 1100`;
+  - `S 0CSCl 1105` (BSBA HRM) → `SOCSCI 1105`; `SOCSC 1 2115` (BS Entrepreneurship) → `SOCSCI 2115`;
+    `SOCsCI 1110` (BTLEd HE) → `SOCSCI 1110`; `SOCsCI 1165` (BPEd) → `SOCSCI 1105`;
+  - `COMSCl 2100` → `COMSCI 2100` (BS Math Biomathematics); `VSCl 4105` → `VSCI 4105` (DVM);
+    `5EDSS 1202` → `SEDSS 1202` (BSEd Social Studies); `PATHEIT 4` → `PATHFIT 4` (BSBA Business Economics);
+    `PATHFIT` → `PATHFIT 1` (DVM);
+  - B read as 8: `ABEN 44008` → `ABEN 4400B`, `CENGR 45008` → `CENGR 4500B`, `MATH 44008` → `MATH 4400B`,
+    `VSCI 54008` → `VSCI 5400B`, `Stat 43998` → `Stat 4399B`;
+  - spaces and a stray number: `CENGR 44 _4` → `CENGR 44_4`; `AGRIC 4400A/440 1A`, `AGRIC 4400B/ 4401B`,
+    `AGRIC 4400C/ 4401C` → `AGRIC 4400A/4401A`, `AGRIC 4400B/4401B`, `AGRIC 4400C/4401C`; `Entrep 3119 2211` →
+    `Entrep 3119` (BS Statistics; the PDF prints "2211" alone on the next line).
+- 2 prerequisites now name the corrected code: ABEN 4400C Thesis III (`ABEN 44008` → `ABEN 4400B`) and AGRIC 3398B
+  Seminar 2 (`AGRIC 4400A/ 4401A` → `AGRIC 4400A/4401A`).
+- Same changes in the publication's record, its approved proposal (8 curricula have one; 12 rows) and CAIS
+  `tbl_subjects` (22 codes, 2 prerequisites). `record_hash` is left as it was (as `VersionService` does).
+- One "Edits saved" change-log line per curriculum by "Data cleanup (Dec 10, 2026)", e.g. "Changed ENSCI 1100
+  Science, Technology, and Society (was EN 5CI 1100): Catalog code."
+- Result: the catalog's prefix list went from 154 to 144 entries; no live curriculum keeps an old code. Tests pass.
+- Same day, asked for by the developer: BS Psychology's `PATHFIT I` → `PATHFIT 1` (its other PATHFIT codes print
+  digits, so the "I" is taken as a misread 1), and `PATHFIT 2`'s prerequisite with it. Separate backup first:
+  `storage/app/backups/2026-12-10-before-pathfit-fix/`; record and `tbl_subjects` 781 and 788 (no proposal); one
+  change-log line. Tests pass.
+- Not changed (developer's call): `NSTP I` and `NSTP II` in BS Fisheries stay as printed (that PDF prints both, and
+  `NSTP I` as `NSTP II`'s prerequisite). Since the roman-numeral catalog numbers built the same day (see
+  `docs/curriculum-module.md`, "December 10 roman-numeral catalog numbers") they read as prefix `NSTP` and number
+  `I` / `II`, and the prefix list shows them under `NSTP` (141 prefixes); lower-case codes as
+  printed (`Stat`, `Math`, `PATHFit`, …), which the case-sensitive prefix list shows apart from `STAT`, `MATH`, …;
+  elective slot codes (`_______`, `ITELEC 4____`, `Elective 1`, …); title typos ("Thesis Il", "Set Theory and
+  Loaic", …). The withdrawn BS Entrepreneurship version (publication 58, proposal 13, `tbl_subjects` 2737) keeps
+  `SOCSC 1 2115`.
+- The cloud test server is unchanged (it still has the old codes).
+
+## BA Literature accidental reset undone ✅ DONE (Dec 10, 2026; developer's local database only)
+Asked for by the developer: BA Literature (publication 17, version 1) was reset from Approved to Draft by mistake
+("Test: Super Admin", Dec 10 02:23 UTC); nothing was edited after it. Backup first:
+`storage/app/backups/2026-12-10-before-literature-restore/` (same 8 tables). In one transaction: status back to
+Approved, and the reset's "approved → draft" history line, `approval_reset_at` and `review_management_history` taken
+out, so the record matches the 09:48 backup taken before the reset (Dec 6 approval, CHED date 2024-08-09, kept);
+`tbl_curriculum` 17 `approved_date` back to 2026-12-06 and `curriculum_versions` 17 `status` back to 1, as in that
+backup. The change log keeps the "Status reset to Draft by Admin" line and gains "Status restored to Approved" by "Data
+cleanup (Dec 10, 2026)". Tests pass. BS Fisheries (reset at 01:35 the same day) was left as Draft.
+
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):
   whether this module or CAIS does this; the developer will confirm.

@@ -31,7 +31,7 @@
                                     data-code-part="number"
                                     class="control mt-2"
                                     type="text"
-                                    pattern="[0-9][A-Za-z0-9]{0,6}"
+                                    pattern="[0-9][A-Za-z0-9]{0,6}|(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})"
                                     minlength="1"
                                     maxlength="7"
                                     placeholder="e.g. 1100"

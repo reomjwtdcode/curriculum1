@@ -4,6 +4,7 @@ namespace App\Services\Curriculum\Catalog;
 
 use App\Services\Curriculum\Approval\ApprovalStatus;
 use App\Services\Curriculum\Validation\ChecklistReview;
+use App\Services\Curriculum\Validation\CourseIdentity;
 
 class CatalogExplorer
 {
@@ -203,9 +204,17 @@ class CatalogExplorer
         return $this->listService->sort($curricula, $filters['sort'] ?? 'name_asc');
     }
 
-    /** The letters before a course number (e.g. "COMSCI" in "COMSCI 1100"). */
+    /**
+     * The letters before a course number (e.g. "COMSCI" in "COMSCI 1100"). A roman-numeral number counts too
+     * ("NSTP" in "NSTP I", see CourseIdentity::split()); any other code without a digit is its own prefix.
+     */
     public static function prefix(string $code): string
     {
+        $parts = (new CourseIdentity())->split(trim($code));
+        if ($parts !== null && preg_match('/^(?:'.CourseIdentity::ROMAN_NUMBER.')$/D', $parts['number'])) {
+            return $parts['prefix'];
+        }
+
         return preg_match('/^([^\d]+?)\s*\d/u', trim($code), $matches) ? trim($matches[1], ' -') : trim($code);
     }
 

@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class CourseIdentityTest extends TestCase
 {
-    private const NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.';
+    private const NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A, or a roman numeral in capitals, e.g. I or II.';
 
     public function test_placeholder_slots_remain_separate_and_cannot_be_used_as_course_or_option_codes(): void
     {
@@ -194,11 +194,12 @@ class CourseIdentityTest extends TestCase
         $saved = $service->validate([[...$rows[0], 'code' => 'ENTREP 1105'], $rows[1], $rows[2]], $original, 'draft', lockedIndexes: [1]);
         $this->assertSame(['ENTREP 1105', 'COMSCI 1100', 'PATHFIT I'], array_column($saved, 'code'));
         $this->assertSame('ENTREP 1105', $service->validate([[...$rows[0], 'code' => 'ENTREP 1105']], $original, 'draft', lockedIndexes: [])[0]['code']);
+        $this->assertSame('PATHFIT II', $service->validate([[...$rows[2], 'code' => 'PATHFIT II']], $original, 'draft', lockedIndexes: [1])[0]['code']);
         foreach ([
             [[...$rows[1], 'code' => 'MATH 1100'], 'rows.0.code', 'locked'],
             [[...$rows[0], 'code' => 'ENTREP'], 'rows.0.code', 'catalog number'],
             [[...$rows[0], 'code' => 'ENTREP 11.5'], 'rows.0.code', 'catalog number'],
-            [[...$rows[2], 'code' => 'PATHFIT II'], 'rows.0.code', 'unusual format'],
+            [[...$rows[2], 'code' => 'PATHFIT IIII'], 'rows.0.code', 'alphabetic prefix'],
         ] as [$row, $field, $message]) {
             try {
                 $service->validate([$row], $original, 'draft', lockedIndexes: [1]);
@@ -212,11 +213,55 @@ class CourseIdentityTest extends TestCase
     public function test_nonstandard_source_codes_are_preserved_and_new_codes_need_both_parts(): void
     {
         $service = app(CourseIdentity::class);
-        $original = [['code' => 'NSTP I']];
+        $original = [['code' => 'AGRIC 4400A/4401A']];
         $row = $service->editorRows('one', $original)[0];
-        $this->assertSame('NSTP I', $service->validate([$row], $original, 'one')[0]['code']);
+        $this->assertSame('AGRIC 4400A/4401A', $service->validate([$row], $original, 'one')[0]['code']);
         $this->expectException(ValidationException::class);
         $service->validate([['code' => 'MATH']]);
+    }
+
+    public function test_roman_numeral_catalog_numbers_split_and_validate_like_any_other(): void
+    {
+        $service = app(CourseIdentity::class);
+        $this->assertSame(['prefix' => 'NSTP', 'number' => 'I', 'suffix' => ''], $service->split('NSTP I'));
+        $this->assertSame(['prefix' => 'NSTP', 'number' => 'II', 'suffix' => ''], $service->split('NSTP II'));
+        $this->assertSame(['prefix' => 'Nstp', 'number' => 'XXXVIII', 'suffix' => ''], $service->split('Nstp XXXVIII'));
+        $this->assertSame(['prefix' => 'GE ELEC', 'number' => 'IV', 'suffix' => ''], $service->split('GE ELEC IV'));
+        foreach (['NSTPI', 'CIVIL', 'NSTP', 'NSTP i', 'NSTP IIII', 'NSTP VV', 'NSTP XL', 'NSTP IL', 'NSTP IA', 'NSTP I A'] as $code) {
+            $this->assertNull($service->split($code), $code);
+        }
+        // Digit codes split exactly as before.
+        $this->assertSame(['prefix' => 'BAFIL', 'number' => '4400', 'suffix' => ' A'], $service->split('BAFIL 4400 A'));
+        $this->assertSame(['prefix' => 'FTECH', 'number' => '4400B', 'suffix' => ''], $service->split('FTECH 4400B'));
+        $this->assertSame(['prefix' => 'CENGR', 'number' => '44_1', 'suffix' => ''], $service->split('CENGR 44_1'));
+        // New subjects may use one.
+        $this->assertSame('NSTP III', $service->validate([['code' => 'NSTP III']])[0]['code']);
+        $this->assertSame('NSTP III', $service->validate([['origin_token' => null, 'code' => 'NSTP III']], [], 'version-two')[0]['code']);
+        // An approved NSTP I (no lockedIndexes = all locked): number free, prefix locked.
+        $original = [['code' => 'NSTP I']];
+        $row = $service->editorRows('fish', $original)[0];
+        $this->assertSame('NSTP II', $service->validate([[...$row, 'code' => 'NSTP II']], $original, 'fish')[0]['code']);
+        $this->assertSame('NSTP 1100', $service->validate([[...$row, 'code' => 'NSTP 1100']], $original, 'fish')[0]['code']);
+        foreach ([[[...$row, 'code' => 'MATH I'], 'locked'], [['code' => 'NSTP i'], 'alphabetic prefix'], [['code' => 'NSTP IIII'], 'alphabetic prefix']] as [$input, $message]) {
+            try {
+                $service->validate([$input], isset($input['origin_token']) ? $original : [], isset($input['origin_token']) ? 'fish' : '');
+                $this->fail('Accepted: '.$input['code']);
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString($message, $exception->errors()['rows.0.code'][0]);
+            }
+        }
+    }
+
+    public function test_the_editor_and_the_number_box_use_the_server_pattern(): void
+    {
+        $js = file_get_contents(base_path('public/js/entry/course-code.js'));
+        $this->assertStringContainsString("'".CourseIdentity::ROMAN_NUMBER."'", $js);
+        $this->assertStringContainsString("'".CourseIdentity::CATALOG_NUMBER."'", $js);
+        $this->assertStringContainsString("'".CourseIdentity::NUMBER_ERROR."'", $js);
+        $this->assertStringContainsString(
+            'pattern="'.CourseIdentity::CATALOG_NUMBER.'"',
+            file_get_contents(resource_path('views/curriculum/shared/entry/partials/subject-row.blade.php')),
+        );
     }
 
     public function test_unusual_source_codes_can_be_replaced_by_a_valid_code_even_in_an_approved_version(): void

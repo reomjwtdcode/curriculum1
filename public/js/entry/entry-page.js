@@ -1,7 +1,7 @@
 import { request, feedback, loading, initializeNavigationLoading, clearErrors, showErrors } from "../shared/http.js";
 import { initializeSelects, refreshSelect } from "../shared/searchable-select.js";
 import { blankRow, checklistSummary, updateRow, semesterLabel, validUnitInput, unitLimitError, zeroUnitWarning } from "./checklist.js";
-import { splitCourseCode, splitTypedPrefix, catalogNumberField, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH, SLOT_NUMBER_PATTERN, SLOT_NUMBER_MAX_LENGTH } from "./course-code.js";
+import { splitCourseCode, splitTypedPrefix, catalogNumberField, combineCourseCode, courseCodeError, catalogNumberCanBeTyped, CATALOG_NUMBER_ERROR, CATALOG_NUMBER_PATTERN, CATALOG_NUMBER_MAX_LENGTH, SLOT_NUMBER_PATTERN, SLOT_NUMBER_MAX_LENGTH, SLOT_NUMBER_ERROR } from "./course-code.js";
 import { restoredCollege, selectionMessage, UNSELECTED_MAJOR } from "./program-selection.js";
 import { renderReviewWarnings } from "./review.js";
 import { EditorSections, subjectComplete, nextYear, notesForSave, firstRowErrorField } from "./editor-sections.js";
@@ -684,7 +684,7 @@ export function initializeEntry() {
             if (input.readOnly || !valid) {
                 input.value = input.dataset.previous;
                 const error = node.querySelector("[data-code-error]");
-                const numberRule = slot ? "Use up to 12 digits and underscores for a slot placeholder, e.g. 4____ or 44_1." : CATALOG_NUMBER_ERROR;
+                const numberRule = slot ? SLOT_NUMBER_ERROR : CATALOG_NUMBER_ERROR;
                 error.textContent = input.readOnly ? "The existing prefix is locked. Only the catalog number may change."
                     : input.dataset.codePart === "number" || whole ? numberRule
                     : "Type the prefix here and the catalog number in the next box, or type the whole code, e.g. CENGR 44_4.";

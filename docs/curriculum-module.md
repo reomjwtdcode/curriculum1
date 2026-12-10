@@ -1,5 +1,32 @@
 # Curriculum module
 
+## December 10 roman-numeral catalog numbers
+
+The user's request (Dec 10, 2026): BS Fisheries prints `NSTP I` and `NSTP II` (and `NSTP I` as the prerequisite of
+`NSTP II`), which is the curriculum's real code and number, but a catalog number had to start with a digit, so these
+were "unusual format" codes: the subject editor showed both code boxes empty, `I` could not become `II`, and the
+catalog's prefix list showed `NSTP I` and `NSTP II` as prefixes of their own. The user chose to accept roman numerals
+for any subject, typed by anyone (over "only codes a PDF printed that way").
+
+A catalog number is now either 1 to 7 letters or digits starting with a digit (or an elective slot placeholder), or a
+roman numeral from `I` to `XXXIX` in capitals, after a space, with nothing after it. `NSTP I` is prefix `NSTP` and
+number `I`; `NSTPI`, `NSTP i`, `NSTP IIII`, `NSTP XL` and `NSTP IA` are not codes of this kind. A wrong number shows
+"The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A, or a roman numeral in
+capitals, e.g. I or II." In the editor the boxes show `NSTP` | `I`; once approved the prefix is locked like any other
+and only the number may change (`NSTP II`, `NSTP 1100`). The number box takes a numeral typed key by key. A numeral
+typed in the prefix box stays there (a prefix may have several words, e.g. `GE ELEC IV`); the code is valid either way.
+An elective slot's number box takes a placeholder (`4____`, `44_1`) or any catalog number, numerals included
+(`1100`, `4400A`, `II`): the browser checks the box before Save, and before this a slot number the check accepted but
+the box refused (`II`, or `4400A` even before Dec 10) blocked Save without a message. Its typing error now reads "Use
+up to 12 digits and underscores for a slot placeholder, e.g. 4____ or 44_1, or a catalog number, e.g. 1100, 4400A or
+I." No saved slot row was affected (76 checked on Dec 10).
+The catalog lists these codes under the prefix `NSTP`; every other code keeps its prefix. No saved code changed (BS
+Psychology's `PATHFIT I`, a misread `1`, had been corrected to `PATHFIT 1` the same day; see MD/27_Cleanup_Plan.md).
+Files: `Validation/CourseIdentity` (`ROMAN_NUMBER`, `CATALOG_NUMBER`, `split()`), `public/js/entry/course-code.js`
+(same patterns, `splitCourseCode()`, `catalogNumberCanBeTyped()`), the number box's `pattern` in
+`entry/partials/subject-row.blade.php` and `Catalog/CatalogExplorer::prefix()`; a test keeps the three patterns equal.
+Design: `docs/superpowers/specs/2026-12-10-roman-numeral-catalog-numbers-design.md`.
+
 ## December 7 checklist table in the subject editor
 
 The user's request (Dec 7, 2026): while editing a checklist, each semester should look like the read-only checklist,
@@ -370,9 +397,9 @@ The additive migration `database/migrations/cais/2026_10_21_000004_create_curric
 
 The latest November 10 direction supersedes the original exactly-four-digit limit: new and edited numeric catalogue numbers accept 1–4 digits, with leading zeros preserved. The editor permits up to four digits and Laravel independently validates the same range. Stored snapshots are not rewritten, and unusual read-only legacy codes retain their existing preservation rule.
 
-**Current rule (November 30, 2026).** A catalogue number is 1 to 7 letters or digits and starts with a digit: `1`, `1100`, `12345`, `1100A`, `4398B`. Some subjects end in a letter and some use one digit. Leading zeros and entered lengths are preserved. The number box uses a normal keyboard, `maxlength=7` and the pattern `[0-9][A-Za-z0-9]{0,6}`; `CourseIdentity` (Laravel) and `course-code.js` (browser) apply the same rule and message. A letter attached to the number (`FTECH 4400B`) is part of the number, so it can be edited with it; a letter after a space (`BAFIL 4400 A`) is still a separate, locked suffix. Elective-slot placeholders (`ITELEC 4____`, up to 12 characters) are unchanged. Stored codes are not rewritten.
+**Current rule (November 30, 2026).** (Changed December 10, 2026: a roman numeral in capitals, `I` to `XXXIX`, is also a catalog number, as in `NSTP I`, and the number boxes' patterns include it; see "December 10 roman-numeral catalog numbers" at the top.) A catalogue number is 1 to 7 letters or digits and starts with a digit: `1`, `1100`, `12345`, `1100A`, `4398B`. Some subjects end in a letter and some use one digit. Leading zeros and entered lengths are preserved. The number box uses a normal keyboard, `maxlength=7` and the pattern `[0-9][A-Za-z0-9]{0,6}`; `CourseIdentity` (Laravel) and `course-code.js` (browser) apply the same rule and message. A letter attached to the number (`FTECH 4400B`) is part of the number, so it can be edited with it; a letter after a space (`BAFIL 4400 A`) is still a separate, locked suffix. Elective-slot placeholders (`ITELEC 4____`, up to 12 characters) are unchanged. Stored codes are not rewritten.
 
-Subject identity editing: the subject form separates alphabetic prefix, catalog number, and descriptive title. Since November 30, 2026 the prefix of a subject already in an approved version is read-only, and only its catalogue number can change; subjects never approved (PDF review, unapproved drafts, subjects added in a proposal) keep an editable prefix (see "November 30 prefix lock only after approval"). Since the same date a letter attached to the number (as in `4398A`) belongs to the number and can change with it; a letter after a space remains fixed on locked subjects. New manually added subjects accept a prefix and number separately. Checklist display, prerequisites, and database publication continue to use the combined code (for example `COMSCI 1100`). Original code formatting is preserved when unchanged. Nonstandard source codes such as Roman-numeral-only codes are preserved read-only and flagged for review instead of guessed.
+Subject identity editing: the subject form separates alphabetic prefix, catalog number, and descriptive title. Since November 30, 2026 the prefix of a subject already in an approved version is read-only, and only its catalogue number can change; subjects never approved (PDF review, unapproved drafts, subjects added in a proposal) keep an editable prefix (see "November 30 prefix lock only after approval"). Since the same date a letter attached to the number (as in `4398A`) belongs to the number and can change with it; a letter after a space remains fixed on locked subjects. New manually added subjects accept a prefix and number separately. Checklist display, prerequisites, and database publication continue to use the combined code (for example `COMSCI 1100`). Original code formatting is preserved when unchanged. Nonstandard source codes such as Roman-numeral-only codes are preserved read-only and flagged for review instead of guessed. (Changed December 7 and 10, 2026: an unusual code can be replaced by a valid one, and a capital roman numeral after a space, as in `NSTP I`, is now a valid catalog number rather than an unusual code; see "December 7 unusual source codes can be corrected" and "December 10 roman-numeral catalog numbers".)
 
 Laravel independently verifies locked prefixes and suffixes against source snapshots. Encrypted editor row references bind each existing row to its original record and position, so row movement does not change identity; invalid, mismatched, or duplicate references are rejected. These temporary references are stripped before saving. Older clients without references are checked against source positions. Newly added rows are marked explicitly. Renumbering creates a new curriculum version and new subject records; historical subject IDs and scheduling references remain intact.
 

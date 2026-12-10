@@ -7,7 +7,16 @@ use Illuminate\Validation\ValidationException;
 
 class CourseIdentity
 {
-    public const NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A.';
+    /** A roman numeral from I to XXXIX in capitals, never empty. Same as ROMAN_NUMBER_PATTERN in public/js/entry/course-code.js. */
+    public const ROMAN_NUMBER = '(?=[IVX])X{0,3}(?:IX|IV|V?I{0,3})';
+
+    /**
+     * A catalog number: 1 to 7 letters or digits starting with a digit, or a roman numeral. Same as
+     * CATALOG_NUMBER_PATTERN in public/js/entry/course-code.js and the number box's pattern in subject-row.blade.php.
+     */
+    public const CATALOG_NUMBER = '[0-9][A-Za-z0-9]{0,6}|'.self::ROMAN_NUMBER;
+
+    public const NUMBER_ERROR = 'The catalog number must be 1 to 7 letters or digits and start with a digit, e.g. 1100 or 1100A, or a roman numeral in capitals, e.g. I or II.';
 
     /** Same text as UNUSUAL_CODE_ERROR in public/js/entry/course-code.js. */
     public const UNUSUAL_CODE_ERROR = 'This source code has an unusual format. Keep it as printed, or replace it with an alphabetic prefix and a catalog number.';
@@ -25,15 +34,19 @@ class CourseIdentity
      * Splits a course code into its letters, number and suffix (null if it is not a valid code). A letter attached to
      * the number belongs to the number ("4398A"); only letters after a space are a separate, locked suffix ("4400 A").
      * An elective slot's placeholder number has one run of underscores, with digits before and/or after it
-     * ("4____", "44_1"). Same rule as splitCourseCode() in public/js/entry/course-code.js.
+     * ("4____", "44_1"). The number may also be a roman numeral in capitals after a space, with nothing after it
+     * ("NSTP I", "NSTP II"). Same rule as splitCourseCode() in public/js/entry/course-code.js.
      */
     public function split(string $code): ?array
     {
-        if (! preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]*_+[0-9]*|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/D', $code, $parts)) {
-            return null;
+        if (preg_match('/^([A-Za-z][A-Za-z ]*?)\s*([0-9]*_+[0-9]*|[0-9][A-Za-z0-9]*)(\s*[A-Za-z]*)$/D', $code, $parts)) {
+            return ['prefix' => trim($parts[1]), 'number' => $parts[2], 'suffix' => $parts[3]];
+        }
+        if (preg_match('/^([A-Za-z][A-Za-z ]*?) +('.self::ROMAN_NUMBER.')$/D', $code, $parts)) {
+            return ['prefix' => trim($parts[1]), 'number' => $parts[2], 'suffix' => ''];
         }
 
-        return ['prefix' => trim($parts[1]), 'number' => $parts[2], 'suffix' => $parts[3]];
+        return null;
     }
 
     /**
@@ -87,7 +100,7 @@ class CourseIdentity
                 $errors["rows.$index.code"] = 'Placeholder codes are only for elective slots. '
                     .'Use up to 12 digits and underscores, such as ITELEC 4____ or CENGR 44_1.';
             }
-            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^[0-9][A-Za-z0-9]{0,6}$/D', $parts['number'])) {
+            if (! $unfinished && $parts !== null && ! $placeholder && ! preg_match('/^(?:'.self::CATALOG_NUMBER.')$/D', $parts['number'])) {
                 $errors["rows.$index.code"] = self::NUMBER_ERROR;
             }
             if (isset($row['row_key'], $originalKeys[$row['row_key']])) {
