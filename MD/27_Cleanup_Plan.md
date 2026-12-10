@@ -1150,7 +1150,7 @@ prerequisites written `ComSci 1101`, `Intech 1100`. The PDFs print them that way
 - Still open: neither the subject editor nor the PDF import puts codes in capitals, so a new import or edit can bring
   lower-case codes back.
 
-## Cloud fix script for the Dec 10 subject codes (ready Dec 10, 2026; not yet run on the server)
+## Cloud fix script for the Dec 10 subject codes ✅ DONE (Dec 10, 2026; run on the cloud test server)
 Asked for by the developer. `storage/app/server-fixes/fix-dec10.php` (git-ignored; uploaded by hand) makes on the
 cloud test server the same changes as the four Dec 10 code fixes above: the 22 OCR codes and 2 prerequisites, BS
 Psychology's `PATHFIT 1` and its prerequisite, the 6 misprinted prefixes, and the capitals (118 codes, 73
@@ -1167,6 +1167,11 @@ reports everything as "already fixed". One change-log line per curriculum.
   Programming (Year 2) and Fundamentals of Data Management Systems (Year 3); since the OCR fix Biomathematics shows it
   the same way as Computer Application. Left as printed.
 - The only other difference from the server: BS Fisheries is Draft locally (reset on Dec 10), Approved on the server.
+- Run on the server on Dec 10 by the developer as `clsu-curriculum`: dry run (same totals as the test), then `--apply`
+  (backup `~/backups/2026-12-10-before-data-fixes/admissions-curriculum-tables-20261210-065338.sql`, 5.02 MB). Ctrl+C
+  was pressed while its output was still printing, but a dry run afterwards showed all 191 subjects "already fixed"
+  and nothing left, so the whole transaction had been saved. Not part of the script: BSIT is Version 2 on the server
+  but Version 1 locally (changed in the app with the Test accounts on Dec 10, older draft removed).
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):
