@@ -747,6 +747,7 @@ laboratory units (or the reverse) is normal and gets no warning.
    `Publication/Publisher::publish`. That checks the version numbering (`Publisher::checkRevision`) and creates the
    `tbl_curriculum`, `curriculum_versions` (status 0) and `tbl_subjects` rows, plus the `curriculum_publications` row.
    An older publication (already in CAIS) skips `publish()`; its `tbl_curriculum.approved_date` is stamped instead.
+   Either way `approved_date` is today's date in the Philippines (`config('curriculum.timezone')`).
    Either way, `ApprovalService` then sets that curriculum's `curriculum_versions.status` to 1 in the same transaction.
 5. Where OLOI finds submitted curricula: `GET /curricula/approvals` → `Oloi/ApprovalQueueController::index` →
    `Approval/ApprovalListService::listing` → `curriculum/oloi/approval/index.blade.php`. Chairs follow theirs at
@@ -1022,7 +1023,7 @@ tests/                       Feature/, Unit/, js/, Fixtures/ (section 10)
 
 | File | What it controls |
 |---|---|
-| `curriculum.php` | The CAIS database connection, and `temporary_removal_enabled` (the Remove button) |
+| `curriculum.php` | The CAIS database connection, `temporary_removal_enabled` (the Remove button), and `timezone` (`Asia/Manila`, fixed, not from `.env`): what "today" is and how times are shown. Times are still saved in UTC (`config/app.php`) |
 | `curriculum_access.php` | Which connection holds users, roles and assignments, and the module's own login switch |
 | `curriculum_imports.php` | PDF limits (150 pages, 2,048 KB) |
 | `curriculum_publication.php` | `enabled` (may approval write to the CAIS tables?) and the college and program → `course_id`/`major_id` mappings (all 9 colleges and 54 programs since Dec 9, 2026; saving, importing and approving need them) |

@@ -119,7 +119,7 @@ class Publisher
             $this->checkRevision($record, $plan->courseId);
             $curriculum = Curriculum::query()->create([
                 'code' => $record['label'],
-                'approved_date' => ApprovalStatus::of($record) === ApprovalStatus::APPROVED ? now()->toDateString() : null,
+                'approved_date' => ApprovalStatus::of($record) === ApprovalStatus::APPROVED ? now(config('curriculum.timezone'))->toDateString() : null,
             ]);
             CurriculumVersion::query()->create([
                 // CAIS picks a student's curriculum by program, major and effective year (docs/curriculum-erd.md).

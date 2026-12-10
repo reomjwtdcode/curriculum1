@@ -346,7 +346,7 @@
                             <td data-label="Subjects" class="records-number">{{ $item['subject_count'] }}</td>
                             <td data-label="Last edited">
                                 @if (! empty($item['edited_at']))
-                                    <time datetime="{{ \Illuminate\Support\Carbon::parse($item['edited_at'])->toDateString() }}" title="Created {{ ! empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->format('M j, Y') : 'date not recorded' }}">{{ \Illuminate\Support\Carbon::parse($item['edited_at'])->format('M j, Y') }}</time>
+                                    <time datetime="{{ \Illuminate\Support\Carbon::parse($item['edited_at'])->timezone(config('curriculum.timezone'))->toDateString() }}" title="Created {{ ! empty($item['created_at']) ? \Illuminate\Support\Carbon::parse($item['created_at'])->timezone(config('curriculum.timezone'))->format('M j, Y') : 'date not recorded' }}">{{ \Illuminate\Support\Carbon::parse($item['edited_at'])->timezone(config('curriculum.timezone'))->format('M j, Y') }}</time>
                                 @else
                                     Not recorded
                                 @endif

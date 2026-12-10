@@ -55,7 +55,7 @@ When a curriculum is **Waiting for CHED**, OLOI records CHED's decision:
     Resolution No. it prints (`MD/23_Approved_PDF_Downloads.md`,
     changed Nov 24, 2026).
 - If OLOI chooses **Approved by OLOI and CHED** or **Approved by CHED**:
-  - Then OLOI must enter the **date CHED noted the contents** (a valid date, not after today). It is saved with the OAD
+  - Then OLOI must enter the **date CHED noted the contents** (a valid date, not after today in the Philippines). It is saved with the OAD
     details, not in the snapshot, and printed on the Final Version (added Nov 24, 2026).
   - Then the proposal becomes the next official version (V1, V2, …), is copied into the CAIS tables, and the
     Program of Study (Final Version) and OAD Checklist can be downloaded (`MD/23_Approved_PDF_Downloads.md`).

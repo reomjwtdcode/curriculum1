@@ -6,6 +6,7 @@ use App\Models\Cais\CurriculumPublication;
 use App\Models\Cais\OadDetail;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Import\ImportStore;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Fixtures\PublishesApprovedCurricula;
@@ -109,9 +110,23 @@ class OadDetailsTest extends TestCase
     {
         auth()->user()->syncRoles([Roles::OAD_ADMIN]);
         $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => '2026-13-01'])->assertSessionHasErrors('ched_noted_on');
-        $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => now()->addDay()->toDateString()])
+        $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => now('Asia/Manila')->addDay()->toDateString()])
             ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date cannot be in the future.']);
         $this->assertSame(0, OadDetail::count());
+    }
+
+    public function test_ched_date_follows_philippine_time(): void
+    {
+        // 6:30 PM UTC on Dec 10 is already 2:30 AM on Dec 11 in the Philippines.
+        $this->travelTo(Carbon::parse('2026-12-10 18:30:00', 'UTC'));
+        auth()->user()->syncRoles([Roles::OAD_ADMIN]);
+        $this->get('/?curriculum='.$this->id)->assertOk()
+            ->assertSee('id="oad-ched-noted-on" type="date" name="ched_noted_on" max="2026-12-11"', false);
+        $this->save(['bor_resolution' => '43-2024', 'ched_noted_on' => '2026-12-12'])
+            ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date cannot be in the future.']);
+        $this->save(['bor_resolution' => '43-2024', 'form_code' => self::FORM_CODE, 'ched_noted_on' => '2026-12-11'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-11', OadDetail::where('record_id', $this->id)->firstOrFail()->ched_noted_on?->format('Y-m-d'));
     }
 
     public function test_oad_details_move_with_corrections_of_a_returned_older_curriculum(): void

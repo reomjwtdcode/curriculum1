@@ -1173,6 +1173,30 @@ reports everything as "already fixed". One change-log line per curriculum.
   and nothing left, so the whole transaction had been saved. Not part of the script: BSIT is Version 2 on the server
   but Version 1 locally (changed in the app with the Test accounts on Dec 10, older draft removed).
 
+## Dates and times follow Philippine time ✅ DONE (Dec 10, 2026)
+Asked for by the developer (a deferred minor from the Nov 24 Program of Study review). The app's clock
+(`config/app.php`) is UTC, 8 hours behind the Philippines, so from midnight to 8 a.m. Manila time the app still thought
+it was yesterday:
+- OLOI's and Admin's **CHED noted date** refused today's date ("The CHED date cannot be in the future."), in the
+  server check (`ApprovalRequest`, `OadDetailsRequest`) and in the date picker's `max` (`approval/partials/actions`,
+  `catalog/partials/oad-details`).
+- The **approved date** written to CAIS (`tbl_curriculum.approved_date`, `ApprovalService` and `Publisher`) was
+  yesterday's date.
+- **Times shown on pages** were UTC: remarks, approval history, the change log page and PDF, unfinished drafts, and the
+  catalog's Last edited date. Some printed "UTC" after the time.
+
+Fix: one fixed setting, `config/curriculum.php` → `'timezone' => 'Asia/Manila'` (not in `.env`), used wherever the app
+decides "today" or shows a time. Times are **still saved in UTC**, so nothing stored changes and no migration was
+needed; the cloud test server needs only a `git pull`. Switching the whole app to Manila time was not done: saved
+times carry no time zone, so every older time would then show 8 hours early. The zone label after times was dropped
+(PHP calls Manila time "PST", which reads like US Pacific time), like the change log already did.
+- **Tests:** new `tests/Feature/PhilippineTimeTest.php` (remarks, approval history, change log page and PDF, catalog
+  date, unfinished drafts) and one new test each in `CurriculumPublicationTest` (CHED date + approved date + picker) and
+  `OadDetailsTest` (CHED date + picker), all with the clock at 6:30 p.m. UTC on Dec 10 = 2:30 a.m. Dec 11 in Manila.
+  All 7 failed first, showing the UTC date or time. The two existing "date in the future" tests now use tomorrow in
+  Manila. Full suite: 460 passed, 2 skipped.
+- Docs: MD/23, MD/28, MD/29, `MD/Codebase_Explained.md`, `docs/curriculum-erd.md`.
+
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):
   whether this module or CAIS does this; the developer will confirm.

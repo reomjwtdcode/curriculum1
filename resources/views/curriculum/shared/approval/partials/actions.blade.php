@@ -95,7 +95,7 @@
                         {{-- Only the approval that records CHED's decision uses it (ApprovalRequest); it prints on the Final Version. --}}
                         <div>
                             <label for="approval-ched-noted-on" class="field-label">Date CHED noted the contents</label>
-                            <input id="approval-ched-noted-on" type="date" name="ched_noted_on" max="{{ now()->toDateString() }}" class="control" value="{{ old('ched_noted_on') }}" aria-describedby="approval-ched-noted-on-help approval-ched-noted-on-error" aria-invalid="{{ $errors->has('ched_noted_on') ? 'true' : 'false' }}" />
+                            <input id="approval-ched-noted-on" type="date" name="ched_noted_on" max="{{ now(config('curriculum.timezone'))->toDateString() }}" class="control" value="{{ old('ched_noted_on') }}" aria-describedby="approval-ched-noted-on-help approval-ched-noted-on-error" aria-invalid="{{ $errors->has('ched_noted_on') ? 'true' : 'false' }}" />
                             <p id="approval-ched-noted-on-help" class="mt-1 text-sm text-muted">Needed when recording CHED's approval.</p>
                             <p id="approval-ched-noted-on-error" data-approval-ched-error class="text-base font-semibold text-brand-brown" role="alert" @if(!$errors->has('ched_noted_on')) hidden @endif>{{ $errors->first('ched_noted_on') }}</p>
                         </div>

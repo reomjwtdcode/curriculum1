@@ -11,6 +11,7 @@ use App\Models\Cais\Subject;
 use App\Services\Curriculum\Access\Roles;
 use App\Services\Curriculum\Publication\Publisher;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -1200,7 +1201,7 @@ class CurriculumPublicationTest extends TestCase
 
         $this->post($url, ['confirmed' => true, 'action' => 'approve'])
             ->assertSessionHasErrors(['ched_noted_on' => 'Enter the date CHED noted the contents.']);
-        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => now()->addDay()->toDateString()])
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => now('Asia/Manila')->addDay()->toDateString()])
             ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date cannot be in the future.']);
         $this->assertSame('awaiting_ched', $this->proposalRecord($id)['approval_status']);
         $this->assertSame(0, CurriculumPublication::count());
@@ -1211,6 +1212,26 @@ class CurriculumPublicationTest extends TestCase
         $official = CurriculumPublication::where('record_id', $id)->firstOrFail()->record();
         $this->assertSame('approved', $official['approval_status']);
         $this->assertArrayNotHasKey('ched_noted_on', $official, 'The date stays out of the hashed snapshot.');
+    }
+
+    public function test_ched_date_and_approved_date_follow_philippine_time(): void
+    {
+        // 6:30 PM UTC on Dec 10 is already 2:30 AM on Dec 11 in the Philippines.
+        $this->travelTo(Carbon::parse('2026-12-10 18:30:00', 'UTC'));
+        $id = $this->submittedProposal();
+        $url = '/curricula/'.$id.'/approval';
+        $this->actingAs($this->userWithRole('OLOI Approver'))
+            ->post($url, ['confirmed' => true, 'action' => 'approve-oloi'])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->get('/?curriculum='.$id.'&scope=all')->assertOk()
+            ->assertSee('id="approval-ched-noted-on" type="date" name="ched_noted_on" max="2026-12-11"', false);
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-12-12'])
+            ->assertSessionHasErrors(['ched_noted_on' => 'The CHED date cannot be in the future.']);
+        $this->post($url, ['confirmed' => true, 'action' => 'approve', 'ched_noted_on' => '2026-12-11'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        $curriculum = CurriculumPublication::where('record_id', $id)->firstOrFail()->curriculum;
+        $this->assertSame('2026-12-11', substr((string) $curriculum->approved_date, 0, 10), 'CAIS gets the Philippine date.');
     }
 
     public function test_direct_approval_from_for_approval_also_needs_the_date(): void

@@ -20,7 +20,10 @@ class OadDetailsRequest extends FormRequest
             'bor_resolution' => ['nullable', 'string', 'max:100', 'regex:/^\d+(-\d{4})?$/'],
             'form_code' => ['nullable', 'string', 'max:191'],
             // Only the approved version's form sends it (Admin corrects OLOI's entry).
-            'ched_noted_on' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'ched_noted_on' => [
+                'sometimes', 'nullable', 'date_format:Y-m-d',
+                'before_or_equal:'.now(config('curriculum.timezone'))->toDateString(),
+            ],
         ];
     }
 

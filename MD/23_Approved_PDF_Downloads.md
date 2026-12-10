@@ -166,7 +166,7 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
     rejected with "Use numbers only, like 43 or 43-2024."
   - **Form code**: printed in the OAD Checklist footer, e.g. `ACA.OAD.YYY.F.183 (Revision No. 0; August 12, 2024)`.
   - **Date CHED noted the contents** (approved versions only): OLOI enters it when recording CHED's approval; Admin
-    can correct it here. A valid date, not after today ("The CHED date cannot be in the future."). Sending one for a
+    can correct it here. A valid date, not after today in the Philippines ("The CHED date cannot be in the future."). Sending one for a
     curriculum that is not approved is refused ("The CHED date can only be set on an approved curriculum.").
 - Admin enters the BOR number while the curriculum is Waiting for CHED, so it prints on the version sent to CHED.
 - Details belong to one curriculum version (keyed by record ID). The approved version keeps its proposal's record ID,
@@ -186,7 +186,8 @@ MM-DD-YYYY,*. Both PDFs follow the templates exactly; nothing the templates do n
 ### The CHED date (OLOI)
 
 - OLOI's review form has **Date CHED noted the contents** in the Approve group. It is required for **Approved by OLOI
-  and CHED** and **Approved by CHED** (a valid date, not after today), and ignored by every other button.
+  and CHED** and **Approved by CHED** (a valid date, not after today in the Philippines), and ignored by every other
+  button.
 - The page checks it before the confirmation dialog opens; the server checks it again ("Enter the date CHED noted the
   contents.").
 - It is saved in `curriculum_oad_details.ched_noted_on` in the same transaction as the approval, never in the

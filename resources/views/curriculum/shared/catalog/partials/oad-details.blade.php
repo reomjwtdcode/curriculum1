@@ -21,7 +21,7 @@
         @if ($showChedDate)
             <div>
                 <label for="oad-ched-noted-on" class="field-label">Date CHED noted the contents</label>
-                <input id="oad-ched-noted-on" type="date" name="ched_noted_on" max="{{ now()->toDateString() }}" class="control" aria-describedby="oad-details-help" value="{{ old('ched_noted_on', $oad['ched_noted_on'] ?? null) }}" />
+                <input id="oad-ched-noted-on" type="date" name="ched_noted_on" max="{{ now(config('curriculum.timezone'))->toDateString() }}" class="control" aria-describedby="oad-details-help" value="{{ old('ched_noted_on', $oad['ched_noted_on'] ?? null) }}" />
             </div>
         @endif
         <button type="submit" class="button-secondary">Save details</button>

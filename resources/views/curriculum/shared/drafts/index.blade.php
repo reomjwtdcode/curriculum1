@@ -115,7 +115,7 @@
                                 <time
                                     class="text-xs text-muted"
                                     datetime="{{ $draft->updated_at->toIso8601String() }}"
-                                    title="{{ $draft->updated_at->format('M j, Y g:i A T') }}"
+                                    title="{{ $draft->updated_at->copy()->timezone(config('curriculum.timezone'))->format('M j, Y g:i A') }}"
                                     >Saved {{ $draft->updated_at->diffForHumans() }}</time
                                 >
                             </div>

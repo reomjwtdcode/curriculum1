@@ -144,7 +144,7 @@ class ApprovalService
                 $publication->official_record_id = $id;
                 $publication->open_series_id = null;
             } elseif ($next === ApprovalStatus::APPROVED) {
-                $publication->curriculum()->update(['approved_date' => now()->toDateString()]);
+                $publication->curriculum()->update(['approved_date' => now(config('curriculum.timezone'))->toDateString()]);
                 $curriculumId = $publication->curriculum_id;
             }
             $publication->source_record = $record;

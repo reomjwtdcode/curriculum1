@@ -74,7 +74,7 @@ No foreign keys: a row may point to a proposal or a publication, and the log out
 | `actor_id` | varchar(64), nullable | user ID |
 | `actor_name`, `actor_role` | varchar, nullable | saved with the row; null for rows copied from older history |
 | `details` | json, nullable | what changed (subjects, fields, reason, …); never remark text |
-| `occurred_at` | timestamp | app timezone |
+| `occurred_at` | timestamp | UTC (the app timezone); shown in Philippine time |
 
 `up()` also copies the history the records already keep and adds one `log-start` row per series. `down()` drops the
 table (and with it every logged change). Other environments need it before the code that writes the log:

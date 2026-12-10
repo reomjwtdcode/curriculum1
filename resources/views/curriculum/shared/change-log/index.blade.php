@@ -36,7 +36,7 @@
                     @foreach ($entries as $entry)
                         <tr>
                             <td data-label="Date and time">
-                                <time datetime="{{ $entry['at']->toIso8601String() }}">{{ $entry['at']->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</time>
+                                <time datetime="{{ $entry['at']->toIso8601String() }}">{{ $entry['at']->timezone(config('curriculum.timezone'))->format('M j, Y g:i A') }}</time>
                             </td>
                             <td data-label="Changed by">
                                 {{ $entry['who'] }}

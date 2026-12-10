@@ -82,7 +82,7 @@
                                         <span>&middot; {{ ApprovalStatus::returnReasonText($event['return_reason']) }}</span>
                                     @endif
                                     <span>
-                                        &middot; {{ \Illuminate\Support\Carbon::parse($event['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A T') }}</span
+                                        &middot; {{ \Illuminate\Support\Carbon::parse($event['at'])->timezone(config('curriculum.timezone'))->format('M j, Y g:i A') }}</span
                                     >
                                     @if (!empty($event['remarks']))
                                         <p class="mt-1 whitespace-pre-wrap">{{ $event['remarks'] }}</p>

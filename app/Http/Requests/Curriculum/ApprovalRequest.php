@@ -21,7 +21,10 @@ class ApprovalRequest extends FormRequest
             'remarks' => ['nullable', 'string', 'max:2000', 'required_if:action,return-draft,return-ched'],
             // Recording CHED's approval ("Approved by OLOI and CHED", "Approved by CHED") needs the date CHED noted
             // the contents; every other action ignores the field.
-            'ched_noted_on' => ['exclude_unless:action,approve', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'ched_noted_on' => [
+                'exclude_unless:action,approve', 'required', 'date_format:Y-m-d',
+                'before_or_equal:'.now(config('curriculum.timezone'))->toDateString(),
+            ],
         ];
     }
 

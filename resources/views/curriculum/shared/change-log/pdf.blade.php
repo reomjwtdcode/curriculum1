@@ -42,7 +42,7 @@
             <tbody>
                 @foreach ($entries as $entry)
                     <tr>
-                        <td>{{ $entry['at']->timezone(config('app.timezone'))->format('M j, Y g:i A') }}</td>
+                        <td>{{ $entry['at']->timezone(config('curriculum.timezone'))->format('M j, Y g:i A') }}</td>
                         <td>{{ $entry['who'] }}@if ($entry['role'])<span class="role">{{ $entry['role'] }}</span>@endif</td>
                         <td>{{ $entry['version'] }}</td>
                         <td>{{ $entry['change'] }}</td>

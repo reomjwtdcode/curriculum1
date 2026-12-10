@@ -13,4 +13,7 @@ return [
     // Off until Program components (PEOs and outcomes) are finished: a draft can then be submitted with them blank
     // or half done. Turn on to require complete components before submitting and approving again.
     'require_program_components' => (bool) env('CURRICULUM_REQUIRE_PROGRAM_COMPONENTS', false),
+    // Everyone who uses the module works in the Philippines. Times are still saved in UTC (config/app.php); this
+    // zone decides what "today" is (CHED date checks, the approved date sent to CAIS) and how times are shown.
+    'timezone' => 'Asia/Manila',
 ];

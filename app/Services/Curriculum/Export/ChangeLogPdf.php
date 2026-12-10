@@ -22,7 +22,7 @@ class ChangeLogPdf
         $pdf = $this->support->dompdf();
         $pdf->setPaper('A4', 'landscape');
         $pdf->loadHtml(view('curriculum.shared.change-log.pdf', [
-            ...$sheet, 'generatedAt' => now()->timezone(config('app.timezone')),
+            ...$sheet, 'generatedAt' => now(config('curriculum.timezone')),
         ])->render());
         $pdf->render();
         $pdf->getCanvas()->page_script(function ($pageNumber, $pageCount, $canvas, $metrics) {

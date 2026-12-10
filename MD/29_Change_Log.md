@@ -82,6 +82,8 @@ because edits saved before then were never recorded and cannot be rebuilt.
 - **Download change log (PDF)** on that page → `GET /curricula/{id}/change-log/download`
   (`curricula.change-log.download`, 20 per minute). A4 landscape, CLSU letterhead, page numbers.
   File name: `{program-slug}-change-log.pdf`.
+- Times on the page and in the PDF are Philippine time (`config('curriculum.timezone')`); `occurred_at` is saved in
+  UTC (since Dec 10, 2026; before that the page showed UTC).
 
 ## Files
 
