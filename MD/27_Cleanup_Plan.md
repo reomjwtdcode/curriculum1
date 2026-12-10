@@ -1095,7 +1095,8 @@ One-off script (not committed), one transaction, after a dry run. All 13 curricu
   `NSTP I` as `NSTP II`'s prerequisite). Since the roman-numeral catalog numbers built the same day (see
   `docs/curriculum-module.md`, "December 10 roman-numeral catalog numbers") they read as prefix `NSTP` and number
   `I` / `II`, and the prefix list shows them under `NSTP` (141 prefixes); lower-case codes as
-  printed (`Stat`, `Math`, `PATHFit`, …), which the case-sensitive prefix list shows apart from `STAT`, `MATH`, …;
+  printed (`Stat`, `Math`, `PATHFit`, …), which the case-sensitive prefix list shows apart from `STAT`, `MATH`, …
+  (changed later the same day: all codes in capitals, see "All subject codes in capitals" below);
   elective slot codes (`_______`, `ITELEC 4____`, `Elective 1`, …); title typos ("Thesis Il", "Set Theory and
   Loaic", …). The withdrawn BS Entrepreneurship version (publication 58, proposal 13, `tbl_subjects` 2737) keeps
   `SOCSC 1 2115`.
@@ -1110,6 +1111,62 @@ out, so the record matches the 09:48 backup taken before the reset (Dec 6 approv
 `tbl_curriculum` 17 `approved_date` back to 2026-12-06 and `curriculum_versions` 17 `status` back to 1, as in that
 backup. The change log keeps the "Status reset to Draft by Admin" line and gains "Status restored to Approved" by "Data
 cleanup (Dec 10, 2026)". Tests pass. BS Fisheries (reset at 01:35 the same day) was left as Draft.
+
+## Misprinted subject prefixes fixed in place ✅ DONE (Dec 10, 2026; developer's local database only)
+Asked for and approved by the developer on Dec 10, after seeing `SOOCSCI` and `SOSCI` beside `SOCSCI` in the catalog's
+prefix list. Unlike the OCR misreads above, these PDFs print the wrong prefix themselves. Backup first:
+`storage/app/backups/2026-12-10-before-prefix-fixes/` (same 8 tables). Same one-off script as the OCR fix, one
+transaction, after a dry run. All 6 curricula stay approved Version 1.
+- `SOOCSCI 1100` → `SOCSCI 1100` Readings in Philippine History (BTLEd Agri-Fishery Arts; BS Civil Engineering).
+- `SOSCI 3106` → `SOCSCI 3106` Philippine Indigenous Communities (BS Agriculture).
+- `TAB 2100` → `ITAB 2100` (BS Management Accounting): its own `ACCTG 1210` names `ITAB 2100` as prerequisite, and
+  BS Accountancy uses `ITAB 2100`.
+- `FLEM 2212` → `ELEM 2212` (BEEd): every other subject there is `ELEM`, and this one's prerequisite is `ELEM 2112`.
+- `COM 1100` → `COMM 1100` Purposive Communication (BA Literature), the code every other curriculum uses.
+- Same changes in the record, the approved proposal (4 rows in proposals 24, 37, 11 and 19) and CAIS `tbl_subjects`
+  (3578, 3910, 719, 2670, 3060, 816). No prerequisite named an old code. One "Edits saved" change-log line per
+  curriculum by "Data cleanup (Dec 10, 2026)". The catalog's prefix list went from 141 to 136 entries. Tests pass.
+- Not changed: `PHILO 2100` and `PHILO 2105` (BA Social Sciences) are philosophy subjects, not misreads of `PHILI`
+  (Rizal); `ENG 3125` (BA Social Sciences) and `FTTEC 1130` (BS Entrepreneurship) stay as printed.
+- The cloud test server is unchanged.
+
+## All subject codes in capitals ✅ DONE (Dec 10, 2026; developer's local database only)
+Asked for by the developer ("the catalog code should all be capitalized for all of them") after seeing BSIT's
+prerequisites written `ComSci 1101`, `Intech 1100`. The PDFs print them that way. Backup first:
+`storage/app/backups/2026-12-10-before-capitals/` (same 8 tables). One-off script, one transaction, after a dry run.
+- 91 subject codes in 12 curricula: `PATHFit 1–4` → `PATHFIT 1–4` (Fisheries, Chemistry, Food Technology, BEEd, BECEd,
+  BSEd Filipino, BSEd Social Studies, BSEd Values Education); a lower-case letter after the number (`CHEM 1200a`,
+  `CHEM 4400a/b/c`, `METEOR 4150a/b`); all 43 BS Statistics codes (`Stat 1100` → `STAT 1100`, `Math 1203 (Stat Elec 1)`
+  → `MATH 1203 (STAT ELEC 1)`, …); elective slot names (`Elective 1` → `ELECTIVE 1`, `Math Elective 3`, `Stat Elec`,
+  `Track Elec`, `GE Elec`).
+- 70 prerequisites in 13 curricula: only the codes inside the text, i.e. a catalog prefix used by any live curriculum
+  followed by a number (`ComSci 1101` → `COMSCI 1101`, `Stat 3135` → `STAT 3135`, `METEOR 4400a` → `METEOR 4400A`,
+  `Math 1100` → `MATH 1100`); words ("None", "Junior standing", "and", "(corequisite)") are left as they are.
+- 15 curricula in all; same changes in the record, the approved proposal (45 rows) and CAIS `tbl_subjects` (117 rows);
+  one "Edits saved" change-log line per curriculum by "Data cleanup (Dec 10, 2026)". Statuses unchanged (BS Fisheries
+  stays Draft). No open working drafts. The catalog's prefix list went from 136 to 124 entries. Tests pass.
+- Not changed: removed and withdrawn copies (they keep the printed capitals). BSIT's Operating Systems (COMSCI 2101)
+  still names `COMSCI 1210`, a subject BSIT does not have; the PDF prints it so.
+- Still open: neither the subject editor nor the PDF import puts codes in capitals, so a new import or edit can bring
+  lower-case codes back.
+
+## Cloud fix script for the Dec 10 subject codes (ready Dec 10, 2026; not yet run on the server)
+Asked for by the developer. `storage/app/server-fixes/fix-dec10.php` (git-ignored; uploaded by hand) makes on the
+cloud test server the same changes as the four Dec 10 code fixes above: the 22 OCR codes and 2 prerequisites, BS
+Psychology's `PATHFIT 1` and its prerequisite, the 6 misprinted prefixes, and the capitals (118 codes, 73
+prerequisites, 27 curricula). Its list is generated: the difference between the Dec 9 server copy and the local
+database afterwards (codes and prerequisites only; nothing else differs except BS Fisheries' status). It finds
+curricula by `record_id` and subjects by `row_key` (both the same as in the Dec 9 server copy), runs as a dry run
+unless given `--apply`, and with `--apply` first dumps the 8 curriculum tables (`mysqldump --no-tablespaces`, login in
+a private temporary file) next to the script. One transaction; any mismatch stops it with nothing changed; a second run
+reports everything as "already fixed". One change-log line per curriculum.
+- Tested on a scratch copy built from the Dec 9 server copy (`storage/app/backups/2026-12-09-server-copy/`): dry run,
+  apply with backup, a second run (191 "already fixed"); the result matched the local database in every subject,
+  proposal copy and `tbl_subjects` row. The scratch database was dropped afterwards.
+- Found while testing: both BS Mathematics curricula print `COMSCI 2100` for two different subjects, Object Oriented
+  Programming (Year 2) and Fundamentals of Data Management Systems (Year 3); since the OCR fix Biomathematics shows it
+  the same way as Computer Application. Left as printed.
+- The only other difference from the server: BS Fisheries is Draft locally (reset on Dec 10), Approved on the server.
 
 ## Later (new features, not cleanup)
 - Assign a student's curriculum from their ID number (override for shifters/transferees). Not decided (Dec 8, 2026):
